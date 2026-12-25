@@ -9,7 +9,7 @@ export default function WinterPreview() {
   useEffect(() => {
     const find = () => {
       const stage = document.querySelector(".stage");
-      setPlaces((current) => current?.stage === stage && current?.stage.isConnected ? current : stage ? { stage, actions: stage.querySelector(".mast-actions") } : null);
+      setPlaces((current) => current?.stage === stage && current?.stage.isConnected ? current : stage ? { stage, actions: stage.querySelector(".page-header-actions") } : null);
     };
     find();
     const watch = new MutationObserver(find);

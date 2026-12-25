@@ -87,7 +87,7 @@ describe("detached panels", () => {
     const drawer = blocks(admin, ".admin-drawer").join(";");
     expect(drawer).toContain("max-height: 100%");
     expect(drawer).toContain("border-radius: 16px");
-    expect(drawer).toContain("border: 1px solid var(--line)");
+    expect(drawer).toContain("border: 1px solid var(--ui-rule)");
     // The Insights employee record is this drawer, and may only dress it.
     const record = blocks(read("admin/insights/insights.css"), ".sg-panel-drawer .admin-drawer").join(";");
     expect(record).not.toMatch(/(?:^|[ ;])(?:inset|height|max-height|border-radius|position|border): /);

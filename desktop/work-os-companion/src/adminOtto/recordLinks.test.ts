@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { adminRecapLedgerHref, parseAdminRecordHref, safeAdminRecordHref } from "./recordLinks";
-import { adminCalendarDate } from "./labels";
 
 const person = "33333333-3333-4333-8333-333333333333";
 
@@ -47,22 +46,6 @@ describe("admin record links", () => {
       42,
     ]) {
       expect(safeAdminRecordHref(value), String(value)).toBe(null);
-    }
-  });
-
-  it("accepted values render as the recorded calendar day, never shifted by the viewer", () => {
-    const previous = process.env.TZ;
-    process.env.TZ = "America/Los_Angeles";
-    try {
-      // The shared Work OS full-date form is short-month letter form, and the
-      // recorded calendar day is unchanged west of UTC.
-      expect(adminCalendarDate("2026-10-28")).toBe("Oct 28, 2026");
-      expect(adminCalendarDate("2026-01-01")).toBe("Jan 1, 2026");
-      // A recorded date serialized as a UTC-midnight instant keeps that day.
-      expect(adminCalendarDate("2026-01-01T00:00:00.000Z")).toBe("Jan 1, 2026");
-      expect(adminCalendarDate("not-a-date")).toBe("—");
-    } finally {
-      if (previous === undefined) delete process.env.TZ; else process.env.TZ = previous;
     }
   });
 

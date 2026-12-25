@@ -3,7 +3,7 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COMPACT_ADMIN, FilterField, FilterSheet, useCompactAdmin } from "./FilterSheet";
-import { DateRangePopup } from "./ReportRange";
+import { PaperRangePicker } from "../PaperDatePicker";
 
 let host: HTMLElement;
 let root: Root;
@@ -15,7 +15,7 @@ beforeEach(() => {
   changed = new Set();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("matchMedia", (query: string) => ({
-    get matches() { return query === COMPACT_ADMIN && narrow; },
+    get matches() { return query.includes("reduced-motion") || (query === COMPACT_ADMIN && narrow); },
     addEventListener: (_: string, run: () => void) => changed.add(run),
     removeEventListener: (_: string, run: () => void) => changed.delete(run),
   }));
@@ -35,7 +35,7 @@ function Page() {
   return (
     <FilterSheet compact={compact} count={person ? 1 : 0} onClear={() => setPerson("")}>
       <FilterField label="Person"><button type="button" data-person onClick={() => setPerson("p1")}>{person || "All people"}</button></FilterField>
-      <FilterField label="Dates"><DateRangePopup from="2026-10-01" to="2026-10-14" onChange={() => undefined} className="dates" label="Dates" title="Dates" content="Dates" dialogLabel="Choose dates" fromLabel="From date" toLabel="To date" /></FilterField>
+      <FilterField label="Dates"><PaperRangePicker from="2026-10-01" to="2026-10-14" onChange={() => undefined} className="dates" label="Dates" panelLabel="Choose dates">Dates</PaperRangePicker></FilterField>
     </FilterSheet>
   );
 }

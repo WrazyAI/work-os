@@ -82,6 +82,6 @@ describe("review model", () => {
     expect(reportExcerpt(row("a", { markdown: "\n called the client\n* and more" }))).toContain("called the client");
     expect(reportExcerpt(row("a"))).toBe("No facts recorded");
     expect(submittedLabel(row("a"))).toBe("Not submitted");
-    expect(submittedLabel(row("a", { submitted_at: "2026-12-15T12:00:00.000Z" }))).toMatch(/^Submitted Dec 15, 2026, /);
+    expect(submittedLabel(row("a", { submitted_at: "2026-12-15T12:00:00.000Z" }))).toMatch(/^Submitted Dec 15, /);
   });
 });

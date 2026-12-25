@@ -15,8 +15,8 @@
 
 .admin-field-hint {
   margin: 2px 0 0;
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
   line-height: 1.5;
 }
 
@@ -24,60 +24,13 @@
 
 /* One quiet line per page: the title and its guide mark sit on the left, the
    utilities align to that line, and no subtitle competes with the page name. */
-.admin-workspace .masthead {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 20px;
-  height: auto;
-  min-height: 90px;
-  margin-bottom: 24px;
-  padding: 18px 0 16px;
-}
-
-.admin-masthead-copy {
-  grid-column: 1;
-  grid-row: 1;
-  min-width: 0;
-}
-
-.admin-workspace .mast-actions {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: center;
-  justify-self: end;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  max-width: 100%;
-}
 
 /* Below 900px the page name and its controls share one line: the way back to
    the employee view keeps its name for hover and screen readers and shows its
    icon, and the line takes no more height than its controls. */
-@media (max-width: 899px) {
-  .admin-workspace .masthead { min-height: 0; margin-bottom: 14px; padding: 12px 0; }
-  .admin-workspace .mast-actions .admin-switch:has(.admin-switch-label) { justify-content: center; width: 40px; min-height: 40px; padding: 0; }
-  .admin-switch-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
 
 /* On a phone's width the controls move below the title instead of squeezing it
    into two lines (design.md §4.3). */
-@media (max-width: 480px) {
-  .admin-workspace .masthead {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    row-gap: 8px;
-    padding: 14px 0 12px;
-  }
-
-  .admin-workspace .mast-actions {
-    grid-column: 1;
-    grid-row: 2;
-    justify-self: start;
-    justify-content: flex-start;
-    row-gap: 8px;
-  }
-}
 
 /* --- Notifications ------------------------------------------------------
    Administration uses the shared flyout stack unchanged: one position, one
@@ -93,70 +46,12 @@
   align-content: start;
 }
 
-/* --- Masthead switch ---------------------------------------------------- */
-
-/* `.admin-switch` and `.admin-switch-ghost` live in workspace-redesign.css:
-   the employee masthead renders the switch before this lazily loaded sheet is
-   requested, so its material must ship with the always-loaded styles. */
-
-/* The masthead's labeled admin Otto entry: same control material as the
-   workspace switch, but it keeps its label on one line when the utility row
-   wraps at narrow widths. */
-.admin-ask-otto {
-  white-space: nowrap;
-}
-
 /* --- KPI strip ---------------------------------------------------------- */
-
-.admin-kpi-strip {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-}
 
 /* --- Bands -------------------------------------------------------------- */
 
-.admin-band {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
-}
-
-.admin-band-roster,
-.admin-band-facts {
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-}
-
-/* The On shift card scrolls here; leave the card's title clear of the masthead
+/* The On shift card scrolls here; leave the card's title clear of the header
  * when the page lands. */
-.admin-band-roster,
-.admin-scroll-target {
-  scroll-margin-top: 18px;
-}
-
-.admin-scroll-target:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 2px;
-}
-
-@media (max-width: 1150px) {
-  .admin-kpi-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .admin-band,
-  .admin-band-roster,
-  .admin-band-facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 860px) {
-  .admin-kpi-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 
 /* --- Cards -------------------------------------------------------------- */
 
@@ -175,7 +70,7 @@
 }
 
 .admin-card-title small {
-  color: var(--muted);
+  color: var(--ui-muted);
 }
 
 /* The card's name never yields to its controls: it keeps one line, and the
@@ -205,64 +100,32 @@
   gap: 8px 10px;
   min-width: 0;
   margin-left: auto;
-}
-
-.admin-card-title .admin-card-help {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
-  border-radius: 9px;
-  background: transparent;
-  color: var(--muted);
-  font: 650 10.5px/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  cursor: pointer;
-}.admin-card-title .admin-card-help:hover {
-  background: var(--inset);
-  color: var(--ink);
-}.admin-card-title .admin-card-help[aria-expanded="true"] {
-  border-color: var(--signal-strong);
-  background: var(--inset);
-  color: var(--ink);
-}.admin-card-title .admin-card-help:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 2px;
 }.admin-blueprint-help {
   display: grid;
   gap: 14px;
   padding: 16px 20px 18px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }.admin-blueprint-help section {
   display: grid;
   gap: 3px;
 }.admin-blueprint-help h3 {
   margin: 0;
-  color: var(--ink);
-  font: 700 10px/1.3 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  color: var(--ui-text);
+  font: var(--weight-semibold) var(--type-note)/1.3 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }.admin-blueprint-help p {
   max-width: 70ch;
   margin: 0;
-  color: var(--muted);
-  font-size: 11.5px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
   line-height: 1.55;
-}
-
-.admin-subhead {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font: 700 10px/1.2 Manrope, Inter, sans-serif;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .admin-section-label {
   margin: 0;
-  color: var(--muted);
-  font: 700 10px/1.2 Manrope, Inter, sans-serif;
+  color: var(--ui-muted);
+  font: var(--weight-semibold) var(--type-note)/1.2 Manrope, Inter, sans-serif;
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -276,39 +139,39 @@
   min-height: 21px;
   padding: 3px 8px;
   border-radius: 999px;
-  background: var(--inset);
-  color: var(--muted);
-  font: 600 11px/1 Manrope, Inter, sans-serif;
+  background: var(--ui-inset);
+  color: var(--ui-muted);
+  font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, sans-serif;
   white-space: nowrap;
 }
 
 .admin-pill.ok {
-  background: var(--tool-success-soft);
-  color: var(--tool-success);
+  background: var(--ui-ok-soft);
+  color: var(--ui-ok);
 }
 
 .admin-pill.warn {
-  background: rgba(200, 137, 24, 0.14);
-  color: #8a5c08;
+  background: var(--ui-hover);
+  color: var(--ui-warning);
 }
 
 .admin-pill.err {
-  background: rgba(200, 78, 66, 0.1);
-  color: var(--danger);
+  background: var(--ui-hover);
+  color: var(--ui-danger);
 }
 
 .admin-pill.info {
-  background: var(--observed-soft);
-  color: var(--observed);
+  background: var(--ui-observed-soft);
+  color: var(--ui-observed);
 }
 
 .admin-pill.observed {
-  background: var(--observed-soft);
-  color: var(--observed);
+  background: var(--ui-observed-soft);
+  color: var(--ui-observed);
 }
 
 .admin-pill.neutral {
-  color: var(--muted);
+  color: var(--ui-muted);
 }
 
 .admin-dot {
@@ -316,22 +179,22 @@
   height: 8px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: var(--muted);
+  background: var(--ui-muted);
 }
 
-.admin-dot.ok { background: #82bd39; }
-.admin-dot.warn { background: #c88918; }
-.admin-dot.err { background: var(--danger); }
-.admin-dot.info { background: var(--observed); }
+.admin-dot.ok { background: var(--ui-chart-1); }
+.admin-dot.warn { background: var(--ui-amber); }
+.admin-dot.err { background: var(--ui-danger); }
+.admin-dot.info { background: var(--ui-observed); }
 
 .admin-avatar {
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ink) 12%, var(--paper));
-  color: var(--ink);
-  font-weight: 720;
+  background: color-mix(in srgb, var(--ui-text) 12%, var(--ui-sheet));
+  color: var(--ui-text);
+  font-weight: var(--weight-semibold);
 }
 
 /* A small mark beside a written name, for lists that name a person. */
@@ -350,64 +213,13 @@
 
 /* --- Buttons, fields, segmented ---------------------------------------- */
 
-.admin-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
-  border-radius: 10px;
-  background: var(--surface-raised, #fbfcf8);
-  color: var(--ink);
-  font: 650 11.5px/1 Manrope, Inter, sans-serif;
-  cursor: pointer;
-  transition: border-color 160ms var(--ease-product), background-color 160ms var(--ease-product), color 160ms var(--ease-product);
-}
-
-.admin-button:hover:not(:disabled) {
-  border-color: var(--line-strong, #c5cec1);
-  background: var(--inset);
-}
-
-.admin-button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.admin-button.primary {
-  border-color: transparent;
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.admin-button.primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 88%, var(--paper));
-}
-
-.admin-button.ghost {
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-}
-
-.admin-button.ghost:hover:not(:disabled) {
-  color: var(--ink);
-  background: rgba(24, 32, 24, 0.05);
-}
-
-.admin-button.danger {
-  color: var(--danger);
-  border-color: rgba(200, 78, 66, 0.35);
-}
-
 .admin-field {
   display: grid;
   gap: 4px;
-  font: 650 10px/1.2 Manrope, Inter, sans-serif;
+  font: var(--weight-semibold) var(--type-note)/1.2 Manrope, Inter, sans-serif;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--ui-muted);
 }
 
 .admin-field > span {
@@ -418,43 +230,19 @@
 .admin-field input {
   min-height: 34px;
   padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ui-rule) 92%, transparent);
   border-radius: 10px;
-  background: var(--surface-raised, #fbfcf8);
-  color: var(--ink);
-  font: 500 12px/1.4 Inter, "Segoe UI Variable Text", sans-serif;
+  background: var(--ui-raised);
+  color: var(--ui-text);
+  font: var(--weight-medium) var(--type-note)/1.4 Inter, "Segoe UI Variable Text", sans-serif;
   text-transform: none;
   letter-spacing: normal;
 }
 
 .admin-field select:focus-visible,
-.admin-field input:focus-visible,
-.admin-button:focus-visible,
-.admin-seg button:focus-visible,
-.admin-toolbar button:focus-visible {
-  outline: 2px solid var(--signal);
+.admin-field input:focus-visible {
+  outline: 2px solid var(--ui-text);
   outline-offset: 2px;
-}
-
-.admin-search {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  padding: 0 11px;
-  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
-  border-radius: 10px;
-  background: var(--surface-raised, #fbfcf8);
-  color: var(--muted);
-}
-
-.admin-search input {
-  min-width: 150px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: 500 12px/1.4 Inter, "Segoe UI Variable Text", sans-serif;
-  outline: none;
 }
 
 .admin-check {
@@ -462,12 +250,12 @@
   align-items: center;
   gap: 7px;
   min-height: 34px;
-  color: var(--muted);
-  font: 500 11.5px/1.2 Inter, sans-serif;
+  color: var(--ui-muted);
+  font: var(--weight-medium) var(--type-note)/1.2 Inter, sans-serif;
 }
 
 .admin-check input {
-  accent-color: #5e9d27;
+  accent-color: var(--ui-ok);
 }
 
 /* A set of checkboxes (the task drawer's assignees) stacks in one column so
@@ -477,73 +265,8 @@
   gap: 2px;
 }
 
-.admin-seg {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
-  border-radius: 999px;
-  background: var(--inset);
-}
-
-.admin-seg button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font: 620 11.5px/1 Manrope, Inter, sans-serif;
-  cursor: pointer;
-}
-
 /* On a narrow record the five views stay one readable row and scroll
    horizontally instead of wrapping into stacked grey blocks. */
-@media (max-width: 560px) {
-  .admin-seg,
-  .admin-card-controls .admin-seg {
-    display: flex;
-    width: 100%;
-    max-width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .admin-seg::-webkit-scrollbar {
-    display: none;
-  }
-
-  .admin-seg button,
-  .admin-card-controls .admin-seg button {
-    flex: 0 0 auto;
-    min-height: 34px;
-  }
-}
-
-.admin-seg button small {
-  color: inherit;
-  opacity: 0.72;
-  font-variant-numeric: tabular-nums;
-}
-
-.admin-seg button.active {
-  background: var(--surface-raised, #fbfcf8);
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgba(20, 30, 18, 0.08);
-}
-
-.admin-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: flex-end;
-  gap: 8px 10px;
-}
 
 /* --- Card controls band --------------------------------------------------
    Every toolbar page renders its filters and actions in `.admin-card-controls`
@@ -581,12 +304,6 @@
   margin-left: auto;
 }
 
-@media (max-width: 900px) {
-
-  /* The search field grows into the row it leads instead of leaving a gap
-     beside the filters it shares the line with. */
-}
-
 /* The title action follows the same touch-size step as the old controls-row
    button once the compact desktop class ends (design.md §11, §12). */
 
@@ -616,32 +333,12 @@
     margin-left: 0;
   }
 
-  .admin-card-controls .admin-field,
-  .admin-card-controls .admin-search {
+  .admin-card-controls .admin-field {
     flex: 1 1 160px;
-  }
-
-  .admin-card-controls .admin-seg {
-    flex-wrap: wrap;
-    width: 100%;
-    border-radius: 14px;
-  }
-
-  .admin-card-controls .admin-seg button {
-    flex: 1 1 auto;
-    justify-content: center;
-    min-height: 40px;
-  }
-
-  .admin-card-controls .admin-button {
-    width: 100%;
-    justify-content: center;
-    min-height: 40px;
   }
 
   .admin-card-controls .admin-field select,
   .admin-card-controls .admin-field input,
-  .admin-card-controls .admin-search,
   .admin-card-controls .admin-check {
     min-height: 40px;
   }
@@ -652,21 +349,8 @@
    §11, §12). Scoped to that row so other sections keep their own band
    breakpoints. */
 
-/* --- Compact date-range filter (EOD Review) --------------------------------
-   One icon-only filter-cone button sits on the controls row beside the status
-   views and expands a small popup with the native From/To pickers. The popup
-   anchors under the button and floats above the card body; the control
-   measures itself on open and clamps the popup to the viewport (flipping it
-   above the button when the space below is too small), so no page position
-   can push it off-screen. The applied range lives in the popup's inputs, and
-   the button keeps a quiet applied state: while a range other than the 30-day
-   default is applied, a small accent dot rides the button's top corner and
-   the cone steps up from muted to ink (design.md §8.2, §16.2). */
-.admin-range {
-  position: relative;
-  min-width: 0;
-}
-
+/* The report queue's dates: an icon button that wears a dot while they are not
+   the last 30 days. */
 .admin-range-button {
   position: relative;
   display: inline-flex;
@@ -675,33 +359,33 @@
   width: 34px;
   min-height: 34px;
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ui-rule) 92%, transparent);
   border-radius: 10px;
-  background: var(--surface-raised, #fbfcf8);
-  color: var(--ink);
+  background: var(--ui-raised);
+  color: var(--ui-text);
   cursor: pointer;
   transition: border-color 160ms var(--ease-product), background-color 160ms var(--ease-product);
 }
 
 .admin-range-button:hover,
 .admin-range-button[aria-expanded="true"] {
-  border-color: var(--line-strong, #c5cec1);
-  background: #f2f4ee;
+  border-color: var(--ui-rule-strong);
+  background: var(--ui-paper);
 }
 
 .admin-range-button:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--ui-text);
   outline-offset: 2px;
 }
 
 .admin-range-button svg {
-  color: var(--muted);
+  color: var(--ui-muted);
 }
 
 /* The quiet applied state: a small dot on the top corner, with the cone
    reading ink instead of muted. The default range stays plain. */
 .admin-range-button.is-active svg {
-  color: var(--ink);
+  color: var(--ui-text);
 }
 
 .admin-range-button.is-active::after {
@@ -712,35 +396,8 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--signal-strong, #7cc936);
-  box-shadow: 0 0 0 2px var(--surface-raised, #fbfcf8);
-}
-
-.admin-range-popup {
-  position: absolute;
-  left: 0;
-  top: calc(100% + 6px);
-  z-index: 20;
-  display: grid;
-  gap: 10px;
-  width: min(320px, calc(100vw - 40px));
-  padding: 12px;
-  border: 1px solid #d7ddd3;
-  border-radius: 12px;
-  background: var(--white, #fdfefa);
-  box-shadow: 0 18px 48px rgba(20, 30, 18, 0.16), 0 2px 8px rgba(20, 30, 18, 0.06);
-  animation: admin-range-in 140ms var(--ease-product) both;
-}
-
-@keyframes admin-range-in {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-range-popup {
-    animation: none;
-  }
+  background: var(--ui-ok);
+  box-shadow: 0 0 0 2px var(--ui-raised);
 }
 
 /* Narrow layout: the range group keeps the icon button at the stacked 40px
@@ -784,15 +441,15 @@
   min-width: 640px;
   border-collapse: collapse;
   text-align: left;
-  font-size: 12.5px;
+  font-size: var(--type-small);
 }
 
 .admin-table thead th {
   padding: 11px 18px;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font: 700 10px/1.2 Manrope, Inter, sans-serif;
+  border-top: 1px solid var(--ui-rule);
+  border-bottom: 1px solid var(--ui-rule);
+  color: var(--ui-muted);
+  font: var(--weight-semibold) var(--type-note)/1.2 Manrope, Inter, sans-serif;
   letter-spacing: 0.07em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -800,8 +457,8 @@
 
 .admin-table tbody td {
   padding: 14px 18px;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  color: var(--ink);
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-rule) 70%, transparent);
+  color: var(--ui-text);
   vertical-align: middle;
 }
 
@@ -812,30 +469,24 @@
 
 .admin-table tbody tr:not(.static):hover,
 .admin-table tbody tr:not(.static):focus-visible {
-  background: rgba(24, 32, 24, 0.035);
+  background: color-mix(in srgb, var(--ui-ink) 3.5%, transparent);
 }
 
 .admin-table tbody tr.selected {
-  background: rgba(184, 255, 90, 0.14);
-  box-shadow: inset 0 0 0 1px rgba(94, 157, 39, 0.4);
+  background: color-mix(in srgb, var(--ui-lime) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-ok) 40%, transparent);
 }
 
 .admin-table b.is-done {
-  color: var(--muted);
+  color: var(--ui-muted);
   text-decoration: line-through;
-  font-weight: 560;
+  font-weight: var(--weight-semibold);
 }
 
 
 /* A task's attachment stack sits beside its status. The cards are deliberately
    small and tilted; hover/focus lifts them and reveals one fixed tooltip that
    names the file and image counts. */
-.admin-status-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
 
 .admin-attachment-stack {
   position: relative;
@@ -857,16 +508,16 @@
   width: 16px;
   height: 19px;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ui-rule) 85%, transparent);
   border-radius: 3px;
-  background: var(--surface-raised, #fbfcf8);
-  box-shadow: 0 1px 2px rgba(20, 30, 18, 0.06);
-  color: var(--muted);
+  background: var(--ui-raised);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ui-ink) 6%, transparent);
+  color: var(--ui-muted);
   transition: transform 160ms var(--ease-product), color 160ms var(--ease-product);
 }
 
 .admin-attachment-card.is-back {
-  background: color-mix(in srgb, var(--surface-raised, #fbfcf8) 72%, var(--line));
+  background: color-mix(in srgb, var(--ui-raised) 72%, var(--ui-rule));
   transform: translateX(2px) rotate(-10deg);
 }
 
@@ -876,19 +527,19 @@
 
 .admin-attachment-stack:hover .admin-attachment-card.is-back,
 .admin-attachment-stack:focus-visible .admin-attachment-card.is-back {
-  color: var(--ink-soft);
+  color: var(--ui-text-soft);
   transform: translateX(2px) translateY(-2px) rotate(-13deg);
 }
 
 .admin-attachment-stack:hover .admin-attachment-card.is-front,
 .admin-attachment-stack:focus-visible .admin-attachment-card.is-front {
-  color: var(--ink-soft);
+  color: var(--ui-text-soft);
   transform: translateX(-3px) translateY(-2px) rotate(11deg);
 }
 
 .admin-attachment-stack:focus-visible {
   border-radius: 6px;
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--ui-text);
   outline-offset: 3px;
 }
 
@@ -902,9 +553,9 @@
   padding: 0 2px;
   place-items: center;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--surface-raised, #fff);
-  font: 700 8px/1 Inter, sans-serif;
+  background: var(--ui-text);
+  color: var(--ui-on-fill);
+  font: var(--weight-semibold) var(--type-note)/1 Inter, sans-serif;
 }
 
 .admin-attachment-tooltip {
@@ -913,12 +564,12 @@
   box-sizing: border-box;
   width: 220px;
   padding: 8px 10px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 8px;
-  background: var(--surface-raised, #fff);
-  box-shadow: 0 8px 24px rgba(20, 30, 18, 0.12);
-  color: var(--ink);
-  font: 600 11px/1.45 Inter, sans-serif;
+  background: var(--ui-raised);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ui-ink) 12%, transparent);
+  color: var(--ui-text);
+  font: var(--weight-semibold) var(--type-note)/1.45 Inter, sans-serif;
   text-align: center;
   pointer-events: none;
 }
@@ -945,23 +596,6 @@
   .admin-attachment-stack:focus-visible .admin-attachment-card.is-front {
     transform: translateX(-3px) rotate(8deg);
   }
-}
-
-.admin-table-foot {
-  margin: 0;
-  padding: 10px 18px 14px;
-  color: var(--muted);
-  font-size: 11.5px;
-}
-
-.admin-table-foot button {
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: 650 11.5px/1 Manrope, Inter, sans-serif;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 /* Below the tablet class a record is a card, not a cropped table: the key
@@ -1000,19 +634,19 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px 14px;
     padding: 12px 14px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--ui-rule);
     border-radius: 12px;
-    background: var(--paper, #fafaf6);
+    background: var(--ui-sheet);
   }
 
   .admin-table tbody tr:hover,
   .admin-table tbody tr:focus-within {
-    background: var(--surface-raised, #fbfcf8);
+    background: var(--ui-raised);
   }
 
   .admin-table tbody tr.selected {
-    background: var(--surface-raised, #fbfcf8);
-    box-shadow: inset 0 0 0 1px var(--line-strong, #c5cec1);
+    background: var(--ui-raised);
+    box-shadow: inset 0 0 0 1px var(--ui-rule-strong);
   }
 
   .admin-table tbody td {
@@ -1026,8 +660,8 @@
     content: attr(data-label);
     display: block;
     margin-bottom: 3px;
-    color: var(--muted);
-    font: 700 9px/1.2 Manrope, Inter, sans-serif;
+    color: var(--ui-muted);
+    font: var(--weight-semibold) var(--type-note)/1.2 Manrope, Inter, sans-serif;
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
@@ -1051,15 +685,11 @@
   .admin-table tbody td.admin-row-actions {
     grid-column: 1 / -1;
     padding-top: 10px;
-    border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--ui-rule) 72%, transparent);
   }
 
   .admin-table tbody td.admin-row-actions::before {
     display: none;
-  }
-
-  .admin-table tbody td.admin-row-actions .admin-row-actions-inner {
-    justify-content: flex-end;
   }
 
   .admin-table.compact tbody {
@@ -1073,7 +703,7 @@
 
 .admin-table.compact {
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--type-note);
 }
 
 .admin-table.compact thead th,
@@ -1081,20 +711,9 @@
   padding: 7px 10px 7px 0;
 }
 
-.admin-person {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  max-width: 100%;
-}
-
 /* The identity copy is a flex item with nowrap children. Give it an explicit
    zero minimum so a bounded cell (the EOD queue's fixed tracks) shrinks it and
    the subtitle ellipsizes instead of painting over the next column. */
-.admin-person > span:not(.admin-avatar) {
-  min-width: 0;
-}
 
 /* Two-line record cell without an avatar: the name on its own line, the muted
    detail beneath, in the same rhythm as .admin-person. */
@@ -1104,21 +723,19 @@
   min-width: 0;
 }
 
-.admin-record b,
-.admin-person b {
+.admin-record b {
   display: block;
-  font-weight: 650;
-  color: var(--ink);
+  font-weight: var(--weight-semibold);
+  color: var(--ui-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.admin-record small,
-.admin-person small {
+.admin-record small {
   display: block;
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1130,7 +747,7 @@
 }
 
 .admin-numeric.warn {
-  color: var(--danger);
+  color: var(--ui-danger);
 }
 
 /* The record's one action cell: the completion control and the ellipsis sit on
@@ -1140,34 +757,16 @@
   text-align: right;
 }
 
-.admin-row-actions-inner {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .admin-quiet {
-  color: var(--muted);
-  font-size: 11.5px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
 }
 
 .admin-empty-note {
   margin: 0;
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
   line-height: 1.5;
-}
-
-.admin-ready {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
-.admin-ready svg {
-  color: #5e9d27;
 }
 
 /* --- Sortable table headers ---------------------------------------------
@@ -1206,15 +805,15 @@
 
 .admin-sort-button:hover,
 .admin-sort-button.is-active {
-  color: var(--ink);
+  color: var(--ui-text);
 }
 
 .admin-sort-button:hover {
-  background: rgba(24, 32, 24, 0.035);
+  background: color-mix(in srgb, var(--ui-ink) 3.5%, transparent);
 }
 
 .admin-sort-button:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--ui-text);
   outline-offset: -2px;
 }
 
@@ -1257,10 +856,8 @@
 /* --- Lists -------------------------------------------------------------- */
 
 .admin-attention,
-.admin-activity,
 .admin-rows,
 .admin-chips,
-.admin-sources,
 .admin-share,
 .admin-feature-list,
 .admin-recap-list {
@@ -1277,7 +874,7 @@
 
 .admin-rows.spaced > li {
   padding: 9px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-rule) 65%, transparent);
 }
 
 .admin-rows.spaced > li:last-child {
@@ -1290,8 +887,8 @@
   justify-content: space-between;
   gap: 12px;
   min-width: 0;
-  font-size: 12.5px;
-  color: var(--ink);
+  font-size: var(--type-small);
+  color: var(--ui-text);
 }
 
 .admin-rows > li span {
@@ -1302,8 +899,8 @@
 
 .admin-rows > li small {
   display: block;
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
 }
 
 /* A recorded row that opens its own detail (a person's updates) turns the
@@ -1327,16 +924,12 @@
 
 .admin-rows > li > button:hover,
 .admin-rows > li > button:focus-visible {
-  background: rgba(24, 32, 24, 0.035);
+  background: color-mix(in srgb, var(--ui-ink) 3.5%, transparent);
 }
 
 .admin-rows > li > button:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--ui-text);
   outline-offset: 2px;
-}
-
-.admin-actor {
-  gap: 10px;
 }
 
 .admin-chips {
@@ -1351,11 +944,11 @@
   gap: 10px;
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ui-rule) 80%, transparent);
   border-radius: 12px;
   background: transparent;
-  color: var(--ink);
-  font: 500 12.5px/1.45 Inter, sans-serif;
+  color: var(--ui-text);
+  font: var(--weight-medium) var(--type-small)/1.45 Inter, sans-serif;
   text-align: left;
   cursor: pointer;
   transition: border-color 140ms var(--ease-product), background-color 140ms var(--ease-product);
@@ -1366,8 +959,8 @@
 }
 
 .admin-attention li button:hover {
-  border-color: var(--line-strong, #c5cec1);
-  background: rgba(24, 32, 24, 0.03);
+  border-color: var(--ui-rule-strong);
+  background: color-mix(in srgb, var(--ui-ink) 3%, transparent);
 }
 
 .admin-attention li b {
@@ -1376,120 +969,11 @@
 }
 
 .admin-attention .admin-dot.error,
-.admin-attention .admin-dot.err { background: var(--danger); }
-
-.admin-activity > li {
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
-}
-
-.admin-activity > li:last-child {
-  border-bottom: 0;
-}
+.admin-attention .admin-dot.err { background: var(--ui-danger); }
 
 /* Every activity row opens its full record: the whole row is one quiet button
    with the evidence groups' hover language, and its icon/meta sit in the same
    rhythm as before. */
-.admin-activity > li > button {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 8px 9px 2px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 140ms var(--ease-product);
-}
-
-.admin-activity > li > button:hover,
-.admin-activity > li > button:focus-visible {
-  background: rgba(24, 32, 24, 0.035);
-}
-
-.admin-activity > li > button:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 2px;
-}
-
-.admin-activity-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  flex: 0 0 auto;
-  border-radius: 9px;
-  background: #eef0e8;
-  color: var(--ink);
-}
-
-.admin-activity b {
-  display: block;
-  font-size: 12.5px;
-  font-weight: 620;
-}
-
-.admin-activity small {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.admin-activity-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  white-space: nowrap;
-}
-
-.admin-sources {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0;
-}
-
-.admin-sources li {
-  display: grid;
-  gap: 4px;
-  padding: 14px 18px;
-  border-right: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  min-width: 0;
-}
-
-.admin-sources li:last-child {
-  border-right: 0;
-}
-
-.admin-sources span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink);
-  font: 650 12px/1.2 Manrope, Inter, sans-serif;
-}
-
-.admin-sources small {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.admin-sources b {
-  color: var(--muted);
-  font: 500 11px/1.3 Inter, sans-serif;
-}
-
-@media (max-width: 1150px) {
-  .admin-sources {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .admin-sources li:nth-child(2n) {
-    border-right: 0;
-  }
-}
 
 /* --- KV blocks and drawers content ------------------------------------- */
 
@@ -1506,25 +990,25 @@
 }
 
 .admin-kv span {
-  color: var(--muted);
-  font: 700 9.5px/1.2 Manrope, Inter, sans-serif;
+  color: var(--ui-muted);
+  font: var(--weight-semibold) var(--type-note)/1.2 Manrope, Inter, sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .admin-kv b {
-  color: var(--ink);
-  font: 620 12.5px/1.4 Inter, sans-serif;
+  color: var(--ui-text);
+  font: var(--weight-semibold) var(--type-small)/1.4 Inter, sans-serif;
   overflow-wrap: anywhere;
 }
 
 .admin-kv b.is-mono {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 11.5px;
+  font-size: var(--type-note);
 }
 
 .admin-kv b.is-warn {
-  color: var(--warning-ink);
+  color: var(--ui-warning);
 }
 
 .admin-block {
@@ -1538,14 +1022,14 @@
   align-items: center;
   gap: 7px;
   margin: 0;
-  color: var(--muted);
-  font: 700 10px/1.2 Manrope, Inter, sans-serif;
+  color: var(--ui-muted);
+  font: var(--weight-semibold) var(--type-note)/1.2 Manrope, Inter, sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .admin-block h3.is-observed {
-  color: var(--observed);
+  color: var(--ui-observed);
 }
 
 .admin-drawer-grid {
@@ -1564,7 +1048,7 @@
 
 .admin-person-record > .admin-block + .admin-block {
   padding-top: 22px;
-  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--ui-rule) 70%, transparent);
 }
 
 .admin-person-record .admin-kv-grid {
@@ -1593,16 +1077,16 @@
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-  text-decoration-color: color-mix(in srgb, var(--ink) 65%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--ui-text) 65%, transparent);
 }
 
 .admin-kv-link:hover b {
-  text-decoration-color: var(--ink);
+  text-decoration-color: var(--ui-text);
 }
 
 .admin-kv-link:focus-visible {
   border-radius: 4px;
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--ui-text);
   outline-offset: 4px;
 }
 
@@ -1618,7 +1102,7 @@
   display: grid;
   gap: 5px;
   padding: 10px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-rule) 65%, transparent);
 }
 
 .admin-recap-items > li:first-child {
@@ -1638,42 +1122,19 @@
 }
 
 .admin-recap-head b {
-  color: var(--ink);
-  font-size: 12px;
+  color: var(--ui-text);
+  font-size: var(--type-note);
 }
 
 .admin-recap-items p {
   display: -webkit-box;
   overflow: hidden;
   margin: 0;
-  color: var(--ink-soft);
-  font-size: 12px;
+  color: var(--ui-text-soft);
+  font-size: var(--type-note);
   line-height: 1.5;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.admin-block-action {
-  justify-self: start;
-  min-height: 32px;
-  padding: 6px 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: 650 11.5px/1.4 Manrope, Inter, sans-serif;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.admin-block-action:hover {
-  text-decoration-color: var(--signal-deep);
-}
-
-.admin-block-action:focus-visible {
-  border-radius: 4px;
-  outline: 2px solid var(--signal);
-  outline-offset: 3px;
 }
 
 .admin-report-summary {
@@ -1699,30 +1160,30 @@
 }
 
 .admin-report-date b {
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 660;
+  color: var(--ui-text);
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-  text-decoration-color: color-mix(in srgb, var(--ink) 65%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--ui-text) 65%, transparent);
 }
 
 .admin-report-row:hover .admin-report-date b,
 .admin-report-row:focus-visible .admin-report-date b {
-  text-decoration-color: var(--ink);
+  text-decoration-color: var(--ui-text);
 }
 
 .admin-report-date small {
-  color: var(--muted);
-  font-size: 10.5px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
 }
 
 .admin-report-title {
   min-width: 0;
   overflow: hidden;
-  color: var(--ink-soft);
-  font-size: 12px;
+  color: var(--ui-text-soft);
+  font-size: var(--type-note);
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1736,51 +1197,6 @@
 /* Worktivity evidence keeps a small real frame beside the row: the thumbnail
    is the record, not decoration. Restricted frames say so instead of loading
    a placeholder that looks like a broken image. */
-.admin-evidence-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.admin-evidence-time {
-  flex: 0 0 62px;
-  color: var(--muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.admin-evidence-frame,
-.admin-evidence-thumb-missing {
-  flex: 0 0 auto;
-  width: 46px;
-  height: 32px;
-  border-radius: 5px;
-  object-fit: cover;
-  background: var(--inset);
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-}
-
-.admin-evidence-thumb-missing {
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.admin-evidence-frame.eod-shot-unavailable {
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  font-size: 8px;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
 
 @media (max-width: 860px) {
   .admin-today-grid {
@@ -1821,19 +1237,19 @@
 
 .admin-activity-person b {
   display: block;
-  color: var(--ink);
-  font-weight: 650;
+  color: var(--ui-text);
+  font-weight: var(--weight-semibold);
 }
 
 .admin-activity-person small {
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
 }
 
 .admin-activity-detail-text {
   margin: 0;
-  color: var(--ink-soft, #304033);
-  font-size: 13px;
+  color: var(--ui-text-soft);
+  font-size: var(--type-small);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -1849,7 +1265,7 @@
   display: flex;
   justify-content: flex-end;
   padding: var(--side-panel-gap, 12px);
-  background: rgba(18, 27, 17, 0.28);
+  background: color-mix(in srgb, var(--ui-ink) 28%, transparent);
 }
 
 .admin-drawer {
@@ -1860,10 +1276,10 @@
   height: 100%;
   max-height: 100%;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 16px;
-  background: var(--paper, #fafaf6);
-  box-shadow: -18px 0 48px rgba(18, 27, 17, 0.14);
+  background: var(--ui-sheet);
+  box-shadow: -18px 0 48px color-mix(in srgb, var(--ui-ink) 14%, transparent);
   animation: admin-drawer-in 200ms var(--ease-product);
 }
 
@@ -1878,19 +1294,19 @@
   justify-content: space-between;
   gap: 12px;
   padding: 18px 22px 14px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--ui-rule);
 }
 
 .admin-drawer-head h2 {
   margin: 0;
-  font: 700 17px/1.25 Manrope, Inter, sans-serif;
-  color: var(--ink);
+  font: var(--weight-semibold) var(--type-lead)/1.25 Manrope, Inter, sans-serif;
+  color: var(--ui-text);
 }
 
 .admin-drawer-head p {
   margin: 3px 0 0;
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
 }
 
 .admin-drawer-head .icon {
@@ -1912,13 +1328,8 @@
 
 .admin-drawer-foot {
   padding: 14px 22px 16px;
-  border-top: 1px solid var(--line);
-  background: var(--surface-raised, #fbfcf8);
-}
-
-.admin-decision {
-  display: grid;
-  gap: 10px;
+  border-top: 1px solid var(--ui-rule);
+  background: var(--ui-raised);
 }
 
 .admin-decision-actions {
@@ -1951,14 +1362,6 @@
   padding: 16px 20px;
 }
 
-.admin-drawer .eod-reading-section-body {
-  padding-left: 20px;
-}
-
-.admin-drawer .eod-reading-section-body ul {
-  gap: 8px;
-}
-
 .admin-drawer .eod-reading-sources {
   margin-top: 14px;
   gap: 8px;
@@ -1980,7 +1383,7 @@
   gap: 5px;
   height: 170px;
   padding-top: 4px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--ui-rule);
 }
 
 .admin-grouped-col {
@@ -2023,8 +1426,8 @@
 .admin-stack-axis {
   display: flex;
   gap: 5px;
-  color: var(--muted);
-  font-size: 9.5px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
 }
 
 .admin-stack-axis span {
@@ -2047,8 +1450,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
 }
 
 .admin-chart-legend i {
@@ -2074,12 +1477,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--ink);
-  font-size: 12px;
+  color: var(--ui-text);
+  font-size: var(--type-note);
 }
 
 .admin-share-label small {
-  color: var(--muted);
+  color: var(--ui-muted);
   margin-left: 6px;
 }
 
@@ -2087,103 +1490,38 @@
   height: 7px;
   border-radius: 999px;
   overflow: hidden;
-  background: #eceee6;
+  background: var(--ui-soft);
 }
 
 .admin-share-track i {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #8ac63f, var(--signal));
+  background: linear-gradient(90deg, var(--ui-chart-1), var(--ui-lime));
 }
 
 .admin-share b {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  font: 650 12px/1 Manrope, Inter, sans-serif;
+  font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, sans-serif;
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  color: var(--ui-text);
 }
 
 .admin-share b small {
-  color: var(--muted);
-  font-weight: 500;
+  color: var(--ui-muted);
+  font-weight: var(--weight-medium);
 }
 
 /* --- Brief -------------------------------------------------------------- */
 
-.admin-brief-lead {
-  margin: 0;
-  color: var(--ink);
-  font-size: 13.5px;
-  line-height: 1.6;
-  max-width: 92ch;
-}
-
-.admin-brief-columns {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 22px;
-}
-
-.admin-brief-columns h3 {
-  margin: 0 0 7px;
-  color: var(--muted);
-  font: 700 10px/1.2 Manrope, Inter, sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.admin-brief-columns ul {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.admin-brief-columns li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-@media (max-width: 980px) {
-  .admin-brief-columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 /* --- Drawer evidence and recap disclosures ----------------------------- */
-
-.admin-drawer-accordions {
-  display: grid;
-  gap: 0;
-  border-top: 1px solid var(--line);
-}
-
-.admin-drawer-quick {
-  display: flex;
-  justify-content: flex-start;
-}
 
 .admin-drawer-panel {
   display: grid;
   gap: 10px;
   padding: 0 0 12px;
-}
-
-.admin-drawer-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  color: var(--muted);
-  font-size: 10.5px;
 }
 
 .admin-evidence-list {
@@ -2194,21 +1532,14 @@
   list-style: none;
 }
 
-.admin-evidence-item {
-  display: flex;
-  gap: 10px;
-  padding: 9px 0;
-  border-top: 1px solid var(--line);
-}
-
 .admin-evidence-thumb {
   flex: none;
   width: 64px;
   height: 42px;
   padding: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 8px;
-  background: var(--surface);
+  background: var(--ui-ground);
   overflow: hidden;
   cursor: zoom-in;
 }
@@ -2226,23 +1557,22 @@
   place-items: center;
   width: 100%;
   height: 100%;
-  color: var(--muted);
-  font-size: 8px;
-  font-weight: 650;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 
-.admin-evidence-thumb:focus-visible,
-.admin-shot-close:focus-visible {
-  outline: 2px solid var(--focus, #4a7d22);
+.admin-evidence-thumb:focus-visible {
+  outline: 2px solid var(--ui-text);
   outline-offset: 2px;
 }
 
 .admin-evidence-thumb.is-empty {
   display: grid;
   place-items: center;
-  color: var(--muted);
+  color: var(--ui-muted);
   cursor: default;
 }
 
@@ -2253,39 +1583,19 @@
 }
 
 .admin-evidence-copy strong {
-  color: var(--ink);
-  font-size: 12px;
+  color: var(--ui-text);
+  font-size: var(--type-note);
 }
 
 .admin-evidence-copy small {
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
   line-height: 1.45;
-}
-
-.admin-evidence-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.admin-evidence-meta a {
-  color: var(--ink-soft);
-  font-size: 10.5px;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 .admin-recap-list {
   display: grid;
   gap: 8px;
-}
-
-.admin-drawer-panel-foot {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 2px;
 }
 
 .admin-shot-modal {
@@ -2304,10 +1614,10 @@
   grid-template-rows: auto minmax(0, 1fr);
   width: min(880px, 100%);
   max-height: min(760px, 100%);
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 14px;
-  background: var(--paper, var(--surface, #fff));
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
+  background: var(--ui-sheet);
+  box-shadow: 0 24px 80px color-mix(in srgb, var(--ui-ink) 38%, transparent);
   overflow: hidden;
 }
 
@@ -2317,23 +1627,11 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--ui-rule);
 }
 
 .admin-shot-dialog header strong {
-  font-size: 12px;
-}
-
-.admin-shot-close {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink);
-  cursor: pointer;
+  font-size: var(--type-note);
 }
 
 .admin-shot-dialog img {
@@ -2341,36 +1639,12 @@
   width: 100%;
   max-height: calc(min(808px, 100vh - var(--app-frame-top, 0px)) - 150px);
   object-fit: contain;
-  background: #111;
+  background: var(--ui-ink);
 }
 
 @media (max-width: 560px) {
-  .admin-evidence-item { flex-direction: row; }
   .admin-evidence-thumb { width: 64px; height: 42px; }
   .admin-shot-modal { padding: 12px; }
-}
-
-
-.admin-details {
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
-}
-
-.admin-details summary {
-  cursor: pointer;
-  color: var(--muted);
-  font: 650 11.5px/1.4 Manrope, Inter, sans-serif;
-}
-
-.admin-details pre {
-  margin: 10px 0 0;
-  padding: 12px;
-  border-radius: 10px;
-  background: #eef0e8;
-  color: var(--ink-soft, #304033);
-  font: 500 11.5px/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 /* --- Evidence groups ---------------------------------------------------- */
@@ -2379,76 +1653,6 @@
    min-width and a shrinkable column it refuses to shrink below its nowrap
    detail line and clips at narrow widths; the detail line ellipsises once the
    item can shrink. */
-.admin-groups {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  min-width: 0;
-}
-
-.admin-groups h3 {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 0;
-  padding: 9px 18px;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: var(--inset);
-  color: var(--muted);
-  font: 700 10.5px/1.3 Manrope, Inter, sans-serif;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.admin-groups h3 small {
-  color: var(--muted);
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.admin-groups ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.admin-groups li button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  width: 100%;
-  padding: 11px 18px;
-  border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 140ms var(--ease-product);
-}
-
-.admin-groups li button:hover {
-  background: rgba(24, 32, 24, 0.03);
-}
-
-.admin-groups li b {
-  display: block;
-  color: var(--ink);
-  font: 620 12.5px/1.4 Inter, sans-serif;
-}
-
-.admin-groups li small {
-  display: block;
-  color: var(--muted);
-  font-size: 11.5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 62ch;
-}
 
 .admin-recap-list {
   gap: 0;
@@ -2458,7 +1662,7 @@
   display: grid;
   gap: 8px;
   padding: 14px 20px;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-rule) 65%, transparent);
 }
 
 .admin-recap-list > li:last-child {
@@ -2474,38 +1678,33 @@
 
 .admin-recap-head b {
   display: block;
-  color: var(--ink);
-  font: 650 12.5px/1.3 Manrope, Inter, sans-serif;
+  color: var(--ui-text);
+  font: var(--weight-semibold) var(--type-small)/1.3 Manrope, Inter, sans-serif;
 }
 
 .admin-recap-head small {
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
 }
 
 .admin-recap-list p {
   margin: 0;
-  color: var(--ink-soft, #304033);
-  font-size: 12.5px;
+  color: var(--ui-text-soft);
+  font-size: var(--type-small);
   line-height: 1.6;
 }
 
 .admin-recap-list p.admin-quiet {
-  color: var(--muted);
+  color: var(--ui-muted);
 }
 
 .admin-shot {
   width: 100%;
   border-radius: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
 }
 
 /* --- Integration rows --------------------------------------------------- */
-
-.admin-integration-row {
-  display: grid;
-  gap: 12px;
-}
 
 /* --- Feature toggles ---------------------------------------------------- */
 
@@ -2519,7 +1718,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 11px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-rule) 65%, transparent);
 }
 
 .admin-feature-list > li:last-child {
@@ -2528,14 +1727,14 @@
 
 .admin-feature-list b {
   display: block;
-  color: var(--ink);
-  font: 640 12.5px/1.4 Inter, sans-serif;
+  color: var(--ui-text);
+  font: var(--weight-semibold) var(--type-small)/1.4 Inter, sans-serif;
 }
 
 .admin-feature-list small {
   display: block;
-  color: var(--muted);
-  font-size: 11.5px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
   line-height: 1.5;
   max-width: 70ch;
 }
@@ -2558,7 +1757,7 @@
   width: 36px;
   height: 20px;
   border-radius: 999px;
-  background: #d9ded5;
+  background: var(--ui-off);
   transition: background-color 160ms var(--ease-product);
 }
 
@@ -2570,13 +1769,13 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(20, 30, 18, 0.2);
+  background: var(--ui-white);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ui-ink) 20%, transparent);
   transition: transform 160ms var(--ease-product);
 }
 
 .admin-toggle input:checked + span {
-  background: var(--signal-deep);
+  background: var(--ui-ok);
 }
 
 .admin-toggle input:checked + span::after {
@@ -2584,14 +1783,14 @@
 }
 
 .admin-toggle input:focus-visible + span {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--ui-text);
   outline-offset: 2px;
 }
 
 .admin-toggle em {
   font-style: normal;
-  color: var(--muted);
-  font: 600 11px/1 Manrope, Inter, sans-serif;
+  color: var(--ui-muted);
+  font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, sans-serif;
   min-width: 46px;
 }
 
@@ -2602,17 +1801,17 @@
   align-items: center;
   gap: 10px;
   padding: 10px 13px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 12px;
-  background: var(--surface-raised, #fbfcf8);
-  color: var(--ink);
-  font-size: 12px;
+  background: var(--ui-raised);
+  color: var(--ui-text);
+  font-size: var(--type-note);
   line-height: 1.5;
 }
 
-.admin-notice.ok { border-color: rgba(130, 189, 57, 0.5); background: rgba(184, 255, 90, 0.12); }
-.admin-notice.warn { border-color: rgba(200, 137, 24, 0.4); background: rgba(200, 137, 24, 0.08); }
-.admin-notice.err { border-color: rgba(200, 78, 66, 0.35); background: rgba(200, 78, 66, 0.07); }
+.admin-notice.ok { border-color: var(--ui-rule); background: color-mix(in srgb, var(--ui-lime) 12%, transparent); }
+.admin-notice.warn { border-color: var(--ui-rule); background: var(--ui-hover); }
+.admin-notice.err { border-color: var(--ui-rule); background: var(--ui-hover); }
 
 .admin-notice-action {
   margin-left: auto;
@@ -2662,21 +1861,21 @@
 }
 
 .admin-empty strong {
-  color: var(--ink);
-  font: 650 13px/1.4 Manrope, Inter, sans-serif;
+  color: var(--ui-text);
+  font: var(--weight-semibold) var(--type-small)/1.4 Manrope, Inter, sans-serif;
 }
 
 .admin-empty p {
   margin: 0;
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
   line-height: 1.5;
 }
 
 .admin-disclaimer {
   margin: 0;
-  color: var(--muted);
-  font-size: 10.5px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
   line-height: 1.5;
   text-align: center;
 }
@@ -2687,12 +1886,8 @@
   }
 
   .admin-toggle > span,
-  .admin-toggle > span::after,
-  .admin-button,
-  .admin-switch,
-  .admin-switch-ghost,
-  .admin-activity > li > button,
-  .admin-rows > li > button {
+.admin-toggle > span::after,
+.admin-rows > li > button {
     transition: none;
   }
 }
@@ -2716,13 +1911,13 @@
   gap: 3px;
   min-width: 0;
   max-width: min(240px, 100%);
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 10px;
   padding: 8px 10px;
-  background: var(--white);
-  box-shadow: 0 14px 40px rgba(18, 27, 17, 0.14);
-  color: var(--muted);
-  font-size: 10.5px;
+  background: var(--ui-raised);
+  box-shadow: 0 14px 40px color-mix(in srgb, var(--ui-ink) 14%, transparent);
+  color: var(--ui-muted);
+  font-size: var(--type-note);
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
   transform: translateX(-50%);
@@ -2736,8 +1931,8 @@
 .admin-chart-readout.edge-end { right: 0; transform: none; }
 
 .admin-chart-readout strong {
-  color: var(--ink);
-  font-size: 11.5px;
+  color: var(--ui-text);
+  font-size: var(--type-note);
 }
 
 .admin-chart-readout > span {
@@ -2764,13 +1959,13 @@
 
 .admin-chart-readout b {
   margin-left: auto;
-  color: var(--ink);
+  color: var(--ui-text);
   white-space: nowrap;
 }
 
 .admin-chart-readout > small {
-  color: var(--muted);
-  font-size: 10px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
   overflow-wrap: anywhere;
 }
 
@@ -2806,7 +2001,7 @@
 .admin-stack:focus-visible,
 .admin-grouped:focus-visible,
 .admin-share:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--ui-text);
   outline-offset: 3px;
   border-radius: 8px;
 }
@@ -2814,7 +2009,7 @@
 .admin-stack-col.is-active,
 .admin-grouped-col.is-active {
   border-radius: 6px 6px 0 0;
-  background: linear-gradient(180deg, rgba(23, 25, 20, 0) 4%, rgba(23, 25, 20, 0.045));
+  background: linear-gradient(180deg, transparent 4%, color-mix(in srgb, var(--ui-ink) 4.5%, transparent));
 }
 
 .admin-stack-col i,
@@ -2824,7 +2019,7 @@
 
 .admin-stack-col i.is-highlighted,
 .admin-grouped-col i.is-highlighted {
-  box-shadow: 0 0 0 1.5px var(--paper), 0 0 0 3px rgba(94, 157, 39, 0.45);
+  box-shadow: 0 0 0 1.5px var(--ui-sheet), 0 0 0 3px color-mix(in srgb, var(--ui-ok) 45%, transparent);
 }
 
 .admin-stack-col i.is-dimmed,
@@ -2836,7 +2031,7 @@
 .admin-grouped-col i.is-active {
   position: relative;
   z-index: 1;
-  box-shadow: 0 0 0 1.5px var(--paper), 0 0 0 3.5px rgba(23, 25, 20, 0.42);
+  box-shadow: 0 0 0 1.5px var(--ui-sheet), 0 0 0 3.5px color-mix(in srgb, var(--ui-ink) 42%, transparent);
 }
 
 /* The legend stays metadata: a soft field on hover, focus, and while pressed,
@@ -2866,17 +2061,17 @@
 .admin-legend-button:hover,
 .admin-legend-button:focus-visible,
 .admin-legend-button[aria-pressed="true"] {
-  background: rgba(23, 25, 20, 0.05);
-  color: var(--ink);
+  background: color-mix(in srgb, var(--ui-ink) 5%, transparent);
+  color: var(--ui-text);
   outline: none;
 }
 
 .admin-legend-button:focus-visible {
-  box-shadow: inset 0 0 0 2px rgba(94, 157, 39, 0.5);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ui-ok) 50%, transparent);
 }
 
 .admin-legend-button[aria-pressed="true"] i {
-  box-shadow: 0 0 0 1.5px var(--paper), 0 0 0 3px rgba(94, 157, 39, 0.45);
+  box-shadow: 0 0 0 1.5px var(--ui-sheet), 0 0 0 3px color-mix(in srgb, var(--ui-ok) 45%, transparent);
 }
 
 /* Share bars: the active row's track and fill name the row the readout
@@ -2887,11 +2082,11 @@
 }
 
 .admin-chart-share .admin-share li.is-active .admin-share-track {
-  box-shadow: inset 0 0 0 1px rgba(23, 25, 20, 0.16);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-ink) 16%, transparent);
 }
 
 .admin-chart-share .admin-share li.is-active .admin-share-track i {
-  box-shadow: 0 0 0 1px rgba(94, 157, 39, 0.55);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-ok) 55%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2908,34 +2103,6 @@
 /* The small class keeps the record views on one line and lets the strip
    scroll; the later compact rule above wraps only when the view actually has
    room to stack. This override sits last so it wins inside the small class. */
-@media (max-width: 560px) {
-  .admin-card-controls .admin-seg {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    border-radius: 999px;
-    scrollbar-width: none;
-  }
-
-  .admin-card-controls .admin-seg::-webkit-scrollbar {
-    display: none;
-  }
-
-  .admin-card-controls .admin-seg button {
-    flex: 0 0 auto;
-    min-height: 34px;
-    padding: 0 8px;
-  }
-
-  .admin-card-controls .admin-seg button:last-child {
-    flex: 0 0 auto;
-  }
-}
-
-@media (max-width: 560px) {
-  .admin-kpi-strip > :last-child {
-    grid-column: 1 / -1;
-  }
-}
 
 .admin-member-identity {
   display: flex;
@@ -2956,44 +2123,23 @@
   transition: transform 160ms ease-out;
 }
 
-.admin-member-edit {
-  align-self: flex-start;
-  /* A 34px target that keeps the 24px line, so rows stay the same height. */
-  min-height: 34px;
-  margin-block: -5px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  text-align: left;
-  white-space: nowrap;
-  font: inherit;
-  font-size: 11.5px;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.admin-member-edit em { font-style: normal; color: var(--muted); }
-
-.admin-member-edit:hover { text-decoration-color: currentColor; }
+.admin-member-edit em { font-style: normal; color: var(--ui-muted); }
 
 @media (prefers-reduced-motion: no-preference) {
   .admin-member-portrait:active { transform: scale(.97); }
 }
 
 .admin-member-identity b {
-  font-weight: 600;
-  color: var(--ink);
+  font-weight: var(--weight-semibold);
+  color: var(--ui-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .admin-member-identity small {
-  font-size: 11.5px;
-  color: var(--muted);
+  font-size: var(--type-note);
+  color: var(--ui-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3013,36 +2159,9 @@
 }
 
 .admin-member-reset-receipt {
-  font-size: 12px;
-  font-weight: 560;
-  color: var(--status-ok, #3a7318);
-}
-
-.admin-member-reset-resend {
-  padding: 4px 2px;
-  min-height: 34px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font: 550 12px/1.2 Inter, sans-serif;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.admin-member-reset-resend:hover {
-  color: var(--ink);
-}
-
-.admin-member-reset-resend:focus-visible {
-  outline: 2px solid var(--signal-strong, #7cc936);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.admin-member-reset-resend:disabled {
-  opacity: 0.5;
-  cursor: default;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
+  color: var(--ui-ok);
 }
 
 /* Native confirmation dialog: never set display unconditionally on <dialog>;
@@ -3054,11 +2173,11 @@ dialog.admin-confirm-dialog {
   padding: 0;
   width: min(440px, calc(100% - 32px));
   max-height: calc(100% - var(--app-frame-top, 0px) - 32px);
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 16px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 20px 54px rgba(15, 23, 18, 0.24);
+  background: var(--ui-sheet);
+  color: var(--ui-text);
+  box-shadow: 0 20px 54px color-mix(in srgb, var(--ui-ink) 24%, transparent);
 }
 
 dialog.admin-confirm-dialog:modal {
@@ -3066,7 +2185,7 @@ dialog.admin-confirm-dialog:modal {
 }
 
 dialog.admin-confirm-dialog::backdrop {
-  background: rgba(12, 16, 14, 0.52);
+  background: color-mix(in srgb, var(--ui-ink) 52%, transparent);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -3080,16 +2199,16 @@ dialog.admin-confirm-dialog::backdrop {
 
 .admin-confirm-dialog-body h1 {
   margin: 0;
-  font: 680 16px/1.3 Manrope, Inter, sans-serif;
+  font: var(--weight-semibold) var(--type-item)/1.3 Manrope, Inter, sans-serif;
   letter-spacing: -0.015em;
-  color: var(--ink);
+  color: var(--ui-text);
 }
 
 .admin-confirm-dialog-copy {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--type-small);
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--ui-muted);
 }
 
 .admin-confirm-dialog-meta {
@@ -3098,10 +2217,10 @@ dialog.admin-confirm-dialog::backdrop {
   gap: 8px;
   margin: 0;
   padding: 12px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 10px;
-  background: var(--canvas);
-  font-size: 12px;
+  background: var(--ui-ground);
+  font-size: var(--type-note);
 }
 
 .admin-confirm-dialog-meta > div {
@@ -3112,20 +2231,20 @@ dialog.admin-confirm-dialog::backdrop {
 }
 
 .admin-confirm-dialog-meta dt {
-  color: var(--muted);
+  color: var(--ui-muted);
 }
 
 .admin-confirm-dialog-meta dd {
   margin: 0;
-  font-weight: 600;
-  color: var(--ink);
+  font-weight: var(--weight-semibold);
+  color: var(--ui-text);
   text-align: right;
   word-break: break-word;
 }
 
 .admin-confirm-dialog-meta dd.is-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11.5px;
+  font-size: var(--type-note);
 }
 
 .admin-confirm-dialog-actions {
@@ -3137,7 +2256,7 @@ dialog.admin-confirm-dialog::backdrop {
 }
 
 [data-theme="dark"] .admin-member-reset-receipt {
-  color: #8fd24a;
+  color: var(--ui-ok);
 }
 
 @media (max-width: 720px) {
@@ -3152,40 +2271,14 @@ dialog.admin-confirm-dialog::backdrop {
 
 /* --- Administration employee concerns ---------------------------------- */
 
-/* The People masthead entry. It is the one place the unresolved count turns
+/* The People header entry. It is the one place the unresolved count turns
  * into color; the ledger itself stays quiet. */
-.admin-concerns-button {
-  border: 1px solid var(--line);
-  background: var(--white);
-  color: var(--muted);
-}
-.admin-concerns-button svg { flex: 0 0 auto; }
-.admin-concerns-button.is-clear {
-  border-color: color-mix(in srgb, var(--signal-deep) 20%, var(--line));
-  background: color-mix(in srgb, var(--inset) 70%, var(--white));
-  color: var(--ink);
-}
-.admin-concerns-button.is-clear svg { color: var(--signal-deep); }
-.admin-concerns-button.is-watch {
-  border-color: color-mix(in srgb, var(--warning) 38%, var(--line));
-  background: var(--warning-soft);
-  color: var(--warning-ink);
-}
-.admin-concerns-button.is-alert {
-  border-color: color-mix(in srgb, var(--danger) 38%, var(--line));
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-.admin-concerns-button:hover {
-  border-color: color-mix(in srgb, currentColor 34%, var(--line));
-}
-.admin-concerns-button:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
+.admin-concerns-button.is-clear > svg { color: var(--ui-ok); }
+.admin-concerns-button.is-watch { border-color: color-mix(in srgb, var(--ui-warning) 38%, var(--ui-rule)); background: var(--ui-warning-soft); color: var(--ui-warning); }
+.admin-concerns-button.is-alert { border-color: color-mix(in srgb, var(--ui-danger) 38%, var(--ui-rule)); background: var(--ui-danger-soft); color: var(--ui-danger); }
 
 /* The report and person drawer's unresolved flag. It sits beside the close
- * control, names the count in text, and borrows the masthead's one semantic
+ * control, names the count in text, and borrows the header's one semantic
  * tone decision. */
 .admin-concern-flag {
   display: inline-flex;
@@ -3193,30 +2286,30 @@ dialog.admin-confirm-dialog::backdrop {
   align-items: center;
   gap: 6px;
   padding: 0 10px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 8px;
-  background: var(--white);
-  color: var(--muted);
-  font: 700 11.5px/1 Manrope, Inter, sans-serif;
+  background: var(--ui-raised);
+  color: var(--ui-muted);
+  font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, sans-serif;
   white-space: nowrap;
   cursor: pointer;
 }
 .admin-concern-flag svg { flex: 0 0 auto; }
 .admin-concern-flag.is-watch {
-  border-color: color-mix(in srgb, var(--warning) 38%, var(--line));
-  background: var(--warning-soft);
-  color: var(--warning-ink);
+  border-color: color-mix(in srgb, var(--ui-warning) 38%, var(--ui-rule));
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
 }
 .admin-concern-flag.is-alert {
-  border-color: color-mix(in srgb, var(--danger) 38%, var(--line));
-  background: var(--danger-soft);
-  color: var(--danger);
+  border-color: color-mix(in srgb, var(--ui-danger) 38%, var(--ui-rule));
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
 }
 .admin-concern-flag:hover {
-  border-color: color-mix(in srgb, currentColor 34%, var(--line));
+  border-color: color-mix(in srgb, currentColor 34%, var(--ui-rule));
 }
 .admin-concern-flag:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--ui-text);
   outline-offset: 2px;
 }
 @media (max-width: 760px) {
@@ -3302,9 +2395,9 @@ dialog.admin-confirm-dialog::backdrop {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px 14px;
     padding: 12px 14px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--ui-rule);
     border-radius: 12px;
-    background: var(--paper);
+    background: var(--ui-sheet);
   }
 
   .admin-card-members .admin-table tbody td {
@@ -3318,8 +2411,8 @@ dialog.admin-confirm-dialog::backdrop {
     content: attr(data-label);
     display: block;
     margin-bottom: 3px;
-    color: var(--muted);
-    font: 700 9px/1.2 Manrope, Inter, sans-serif;
+    color: var(--ui-muted);
+    font: var(--weight-semibold) var(--type-note)/1.2 Manrope, Inter, sans-serif;
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }

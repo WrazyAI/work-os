@@ -3,7 +3,7 @@ import { Gauge, LayoutDashboard, ListChecks, MessageSquareText, Settings, Shield
 import type { AdminSection } from "../admin/types";
 import { ADMIN_ATTENTION_SEEN_KEY, parseAdminAttentionSeen, type AdminAttentionSeen } from "../adminOtto/attention";
 import { apiRequest } from "../api";
-import { formatWorkOsTime as formatTime, shiftWorkOsDate } from "../dateFormat";
+import { formatWorkOsTime as formatTime, shiftWorkOsDate, formatWorkOsDuration } from "../dateFormat";
 import { parseOverdueDigestState, type OverdueDigestState } from "../notificationsLogic";
 import type { DayData } from "../types";
 import type { WorktivityControlResult, WorktivityControlTransport, WorktivityDesktopResult, WorktivityPreflight } from "../worktivityControl";
@@ -74,12 +74,6 @@ export const ADMIN_SECTION_LABELS: Record<AdminSection, string> = Object.fromEnt
 
 export const sentence = (value: string) => value.replaceAll("_", " ").replace(/^./, (char) => char.toUpperCase());
 export const initials = (value?: string | null) => (value ?? "Work OS").trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "WO";
-export const timeRemaining = (value?: string | null) => {
-  const remaining = value ? Math.max(0, Date.parse(value) - Date.now()) : 0;
-  const minutes = Math.floor(remaining / 60_000);
-  return value ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : "—";
-};
-
 export function moveDate(date: string, amount: number) {
   return shiftWorkOsDate(date, amount);
 }
@@ -88,7 +82,7 @@ export function remainingShiftLabel(endsAt: string | undefined, now: Date) {
   const remaining = endsAt ? Math.max(0, Date.parse(endsAt) - now.getTime()) : 0;
   if (!endsAt || !Number.isFinite(remaining)) return "—";
   const minutes = Math.ceil(remaining / 60_000);
-  return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
+  return formatWorkOsDuration(minutes);
 }
 
 export function worktivityClockOutLabel(attendance: DayData["attendance"] | null | undefined, timezone?: string) {

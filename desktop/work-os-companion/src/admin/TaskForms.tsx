@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { UserRound } from "lucide-react";
 import { PaperDatePicker } from "../PaperDatePicker";
-import { PRIORITY_OPTIONS, taskTitle } from "./adminTaskModel";
+import { taskTitle, PRIORITY_OPTIONS } from "./adminTaskModel";
 import type { AdminTaskRow } from "./data";
 import { PersonPrint } from "./DispatchArt";
 import { Picker } from "./Picker";
 import type { TaskRoster } from "./TaskPeople";
-import { AdminButton, Drawer, Notice } from "./ui";
+import { Drawer, Notice } from "./ui";
+import { Button } from "../ui/Button";
 
 export interface TaskDraft {
   name: string;
@@ -106,22 +107,22 @@ export function TaskFormDrawer({ mode, task, draft, initial, onDraft, roster, mu
       footer={discarding ? (
         <div className="dk-foot" role="alert">
           <p>Discard your changes?</p>
-          <AdminButton onClick={() => setDiscarding(false)}>Keep editing</AdminButton>
-          <AdminButton variant="danger" onClick={onClose}>Discard</AdminButton>
+          <Button onClick={() => setDiscarding(false)}>Keep editing</Button>
+          <Button kind="danger" onClick={onClose}>Discard</Button>
         </div>
       ) : (
         <div className="dk-foot">
-          <AdminButton disabled={saving} onClick={requestClose}>Cancel</AdminButton>
-          <AdminButton variant="primary" disabled={saving} onClick={submit}>
+          <Button disabled={saving} onClick={requestClose}>Cancel</Button>
+          <Button kind="primary" disabled={saving} onClick={submit}>
             {mode === "create" ? (saving ? "Adding…" : "Add task") : saving ? "Saving…" : "Save changes"}
-          </AdminButton>
+          </Button>
         </div>
       )}
     >
       <form className="dk-form" noValidate onSubmit={(event) => { event.preventDefault(); submit(); }}>
         <fieldset disabled={saving}>
         {restored ? (
-          <Notice tone="info" action={<AdminButton onClick={() => { onDraft(EMPTY_TASK_DRAFT); nameRef.current?.focus(); }}>Start over</AdminButton>}>Your unfinished task is still here.</Notice>
+          <Notice tone="info" action={<Button onClick={() => { onDraft(EMPTY_TASK_DRAFT); nameRef.current?.focus(); }}>Start over</Button>}>Your unfinished task is still here.</Notice>
         ) : null}
         {error ? <div role="alert"><Notice tone="err">{error}</Notice></div> : null}
         <div className="dk-field">
@@ -198,10 +199,10 @@ export function TaskRemovalDialog({ task, mode, pending, error, onConfirm, onClo
       backdropClassName="dk-panel dk-confirm"
       footer={
         <div className="dk-foot">
-          <AdminButton disabled={pending} onClick={onClose}>Cancel</AdminButton>
-          <AdminButton variant={remove ? "danger" : "primary"} disabled={pending} onClick={onConfirm}>
+          <Button disabled={pending} onClick={onClose}>Cancel</Button>
+          <Button kind={remove ? "danger" : "primary"} disabled={pending} onClick={onConfirm}>
             {pending ? (remove ? "Deleting…" : "Archiving…") : remove ? "Delete permanently" : "Archive task"}
-          </AdminButton>
+          </Button>
         </div>
       }
     >

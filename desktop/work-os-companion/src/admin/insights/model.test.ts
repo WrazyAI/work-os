@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { normalizeAdminInsights } from "../data";
 import type { AdminInsightPersonDay, AdminInsights } from "../types";
 import {
-  barText, buildChart, comparison, earlierThrough, earlierValue, factsFor, formatMetric, hours, matrixBuckets, members, nothingRecorded, otherAttention, percent, periodLabel, shade, trackedLabel,
+  barText, buildChart, comparison, earlierThrough, earlierValue, factsFor, formatMetric, matrixBuckets, members, nothingRecorded,
+  otherAttention, percent, shade, trackedLabel,
 } from "./model";
 
 const day = (date: string, facts: Partial<AdminInsightPersonDay> = {}): AdminInsightPersonDay => ({
@@ -49,11 +50,6 @@ describe("days and weeks", () => {
     const buckets = matrixBuckets(points(dates), "90d");
     expect(buckets.map(({ key, days }) => [key, days.length])).toEqual([["2026-12-28", 5], ["2027-01-04", 1]]);
     expect(buckets.flatMap((bucket) => bucket.days)).toEqual(dates);
-  });
-
-  it("states both years when a period spans them", () => {
-    expect(periodLabel("2026-12-28", "2027-01-01")).toMatch(/2026.*2027/);
-    expect(periodLabel("2026-12-17", "2026-12-23").match(/2026/g)).toHaveLength(1);
   });
 });
 
@@ -138,7 +134,6 @@ describe("the previous period", () => {
 
 describe("figures", () => {
   it("prints long times readably and only rounds above a bar", () => {
-    expect(hours(196_299)).toBe("3,271h 39m");
     expect(formatMetric("time", 7_725)).toBe("128h 45m");
     expect(barText("time", 7_725)).toBe("129h");
     expect(barText("time", 5_999)).toBe("99h 59m");

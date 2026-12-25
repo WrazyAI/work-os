@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { NotificationProvider } from "./NotificationFlyouts";
 import { adminKeys, isoDaysAgo, todayIso } from "./admin/data";
-import { formatWorkOsFullDate } from "./dateFormat";
+import { formatWorkOsRange } from "./dateFormat";
 import { ReportRangeControl } from "./admin/ReportRange";
 import { screenshotOf } from "./admin/ReportReader";
 import { sortReportsNewestFirst } from "./admin/reviewModel";
@@ -108,7 +108,7 @@ describe("review queue order", () => {
     ]);
     expect(queueOf(markup)).toEqual(["Newest submission", "Draft day", "Late older day", "Oldest submission", "Undated row"]);
     // A late submission says which day it really came in.
-    expect(markup).toMatch(/Submitted Oct 4, 2026, /);
+    expect(markup).toMatch(/Submitted Oct 4, /);
   });
 
   it("still opens the deep-linked report whatever its place in the order", () => {
@@ -123,17 +123,16 @@ describe("review queue order", () => {
 
   it("names the range on the filter button and never as a visible label", () => {
     const markup = renderQueue([report("r-1")]);
-    expect(markup).toContain(`aria-label="Filter reports by date range: ${formatWorkOsFullDate(isoDaysAgo(30))} – ${formatWorkOsFullDate(todayIso())}"`);
-    expect(markup).not.toContain(`>${formatWorkOsFullDate(isoDaysAgo(30))} – ${formatWorkOsFullDate(todayIso())}<`);
+    expect(markup).toContain(`aria-label="Filter reports by date range: ${formatWorkOsRange(isoDaysAgo(30), todayIso())}"`);
+    expect(markup).not.toContain(`>${formatWorkOsRange(isoDaysAgo(30), todayIso())}<`);
   });
 });
 
 describe("review range control", () => {
-  const renderRange = (from: string, to: string, initialOpen = false) => renderToStaticMarkup(createElement(ReportRangeControl, {
+  const renderRange = (from: string, to: string) => renderToStaticMarkup(createElement(ReportRangeControl, {
     from,
     to,
     onChange: () => undefined,
-    initialOpen,
   }));
 
   it("renders the range as an icon-only filter-cone button that still names the range", () => {
@@ -145,14 +144,13 @@ describe("review range control", () => {
     expect(markup).toContain('class="admin-range-button"');
     expect(markup).toContain('aria-haspopup="dialog"');
     expect(markup).toContain('aria-expanded="false"');
-    expect(markup).toContain(`aria-label="Filter reports by date range: ${formatWorkOsFullDate(from)} – ${formatWorkOsFullDate(to)}"`);
+    expect(markup).toContain(`aria-label="Filter reports by date range: ${formatWorkOsRange(from, to)}"`);
     // The cone icon is the button's only child: no visible range text.
     const button = markup.slice(markup.indexOf("admin-range-button"), markup.indexOf("</button>"));
     expect(button).toContain("<svg");
     expect(button).toContain("lucide-funnel");
     expect(button).not.toContain("<span");
-    expect(markup).not.toContain(`>${formatWorkOsFullDate(from)}`);
-    expect(markup).not.toContain("admin-range-popup");
+    expect(markup).not.toContain(`>${formatWorkOsRange(from, to)}`);
     expect(markup).not.toContain("<input");
   });
 
@@ -165,49 +163,6 @@ describe("review range control", () => {
     for (const [from, to] of [[isoDaysAgo(45), todayIso()], [isoDaysAgo(30), isoDaysAgo(10)]]) {
       expect(renderRange(from, to)).toContain('class="admin-range-button is-active"');
     }
-  });
-
-  it("opens as a labelled dialog holding the shared calendars and a Done action", () => {
-    const markup = renderRange("2026-09-16", "2026-10-16", true);
-    expect(markup).toContain('aria-expanded="true"');
-    expect(markup).toContain('class="admin-range-popup"');
-    expect(markup).toContain('role="dialog"');
-    expect(markup).toContain('aria-label="Report date range"');
-    expect(markup).toContain('aria-label="Reports from date"');
-    expect(markup).toContain('aria-label="Reports to date"');
-    expect(markup).not.toContain('type="date"');
-    expect(markup).toContain("Sep 16, 2026");
-    expect(markup).toContain("Oct 16, 2026");
-    expect(markup).toContain(">Last 30 days<");
-    expect(markup).toContain(">Done<");
-  });
-
-  it("wires Escape, outside press, and Done as the close paths", () => {
-    // Vitest runs in the node/SSR environment, so the event paths themselves
-    // are exercised in the rendered QA pass; this pins their wiring here.
-    const source = readText(resolve(root, "src/admin/ReportRange.tsx"));
-    expect(source).toContain('event.key !== "Escape"');
-    expect(source).toContain('window.addEventListener("keydown", close)');
-    expect(source).toContain('window.addEventListener("pointerdown", close)');
-    expect(source).toContain("onClick={() => setOpen(false)}");
-    // The popup measures itself and clamps to the viewport on open.
-    expect(source).toContain("getBoundingClientRect");
-    // A press in the calendar it opened is not an outside press.
-    expect(source).toContain('target.closest(".paper-datepicker")');
-  });
-
-  it("floats the popup above the card body, below the drawer, and stills it under reduced motion", () => {
-    const css = readText(resolve(root, "src/admin/admin.css"));
-    expect(css).toMatch(/\.admin-range-popup \{[\s\S]*?position: absolute/);
-    expect(css).toMatch(/\.admin-range-popup \{[\s\S]*?z-index: 20/);
-    // The drawer layer (60) and the notifications stack (5100) stay above it.
-    expect(css).toMatch(/\.admin-drawer-backdrop \{[\s\S]*?z-index: 60/);
-    // The drawer portals to <body>; it must start below the custom window
-    // chrome so its header and close button are never under the menu bar.
-    expect(css).toMatch(/\.admin-drawer-backdrop \{[\s\S]*?inset: var\(--app-frame-top, 0px\) 0 0 0/);
-    const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)", css.indexOf(".admin-range-popup")));
-    expect(reduced).toContain(".admin-range-popup");
-    expect(reduced).toContain("animation: none");
   });
 
   it("styles the icon button with a corner dot for the applied range and a 40px stacked target", () => {

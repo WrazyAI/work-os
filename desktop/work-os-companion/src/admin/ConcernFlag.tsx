@@ -5,9 +5,9 @@ import {
   concernButtonLabel,
   concernCountLabel,
   concernTone,
-  formatConcernDate,
 } from "@wrazy/work-os-shared/admin-concerns";
 import { adminKeys, fetchAdminConcerns } from "./data";
+import { formatWorkOsDay } from "../dateFormat";
 
 /** A compact unresolved-concern flag for a record header.
  *
@@ -47,7 +47,7 @@ export default function ConcernFlag({
   if (!personId || count <= 0) return null;
 
   const name = personName?.trim() || "this teammate";
-  const scope = concernDate ? ` on ${formatConcernDate(concernDate)}` : "";
+  const scope = concernDate ? ` on ${formatWorkOsDay(concernDate)}` : "";
   return (
     <button
       type="button"

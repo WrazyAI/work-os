@@ -1,29 +1,16 @@
 .workspace .stage.ev-stage {
-  --sheet: #f3f1e9;
-  --panel: #fffef8;
-  --ink: #191b16;
-  --line: #191b1633;
-  --soft: #e9e7dd;
-  --low: #5d6058;
-  --lime: #d3fa63;
   display: block;
   overflow: visible;
   min-width: 0;
   padding: 0;
-  background: var(--sheet);
-  color: var(--ink);
+  background: var(--ui-ground);
+  color: var(--ui-text);
   font:
     500 14px/1.45 TrailInter,
     Inter,
     sans-serif;
 }
-.workspace .ev-stage[data-night="true"] {
-  --sheet: #1c1e19;
-  --panel: #282b24;
-  --ink: #faf9ec;
-  --line: #ffffff36;
-  --soft: #35392f;
-  --low: #c3c6bb;
+.workspace .ev-stage[data-theme="dark"] {
   color-scheme: dark;
 }
 .ev {
@@ -80,11 +67,11 @@
   cursor: default;
 }
 .ev button:enabled:hover {
-  background: var(--line);
+  background: var(--ui-rule);
 }
 .ev button:focus-visible,
 .ev label:focus-within {
-  outline: 3px solid #6477ff;
+  outline: 3px solid var(--ui-text);
   outline-offset: 2px;
 }
 .ev button > svg:not(.ev-print),
@@ -106,7 +93,7 @@
 .ev-switch,
 .ev-controls label,
 .ev-controls > button {
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 40px;
 }
 .ev-switch {
@@ -119,8 +106,8 @@
 }
 .ev :is(.ev-switch, .ev-filters) button[aria-pressed="true"],
 .ev :is(.ev-copy, .ev-blank, .ev-feature) > button {
-  background: var(--ink);
-  color: var(--sheet);
+  background: var(--ui-text);
+  color: var(--ui-on-fill);
 }
 .ev-controls {
   margin: 30px 0 22px;
@@ -135,7 +122,7 @@
   margin-left: auto;
   padding: 0 14px;
   height: 40px;
-  color: var(--low);
+  color: var(--ui-muted);
 }
 .ev input {
   outline: none;
@@ -168,12 +155,12 @@
   font-size: 12px;
 }
 .ev-rows {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }
 .ev .ev-row {
   width: 100%;
   border-radius: 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--ui-rule);
   text-align: left;
   gap: 14px;
   justify-content: start;
@@ -196,7 +183,7 @@
 .ev-slip > .ev-flex,
 .ev dialog > div:last-child {
   font-size: 12px;
-  color: var(--low);
+  color: var(--ui-muted);
   font-weight: 510;
 }
 .ev-row .ev-meta {
@@ -207,8 +194,8 @@
   font-variant-numeric: tabular-nums;
 }
 .ev-0 .ev-row[aria-pressed="true"] {
-  background: var(--panel);
-  box-shadow: inset 4px 0 #97bc2d;
+  background: var(--ui-sheet);
+  box-shadow: inset 4px 0 var(--ui-ok);
 }
 .ev .ev-row > svg:last-child {
   opacity: 0.5;
@@ -224,20 +211,20 @@
   color: var(--print);
 }
 .ev-c0 {
-  --stock: #d4fa68;
-  --print: #1a2410;
+  --stock: var(--ui-lime);
+  --print: var(--ui-ink);
 }
 .ev-c1 {
-  --stock: #d1cbff;
-  --print: #3725ad;
+  --stock: var(--ui-lilac);
+  --print: var(--ui-on-lilac);
 }
 .ev-c2 {
-  --stock: #bfe2fa;
-  --print: #123b60;
+  --stock: var(--ui-sky);
+  --print: var(--ui-on-sky);
 }
 .ev-c3 {
-  --stock: #ffc69c;
-  --print: #7e300b;
+  --stock: var(--ui-peach);
+  --print: var(--ui-on-peach);
 }
 .ev-slip {
   width: 38%;
@@ -245,13 +232,13 @@
   top: 20px;
 }
 .ev-ticket {
-  background: var(--panel);
+  background: var(--ui-sheet);
   border-radius: 17px;
   box-shadow:
-    0 1px 2px #28200912,
-    0 10px 25px #322d1710;
+    0 1px 2px color-mix(in srgb, var(--ui-ink) 7.1%, transparent),
+    0 10px 25px color-mix(in srgb, var(--ui-ink) 6.3%, transparent);
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
 }
 .ev-art {
   position: relative;
@@ -268,7 +255,7 @@
   top: 18px;
   font: bold 12px monospace;
   left: 20px;
-  color: #171b11;
+  color: var(--ui-ink);
 }
 .ev-post {
   left: auto;
@@ -283,12 +270,12 @@
   border-radius: 50%;
   width: 78px;
   height: 78px;
-  color: #3444f3;
+  color: var(--ui-accent);
   border: 2px solid;
   box-shadow:
-    inset 0 0 0 3px var(--panel),
+    inset 0 0 0 3px var(--ui-sheet),
     inset 0 0 0 4px currentColor;
-  background: #fffef8;
+  background: var(--ui-paper);
 }
 .ev-post strong {
   font-size: 13px;
@@ -301,7 +288,7 @@
   padding: clamp(20px, 2.3vw, 34px);
 }
 .ev p {
-  color: var(--low);
+  color: var(--ui-muted);
   line-height: 1.55;
   font-size: 14px;
 }
@@ -310,11 +297,11 @@
   margin-top: 22px;
 }
 .ev :is(.ev-copy, .ev-blank, .ev-feature) > button:hover {
-  background: #3545ef;
-  color: white;
+  background: var(--ui-cobalt);
+  color: var(--ui-white);
 }
 .ev-tear {
-  border-top: 1px dashed var(--line);
+  border-top: 1px dashed var(--ui-rule);
   padding: 21px 25px;
   display: flex;
   align-items: center;
@@ -330,7 +317,7 @@
   height: 20px;
   width: 20px;
   border-radius: 50%;
-  background: var(--sheet);
+  background: var(--ui-ground);
 }
 .ev-tear:after {
   left: auto;
@@ -342,11 +329,11 @@
   height: 28px;
   background: repeating-linear-gradient(
     90deg,
-    var(--ink) 0 2px,
+    var(--ui-text) 0 2px,
     transparent 2px 4px,
-    var(--ink) 4px 5px,
+    var(--ui-text) 4px 5px,
     transparent 5px 7px,
-    var(--ink) 7px 11px,
+    var(--ui-text) 7px 11px,
     transparent 11px 13px
   );
 }
@@ -355,15 +342,15 @@
 }
 .ev-slip button,
 .ev dialog button {
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
 }
 .ev footer {
   text-align: right;
   margin-top: 20px;
 }
 .ev-reel {
-  background: #191b16;
-  color: #fffef8;
+  background: var(--ui-ink);
+  color: var(--ui-paper);
   border-radius: 20px;
   padding: 20px 24px 26px;
   margin-bottom: 24px;
@@ -373,14 +360,14 @@
   letter-spacing: -0.05em;
 }
 .ev-reel .ev-flex span {
-  color: var(--lime);
+  color: var(--ui-lime);
   font: 14px monospace;
 }
 .ev-reel .ev-flex button {
-  border: 1px solid #ffffff59;
+  border: 1px solid color-mix(in srgb, var(--ui-white) 35%, transparent);
 }
 .ev-reel .ev-flex button:hover {
-  background: #ffffff21;
+  background: color-mix(in srgb, var(--ui-white) 13%, transparent);
 }
 .ev-frames {
   margin: 18px 0 24px;
@@ -390,9 +377,9 @@
   padding: 18px 4px;
   scrollbar-width: thin;
   background:
-    repeating-linear-gradient(90deg, #ffffff55 0 9px, transparent 9px 18px) top
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--ui-white) 33%, transparent) 0 9px, transparent 9px 18px) top
       left/100% 6px no-repeat,
-    repeating-linear-gradient(90deg, #ffffff55 0 9px, transparent 9px 18px)
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--ui-white) 33%, transparent) 0 9px, transparent 9px 18px)
       bottom left/100% 6px no-repeat;
 }
 .ev-frames button {
@@ -404,12 +391,12 @@
   position: relative;
 }
 .ev-frames button[aria-pressed="true"] {
-  outline: 2px solid var(--lime);
+  outline: 2px solid var(--ui-text);
   outline-offset: 2px;
   flex: 1.65;
 }
 .ev-frames button:focus-visible {
-  outline-color: #809cff;
+  outline-color: var(--ui-white);
 }
 .ev-frames .ev-print {
   height: 115px;
@@ -422,8 +409,8 @@
   position: absolute;
   left: 6px;
   bottom: 6px;
-  color: white;
-  background: #161812;
+  color: var(--ui-white);
+  background: var(--ui-ink);
   padding: 3px 6px;
   border-radius: 5px;
 }
@@ -436,33 +423,33 @@
   margin: 6px 0;
 }
 .ev-feature :is(.ev-meta, p) {
-  color: #dadccf;
+  color: var(--ui-on-cobalt-muted);
 }
 .ev .ev-feature > button {
   flex: none;
-  background: var(--lime);
-  color: #191b16;
+  background: var(--ui-lime);
+  color: var(--ui-ink);
   margin: 0 0 0 auto;
 }
 .ev-1 .ev-row[aria-pressed="true"] {
-  background: var(--soft);
+  background: var(--ui-inset);
 }
 .ev-2 .ev-filters {
   padding: 0;
   gap: 0;
 }
 .ev-2 .ev-filters button {
-  background: var(--soft);
+  background: var(--ui-inset);
   border-radius: 14px 14px 0 0;
   padding: 0 22px;
   min-height: 48px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-bottom: none;
 }
 .ev-2 .ev-filters button[aria-pressed="true"],
 .ev-2 .ev-rows {
-  background: #dfd5af;
-  color: #191b16;
+  background: var(--ui-off);
+  color: var(--ui-ink);
 }
 .ev-2 .ev-rows {
   display: grid;
@@ -470,21 +457,21 @@
   gap: 18px;
   padding: 24px;
   border-radius: 0 20px 20px 20px;
-  border: 1px solid #191b1620;
+  border: 1px solid color-mix(in srgb, var(--ui-ink) 13%, transparent);
 }
 .ev-2 .ev-row {
-  background: #fffef8;
+  background: var(--ui-paper);
   display: grid;
   grid-template-columns: 1fr auto;
   align-content: start;
   border-radius: 10px;
   padding: 10px 10px 20px;
   gap: 12px;
-  box-shadow: 0 3px 4px #453b241a;
+  box-shadow: 0 3px 4px color-mix(in srgb, var(--ui-ink) 10%, transparent);
   transition: transform 170ms ease-out;
 }
 .ev-2 .ev-row:hover {
-  background: #fffef8;
+  background: var(--ui-paper);
   transform: translateY(-3px);
 }
 .ev-2 .ev-row .ev-print {
@@ -500,7 +487,7 @@
   padding-left: 6px;
 }
 .ev-2 .ev-row :is(time, .ev-meta) {
-  color: #55584e;
+  color: var(--ui-muted);
 }
 .ev-2 .ev-row time {
   align-self: start;
@@ -509,16 +496,16 @@
 .ev-blank {
   text-align: center;
   padding: 60px 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }
 .ev dialog {
-  background: var(--panel);
-  color: var(--ink);
+  background: var(--ui-sheet);
+  color: var(--ui-text);
   padding: 0;
   width: min(450px, 92vw);
   max-height: 90dvh;
   scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+  scrollbar-color: var(--ui-rule) transparent;
   border: 0;
   border-radius: 20px;
   margin: auto;
@@ -534,7 +521,7 @@
   margin-top: 18px;
 }
 .ev dialog > div:last-child {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }
 .ev-toast {
   position: fixed;
@@ -542,8 +529,8 @@
   left: 50%;
   transform: translateX(-50%);
   padding: 12px 24px;
-  background: var(--ink);
-  color: var(--sheet);
+  background: var(--ui-text);
+  color: var(--ui-on-fill);
   border-radius: 24px;
 }
 @media (prefers-reduced-motion: no-preference) and (pointer: fine) {
@@ -664,17 +651,17 @@
   gap: 12px;
   margin: 22px 0;
   padding: 18px 0;
-  border-block: 1px solid var(--line);
+  border-block: 1px solid var(--ui-rule);
 }
 .ev dialog dt {
-  color: var(--low);
+  color: var(--ui-muted);
 }
 .ev dialog dd {
   margin: 0;
   text-align: right;
 }
 .ev-frames button:focus-visible {
-  outline: 2px solid #809cff;
+  outline: 2px solid var(--ui-white);
   outline-offset: -3px;
 }
 @media (max-width: 390px) {

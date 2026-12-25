@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { formatWorkOsDuration } from "./dateFormat";
 import { Moon, Sun } from "lucide-react";
 import { applyAppearance, type TextSize, type ThemePreference } from "./appearance";
 import { PersonalInsights, type InsightDialogState } from "./InsightsView";
@@ -6,6 +7,8 @@ import SidebarNav from "./SidebarNav";
 import { applyDayScenario, DEFAULT_DEBUG_SCENARIO, insightsFixture } from "./scenarios";
 import type { DayData, InsightDay, InsightUpdateKinds, InsightsData } from "./types";
 import { insightPlanTotals, type InsightMetricKey } from "./insights";
+import { IconButton } from "./ui/Button";
+import { PageFrame, PageHeader } from "./ui/PageFrame";
 
 type Range = InsightsData["range"];
 type PreviewState = "dense" | "empty" | "loading" | "error" | "stale";
@@ -330,7 +333,7 @@ export default function InsightsPreview() {
     const totals = fixture.totals;
     const plan = insightPlanTotals(fixture.days);
     return {
-      synthesis: `**What went well**\n\n${totals.tasksCompleted} tasks were completed in this range, with ${plan.completed} of ${plan.planned} planned tasks completed. Session time held at ${Math.floor(totals.observedSeconds / 3600)}h ${String(Math.round((totals.observedSeconds % 3600) / 60)).padStart(2, "0")}m.\n\n**Needs attention**\n\n${totals.outcomesLate} completed tasks landed after their due dates, and ${totals.updatesByKind?.blocked ?? fixture.updateKinds?.blocked ?? 0} ${(totals.updatesByKind?.blocked ?? fixture.updateKinds?.blocked ?? 0) === 1 ? "blocker was" : "blockers were"} reported through check-ins.\n\n**Next focus**\n\nReview the carried work and set the next action for the remaining plan items.`,
+      synthesis: `**What went well**\n\n${totals.tasksCompleted} tasks were completed in this range, with ${plan.completed} of ${plan.planned} planned tasks completed. Session time held at ${formatWorkOsDuration(totals.observedSeconds / 60)}.\n\n**Needs attention**\n\n${totals.outcomesLate} completed tasks landed after their due dates, and ${totals.updatesByKind?.blocked ?? fixture.updateKinds?.blocked ?? 0} ${(totals.updatesByKind?.blocked ?? fixture.updateKinds?.blocked ?? 0) === 1 ? "blocker was" : "blockers were"} reported through check-ins.\n\n**Next focus**\n\nReview the carried work and set the next action for the remaining plan items.`,
       mode: "ai" as const,
     };
   };
@@ -356,19 +359,10 @@ export default function InsightsPreview() {
       }}
       onNewChat={() => setNotice("This preview covers employee Insights only.")}
     />
-    <div className="stage">
-      <header className="masthead">
-        <div>
-          <p>Preview</p>
-          <div className="masthead-title-row"><h1>Insights</h1></div>
-        </div>
-        <div className="mast-actions">
-          <button type="button" className="icon" aria-label="Toggle preview theme" title="Toggle preview theme" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-            {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-          </button>
-          <span className="avatar" aria-hidden="true">DZ</span>
-        </div>
-      </header>
+    <PageFrame>
+      <PageHeader title="Insights" profile={{ name: "DZ", onOpen: () => undefined }}>
+        <IconButton icon={theme === "dark" ? Sun : Moon} label="Toggle preview theme" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} />
+      </PageHeader>
 
       {controls ? (
         <nav className="preview-insights-controls" aria-label="Preview states">
@@ -428,6 +422,6 @@ export default function InsightsPreview() {
         initialDialog={dialog}
       />
       {notice ? <div className="preview-insights-toast" role="status">{notice}<button type="button" onClick={() => setNotice("")}>Dismiss</button></div> : null}
-    </div>
+    </PageFrame>
   </div>;
 }

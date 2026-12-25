@@ -241,14 +241,14 @@ describe("a confirmed settings action", () => {
     const open = () => click(host.querySelector("button"));
     await open();
     expect(document.activeElement!.textContent).toBe("Cancel");
-    await click($(".settings-confirm-cancel"));
+    await click($(".settings-confirm-actions button"));
     expect($(".settings-confirm")).toBeNull();
     await open();
     await act(async () => { $(".settings-confirm")!.dispatchEvent(new Event("cancel", { cancelable: true })); });
     expect($(".settings-confirm")).toBeNull();
     expect(onConfirm).not.toHaveBeenCalled();
     await open();
-    await click($(".settings-confirm-accept"));
+    await click($('.settings-confirm-actions [data-kind="danger"]'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect($(".settings-confirm")).toBeNull();
   });
@@ -259,10 +259,10 @@ describe("a confirmed settings action", () => {
     await render(false);
     await click(host.querySelector("button"));
     await render(true);
-    await click($(".settings-confirm-accept"));
+    await click($('.settings-confirm-actions [data-kind="danger"]'));
     expect(onConfirm).not.toHaveBeenCalled();
     await render(false);
-    await click($(".settings-confirm-accept"));
+    await click($('.settings-confirm-actions [data-kind="danger"]'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 });
@@ -360,7 +360,7 @@ describe("a change made offline", () => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "QA");
         field.dispatchEvent(new Event("input", { bubbles: true }));
       });
-      await click($(".agent-access-create .primary"));
+      await click($('.agent-access-create [data-kind="primary"]'));
       // The query client reports a held change on a later tick.
       await act(async () => { await vi.waitFor(() => expect($(".agent-access-waiting")).not.toBeNull()); });
       expect($(".agent-access-waiting")!.textContent).toContain("isn’t saved yet");
@@ -376,17 +376,9 @@ describe("a change made offline", () => {
 describe("the Folio stylesheet", () => {
   const css = readFileSync(resolve(process.cwd(), "src/styles/folio-settings.css"), "utf8");
 
-  it("prints the approved dark palette, not the theme's own greys", () => {
-    const dark = css.slice(css.indexOf(':root[data-theme="dark"]'), css.indexOf("/* The shared component tokens"));
-    for (const [token, value] of Object.entries({
-      canvas: "#232422", raised: "#2c2d2b", inset: "#30312f", deep: "#1d1e1c", ink: "#f6f4ec", low: "#b6b5a9", lime: "#c3ef58", line: "rgba(246, 244, 236, .2)",
-    })) expect(dark).toContain(`--fs-${token}: ${value};`);
-    expect(css).not.toMatch(/#242527|#303133/i);
-  });
-
   it("keeps the current page lime while it is hovered", () => {
     expect(css).toContain(".settings-nav-item:not(.is-active)");
-    expect(css).toMatch(/\.settings-nav-item\.is-active,\s*body\.folio-settings-open \.settings-nav-item\.is-active:hover \{\s*background: var\(--fs-lime\);\s*color: var\(--fs-lime-ink\);/);
+    expect(css).toMatch(/\.settings-nav-item\.is-active,\s*body\.folio-settings-open \.settings-nav-item\.is-active:hover \{\s*background: var\(--ui-lime\);\s*color: var\(--ui-on-lime\);/);
   });
 
   it("styles nothing outside Settings", () => {

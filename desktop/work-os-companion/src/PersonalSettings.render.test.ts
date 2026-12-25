@@ -127,17 +127,17 @@ describe("personal settings", () => {
 
   it("renders the update row's real controls per state", () => {
     const idle = render({ updateStatus: "idle" });
-    expect(idle).toContain(">Check</button>");
+    expect(idle).toContain("><span>Check</span></button>");
     const available = render({ updateStatus: "available" });
-    expect(available).toContain(">Download</button>");
+    expect(available).toContain("><span>Download</span></button>");
     const failed = render({ updateStatus: "failed" });
-    expect(failed).toContain(">Retry</button>");
+    expect(failed).toContain("><span>Retry</span></button>");
     const downloaded = render({ updateStatus: "downloaded" });
-    expect(downloaded).toContain(">Install</button>");
+    expect(downloaded).toContain("><span>Install</span></button>");
     expect(downloaded).toContain("What&#x27;s new");
     const downloading = render({ updateStatus: "downloading" });
     expect(downloading).toContain("Downloading");
-    expect(downloading).not.toContain(">Download</button>");
+    expect(downloading).not.toContain("><span>Download</span></button>");
     expect(downloading).toMatch(/aria-label="Release channel"[\s\S]*data-value="nightly"[^>]*disabled/);
     const installing = render({ updateStatus: "installing" });
     expect(installing).toMatch(/aria-label="Release channel"[\s\S]*data-value="nightly"[^>]*disabled/);

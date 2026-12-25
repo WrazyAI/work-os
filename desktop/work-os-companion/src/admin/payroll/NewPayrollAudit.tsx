@@ -1,14 +1,16 @@
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { currentPayrollWindowForDate, payrollIsStandardWindow, payrollPayDateForThrough, payrollWindowDayCount } from "@wrazy/work-os-shared/payroll/window";
-import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { ADMIN_STALE_MS, statusLabel, todayIso } from "../data";
 import { PersonPrint } from "../DispatchArt";
 import { Picker } from "../Picker";
-import { AdminButton, Notice } from "../ui";
+import { Notice } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
-import { PayrollCalendar } from "./PayrollCalendar";
-import { PayrollPanel, periodText, useSendOnce } from "./parts";
+import { PaperRangeCalendar } from "../../PaperCalendar";
+import { payPeriodPresets } from "./payPeriods";
+import { PayrollPanel, useSendOnce } from "./parts";
+import { Button } from "../../ui/Button";
+import { formatWorkOsDay, formatWorkOsRange } from "../../dateFormat";
 
 export type StartedAudit = {
   reviewId: string; personId: string; name: string; payDate: string; window: { from: string; through: string };
@@ -90,11 +92,11 @@ export function NewPayrollAudit({ organizationId, userId, onClose, onOpen }: {
   return <PayrollPanel open onClose={() => { if (!start.isPending) onClose(); }} title="New audit"
     subtitle="Running an audit does not approve hours."
     footer={<div className="dk-foot">
-      <AdminButton onClick={onClose} disabled={start.isPending}>Cancel</AdminButton>
-      <AdminButton variant="primary" disabled={!selected || start.isPending || Boolean(problem) || locked || checking}
+      <Button onClick={onClose} disabled={start.isPending}>Cancel</Button>
+      <Button kind="primary" disabled={!selected || start.isPending || Boolean(problem) || locked || checking}
         onClick={() => { if (selected) sendStart(selected); }}>
         {start.isPending ? "Starting audit…" : match && match.analysisRevision > 0 ? "Re-analyze" : "Run audit"}
-      </AdminButton>
+      </Button>
     </div>}>
     <div className="pr-new-audit" aria-busy={start.isPending || undefined}>
       <div className="pr-field">
@@ -108,29 +110,30 @@ export function NewPayrollAudit({ organizationId, userId, onClose, onOpen }: {
           onChange={(value) => { setPersonId(value); start.reset(); }} />
         <span className="sr-only" role="status">{roster.isPending ? "Loading eligible employees" : ""}</span>
       </div>
-      {roster.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void roster.refetch()}>Retry</AdminButton>}>{roster.error.message}</Notice> : null}
+      {roster.error ? <Notice tone="err" action={<Button kind="quiet" onClick={() => void roster.refetch()}>Retry</Button>}>{roster.error.message}</Notice> : null}
       {roster.data && !candidates.length ? <Notice tone="warn">No one can be audited for this pay date. An employee needs an active, verified time-tracking mapping and an unapproved period.</Notice> : null}
 
       <fieldset disabled={start.isPending}>
         <legend className="sr-only">Review window</legend>
-        <PayrollCalendar limited today={today} from={from} through={through}
-          update={(nextFrom, nextThrough) => { setRange({ from: nextFrom, through: nextThrough }); start.reset(); }} />
+        <PaperRangeCalendar from={from} to={through} today={today} max={today} label="Audit dates" presets={payPeriodPresets(today)}
+          onStart={(day) => { setRange({ from: day, through: "" }); start.reset(); }}
+          onChange={(span) => { setRange({ from: span.from, through: span.to }); start.reset(); }} />
       </fieldset>
 
       {/* An existing audit takes this place: the dates are already above. */}
       <div className="pr-new-summary" role="status" hidden={Boolean(match) && standard}>
         {problem ? <p>{problem}</p> : <>
-          <p><b>{periodText(from, through)}</b> · {payrollWindowDayCount(from, through)} day{from === through ? "" : "s"}</p>
-          <p>Pay date {payrollFullDate(payDate)}{standard ? "" : ". A partial window can be analyzed but not approved."}</p>
+          <p><b>{formatWorkOsRange(from, through)}</b> · {payrollWindowDayCount(from, through)} day{from === through ? "" : "s"}</p>
+          <p>Pay date {formatWorkOsDay(payDate)}{standard ? "" : ". A partial window can be analyzed but not approved."}</p>
         </>}
       </div>
       {match ? <div className="pr-existing">
         <p><b>{match.displayName} already has this audit.</b> {running ? "An analysis is running now." : `${statusLabel(match.status)}${match.analysisRevision > 0 ? `, revision ${match.analysisRevision}` : ""}.`}</p>
         <p>{running ? "Open it to follow the progress." : match.status === "approved" ? "Reopen it before analyzing it again."
           : "Running it again adds a revision, not a duplicate."}</p>
-        <AdminButton disabled={start.isPending} onClick={() => onOpen({
+        <Button disabled={start.isPending} onClick={() => onOpen({
           reviewId: match.reviewId, personId: match.personId, name: match.displayName, payDate: match.payDate, window: match.window,
-        }, false)}>Open audit</AdminButton>
+        }, false)}>Open audit</Button>
       </div> : null}
       {existing.error ? <Notice tone="warn">Existing audits could not be checked. Running this window again updates its audit; it never creates a duplicate.</Notice> : null}
       {start.error ? <Notice tone="err">{start.error.message}</Notice> : null}

@@ -153,7 +153,7 @@ describe("debug window contract", () => {
     // The caption is paper like the main window's, from the window's own tokens.
     // Painting it with --ink turned it near-white in the dark material.
     const headerRule = debugStyles.match(/\.debug-header\s*\{([\s\S]*?)\}/)?.[1] ?? "";
-    expect(headerRule).toContain("background: var(--d-bar)");
+    expect(headerRule).toContain("background: var(--ui-ground)");
     // Every token has a dark value, and nothing hard-codes a white field.
     const block = (from: string) => debugStyles.slice(debugStyles.indexOf(from)).match(/\{([\s\S]*?)\}/)?.[1] ?? "";
     const names = (css: string) => [...css.matchAll(/(--d-[a-z-]+):/g)].map((match) => match[1]).filter((name) => name !== "--d-mono").sort();

@@ -156,17 +156,11 @@ export const clock = (value: number) => {
   const wrapped = ((Math.round(value) % 1440) + 1440) % 1440;
   return `${String(Math.floor(wrapped / 60)).padStart(2, "0")}:${String(wrapped % 60).padStart(2, "0")}`;
 };
-/** The same clock style the native time fields use. */
-export const clockText = (value: number) => new Date(2000, 0, 1, 0, Math.round(value)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 /** Length of the shift in minutes; a shift may cross midnight. */
 export const shiftLength = (form: Pick<Form, "start" | "end">) => {
   const start = minutes(form.start), end = minutes(form.end);
   if (start === null || end === null) return null;
   return end > start ? end - start : end + 1440 - start;
-};
-export const hoursText = (total: number) => {
-  const h = Math.floor(total / 60), m = total % 60;
-  return m ? `${h}h ${m}m` : `${h} hours`;
 };
 /** "Mon to Fri", "Mon, Tue and Thu". Weeks read from Monday. */
 export function daysText(days: number[]) {

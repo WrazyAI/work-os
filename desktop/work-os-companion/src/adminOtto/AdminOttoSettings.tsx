@@ -19,6 +19,7 @@ import {
 } from "./api";
 import { ADMIN_OTTO_FOLLOW_CHANGED_EVENT, adminOttoFollowChangedEvent } from "./followSignal";
 import { adminOttoKeys } from "./queryKeys";
+import { Button } from "../ui/Button";
 
 /** One bounded page of the active directory. This is the route's default and
  * comfortably below its hard maximum of 100; Load more asks for the next page
@@ -544,9 +545,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                   : "Your follow settings could not be loaded. Nothing was changed."}
               </p>
               <p className="settings-follow-quiet">{state.preferencesError}</p>
-              <button type="button" className="quiet-action" onClick={() => void controller.retryPreferences()}>
-                Retry settings
-              </button>
+              <Button onClick={() => void controller.retryPreferences()}>Retry settings</Button>
             </div>
           ) : null}
 
@@ -557,14 +556,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                   ?? "Follow settings changed on another device. Reload to see the newer choices before saving."}
               </p>
               {state.preferencesError ? <p className="settings-follow-quiet">{state.preferencesError}</p> : null}
-              <button
-                type="button"
-                className="quiet-action"
-                disabled={state.loadingPreferences}
-                onClick={() => void controller.reload()}
-              >
-                {state.loadingPreferences ? "Reloading…" : "Reload newer choices"}
-              </button>
+              <Button disabled={state.loadingPreferences} onClick={() => void controller.reload()}>{state.loadingPreferences ? "Reloading…" : "Reload newer choices"}</Button>
             </div>
           ) : null}
 
@@ -576,9 +568,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                     Recap follows turn on after Otto finishes setting up this administrator&apos;s inbox.
                     Check again when it is ready.
                   </p>
-                  <button type="button" className="quiet-action" onClick={() => void controller.retryPreferences()}>
-                    Check again
-                  </button>
+                  <Button onClick={() => void controller.retryPreferences()}>Check again</Button>
                 </div>
               ) : null}
 
@@ -620,7 +610,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                     <div className="settings-follow-error" role="alert">
                       <p>The employee directory could not be loaded. Your follows are unchanged; no empty roster was assumed.</p>
                       <p className="settings-follow-quiet">{state.directoryError}</p>
-                      <button type="button" className="quiet-action" onClick={() => void controller.retryDirectory()}>Retry directory</button>
+                      <Button onClick={() => void controller.retryDirectory()}>Retry directory</Button>
                     </div>
                   ) : null}
 
@@ -632,9 +622,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                     <div className="settings-follow-error" role="alert">
                       <p>Saved employee names could not be loaded. Your choices are still saved.</p>
                       <p className="settings-follow-quiet">{state.savedPeopleError}</p>
-                      <button type="button" className="quiet-action" onClick={() => void controller.retrySavedPeople()}>
-                        Retry saved names
-                      </button>
+                      <Button onClick={() => void controller.retrySavedPeople()}>Retry saved names</Button>
                     </div>
                   ) : null}
 
@@ -694,21 +682,14 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                             : `Showing ${state.directory.length} of ${state.directoryTotal || state.directory.length} employees`}
                         </span>
                         {state.nextCursor ? (
-                          <button
-                            type="button"
-                            className="quiet-action"
-                            disabled={state.loadingMore || state.saving}
-                            onClick={() => void controller.loadMore()}
-                          >
-                            {state.loadingMore ? "Loading…" : "Load more employees"}
-                          </button>
+                          <Button disabled={state.loadingMore || state.saving} onClick={() => void controller.loadMore()}>{state.loadingMore ? "Loading…" : "Load more employees"}</Button>
                         ) : null}
                       </div>
                       {state.directoryError && state.directory.length ? (
                         <div className="settings-follow-error" role="alert">
                           <p>More employees could not be loaded. The ones already shown and your follows are unchanged.</p>
                           <p className="settings-follow-quiet">{state.directoryError}</p>
-                          <button type="button" className="quiet-action" onClick={() => void controller.retryDirectory()}>Retry directory</button>
+                          <Button onClick={() => void controller.retryDirectory()}>Retry directory</Button>
                         </div>
                       ) : null}
                     </>
@@ -725,14 +706,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                 <span className="settings-follow-quiet">
                   Changes stay as a draft until you save.
                 </span>
-                <button
-                  type="button"
-                  className="settings-follow-save"
-                  disabled={!canSave}
-                  onClick={() => void controller.save()}
-                >
-                  {state.saving ? "Saving…" : "Save"}
-                </button>
+                <Button kind="primary" disabled={!canSave} onClick={() => void controller.save()}>{state.saving ? "Saving…" : "Save"}</Button>
               </div>
 
               {state.saveError && !state.conflict ? (

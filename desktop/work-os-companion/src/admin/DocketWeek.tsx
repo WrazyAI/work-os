@@ -1,16 +1,16 @@
 import { useRef, type KeyboardEvent } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, List } from "lucide-react";
+import { ChevronLeft, ChevronRight, List } from "lucide-react";
 import { DatePrint } from "./DocketArt";
-import { formatDay, weekDays, weekLabel } from "./docketDates";
+import { shiftDay, weekDays } from "./docketDates";
+import { Button, IconButton } from "../ui/Button";
+import { ViewSwitch } from "../ui/Choice";
+import { formatWorkOsDay, formatWorkOsWeekday, formatWorkOsRange } from "../dateFormat";
 
 export type DocketLayout = "list" | "calendar";
 
 export function LayoutSwitch({ layout, onChange }: { layout: DocketLayout; onChange: (layout: DocketLayout) => void }) {
   return (
-    <div className="dk-switch" role="group" aria-label="Layout">
-      <button type="button" aria-pressed={layout === "list"} onClick={() => onChange("list")}><List size={16} aria-hidden /><span>List</span></button>
-      <button type="button" aria-pressed={layout === "calendar"} onClick={() => onChange("calendar")}><CalendarDays size={16} aria-hidden /><span>Calendar</span></button>
-    </div>
+    <ViewSwitch label="Layout" items={[{ id: "list", label: "List" }, { id: "calendar", label: "Calendar" }]} value={layout} onChange={onChange} />
   );
 }
 
@@ -62,16 +62,16 @@ export function WeekCalendar({ title, unit, start, today, day, counts, loading, 
   };
 
   return (
-    <section className="dk-week" aria-label={title} aria-busy={loading}>
+    <section className="dk-week" data-sheet="cobalt" aria-label={title} aria-busy={loading}>
       <div className="dk-week-title">
         <DatePrint day={shown} />
         <div>
           <p>{title}</p>
-          <h2 aria-live="polite">{weekLabel(start, today)}</h2>
+          <h2 aria-live="polite">{formatWorkOsRange(start, shiftDay(start, 6))}</h2>
           <div className="dk-week-nav">
-            <button type="button" aria-label="Previous week" onClick={() => onStart(-1)}><ChevronLeft size={18} aria-hidden /></button>
-            <button type="button" onClick={onToday}>Today</button>
-            <button type="button" aria-label="Next week" onClick={() => onStart(1)}><ChevronRight size={18} aria-hidden /></button>
+            <IconButton icon={ChevronLeft} label="Previous week" onClick={() => onStart(-1)} />
+            <Button kind="quiet" onClick={onToday}>Today</Button>
+            <IconButton icon={ChevronRight} label="Next week" onClick={() => onStart(1)} />
             <span>{total === null ? (loading ? "Counting…" : "Counts unavailable") : `${total} ${total === 1 ? unit[0] : unit[1]}`}</span>
           </div>
         </div>
@@ -82,7 +82,7 @@ export function WeekCalendar({ title, unit, start, today, day, counts, loading, 
           const count = counts?.get(date);
           const amount = count?.total ?? 0;
           const spoken = [
-            formatDay(date, { weekday: "long", month: "long", day: "numeric" }),
+            formatWorkOsDay(date, { weekday: "long" }),
             date === today ? "today" : null,
             counts ? `${amount} ${amount === 1 ? unit[0] : unit[1]}` : null,
             count?.alert ? `${count.alert} overdue` : null,
@@ -96,7 +96,7 @@ export function WeekCalendar({ title, unit, start, today, day, counts, loading, 
               aria-label={spoken}
               onClick={() => onPick(day === date ? "" : date)}
             >
-              <span aria-hidden="true">{formatDay(date, { weekday: "short" })}</span>
+              <span aria-hidden="true">{formatWorkOsWeekday(date, "short")}</span>
               <b aria-hidden="true">{Number(date.slice(-2))}</b>
               <Load count={count} />
             </button>

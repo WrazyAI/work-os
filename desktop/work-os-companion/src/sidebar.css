@@ -6,26 +6,6 @@
 :root {
   --sidebar-collapsed-width: 68px;
   --sidebar-expanded-width: 222px;
-  --sidebar-surface: #fffef8;
-  --sidebar-surface-raised: #fffef8;
-  --sidebar-paper: #f3f1e9;
-  --sidebar-ink: #191b16;
-  --sidebar-muted: #61635b;
-  --sidebar-line: #15170f26;
-  --sidebar-hover: color-mix(in srgb, var(--sidebar-ink) 7%, transparent);
-  --sidebar-active: #d2fb65;
-  --sidebar-active-ink: #191b16;
-  --sidebar-marker: #76bf3b;
-  --sidebar-admin: #344de1;
-  --sidebar-admin-ink: #fff;
-  --sidebar-hot: #ff7045;
-  --sidebar-hot-ink: #191b16;
-  --sidebar-count: #f7e8c8;
-  --sidebar-count-ink: #633e06;
-  --sidebar-alert: #ffe2d6;
-  --sidebar-alert-ink: #8a361b;
-  --sidebar-on: #44904b;
-  --sidebar-admin-dot: #6079ff;
   --sidebar-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   --sidebar-ease: var(--motion-ease-out);
 }
@@ -54,10 +34,10 @@
   flex-direction: column;
   padding: 12px 13px 14px;
   overflow: hidden;
-  border-right: 1px solid var(--sidebar-line);
-  background: var(--sidebar-surface);
-  color: var(--sidebar-ink);
-  font: 500 14px/1.35 var(--sidebar-face);
+  border-right: 1px solid var(--ui-rule);
+  background: var(--ui-sheet);
+  color: var(--ui-text);
+  font: var(--weight-medium) var(--type-body)/1.35 var(--sidebar-face);
   letter-spacing: -0.014em;
   cursor: ew-resize;
   user-select: none;
@@ -84,7 +64,7 @@
   border: 0;
   background: none;
   color: inherit;
-  font: 560 14px/1.2 var(--sidebar-face);
+  font: var(--weight-semibold) var(--type-body)/1.2 var(--sidebar-face);
   letter-spacing: -0.016em;
   cursor: pointer;
 }
@@ -131,7 +111,7 @@
 }
 
 :is(.sidebar-workspace-trigger, .sidebar-collapse-control, .sidebar-identity, .sidebar-row):hover {
-  background: var(--sidebar-hover);
+  background: var(--ui-hover);
 }
 
 .sidebar-workspace-mark,
@@ -183,8 +163,8 @@
 }
 
 .sidebar-workspace-copy strong {
-  font-size: 18px;
-  font-weight: 710;
+  font-size: var(--type-lead);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.05em;
   white-space: nowrap;
 }
@@ -200,7 +180,7 @@
 }
 
 .sidebar-nav .sidebar-collapse-control {
-  color: var(--sidebar-muted);
+  color: var(--ui-muted);
 }
 
 /* Rows. Brand and identity stay put; everything between them scrolls when the
@@ -281,24 +261,24 @@
 }
 
 .sidebar-nav .sidebar-new-chat {
-  background: var(--sidebar-ink);
-  color: var(--sidebar-surface);
-  font-weight: 620;
+  background: var(--ui-text);
+  color: var(--ui-on-fill);
+  font-weight: var(--weight-semibold);
 }
 
 .sidebar-nav .sidebar-new-chat:hover {
-  background: color-mix(in srgb, var(--sidebar-ink) 88%, var(--sidebar-surface));
+  background: color-mix(in srgb, var(--ui-text) 88%, var(--ui-sheet));
 }
 
 .sidebar-nav .sidebar-row.active {
-  background: var(--sidebar-active);
-  color: var(--sidebar-active-ink);
-  font-weight: 690;
+  background: var(--ui-lime);
+  color: var(--ui-on-lime);
+  font-weight: var(--weight-semibold);
 }
 
 .sidebar-nav[data-sidebar-mode="admin"] .sidebar-row.active {
-  background: var(--sidebar-admin);
-  color: var(--sidebar-admin-ink);
+  background: var(--ui-cobalt);
+  color: var(--ui-on-cobalt);
 }
 
 /* Where you are, hatched like a filed sheet, unless a count holds the slot. */
@@ -334,7 +314,7 @@
 .sidebar-nav .nav-context::before {
   position: absolute;
   inset: -11px 6px auto;
-  border-top: 1px solid var(--sidebar-line);
+  border-top: 1px solid var(--ui-rule);
   content: "";
 }
 
@@ -348,7 +328,7 @@
 }
 
 .sidebar-nav .sidebar-switch {
-  color: var(--sidebar-muted);
+  color: var(--ui-muted);
 }
 
 /* Counts are round everywhere. Each is pinned to the row's trailing edge in
@@ -367,26 +347,26 @@
   place-items: center;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--sidebar-count);
-  color: var(--sidebar-count-ink);
-  font: 660 12px/1 var(--sidebar-face);
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+  font: var(--weight-semibold) var(--type-note)/1 var(--sidebar-face);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
 
 .sidebar-row.active .sidebar-row-count {
-  background: var(--sidebar-surface);
-  color: var(--sidebar-ink);
+  background: var(--ui-sheet);
+  color: var(--ui-text);
 }
 
 .sidebar-nav .notifications-bell-count {
-  background: var(--sidebar-hot);
-  color: var(--sidebar-hot-ink);
+  background: var(--ui-orange);
+  color: var(--ui-on-lime);
 }
 
 .sidebar-nav .sidebar-concern-badge.is-alert {
-  background: var(--sidebar-alert);
-  color: var(--sidebar-alert-ink);
+  background: var(--ui-late-soft);
+  color: var(--ui-on-late-soft);
 }
 
 /* A comfortable target around a small number, without moving the number. */
@@ -428,7 +408,7 @@
 }
 
 .sidebar-nav .sidebar-identity {
-  border-top: 1px solid var(--sidebar-line);
+  border-top: 1px solid var(--ui-rule);
 }
 
 .sidebar-nav .sidebar-identity:hover {
@@ -457,9 +437,9 @@
   place-items: center;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--sidebar-hot);
-  color: var(--sidebar-hot-ink);
-  font: 680 12px/1 var(--sidebar-face);
+  background: var(--ui-orange);
+  color: var(--ui-on-lime);
+  font: var(--weight-semibold) var(--type-note)/1 var(--sidebar-face);
 }
 
 .sidebar-identity-avatar img {
@@ -477,8 +457,8 @@
 .sidebar-menu-heading strong {
   display: block;
   overflow: hidden;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -488,9 +468,9 @@
   align-items: center;
   gap: 6px;
   margin-top: 4px;
-  color: var(--sidebar-muted);
-  font-size: 12px;
-  font-weight: 520;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
+  font-weight: var(--weight-medium);
   white-space: nowrap;
 }
 
@@ -498,12 +478,12 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--tone, var(--sidebar-muted));
+  background: var(--tone, var(--ui-muted));
   content: "";
 }
 
-.sidebar-nav [data-tone="on"] { --tone: var(--sidebar-on); }
-.sidebar-nav [data-tone="admin"] { --tone: var(--sidebar-admin-dot); }
+.sidebar-nav [data-tone="on"] { --tone: var(--ui-live); }
+.sidebar-nav [data-tone="admin"] { --tone: var(--ui-accent); }
 
 /* Compact rail */
 .sidebar-nav[data-sidebar-collapsed="true"] :is(.sidebar-row-count, .sidebar-concern-badge) {
@@ -512,14 +492,14 @@
   min-width: 19px;
   height: 19px;
   padding: 0 3px;
-  border: 2px solid var(--sidebar-surface);
-  background: #f6daa7;
-  color: #272118;
-  font-size: 10px;
+  border: 2px solid var(--ui-sheet);
+  background: var(--ui-butter);
+  color: var(--ui-ink);
+  font-size: var(--type-note);
 }
 
 .sidebar-nav[data-sidebar-collapsed="true"] .notifications-bell-count {
-  background: var(--sidebar-hot);
+  background: var(--ui-orange);
 }
 
 /* The target grows outward, to the rail's edge, and never past the badge's own
@@ -534,9 +514,9 @@
   bottom: 0;
   width: 10px;
   height: 10px;
-  border: 2px solid var(--sidebar-surface);
+  border: 2px solid var(--ui-sheet);
   border-radius: 50%;
-  background: var(--tone, var(--sidebar-muted));
+  background: var(--tone, var(--ui-muted));
   content: "";
 }
 
@@ -547,9 +527,9 @@
   padding: 8px 11px;
   transform: translateY(-50%);
   border-radius: 8px;
-  background: var(--sidebar-ink);
-  color: var(--sidebar-surface);
-  font: 560 13px/1.3 var(--sidebar-face);
+  background: var(--ui-text);
+  color: var(--ui-on-fill);
+  font: var(--weight-semibold) var(--type-small)/1.3 var(--sidebar-face);
   letter-spacing: -0.014em;
   overflow-wrap: anywhere;
   pointer-events: none;
@@ -568,13 +548,13 @@
   box-sizing: border-box;
   padding: 8px;
   overflow: auto;
-  border: 1px solid var(--sidebar-line);
+  border: 1px solid var(--ui-rule);
   border-radius: 16px;
-  background: var(--sidebar-surface-raised);
-  color: var(--sidebar-ink);
-  font: 500 14px/1.35 var(--sidebar-face);
+  background: var(--ui-sheet);
+  color: var(--ui-text);
+  font: var(--weight-medium) var(--type-body)/1.35 var(--sidebar-face);
   letter-spacing: -0.014em;
-  box-shadow: 0 16px 50px #171a132b;
+  box-shadow: 0 16px 50px color-mix(in srgb, var(--ui-ink) 17%, transparent);
 }
 
 .sidebar-menu-heading {
@@ -591,14 +571,14 @@
 .sidebar-menu-heading small {
   display: block;
   margin-top: 3px;
-  color: var(--sidebar-muted);
-  font-size: 12px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
 }
 
 .sidebar-menu-rule {
   height: 1px;
   margin: 4px 8px;
-  background: var(--sidebar-line);
+  background: var(--ui-rule);
 }
 
 .sidebar-workspace-menu button {
@@ -613,13 +593,13 @@
 }
 
 .sidebar-workspace-menu button:hover {
-  background: var(--sidebar-hover);
+  background: var(--ui-hover);
 }
 
 .sidebar-workspace-menu button[aria-current] {
-  background: var(--sidebar-active);
-  color: var(--sidebar-active-ink);
-  font-weight: 690;
+  background: var(--ui-lime);
+  color: var(--ui-on-lime);
+  font-weight: var(--weight-semibold);
 }
 
 .sidebar-workspace-menu button span {
@@ -635,9 +615,9 @@
   place-items: center;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--sidebar-count);
-  color: var(--sidebar-count-ink);
-  font: 660 12px/1 var(--sidebar-face);
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+  font: var(--weight-semibold) var(--type-note)/1 var(--sidebar-face);
   text-align: center;
 }
 
@@ -719,7 +699,7 @@
     height: calc(62px + env(safe-area-inset-bottom));
     min-height: 0;
     padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--sidebar-line);
+    border-top: 1px solid var(--ui-rule);
     border-right: 0;
     cursor: default;
   }
@@ -774,7 +754,7 @@
     visibility: visible;
     max-width: 100%;
     flex: none;
-    font-size: 11px;
+    font-size: var(--type-note);
     line-height: 1.2;
   }
 
@@ -800,15 +780,15 @@
     min-width: 19px;
     height: 19px;
     padding: 0 3px;
-    border: 2px solid var(--sidebar-surface);
-    background: #f6daa7;
-    color: #272118;
-    font-size: 10px;
+    border: 2px solid var(--ui-sheet);
+    background: var(--ui-butter);
+    color: var(--ui-ink);
+    font-size: var(--type-note);
   }
 
   .sidebar-nav .sidebar-row .notifications-bell-count,
   .sidebar-nav[data-sidebar-collapsed="true"] .sidebar-row .notifications-bell-count {
-    background: var(--sidebar-hot);
+    background: var(--ui-orange);
   }
 
   .sidebar-nav .sidebar-concern-badge::before,
@@ -822,9 +802,9 @@
     right: calc(50% - 16px);
     width: 9px;
     height: 9px;
-    border: 2px solid var(--sidebar-surface);
+    border: 2px solid var(--ui-sheet);
     border-radius: 50%;
-    background: var(--sidebar-hot);
+    background: var(--ui-orange);
   }
 
   .sidebar-workspace-menu.is-sheet {
@@ -839,13 +819,6 @@
 
   /* The page clears the fixed bar; the dashboard/task surfaces already carry
      their own composer clearance, so this is the navigation inset only. */
-  .stage {
-    padding-bottom: calc(62px + env(safe-area-inset-bottom) + 8px);
-  }
-
-  .admin-workspace .stage {
-    padding-bottom: calc(62px + env(safe-area-inset-bottom) + 48px);
-  }
 
   .progress-dock,
   [data-conversation-surface="in-app"].progress-dock {

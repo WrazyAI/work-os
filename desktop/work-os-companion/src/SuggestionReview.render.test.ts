@@ -52,7 +52,7 @@ describe("SuggestionReviewBand", () => {
     }));
     expect(html).toContain("Suggestions waiting for review");
     expect(html).toContain('aria-label="1 waiting, 1 need attention"');
-    expect(html).toContain(">Review</button>");
+    expect(html).toContain("><span>Review</span></button>");
     expect(html).not.toContain("settings-panel");
   });
 

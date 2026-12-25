@@ -42,6 +42,7 @@ const memoryPanel = readText(resolve(root, "src/MemorySettings.tsx"));
 const profileSettings = readText(resolve(root, "src/ProfileSettings.tsx"));
 const personalSettings = readText(resolve(root, "src/PersonalSettings.tsx"));
 const memoryStyles = workspaceStyles;
+const pageFrame = readText(resolve(root, "src/ui/PageFrame.tsx"));
 const listShift = readText(resolve(root, "src/listShift.ts"));
 const appMenuBar = readText(resolve(root, "src/AppMenuBar.tsx"));
 const windowChrome = readText(resolve(root, "src/windowChrome.ts"));
@@ -79,10 +80,9 @@ describe("operational visualizations", () => {
   });
 
   it("uses unmistakable task-state semantics", () => {
-    expect(styles).toMatch(/\.task-state\.open \{[^}]*var\(--inset\)/);
-    expect(styles).toMatch(/\.task-state\.complete[\s\S]*var\(--tool-success-soft\)/);
-    expect(styles).toMatch(/\.task-state\.overdue[\s\S]*var\(--danger-soft\)/);
-    expect(styles).toMatch(/\.task-state\.sync-issue[\s\S]*var\(--warning-soft\)/);
+    expect(styles).toMatch(/\.task-state\.open \{[^}]*var\(--ui-inset\)/);
+    expect(styles).toMatch(/\.task-state\.complete[\s\S]*var\(--ui-ok-soft\)/);
+    expect(styles).toMatch(/\.task-state\.overdue[\s\S]*var\(--ui-danger-soft\)/);
     expect(app).toContain('className={`task-state ${displayState}`}');
     expect(app).toContain("taskStatusLabel(displayState)");
   });
@@ -170,7 +170,7 @@ describe("operational visualizations", () => {
   });
 
   it("keeps profile settings on its one Settings page, with no second dialog", () => {
-    expect(app).toContain('title="Open profile settings"');
+    expect(pageFrame).toContain('title="Open profile settings"');
     expect(app).not.toMatch(/profileOpen|profile-modal/i);
     expect(settingsSections).not.toContain("Open profile settings");
     expect(profileSettings).not.toContain('"modal"');
@@ -285,7 +285,7 @@ describe("operational visualizations", () => {
     expect(dashboardStyles).toContain(".task-record.workspace-task .task-row-narrow { display: none;");
     expect(dashboardStyles).toMatch(/@media \(max-width: 780px\) \{[\s\S]*?\.task-record\.workspace-task \.task-row-narrow \{ display: flex; \}/);
     // The row's status pill takes §6.2's semantic vocabulary straight from
-    // styles.css — open, complete, overdue, sync issue — and this layer only
+    // styles.css — open, complete, overdue — and this layer only
     // places it; open is no longer restated as a separate monochrome chip.
     expect(styles).toContain(".task-state.open {");
     expect(styles).toContain(".task-state.overdue {");
@@ -295,7 +295,7 @@ describe("operational visualizations", () => {
   });
 
   it("draws one animated SVG progress ring everywhere instead of conic rings and tick meters", () => {
-    expect(app).not.toContain("conic-gradient(var(--signal) var(--progress)");
+    expect(app).not.toContain("conic-gradient(var(--ui-lime) var(--progress)");
     expect(styles).not.toContain(".completion-ring");
     expect(styles).not.toContain(".progress-ticks");
     expect(workspaceStyles).not.toContain(".completion-ring");
@@ -343,7 +343,6 @@ describe("operational visualizations", () => {
     expect(dashboardStyles).toContain("task-focus-backdrop-out");
     expect(dashboardStyles).toContain("@media (min-width: 721px) and (max-width: 1080px)");
     expect(dashboardStyles).toContain(".band-window-range");
-    expect(app).toContain('className={`task-list-tab ${taskView === id ? "active" : ""}`}');
     expect(app).toContain("Review unfinished work");
     expect(app).toContain("function DashboardTaskCard");
     expect(app).toContain('className={`task-check card-check');
@@ -379,7 +378,7 @@ describe("operational visualizations", () => {
     expect(workspaceStyles).toContain(".pending-retry");
     expect(workspaceStyles).toContain(".goal-retry");
     expect(planningSession).toContain("Here is the day, shaped.");
-    expect(planningSession).toContain('className="paper-sheet-close planning-back"');
+    expect(planningSession).toContain('label="Back to plan input"');
     expect(planningSession).toContain("Review draft");
     expect(planningSession).toContain("Remove the Loom source");
     expect(planningSession).toContain('className="planning-document-line"');
@@ -441,7 +440,7 @@ describe("operational visualizations", () => {
     expect(appMenuBar).toContain('role="menuitem"');
     // macOS draws its own 12px lights; their inset keeps them centred in the bar.
     // The caption's own colour fades over the page on every route, reduced motion included.
-    expect(windowChromeStyles).toMatch(/\.window-chrome-content::before \{[^}]*position: sticky;[^}]*background: linear-gradient\(to bottom, var\(--wc-bar\)/);
+    expect(windowChromeStyles).toMatch(/\.window-chrome-content::before \{[^}]*position: sticky;[^}]*background: linear-gradient\(to bottom, var\(--ui-ground\)/);
     expect(windowChromeStyles).toMatch(/\.window-chrome-content \.workspace \{\s*isolation: isolate;/);
     const barHeight = Number(windowChromeStyles.match(/--window-chrome-height: ([1-9]\d*)px/)?.[1]);
     const lights = JSON.parse(tauriConfig).app.windows.find((item: { label: string }) => item.label === "main").trafficLightPosition;
@@ -469,8 +468,6 @@ describe("operational visualizations", () => {
 
   it("ships one soft ash material, one prompt, and one appearance group", () => {
     expect(themeStyles).toContain(':root[data-theme="dark"]');
-    expect(themeStyles).toContain("--canvas: #242527");
-    expect(themeStyles).toContain("--paper: #303133");
     expect(app).toContain("<ThemePrompt");
     expect(app).toContain("themePromptSeen");
     expect(app).toContain("watchSystemTheme");
@@ -519,27 +516,18 @@ describe("operational visualizations", () => {
     expect(styles).not.toContain(".tasks-page");
     expect(styles).not.toContain(".task-view-tabs");
     expect(styles).not.toContain(".tasks-workspace .page-intro");
-    // The list panel borrows the dashboard queue's header: views on the left,
-    // compact search/date/Add task on the right, and the sort row below.
+    // Shared tabs lead the list and Search sits at the end of their row; the
+    // sort row follows. Add task is the page's action, in the page header.
     expect(app).toContain('className="task-list-header"');
-    expect(app).toContain('className="task-list-tabs"');
-    expect(dashboardStyles).toMatch(/\.task-list-header \{[\s\S]*?display: flex;/);
-    expect(dashboardStyles).toMatch(/\.task-list-header \{[\s\S]*?flex-wrap: wrap;/);
-    expect(dashboardStyles).toMatch(/\.task-list-tabs \{[\s\S]*?flex-wrap: nowrap/);
-    expect(dashboardStyles).toContain(".task-list-tabs { width: 100%; flex-wrap: wrap; }");
-    expect(dashboardStyles).toMatch(/\.task-list-controls \{[\s\S]*?justify-content: flex-end;/);
+    expect(app).toContain('<Tabs label="Task views" panelId="task-list-panel"');
+    expect(app).toContain('<IconButton icon={Search} label="Search tasks"');
     const finderStyles = readText(resolve(root, "src/task-finder.css"));
-    expect(finderStyles).toContain(".task-list-controls .task-toolbar-icon");
-    expect(finderStyles).toContain(".task-toolbar-icon.is-primary");
     expect(finderStyles).toContain(".task-finder-dialog[open]::backdrop");
     expect(finderStyles).toContain("task-finder-backdrop-out");
     expect(dashboardStyles).not.toContain(".tasks-column-sort .sort-header-action");
     // The list's column labels read as words, not shouted labels.
     expect(dashboardStyles).toMatch(/\.tasks-column-sort \.sort-header-cell button \{[^}]*text-transform: none;/);
     expect(dashboardStyles).toContain(".task-list-panel { padding: 0;");
-    // The peer-view tablist delegates its index math to the tested helper.
-    expect(app).toContain("taskViewTabIndex(index, event.key, chipCounts.length)");
-    expect(app).toContain("requestAnimationFrame(() => taskTabRefs.current[next]?.focus())");
     // Status labels center inside their pill instead of hugging the top edge.
     expect(dashboardStyles).toContain(".task-state { display: inline-flex; align-items: center; justify-content: center;");
     expect(dashboardStyles).toMatch(/\.task-agenda-strip \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) auto auto;/);
@@ -607,12 +595,11 @@ describe("operational visualizations", () => {
     expect(settingsSections).toContain('className="status-chip"');
     expect(app).toContain("Sign out of Work OS?");
     expect(styles).toContain(".settings-page");
-    expect(styles).toContain(".settings-lead");
     expect(settingsWorkspaceStyles).toContain(".settings-sidebar");
     expect(settingsWorkspaceStyles).toContain(".settings-sidebar-nav");
     expect(settingsWorkspaceStyles).toContain(".settings-content-page");
     expect(styles).toMatch(/\.settings-group \{[\s\S]*?grid-template-columns: minmax\(128px, 164px\) minmax\(0, 1fr\);/);
-    expect(styles).toMatch(/\.settings-group-head h3 \{[\s\S]*?font: 750 13px\/1\.25/);
+    expect(styles).toMatch(/\.settings-group-head h3 \{[^}]*var\(--type-/);
     expect(styles).toMatch(/\.settings-panel \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\);/);
     expect(styles).toMatch(/\.setting \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) auto;[\s\S]*?min-height: 64px;[\s\S]*?border-top: 1px solid/);
     expect(styles).toContain(".setting:first-child { border-top: 0; }");
@@ -646,13 +633,11 @@ describe("operational visualizations", () => {
     expect(memoryPanel).toContain('className="memory-section review"');
     expect(memoryPanel).toContain('className="memory-section facts"');
     expect(memoryPanel).toContain('className="memory-section activity"');
-    expect(memoryPanel).toContain('role="tablist"');
+    expect(memoryPanel).toContain('<Tabs label="Memory views"');
     expect(memoryPanel).toContain("memoryDateLabel");
-    expect(memoryPanel).toContain("formatWorkOsDate");
+    expect(memoryPanel).toContain("formatWorkOsDay");
     expect(memoryStyles).toContain(".memory-summary {");
-    expect(memoryStyles).toContain(".memory-summary-view");
     expect(memoryStyles).toContain(".memory-modal-panel");
-    expect(memoryStyles).toContain(".memory-tabs");
     expect(memoryStyles).toContain(".memory-cards");
     expect(memoryStyles).toContain(".memory-rows.feed");
     expect(memoryStyles).toContain(".memory-provenance");
@@ -708,15 +693,14 @@ describe("operational visualizations", () => {
   it("keeps chat focus calm and the active tab quiet", () => {
     const conversationStyles = readText(resolve(root, "src/chat/conversation.css"));
     const chatStyles = readText(resolve(root, "src/chat/chat.css"));
-    // One focus color for the chat surfaces; the bright signal lime stays for
+    // Chat rings a focused control in ink like every other page; lime stays for
     // actions, progress, and confirmed states.
-    expect(conversationStyles).toContain("--conversation-focus: #4a7d22;");
-    expect(chatStyles).toContain("--color-focus: #4a7d22;");
+    expect(chatStyles).toContain("--color-focus: var(--ui-text);");
     // Neither composer's focus ring is the acid-lime halo.
     expect(conversationStyles).not.toMatch(/progress-input-shell:focus-within[^}]*213, 255, 84/);
     expect(conversationStyles).not.toMatch(/chat-composer:focus-within[^}]*213, 255, 84/);
     // The active tab is a quiet inset surface, not an ink pill.
-    expect(conversationStyles).not.toMatch(/chat-tab\[aria-selected="true"\][^}]*background: var\(--conversation-ink\)/);
+    expect(conversationStyles).not.toMatch(/chat-tab\[aria-selected="true"\][^}]*background: var\(--ui-text\)/);
     // The chat type scale carries no fractional sizes.
     for (const css of [conversationStyles, chatStyles]) expect(css).not.toMatch(/font(-size)?:\s*[^;{}]*\d+\.5px/);
   });
@@ -796,18 +780,13 @@ describe("operational visualizations", () => {
     expect(insightChartStyles).toContain(".heatmap-scroll");
     expect(insightChartStyles).toMatch(/\.heatmap-scroll \{[\s\S]*overflow-y: clip/);
     expect(insightChartStyles).toContain(".scroll-fade-region");
-    expect(insightChartStyles).toContain(".insight-activity-inline");
     expect(insightChartStyles).toContain(".activity-donut");
-    expect(insightChartStyles).toContain(".insight-table-wrap td::before");
     expect(insightChartStyles).toContain("grid-template-columns: minmax(0, 1fr);");
     expect(insightChartStyles).not.toContain("grid-template-columns: repeat(7, minmax(76px, 1fr));");
     expect(sidebarStyles).toMatch(/@media \(max-width: 560px\) \{[\s\S]*?\.workspace,[\s\S]*?display: flex;[\s\S]*?flex-direction: column;[\s\S]*?\.sidebar-nav,[\s\S]*?position: fixed;/);
     expect(insightChartStyles).toContain(".scroll-fade-strip.top");
-    expect(insightChartStyles).toContain("max-height: min(56vh, 460px) !important;");
-    expect(insightChartStyles).toMatch(/\.insight-table-wrap \.scroll-fade-region\.is-scrollable\s*\{\s*overscroll-behavior-y: auto;/);
-    expect(insightChartStyles).toContain("border-spacing: 0;");
     expect(insightChartStyles).toContain("print-color-adjust: exact;");
-    expect(insightChartStyles).toMatch(/\.trend-bar,[\s\S]*?\.daily-rhythm-outcomes \{[\s\S]*?animation: none !important;[\s\S]*?opacity: 1;/);
+    expect(insightChartStyles).toMatch(/\.trend-bar,[\s\S]*?\{[\s\S]*?animation: none !important;[\s\S]*?opacity: 1;/);
     expect(insightChartStyles).toContain(".insights-page .card-title > small");
     expect(insightCharts).toContain("useScrollEdges");
     expect(insightCharts).toContain("trendLineSegments");
@@ -844,7 +823,7 @@ describe("operational visualizations", () => {
     expect(adminWorkspace).toContain('import { NotificationsBell } from "../NotificationsBell"');
     expect(adminWorkspace).toContain("<NotificationsBell {...notifications} placement={placement} />");
     expect(adminWorkspace).toContain('notifications={notificationsBell("rail")}');
-    expect(adminWorkspace).toContain('{railReplaced ? notificationsBell("masthead") : null}');
+    expect(adminWorkspace).toContain('{railReplaced ? notificationsBell("header") : null}');
     expect(adminWorkspace).toContain("notifications?: AdminNotifications");
     expect(app).toContain("openRecapInEmployeeView");
     expect(app).toContain("openEodDayInEmployeeView");
@@ -856,10 +835,10 @@ describe("operational visualizations", () => {
   it("ports the changelog and profile entry points into the administration shell", () => {
     // Profile: the admin masthead's avatar is the employee control's exact
     // contract — same label, same title, same globally rendered modal.
-    expect(adminWorkspace).toContain('import { ProfileAvatar } from "../ProfileSettings"');
-    expect(adminWorkspace).toContain('aria-label={`Profile for ${profile.name}`}');
-    expect(adminWorkspace).toContain('title="Open profile settings"');
-    expect(adminWorkspace).toContain("<ProfileAvatar name={profile.name} avatarUrl={profile.avatarUrl} />");
+    expect(adminWorkspace).toContain("profile={profile ?? undefined}");
+    expect(pageFrame).toContain('import { ProfileAvatar } from "../ProfileSettings"');
+    expect(pageFrame).toContain("aria-label={`Profile for ${profile.name}`}");
+    expect(pageFrame).toContain("<ProfileAvatar name={profile.name} avatarUrl={profile.avatarUrl} />");
     expect(app).toMatch(/profile=\{visibleOnboarding\s+\? \{ name: visibleOnboarding\.profile\.displayName, avatarUrl: visibleOnboarding\.profile\.avatarUrl, onOpen: openProfileFromAdmin \}\s+: adminOttoContextQuery\.data\?\.displayName/);
     // Changelog: one administration-only workspace-menu item. The employee
     // rail reaches the changelog from Settings and never receives this.
@@ -927,12 +906,10 @@ describe("operational visualizations", () => {
     expect(insightPressStyles).toContain("scrollbar-gutter: stable both-edges");
     expect(insightPressStyles).toContain("prefers-reduced-motion: reduce");
     expect(insightPressStyles).toContain("@media (max-width: 380px)");
-    expect(insightDashboardStyles).toContain(".insight-kpi-strip");
     expect(insightDashboardStyles).toContain(".ratio-track");
     expect(insightDashboardStyles).toContain(".flow-stage-plot");
     expect(insightChartStyles).toContain(".delta-badge-wrap");
     expect(insightChartStyles).toContain(".daily-rhythm-strip");
-    expect(insightChartStyles).toContain(".insight-detail-disclosure");
   });
 
   it("renders the grounded synthesis as bold-labelled short paragraphs with an evidence fallback", () => {

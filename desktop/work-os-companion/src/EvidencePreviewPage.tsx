@@ -6,6 +6,7 @@ import { EvidenceView, type EvidenceStatus } from "./app/views/EvidenceView";
 import { denseEvidenceRows, evidenceDayRows, evidenceEdgeRows, evidencePreviousRows, FIXTURE_DAY, FIXTURE_TIMEZONE, fixtureEvidenceFile } from "./evidenceFixtures";
 import { shiftWorkOsDate } from "./dateFormat";
 import type { EvidenceRow } from "./evidenceJournal";
+import { PageFrame, PageHeader } from "./ui/PageFrame";
 
 /**
  * Development preview of the production Evidence page (`?preview-evidence`).
@@ -46,14 +47,8 @@ export default function EvidencePreviewPage() {
 
   return <div className="workspace paper-evidence">
     <SidebarNav activeView="evidence" initiallyCollapsed={params.get("rail") !== "open"} onNavigate={() => setNote("This preview covers Evidence only.")} onNewChat={() => setNote("This preview covers Evidence only.")} />
-    <div className="stage">
-      <header className="masthead">
-        <div><div className="masthead-title-row"><h1>Evidence</h1></div></div>
-        <div className="mast-actions">
-          <button type="button" className="icon" title="Refresh this page" aria-label="Refresh this page" onClick={() => setState(null)}><RefreshCw size={17} aria-hidden="true" /></button>
-          <button type="button" className="avatar" aria-label="Profile for Preview Employee">PE</button>
-        </div>
-      </header>
+    <PageFrame>
+      <PageHeader title="Evidence" refresh={{ busy: false, onRefresh: () => setState(null) }} profile={{ name: "Preview Employee", onOpen: () => undefined }} />
       <EvidenceView
         date={date}
         today={FIXTURE_DAY}
@@ -68,6 +63,6 @@ export default function EvidencePreviewPage() {
         onDownloadFile={(file) => setNote(`Downloads ${file.fileName}`)}
       />
       {note && <p role="status" style={{ position: "fixed", zIndex: 1500, bottom: 88, left: "50%", translate: "-50%", padding: "11px 20px", borderRadius: 24, background: "#191b16", color: "#fffef8", fontSize: 13 }}>{note}</p>}
-    </div>
+    </PageFrame>
   </div>;
 }

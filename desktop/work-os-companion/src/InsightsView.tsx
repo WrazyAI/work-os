@@ -15,10 +15,10 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { apiRequest } from "./api";
-import { formatWorkOsDateTime, shiftWorkOsDate } from "./dateFormat";
+import { formatWorkOsDateTime, shiftWorkOsDate, formatWorkOsRange, formatWorkOsDuration, formatWorkOsDay } from "./dateFormat";
 import { useNotifications } from "./NotificationFlyouts";
 import { InsightSynthesisCard, type InsightSynthesisState } from "./InsightSynthesis";
-import { InsightDatePicker } from "./InsightDatePicker";
+import { PaperDatePicker } from "./PaperDatePicker";
 import { InsightDialog } from "./InsightDialog";
 import { AppTimePanel, ComparePeriodsPanel, DailyBreakdownPanel, DayRecordPanel } from "./InsightPressDialogs";
 import { Barcode, MetricDayChart, Seal } from "./InsightPressCharts";
@@ -27,31 +27,15 @@ import { ActivityDonut, ConsistencyChips, DailyRhythmStrip, FlowStages, HeatmapG
 import { EvidenceSources } from "./InsightRecords";
 import { ScrollFadeRegion } from "./ScrollFadeRegion";
 import {
-  comparablePeriod,
-  consistencyChips,
-  dailyPlanProgress,
-  flowBreakdown,
-  formatInsightDuration,
-  formatInsightMetricComparison,
-  formatInsightMetricValue,
-  formatInsightPeriod,
-  heatmapCells,
-  insightAppTime,
-  insightMetricValue,
-  insightPlanTotals,
-  insightPreviousPeriodLabel,
-  insightRangeLabel,
-  insightRangeLength,
-  insightRangeSummary,
-  insightSeries,
-  INSIGHT_METRICS,
-  onTimeRate,
-  planStatusLabel,
-  shiftInsightPeriod,
-  updateKindBreakdown,
+  comparablePeriod, consistencyChips, dailyPlanProgress, flowBreakdown, formatInsightMetricComparison, formatInsightMetricValue,
+  heatmapCells, insightAppTime, insightMetricValue, insightPlanTotals, insightPreviousPeriodLabel, insightRangeLabel, insightRangeLength,
+  insightRangeSummary, insightSeries, INSIGHT_METRICS, onTimeRate, planStatusLabel, shiftInsightPeriod, updateKindBreakdown,
   type InsightMetricKey,
 } from "./insights";
 import type { InsightDay, InsightsData } from "./types";
+import { ViewSwitch } from "./ui/Choice";
+import { Notice } from "./ui/Notice";
+import { Button, IconButton } from "./ui/Button";
 import "./insight-dashboard.css";
 import "./insight-press.css";
 
@@ -72,8 +56,6 @@ const defaultSynthesizeRequest: SynthesisRequest = ({ range, through }) =>
     body: JSON.stringify({ range, through }),
   });
 
-const METRIC_ICONS = { tasks: Check, session: Clock3, checkins: MessagesSquare } as const;
-
 function PressInsightsSkeleton() {
   return <section className="ip-loading ip-skeleton" aria-busy="true" aria-label="Loading Insights">
     <div className="ip-skeleton-ticket">
@@ -93,12 +75,6 @@ function PressInsightsSkeleton() {
     </div>
     <div className="ip-skeleton-links">{Array.from({ length: 3 }, (_, index) => <i key={index} />)}</div>
   </section>;
-}
-
-function formatWeekdayShortMonth(date: string): string {
-  const parsed = new Date(`${date}T12:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return date;
-  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(parsed);
 }
 
 /** The employee Insights page, rebuilt as the Press printed record. The
@@ -250,7 +226,7 @@ export function PersonalInsights({
   const throughValue = data?.through ?? through ?? "";
   const maxDate = currentDate || data?.through || through || "";
   const fallbackFrom = throughValue ? shiftWorkOsDate(throughValue, -(insightRangeLength(range) - 1)) : "";
-  const periodLabel = data ? formatInsightPeriod(data.from, data.through) : throughValue ? formatInsightPeriod(fallbackFrom, throughValue) : "Your progress";
+  const periodLabel = data ? formatWorkOsRange(data.from, data.through) : throughValue ? formatWorkOsRange(fallbackFrom, throughValue) : "Your progress";
   const periodNavigation = Boolean(onThrough && throughValue);
   const previousThrough = periodNavigation ? shiftInsightPeriod(range, throughValue, -1) : null;
   const nextThrough = periodNavigation ? shiftInsightPeriod(range, throughValue, 1, maxDate) : null;
@@ -293,7 +269,7 @@ export function PersonalInsights({
       key: "recorded-days",
       label: "Days recorded",
       percent: ratio(recordedDays, dayCount),
-      detail: `${recordedDays} of ${dayCount} day${dayCount === 1 ? "" : "s"} with observed time${recordedDays > 0 && rangeSummary ? ` · ${formatInsightDuration(rangeSummary.averageObservedSeconds)} average` : ""}`,
+      detail: `${recordedDays} of ${dayCount} day${dayCount === 1 ? "" : "s"} with observed time${recordedDays > 0 && rangeSummary ? ` · ${formatWorkOsDuration(rangeSummary.averageObservedSeconds / 60)} average` : ""}`,
     },
   ];
   const hasUpdateChart = updateSlices.some((slice) => slice.value > 0);
@@ -305,47 +281,33 @@ export function PersonalInsights({
     <div className="ip-controls">
       <div className="ip-period-nav" role="group" aria-label="Period">
         {periodNavigation ? (
-          <button
-            type="button"
-            className="ip-round-button"
-            aria-label={range === "day" ? "Previous day" : "Previous period"}
-            aria-disabled={!previousThrough || undefined}
-            onClick={() => previousThrough && onThrough?.(previousThrough)}
-          >
-            <ChevronLeft size={17} aria-hidden="true" />
-          </button>
+          <IconButton icon={ChevronLeft} label={range === "day" ? "Previous day" : "Previous period"} aria-disabled={!previousThrough || undefined} onClick={() => previousThrough && onThrough?.(previousThrough)} />
         ) : null}
         {periodNavigation && onThrough ? (
-          <InsightDatePicker
+          <PaperDatePicker
             value={throughValue}
-            maxDate={maxDate}
-            onSelect={onThrough}
-            label={periodLabel}
+            spanFrom={range === "day" ? undefined : data?.from ?? fallbackFrom}
+            max={maxDate || undefined}
+            today={currentDate}
+            onChange={onThrough}
+            label={`Choose period end date: ${periodLabel}`}
+            triggerClassName="ip-period-label"
+            triggerContent={periodLabel}
           />
         ) : (
           <b className="ip-period-static">{periodLabel}</b>
         )}
         {periodNavigation ? (
-          <button
-            type="button"
-            className="ip-round-button"
-            aria-label={range === "day" ? "Next day" : "Next period"}
-            aria-disabled={!nextThrough || undefined}
-            onClick={() => nextThrough && onThrough?.(nextThrough)}
-          >
-            <ChevronRight size={17} aria-hidden="true" />
-          </button>
+          <IconButton icon={ChevronRight} label={range === "day" ? "Next day" : "Next period"} aria-disabled={!nextThrough || undefined} onClick={() => nextThrough && onThrough?.(nextThrough)} />
         ) : null}
-        {range === "day" && viewingPast ? <button type="button" className="ip-link-button ip-go-today" onClick={() => onThrough?.(currentDate!)}>Go to today</button> : null}
+        {range === "day" && viewingPast ? <Button kind="quiet" onClick={() => onThrough?.(currentDate!)}>Go to today</Button> : null}
         {refreshing ? <span className="ip-refreshing" role="status"><RefreshCw size={13} aria-hidden="true" /> Refreshing…</span> : null}
       </div>
-      <nav className="ip-range" aria-label="Insight range">
-        {(["day", "7d", "30d"] as const).map((value) => (
-          <button key={value} type="button" aria-pressed={range === value} onClick={() => selectRange(value)}>
-            {value === "day" ? (range === "day" && viewingPast ? "Day" : "Today") : value === "7d" ? "7 days" : "30 days"}
-          </button>
-        ))}
-      </nav>
+      <ViewSwitch label="Insight range" value={range} onChange={selectRange} items={[
+        { id: "day", label: range === "day" && viewingPast ? "Day" : "Today" },
+        { id: "7d", label: "7 days" },
+        { id: "30d", label: "30 days" },
+      ]} />
     </div>
 
     {loading && !data ? (
@@ -353,7 +315,7 @@ export function PersonalInsights({
     ) : data ? (
       <>
         {data.freshness.stale ? (
-          <p className="ip-notice" role="status">Task sync delayed{staleAt ? ` · ${formatWorkOsDateTime(staleAt)}` : ""}</p>
+          <Notice tone="warning" icon={Clock3}>Task sync delayed{staleAt ? `. These numbers are from ${formatWorkOsDateTime(staleAt)}` : ""}</Notice>
         ) : null}
 
         {!hasRecord ? (
@@ -363,23 +325,13 @@ export function PersonalInsights({
               <h2 id="insights-empty-title">No work recorded in this range</h2>
               <p>Your focus, check-ins, completed tasks, evidence, and observed time will appear here as you record them. Activity alone doesn’t prove task completion.</p>
             </div>
-            <button type="button" className="ip-primary-button" onClick={onOpenToday}>Open My Day</button>
+            <Button kind="primary" onClick={onOpenToday}>Open My Day</Button>
           </section>
         ) : (
           <>
             <section className="ip-ticket" aria-label="Period summary">
-              <div className="ip-graph">
-                <nav className="ip-metrics" aria-label="Chart metric">
-                  {INSIGHT_METRICS.map((item) => {
-                    const Icon = METRIC_ICONS[item.key];
-                    return (
-                      <button key={item.key} type="button" aria-pressed={metric === item.key} onClick={() => setMetric(item.key)}>
-                        <Icon size={17} strokeWidth={1.9} aria-hidden="true" />
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </nav>
+              <div className="ip-graph" data-sheet="lime">
+                <ViewSwitch label="Measure" value={metric} onChange={setMetric} items={INSIGHT_METRICS.map(({ key, label }) => ({ id: key, label }))} />
                 <div className="ip-total" aria-live="polite" data-metric={metric}>
                   <strong>{formatInsightMetricValue(currentTotal, metric)}</strong>
                   <div>
@@ -397,32 +349,16 @@ export function PersonalInsights({
                 {selectedDay ? (
                   <div className="ip-pick">
                     <div aria-live="polite" aria-atomic="true">
-                      <b>{formatWeekdayShortMonth(selectedDay.date)}</b>
+                      <b>{formatWorkOsDay(selectedDay.date, { weekday: "long" })}</b>
                       <p>
-                        {selectedDay.tasksCompleted} {selectedDay.tasksCompleted === 1 ? "task" : "tasks"} completed · {formatInsightDuration(selectedDay.observedSeconds)} in sessions · {selectedDay.updates} {selectedDay.updates === 1 ? "check-in" : "check-ins"}
+                        {selectedDay.tasksCompleted} {selectedDay.tasksCompleted === 1 ? "task" : "tasks"} completed · {formatWorkOsDuration(selectedDay.observedSeconds / 60)} in sessions · {selectedDay.updates} {selectedDay.updates === 1 ? "check-in" : "check-ins"}
                       </p>
                     </div>
-                    {data.days.length > 1 ? <><button
-                      type="button"
-                      className="ip-round-button ip-day-step"
-                      aria-label="Previous day"
-                      aria-disabled={selectedIndex <= 0 || undefined}
-                      onClick={() => data.days[selectedIndex - 1] && selectDay(data.days[selectedIndex - 1]!.date)}
-                    >
-                      <ChevronLeft size={17} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="ip-round-button ip-day-step"
-                      aria-label="Next day"
+                    {data.days.length > 1 ? <><IconButton icon={ChevronLeft} label="Previous day" aria-disabled={selectedIndex <= 0 || undefined} onClick={() => data.days[selectedIndex - 1] && selectDay(data.days[selectedIndex - 1]!.date)} />
+                    <IconButton icon={ChevronRight} label="Next day"
                       aria-disabled={selectedIndex >= data.days.length - 1 || undefined}
-                      onClick={() => data.days[selectedIndex + 1] && selectDay(data.days[selectedIndex + 1]!.date)}
-                    >
-                      <ChevronRight size={17} aria-hidden="true" />
-                    </button></> : null}
-                    <button type="button" className="ip-open" onClick={() => openDay()}>
-                      View day <ArrowUpRight size={16} aria-hidden="true" />
-                    </button>
+                      onClick={() => data.days[selectedIndex + 1] && selectDay(data.days[selectedIndex + 1]!.date)} /></> : null}
+                    <Button kind="primary" trailingIcon={ArrowUpRight} className="ip-open" onClick={() => openDay()}>View day</Button>
                   </div>
                 ) : null}
               </div>
@@ -432,18 +368,11 @@ export function PersonalInsights({
                   <div>
                     <h2>Plan progress</h2>
                     <p className="ip-plan-date">
-                      {selectedDay ? formatWeekdayShortMonth(selectedDay.date) : "—"}
+                      {selectedDay ? formatWorkOsDay(selectedDay.date, { weekday: "long" }) : "—"}
                       {selectedPlan && selectedPlan.planStatus !== "none" && selectedPlan.planStatus !== "confirmed" ? ` · ${planStatusLabel(selectedPlan.planStatus)}` : ""}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className="ip-icon-button ip-plan-open"
-                    aria-label={selectedDay ? `Open day record for ${formatWeekdayShortMonth(selectedDay.date)}` : "Open day record"}
-                    onClick={() => openDay()}
-                  >
-                    <ArrowUpRight size={17} aria-hidden="true" />
-                  </button>
+                  <IconButton icon={ArrowUpRight} label={selectedDay ? `Open day record for ${formatWorkOsDay(selectedDay.date, { weekday: "long" })}` : "Open day record"} onClick={() => openDay()} />
                 </div>
                 {selectedDay && selectedPlan ? (
                   <>
@@ -488,7 +417,7 @@ export function PersonalInsights({
               </button>
               <button type="button" onClick={() => openDialog("appTime")}>
                 <Disc3 size={30} strokeWidth={1.65} aria-hidden="true" />
-                <span>App time<small>{activity.trackedMinutes > 0 ? `${formatInsightDuration(activity.trackedMinutes * 60)} recorded` : "Worktivity app & site time"}</small></span>
+                <span>App time<small>{activity.trackedMinutes > 0 ? `${formatWorkOsDuration((activity.trackedMinutes * 60) / 60)} recorded` : "Worktivity app & site time"}</small></span>
                 <ArrowUpRight size={17} aria-hidden="true" />
               </button>
               <button type="button" onClick={() => openDialog("daily")}>
@@ -504,9 +433,7 @@ export function PersonalInsights({
                   <span>Next focus</span>
                   <p>{data.brief.nextFocus[0]}</p>
                 </div>
-                <button type="button" className="ip-secondary-button" onClick={onOpenToday}>
-                  Open My Day <ChevronRight size={16} aria-hidden="true" />
-                </button>
+                <Button trailingIcon={ChevronRight} onClick={onOpenToday}>Open My Day</Button>
               </div>
             ) : null}
 
@@ -516,7 +443,7 @@ export function PersonalInsights({
               <header className="ip-record-head">
                 <div>
                   <h2 id="ip-record-title">Supporting record</h2>
-                  <p>Plan reliability, rhythm, mix, closing attention and sources for {formatInsightPeriod(data.from, data.through)}.</p>
+                  <p>Plan reliability, rhythm, mix, closing attention and sources for {formatWorkOsRange(data.from, data.through)}.</p>
                 </div>
               </header>
 
@@ -630,7 +557,7 @@ export function PersonalInsights({
               <details className="ip-fold">
                 <summary>
                   <span>Evidence &amp; sources</span>
-                  <small>{data.totals.outputEvidence} evidence record{data.totals.outputEvidence === 1 ? "" : "s"} · {activity.trackedMinutes > 0 ? `${formatInsightDuration(activity.trackedMinutes * 60)} app time` : "No app time"}</small>
+                  <small>{data.totals.outputEvidence} evidence record{data.totals.outputEvidence === 1 ? "" : "s"} · {activity.trackedMinutes > 0 ? `${formatWorkOsDuration((activity.trackedMinutes * 60) / 60)} app time` : "No app time"}</small>
                   <ChevronRight size={17} aria-hidden="true" />
                 </summary>
                 <div className="ip-fold-body">
@@ -701,7 +628,7 @@ export function PersonalInsights({
           <h2 id="insights-unavailable-title">Insights couldn’t load</h2>
           <p>Check your connection.</p>
         </div>
-        {onRetry ? <button type="button" className="ip-primary-button" onClick={onRetry}>Try again</button> : null}
+        {onRetry ? <Button kind="primary" onClick={onRetry}>Try again</Button> : null}
       </section>
     )}
   </main>;

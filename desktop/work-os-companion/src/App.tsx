@@ -13,7 +13,7 @@ import { displayUpdateVersion, shouldAutoCheckUpdate, updateRowCopy } from "./up
 import { changelogBulletsFor, changelogHistory } from "./whatsNew";
 import { WhatsNewModal } from "./WhatsNewModal";
 import CHANGELOG_RAW from "../CHANGELOG.md?raw";
-import { AlertTriangle, BriefcaseBusiness, Bug, ChevronRight, CircleHelp, CirclePlay, LayoutDashboard, Plus, RefreshCw, X } from "lucide-react";
+import { AlertTriangle, BriefcaseBusiness, Bug, ChevronRight, CirclePlay, LayoutDashboard, Plus, RefreshCw, X } from "lucide-react";
 import { ApiRequestError, apiRequest, apiRequestBlob, discardReadyInterpretation, flushQueue, isQueuedResult, readyInterpretations, sendOrQueue, setDebugSession, setSyncBypass, updateTaskCompletion, uploadTaskCompletionEvidence } from "./api";
 import { TaskEvidenceDialog, type TaskEvidenceAttachResult } from "./CompletionEvidence";
 import { taskRequiresCompletionEvidence, type TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
@@ -25,7 +25,7 @@ import { startInstanceHeartbeat } from "./instanceHeartbeat";
 import { loadMachineCadence } from "./localSettings";
 import { openDebuggerWindow } from "./openDebugger";
 import { FEATURES } from "./features";
-import { formatWorkOsDate, formatWorkOsDateTime, formatWorkOsTime as formatTime } from "./dateFormat";
+import { formatWorkOsDateTime, formatWorkOsTime as formatTime, formatWorkOsDay, setWorkOsTimeFormat } from "./dateFormat";
 import { useNotifications, type NotificationAction } from "./NotificationFlyouts";
 import { applyDayScenario, DEBUG_PRESETS, DEFAULT_DEBUG_SCENARIO, insightsFixture, scenarioAttendance } from "./scenarios";
 import { alignOfflineClock } from "./offlineClock";
@@ -102,7 +102,7 @@ import FirstRun from "./welcome/FirstRun";
 import { liveStore } from "./welcome/desk/store";
 import { useFirstRunGate } from "./welcome/useFirstRunGate";
 import type { FirstRunHost } from "./welcome/useFirstRun";
-import { ProfileAvatar, ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
+import { ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
 // Secondary views load when first opened (and are warmed once the workspace
 // is ready), so the day view does not wait on their code.
 const PersonalInsights = lazy(() => import("./InsightsView").then((module) => ({ default: module.PersonalInsights })));
@@ -149,6 +149,9 @@ import { buildWorkdayDashboardModel } from "./dashboardModel";
 import SidebarNav from "./SidebarNav";
 import { isSettingsHotkey } from "./settingsHotkey";
 import { TaskDateNavigator } from "./TaskDateNavigator";
+import { Button, IconButton } from "./ui/Button";
+import { Notice } from "./ui/Notice";
+import { PageFrame, PageHeader } from "./ui/PageFrame";
 import { resolveDashboardShift } from "./dashboardModel";
 import { AttendanceConfirmation, LateClockInNotice } from "./AttendanceConfirmation";
 import { clockInTiming, confirmedLate, sendClockIn, type LateClockIn } from "./clockInTiming";
@@ -186,7 +189,7 @@ import {
   readAdminAttentionSeen,
   readOverdueDigestState,
   readSeenIds,
-  timeRemaining,
+  remainingShiftLabel,
   views,
   WORKSPACE_MODE_KEY,
   worktivityControlTransport,
@@ -682,6 +685,8 @@ export default function App() {
   /** Signing in and setting up while a scenario is on: simulated from here down. */
   const rehearsal = useRehearsal(debugScenario, onboarding);
   const visibleOnboarding = ADMIN_SHELL_UNMAPPED ? null : rehearsal.data;
+  // Set before anything below renders, so every time on screen follows it.
+  if (visibleOnboarding) setWorkOsTimeFormat(visibleOnboarding.profile.timeFormat);
   /* The profile page is the one settings destination with a local draft. Its
    * dirty flag fences every route out of the page until the person saves or
    * explicitly discards; each blocked attempt gets a fresh token so the page
@@ -6420,7 +6425,9 @@ export default function App() {
   // The seam's string cannot narrow the data for TypeScript; this branch only
   // renders with a session and a loaded onboarding record.
   if (!visibleSession || !visibleOnboarding) return null;
-  const dockVisible = view === "day" || (view === "tasks" && planHistoryDate === visibleDay?.shiftDate);
+  const dockVisible = view === "day" || (view === "tasks" && !!visibleDay && !viewingHistorical);
+  const openAdministration = () => requestProfileLeave(() => setWorkspaceMode("admin"));
+  const openProfile = () => { navigateToView("settings"); settingsNav.selectPage("profile"); };
   const startNewChat = () => {
     clearComposerChat();
     setView("day");
@@ -6435,7 +6442,7 @@ export default function App() {
   };
   /* One notifications entry at a time. The rail owns it; Settings swaps the
      rail for its own navigation, so there the masthead carries it instead. */
-  const notificationsBell = (placement: "rail" | "masthead") => signedIn && !syncBypass ? <NotificationsBell
+  const notificationsBell = (placement: "rail" | "header") => signedIn && !syncBypass ? <NotificationsBell
       placement={placement}
         memoryCandidates={memoryCandidateCount}
         recap={recapSummary}
@@ -6492,11 +6499,29 @@ export default function App() {
         status: !visibleDay ? null : active ? { label: "On shift", tone: "on" } : { label: "Off shift", tone: "off" },
       }}
     />}
-    <div className={`stage${dockVisible ? " has-dock" : ""}`}>
+    <PageFrame width={view === "settings" ? "reading" : "standard"} className={dockVisible ? "has-dock" : undefined}>
       <WinterSnow view={view} />
-      <header className="masthead"><div>{view !== "tasks" && view !== "evidence" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "day" && visibleDay && <button className="dashboard-primary-action day-add" onClick={() => void openTaskComposer()}><Plus size={15} />Add task</button>}{view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}<SnowToggle />{view === "settings" ? notificationsBell("masthead") : null}<button className="icon" title="Refresh this page" disabled={refreshing} onClick={() => void refreshActiveView()}>{refreshing ? <FadeArc size={17} /> : <RefreshCw size={17} />}</button><button className="avatar" aria-label={`Profile for ${visibleOnboarding.profile.displayName}`} title="Open profile settings" onClick={() => { navigateToView("settings"); settingsNav.selectPage("profile"); }}><ProfileAvatar name={visibleOnboarding.profile.displayName} avatarUrl={visibleOnboarding.profile.avatarUrl} /></button></div></header>
+      <PageHeader
+        title={views.find((item) => item.id === view)?.label ?? ""}
+        titleHidden={view === "settings"}
+        note={view === "day" || view === "review" ? <>
+          <span>{formatWorkOsDay(visibleDay?.shiftDate)}</span>
+          {view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}
+        </> : undefined}
+        help={pageGuideView ? { label: `How ${pageGuideLabel} works`, onOpen: () => openGuide(pageGuideView) } : undefined}
+        action={(view === "day" && visibleDay) || (view === "tasks" && (!viewingHistorical || taskView === "overdue")) ? <Button kind="primary" icon={Plus} onClick={() => void openTaskComposer()}>Add task</Button> : null}
+        refresh={{ busy: refreshing, onRefresh: () => void refreshActiveView() }}
+        profile={{ name: visibleOnboarding.profile.displayName, avatarUrl: visibleOnboarding.profile.avatarUrl, onOpen: openProfile }}
+      >
+        {view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}
+        {workSessionQuery.data?.role === "admin" && <Button kind="quiet" icon={LayoutDashboard} collapse title="Open the administration workspace" onClick={openAdministration}>Administration</Button>}
+        <SnowToggle />
+        {view === "settings" ? notificationsBell("header") : null}
+      </PageHeader>
       <div id="work-os-main" className="skip-target" tabIndex={-1} />
-      {debugScenario.enabled && <div className="notice debug"><Bug size={15} /> {syncBypass ? "Offline playground — the backend is never contacted and changes stay on this device." : debugScenario.liveWrites ? "Scenario mode — filing real updates against the connected server." : "Scenario mode is active. Writes are disabled."}<button onClick={() => setScenario(DEFAULT_DEBUG_SCENARIO)}>Reset</button></div>}
+      {debugScenario.enabled && <Notice tone="warning" icon={Bug} action={<Button kind="quiet" onClick={() => setScenario(DEFAULT_DEBUG_SCENARIO)}>Reset</Button>}>
+        {syncBypass ? "Offline playground. Nothing is sent, and changes stay on this device." : debugScenario.liveWrites ? "Scenario mode. Real updates are sent to the connected server." : "Scenario mode. Nothing you change is saved."}
+      </Notice>}
       {worktivityPending && <WorktivityControlNotice state={{ status: "pending", message: worktivityPending.message }} busy={busy} onCheckStatus={retryWorktivityStatus} />}
       {!worktivityPending && worktivityControlPhase && <WorktivityControlNotice state={{ status: "starting", phase: worktivityControlPhase }} />}
       {view === "day" && (!visibleDay ? <DashboardSkeleton /> : !active ? <OffShiftDashboard
@@ -6598,7 +6623,7 @@ export default function App() {
         progressPercent={pulse.progressPercent}
         shiftStart={formatTime(visibleDay?.shift?.startsAt, visibleDay?.shift?.timezone)}
         shiftEnd={formatTime(visibleDay?.shift?.endsAt, visibleDay?.shift?.timezone)}
-        remaining={timeRemaining(visibleDay?.shift?.endsAt)}
+        remaining={remainingShiftLabel(visibleDay?.shift?.endsAt, new Date())}
         timezone={visibleDay?.shift?.timezone}
         attendance={visibleDay?.attendance}
         providerBreakSeconds={workSession?.provider_break_seconds ?? visibleDay?.attendance?.providerBreakSeconds ?? 0}
@@ -6850,7 +6875,7 @@ export default function App() {
         onApplyGoal={applyGoal}
         onRetryGoalSave={() => setPlanDirty(true)}
       />}
-    </div>
+    </PageFrame>
     {taskComposerOpen && <TaskComposerModal closing={taskComposerClosing} busy={busy} title={taskComposerTitle} description={taskComposerDescription} dueDate={taskComposerDueDate} today={visibleDay?.shiftDate} onDueDate={setTaskComposerDueDate} assignees={taskComposerAssignees} options={taskAssigneeOptions} optionsLoading={taskOptionsLoading} onTitle={setTaskComposerTitle} onDescription={setTaskComposerDescription} onToggleAssignee={(id) => setTaskComposerAssignees((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} onClose={closeTaskComposer} onSubmit={submitTaskFromDesktop} />}
         {taskDetails && <TaskDetailsModal details={taskDetails} loading={taskDetailsLoading} readOnly={taskDetailsReadOnly} currentDate={visibleDay?.shiftDate ?? ""} busy={busy} subtaskTitle={subtaskTitle} subtaskDescription={subtaskDescription} subtaskMenuId={subtaskMenuId} moveMenuId={moveMenuId} onSubtaskTitle={setSubtaskTitle} onSubtaskDescription={setSubtaskDescription} onSubtaskMenu={setSubtaskMenuId} onMoveMenu={setMoveMenuId} onSubtaskCreate={submitInlineSubtask} onEditTask={editTask} onCompleteTask={(completed) => requestTaskCompletion(taskDetails.task as TaskRow, completed, true)} onAttachEvidence={() => requestTaskEvidence(taskDetails.task as TaskRow)} onDownloadEvidence={(evidence) => void downloadTaskEvidence(evidence)} completionEvidence={taskDetails.completionEvidence ?? []} loadEvidence={loadTaskEvidence} onMoveSubtask={moveSubtask} onToggleSubtask={(subtask) => setTaskCompletion(subtask, !subtask.completed, true)} onArchiveSubtask={(subtask) => requestTaskRemoval(subtask, false, "archive")} onDeleteSubtask={(subtask) => requestTaskRemoval(subtask, false, "delete")} currentPersonId={visibleDay?.access?.personId ?? null} assignablePeople={drawerAssigneeQuery.data?.people ?? taskAssigneeOptions} onStatus={(status) => setTaskStatus(taskDetails.task as TaskRow, status)} onAssign={(personIds) => assignTask(taskDetails.task as TaskRow, personIds)} onArchive={() => requestTaskRemoval(taskDetails.task, true, "archive")} onDelete={() => requestTaskRemoval(taskDetails.task, true, "delete")} onClose={() => setTaskDetails(null)} />}
         {taskEvidenceRequest && <TaskEvidenceDialog
@@ -6885,7 +6910,7 @@ export default function App() {
       />
     )}
     {lateClockIn && <LateClockInNotice late={{ ...lateClockIn, clockedInAt: workSession?.clocked_in_at ?? lateClockIn.clockedInAt }} timezone={dashboardTimezone ?? undefined} onClose={() => setLateClockIn(null)} />}
-    {missedClockOut && <div className="task-modal-backdrop"><section className="task-modal" role="dialog" aria-modal="true" aria-labelledby="missed-clockout-title"><header><div><span>Session correction · {formatWorkOsDate(missedClockOut.date)}</span><h2 id="missed-clockout-title">Enter the exact clock-out time</h2></div><button aria-label="Close correction" onClick={() => setMissedClockOut(null)}><X size={18} /></button></header><div className="task-modal-body"><p>Work OS will not infer this timestamp. Enter the time you actually stopped working.</p>{missedClockOut.clockedInAt && <small>Clocked in {formatWorkOsDateTime(missedClockOut.clockedInAt)}</small>}<label><span>Clock-out timestamp</span><input type="datetime-local" value={missedClockOutAt} onChange={(event) => setMissedClockOutAt(event.target.value)} /></label><label><span>Correction note <em>optional</em></span><textarea value={missedClockOutReason} onChange={(event) => setMissedClockOutReason(event.target.value)} /></label></div><footer><button onClick={() => setMissedClockOut(null)}>Cancel</button><button className="primary" disabled={busy || !missedClockOutAt} onClick={correctMissedClockOut}>Save correction</button></footer></section></div>}
+    {missedClockOut && <div className="task-modal-backdrop"><section className="task-modal" role="dialog" aria-modal="true" aria-labelledby="missed-clockout-title"><header><div><span>Session correction · {formatWorkOsDay(missedClockOut.date)}</span><h2 id="missed-clockout-title">Enter the exact clock-out time</h2></div><IconButton icon={X} label="Close correction" onClick={() => setMissedClockOut(null)} /></header><div className="task-modal-body"><p>Work OS will not infer this timestamp. Enter the time you actually stopped working.</p>{missedClockOut.clockedInAt && <small>Clocked in {formatWorkOsDateTime(missedClockOut.clockedInAt)}</small>}<label><span>Clock-out timestamp</span><input type="datetime-local" value={missedClockOutAt} onChange={(event) => setMissedClockOutAt(event.target.value)} /></label><label><span>Correction note <em>optional</em></span><textarea value={missedClockOutReason} onChange={(event) => setMissedClockOutReason(event.target.value)} /></label></div><footer><Button onClick={() => setMissedClockOut(null)}>Cancel</Button><Button kind="primary" disabled={busy || !missedClockOutAt} onClick={correctMissedClockOut}>Save correction</Button></footer></section></div>}
     {clockOutConfirmation && (
       <AttendanceConfirmation
         title={extendedClockOut || clockOutExtendedPrompt ? "Confirm extended shift" : "Confirm clock-out"}

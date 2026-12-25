@@ -1,15 +1,16 @@
 import { WaitElapsed, WaitNoteLine } from "./EodWait";
 import { archiveLoadNotes } from "./eodLoadingProgress";
 import { useMemo } from "react";
-import { AlertCircle, ArrowLeft, ArrowRight, CalendarClock, ChevronRight, FileCheck2, Plus, RefreshCw } from "lucide-react";
-import { formatWorkOsDate, formatWorkOsLetterDate } from "./dateFormat";
-import { EodDateJump } from "./EodDateJump";
+import { AlertCircle, ArrowLeft, ArrowRight, CalendarClock, ChevronRight, FileCheck2, RefreshCw } from "lucide-react";
+import { formatWorkOsDay, formatWorkOsMonth } from "./dateFormat";
+import { PaperDatePicker } from "./PaperDatePicker";
 import { EodLetterStamp } from "./EodLetterArt";
 import { OUTSTANDING_STATUS_META, outstandingRowMeta } from "./NotificationsBell";
 import { EodShiftOpenNotice } from "./taskSurfaces";
 import { EOD_SHIFT_OPEN_PREFIX, EOD_SHIFT_OPEN_SUFFIX } from "@wrazy/work-os-shared/shift-gate";
-import type { DayData, EodHistoryStatus, EodReportHistoryRow, EodReportsData, OutstandingEodDay } from "./types";
+import type { EodHistoryStatus, EodReportHistoryRow, EodReportsData, OutstandingEodDay } from "./types";
 import type { View } from "./app/types";
+import { Button } from "./ui/Button";
 import "./styles/eod-letter.css";
 
 const STATUS_LABEL: Record<EodHistoryStatus, string> = {
@@ -30,12 +31,7 @@ function monthKey(date: string) {
   return /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : "earlier";
 }
 
-function monthLabel(key: string) {
-  if (!/^\d{4}-\d{2}$/.test(key)) return "Earlier";
-  const date = new Date(`${key}-01T12:00:00Z`);
-  if (Number.isNaN(date.getTime())) return "Earlier";
-  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" }).format(date);
-}
+const monthLabel = (key: string) => formatWorkOsMonth(`${key}-01`) || "Earlier";
 
 function countSummary(row: EodReportHistoryRow): string {
   const parts = [
@@ -118,7 +114,7 @@ export function EodLetterArchive({
     return [...byMonth.entries()];
   }, [reports]);
 
-  const selectedLabel = selectedDate ? formatWorkOsDate(selectedDate, selectedDate) : "";
+  const selectedLabel = selectedDate ? formatWorkOsDay(selectedDate, { fallback: selectedDate }) : "";
   const todayFiled = todayReportStatus === "pending_review" || todayReportStatus === "approved";
   const todayOpen = todayReportStatus === "draft" || todayReportStatus === "rejected";
 
@@ -137,21 +133,25 @@ export function EodLetterArchive({
 
         <div className="eod-letter-archive-tools">
           <span className="eod-letter-archive-date-label">Report date</span>
-          <EodDateJump
+          <PaperDatePicker
             value={selectedDate ?? todayDate}
+            min="2020-01-01"
+            max={todayDate}
             today={todayDate}
             label="Report date"
+            showIcon
+            triggerContent={formatWorkOsDay(selectedDate ?? todayDate, { weekday: "long" })}
             onChange={onSelectDate}
           />
         </div>
 
         {historyError && !history ? <div className="eod-letter-notice" role="status">
           <span>Your reports could not be loaded. Check your connection and try again.</span>
-          <button type="button" onClick={onRetryHistory}><RefreshCw size={13} aria-hidden /> Try again</button>
+          <Button icon={RefreshCw} onClick={onRetryHistory}>Try again</Button>
         </div> : <>
           {historyError ? <div className="eod-letter-notice eod-letter-archive-inline" role="status">
             <span>Your reports could not be refreshed. Showing the last loaded list.</span>
-            <button type="button" onClick={onRetryHistory}><RefreshCw size={13} aria-hidden /> Try again</button>
+            <Button icon={RefreshCw} onClick={onRetryHistory}>Try again</Button>
           </div> : null}
           {historyLoading && !history ? <div className="eod-letter-archive-loading" role="status">
             <p>Loading your reports…</p>
@@ -180,7 +180,7 @@ export function EodLetterArchive({
                     >
                       <span className="eod-letter-archive-row-main">
                         <span className="eod-letter-archive-row-date">
-                          <strong>{formatWorkOsLetterDate(row.date, row.title || "Report")}</strong>
+                          <strong>{formatWorkOsDay(row.date, { weekday: "long", fallback: row.title || "Report" })}</strong>
                           {isToday ? <em>Today</em> : null}
                         </span>
                         {summary ? <span className="eod-letter-archive-row-summary">{summary}</span> : null}
@@ -201,44 +201,32 @@ export function EodLetterArchive({
                 })}
               </ul>
             </section>)}
-            {historyHasMore ? <button type="button" className="eod-letter-archive-more" disabled={historyMoreLoading} onClick={onLoadMoreHistory}>
-              {historyMoreLoading ? "Loading older reports…" : "Load older reports"} <ChevronRight size={14} aria-hidden />
-            </button> : null}
+            {historyHasMore ? <Button kind="quiet" trailingIcon={ChevronRight} disabled={historyMoreLoading} onClick={onLoadMoreHistory}>{historyMoreLoading ? "Loading older reports…" : "Load older reports"}</Button> : null}
           </div>}
         </>}
       </article>
 
       <aside className="eod-letter-aside eod-letter-archive-aside" aria-label="Today and earlier days">
-        <section className="eod-letter-ticket" aria-label="Today’s report">
+        <section className="eod-letter-ticket" data-sheet="lime" aria-label="Today’s report">
           {selectedDate ? <>
             <h2>Draft the EOD for {selectedLabel}</h2>
             <p className="eod-letter-ticket-note">Build the report from that day’s recorded work, review every line, then submit it. Drafting does not submit anything.</p>
-            <button type="button" className="eod-letter-cta eod-letter-structured-submit" disabled={busy || redrafting} onClick={onCreateDraft}>
-              {redrafting ? "Preparing…" : "Create draft for this day"} <ArrowRight aria-hidden />
-            </button>
-            <button type="button" className="eod-letter-archive-back" onClick={() => onSelectDate(todayDate)}>
-              <ArrowLeft size={14} aria-hidden /> Back to today
-            </button>
+            <Button kind="primary" trailingIcon={ArrowRight} disabled={busy || redrafting} onClick={onCreateDraft}>{redrafting ? "Preparing…" : "Create draft for this day"}</Button>
+            <Button kind="quiet" icon={ArrowLeft} onClick={() => onSelectDate(todayDate)}>Back to today</Button>
           </> : todayFiled ? <>
             <h2>Today’s report is filed</h2>
             <p className="eod-letter-ticket-note">{todayReportStatus === "approved" ? "Approved by your manager." : "Submitted and with your manager for review."}</p>
-            <button type="button" className="eod-letter-cta" onClick={onOpenToday}>
-              Read today’s report <ArrowRight aria-hidden />
-            </button>
+            <Button kind="primary" trailingIcon={ArrowRight} onClick={onOpenToday}>Read today’s report</Button>
           </> : todayOpen ? <>
             <h2>{todayReportStatus === "rejected" ? "Today’s report needs changes" : "Today’s draft is in progress"}</h2>
             <p className="eod-letter-ticket-note">{todayReportStatus === "rejected" ? "Your manager requested changes. Update the report and resubmit it." : "Your day is still open for editing. Your words save as you write."}</p>
-            <button type="button" className="eod-letter-cta" onClick={onOpenToday}>
-              {todayReportStatus === "rejected" ? "Address feedback" : "Continue draft"} <ArrowRight aria-hidden />
-            </button>
+            <Button kind="primary" trailingIcon={ArrowRight} onClick={onOpenToday}>{todayReportStatus === "rejected" ? "Address feedback" : "Continue draft"}</Button>
           </> : <>
             <h2>Prepare today’s EOD</h2>
             <p className="eod-letter-ticket-note">Build the report from today’s recorded work, review every line, then submit it. Drafting does not submit anything.</p>
             {shiftOpen ? <div className="eod-letter-ticket-shift">
               <EodShiftOpenNotice prefix={EOD_SHIFT_OPEN_PREFIX} suffix={EOD_SHIFT_OPEN_SUFFIX.companion} onClockOut={() => onOpenView("day")} />
-            </div> : <button type="button" className="eod-letter-cta" disabled={busy || redrafting} onClick={onCreateDraft}>
-              {redrafting ? "Preparing…" : "Draft today’s EOD"} <ArrowRight aria-hidden />
-            </button>}
+            </div> : <Button kind="primary" trailingIcon={ArrowRight} disabled={busy || redrafting} onClick={onCreateDraft}>{redrafting ? "Preparing…" : "Draft today’s EOD"}</Button>}
           </>}
         </section>
 
@@ -246,11 +234,11 @@ export function EodLetterArchive({
           <h3 id="eod-letter-archive-earlier">Earlier days</h3>
           {outstandingError && outstandingDays.length === 0 ? <div className="eod-letter-archive-side-state" role="status">
             <span>Earlier days could not be loaded.</span>
-            <button type="button" onClick={onRetryOutstanding}><RefreshCw size={13} aria-hidden /> Try again</button>
+            <Button icon={RefreshCw} onClick={onRetryOutstanding}>Try again</Button>
           </div> : <>
             {outstandingError ? <div className="eod-letter-archive-side-state" role="status">
               <span>Earlier days could not be refreshed. Showing the last loaded list.</span>
-              <button type="button" onClick={onRetryOutstanding}><RefreshCw size={13} aria-hidden /> Try again</button>
+              <Button icon={RefreshCw} onClick={onRetryOutstanding}>Try again</Button>
             </div> : null}
             {outstandingLoading && outstandingDays.length === 0 ? <p className="eod-letter-record-empty" role="status">Loading earlier days…</p> : outstandingDays.length === 0 ? <p className="eod-letter-record-empty">Nothing is outstanding from earlier days.</p> : <>
               <p className="eod-letter-archive-outstanding-count">{outstandingDays.length} {outstandingDays.length === 1 ? "day still needs" : "days still need"} an EOD</p>
@@ -261,7 +249,7 @@ export function EodLetterArchive({
                     <button type="button" className="eod-letter-record-row eod-letter-outstanding-row" onClick={() => onSelectOutstandingDay(day.date)}>
                       <CalendarClock aria-hidden />
                       <span className="eod-letter-outstanding-main">
-                        <strong>{formatWorkOsDate(day.date, day.date)}</strong>
+                        <strong>{formatWorkOsDay(day.date, { fallback: day.date })}</strong>
                         <small>{outstandingRowMeta(day) || "Recorded workday"}</small>
                       </span>
                       <span className={`eod-letter-status is-outstanding ${status.className}`}>{status.label}</span>
@@ -270,9 +258,7 @@ export function EodLetterArchive({
                   </li>;
                 })}
               </ul>
-              {outstandingDays.length > 5 ? <button type="button" className="eod-letter-archive-more" onClick={onOpenNotifications}>
-                Show all {outstandingDays.length} days <ArrowRight size={13} aria-hidden />
-              </button> : null}
+              {outstandingDays.length > 5 ? <Button kind="quiet" trailingIcon={ArrowRight} onClick={onOpenNotifications}>Show all {outstandingDays.length} days</Button> : null}
             </>}
           </>}
         </section>

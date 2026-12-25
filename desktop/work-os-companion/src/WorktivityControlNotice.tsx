@@ -1,4 +1,6 @@
-import { FadeArc } from "./LoadingUi";
+import { Clock } from "lucide-react";
+import { Button } from "./ui/Button";
+import { Notice } from "./ui/Notice";
 import type { WorktivityControlPhase } from "./worktivityControl";
 
 export type WorktivityControlNoticeState =
@@ -16,15 +18,6 @@ export function WorktivityControlNotice({ state, busy = false, onCheckStatus }: 
   busy?: boolean;
   onCheckStatus?: () => void;
 }) {
-  if (state.status === "starting") {
-    return <div className="notice worktivity-starting" role="status" aria-live="polite" aria-busy="true">
-      <FadeArc size={15} />
-      <span>{phaseMessage[state.phase]}</span>
-    </div>;
-  }
-
-  return <div className="notice worktivity-pending" role="status" aria-live="polite">
-    <span>{state.message}</span>
-    <button type="button" disabled={busy || !onCheckStatus} onClick={onCheckStatus}>Check Worktivity status</button>
-  </div>;
+  if (state.status === "starting") return <Notice icon={Clock} busy>{phaseMessage[state.phase]}</Notice>;
+  return <Notice icon={Clock} action={<Button kind="secondary" disabled={busy || !onCheckStatus} onClick={onCheckStatus}>Check Worktivity status</Button>}>{state.message}</Notice>;
 }

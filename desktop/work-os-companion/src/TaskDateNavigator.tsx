@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { formatWorkOsDate, formatWorkOsFullDate, shiftWorkOsDate } from "./dateFormat";
+import { shiftWorkOsDate, formatWorkOsDay } from "./dateFormat";
 import { PaperDatePicker } from "./PaperDatePicker";
 
 export function TaskDateNavigator({ currentDate, selectedDate, onDate }: {
@@ -20,7 +20,7 @@ export function TaskDateNavigator({ currentDate, selectedDate, onDate }: {
       today={currentDate}
       showIcon
       triggerClassName="task-date-trigger"
-      triggerContent={<span className="task-date-label" title={formatWorkOsFullDate(selectedDate)}>{formatWorkOsDate(selectedDate)}</span>}
+      triggerContent={<span className="task-date-label" title={formatWorkOsDay(selectedDate)}>{formatWorkOsDay(selectedDate)}</span>}
     />
     <button type="button" aria-label="Next day" disabled={selectedDate >= currentDate} onClick={() => void onDate(shiftWorkOsDate(selectedDate, 1))}><ChevronRight size={16} aria-hidden="true" /></button>
   </nav>;

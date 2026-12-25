@@ -45,7 +45,7 @@ async function open(props: Parameters<typeof EvidencePage>[0] = {}, scenario: Ev
 }
 const inspect = async (title: string) => {
   await click(all(".cf-queue .cf-row").find((row) => row.textContent?.includes(title)));
-  await click(one(".cf-inspect"));
+  await click(button("Inspect record"));
   await until(dialog, "record opens");
 };
 
@@ -166,7 +166,7 @@ describe("evidence reading details", () => {
     await open();
     await until(() => all(".cf-queue .cf-row").length, "queue loads");
     const title = one(".cf-queue .cf-row b")!.textContent!;
-    await click(one(".cf-inspect"));
+    await click(button("Inspect record"));
     await until(dialog, "record opens");
     await act(async () => {
       client.setQueriesData({ queryKey: ["work-os", "admin", "evidence"] }, (data: any) => data?.evidence?.length && ({ ...data, evidence: [{ ...data.evidence[0], id: "newer", title: "A newer record", recorded_at: new Date(Date.parse(data.evidence[0].recorded_at) + 60_000).toISOString() }, ...data.evidence] }));

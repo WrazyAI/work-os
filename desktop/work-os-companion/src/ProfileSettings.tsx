@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Camera, Check, Pencil, Trash2, UserRound } from "lucide-react";
 import { portraitSubjectKey, type PictureChoice } from "@wrazy/work-os-shared/portrait";
 import { PictureBadge, PortraitBadge, useOwnPhotoAllowed, usePicture, usePortraitDirectory } from "@wrazy/work-os-shared/ui/Portrait";
@@ -10,6 +10,8 @@ import { SettingsSwitch } from "./SettingsSwitch";
 import { TimeField } from "./TimeField";
 import type { OnboardingData, OnboardingSchedule, WorkProfileItem } from "./types";
 import { supportedTimezones, timezoneLabel } from "@wrazy/work-os-shared/timezones";
+import { Button } from "./ui/Button";
+import { Tabs } from "./ui/Choice";
 
 const PortraitStudio = lazy(() => import("./admin/PortraitStudio").then((module) => ({ default: module.PortraitStudio })));
 
@@ -179,38 +181,9 @@ type ProfileSectionId = typeof PROFILE_SECTIONS[number]["id"];
 
 /** One section at a time on the page. Every section stays mounted in the one
  * form, so moving between them never touches the draft. */
-function ProfileSectionTabs({ active, onSelect }: { active: ProfileSectionId; onSelect: (id: ProfileSectionId) => void }) {
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const index = PROFILE_SECTIONS.findIndex((section) => section.id === active);
-    const last = PROFILE_SECTIONS.length - 1;
-    const next = event.key === "Home" ? 0
-      : event.key === "End" ? last
-        : event.key === "ArrowRight" ? (index === last ? 0 : index + 1)
-          : event.key === "ArrowLeft" ? (index === 0 ? last : index - 1) : null;
-    if (next === null) return;
-    event.preventDefault();
-    const target = PROFILE_SECTIONS[next]!.id;
-    onSelect(target);
-    event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#profile-tab-${target}`)?.focus();
-  };
-  return <div className="profile-tabs" role="tablist" aria-label="Profile sections">
-    {PROFILE_SECTIONS.map((section) => <button
-      key={section.id}
-      type="button"
-      role="tab"
-      id={`profile-tab-${section.id}`}
-      aria-controls={`profile-panel-${section.id}`}
-      aria-selected={section.id === active}
-      tabIndex={section.id === active ? 0 : -1}
-      onClick={() => onSelect(section.id)}
-      onKeyDown={onKeyDown}
-    >{section.label}</button>)}
-  </div>;
-}
-
 function Section({ id, active, title, description, children }: { id: ProfileSectionId; active: ProfileSectionId; title: string; description?: string; children: React.ReactNode }) {
   return (
-    <section className="profile-editor-section" id={`profile-panel-${id}`} role="tabpanel" aria-labelledby={`profile-tab-${id}`} hidden={active !== id}>
+    <section className="profile-editor-section" id={`profile-panel-${id}`} role="tabpanel" aria-labelledby={`profile-panel-${id}-tab`} hidden={active !== id}>
       <header>
         <h3>{title}</h3>
         {description ? <p>{description}</p> : null}
@@ -263,9 +236,9 @@ function UnsavedProfileChangesDialog({ saving, busy, error, onKeepEditing, onDis
       <p id={descriptionId}>You changed your profile. Save before leaving this page, or discard the changes.</p>
       {error ? <p className="profile-leave-error" role="alert">{error}</p> : null}
       <div className="profile-leave-actions">
-        <button ref={keepRef} type="button" className="profile-leave-keep" disabled={saving} onClick={onKeepEditing}>Keep editing</button>
-        <button type="button" className="profile-leave-discard" disabled={saving} onClick={onDiscard}>Discard changes</button>
-        <button type="button" className="primary" disabled={saving || busy} onClick={onSave}>{saving ? "Saving…" : "Save changes"}</button>
+        <Button ref={keepRef} disabled={saving} onClick={onKeepEditing}>Keep editing</Button>
+        <Button kind="danger" disabled={saving} onClick={onDiscard}>Discard changes</Button>
+        <Button kind="primary" disabled={saving || busy} onClick={onSave}>{saving ? "Saving…" : "Save changes"}</Button>
       </div>
     </div>
   </dialog>;
@@ -590,8 +563,8 @@ export function ProfileSettings({ data, busy = false, onSave, onNotify, onDirtyC
               <Camera size={14} /> {hasPhoto ? "Change photo" : "Upload photo"}
               <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || saving} onChange={selectAvatar} />
             </label>
-            {hasPhoto && <button type="button" className="profile-remove-photo" disabled={busy || saving} onClick={() => { setAvatar(null); setPicture(null); setRemoveAvatar(true); setSaved(false); setSaveError(null); }}><Trash2 size={13} /> Remove photo</button>}
-            {directory?.available && directory.selfSubject && <button type="button" ref={drawButtonRef} className="profile-photo-button" disabled={busy || saving} onClick={() => setDrawing(true)}><Pencil size={13} /> {portrait ? "Edit portrait" : "Design portrait"}</button>}
+            {hasPhoto && <Button kind="quiet" icon={Trash2} disabled={busy || saving} onClick={() => { setAvatar(null); setPicture(null); setRemoveAvatar(true); setSaved(false); setSaveError(null); }}>Remove photo</Button>}
+            {directory?.available && directory.selfSubject && <Button icon={Pencil} ref={drawButtonRef} disabled={busy || saving} onClick={() => setDrawing(true)}>{portrait ? "Edit portrait" : "Design portrait"}</Button>}
           </div>
           {canPick ? <fieldset className="profile-picture-pick" disabled={busy || saving}>
             <legend>Show in Work OS</legend>
@@ -651,8 +624,8 @@ export function ProfileSettings({ data, busy = false, onSave, onNotify, onDirtyC
 
   const actions = <div className="profile-editor-actions is-page">
     <span className={`profile-save-state${saveError && !saving ? " is-error" : ""}`} role="status">{saving ? "Saving…" : saveError ? saveError : dirty ? "You have unsaved changes." : saved ? <><Check size={14} /> Saved to your account</> : "Changes sync when you save."}</span>
-    <button type="button" className="profile-discard" disabled={busy || saving} onClick={() => discardForm()}>Discard</button>
-    <button ref={saveButtonRef} type="submit" className="primary" disabled={busy || saving}>{saving ? "Saving…" : "Save changes"}</button>
+    <Button disabled={busy || saving} onClick={() => discardForm()}>Discard</Button>
+    <Button kind="primary" ref={saveButtonRef} type="submit" disabled={busy || saving}>{saving ? "Saving…" : "Save changes"}</Button>
   </div>;
   const showActions = dirty || saving;
   const leaveDialog = leaveOpen ? <UnsavedProfileChangesDialog
@@ -672,5 +645,5 @@ export function ProfileSettings({ data, busy = false, onSave, onNotify, onDirtyC
     </Suspense>;
   }
 
-  return <form ref={formElementRef} noValidate className="profile-editor profile-editor-page" onSubmit={submit}><ProfileSectionTabs active={section} onSelect={setSection} />{content}{showActions ? actions : null}{leaveDialog}</form>;
+  return <form ref={formElementRef} noValidate className="profile-editor profile-editor-page" onSubmit={submit}><Tabs label="Profile sections" items={PROFILE_SECTIONS} value={section} onChange={setSection} panelPrefix="profile-panel" />{content}{showActions ? actions : null}{leaveDialog}</form>;
 }

@@ -7,6 +7,8 @@ import { SettingsSidebar } from "./SettingsSidebar";
 import { useSettingsNavigation } from "./settingsNavigation";
 import { applyAppearance, type ThemePreference } from "./appearance";
 import type { UpdateChannel } from "./updater";
+import { IconButton } from "./ui/Button";
+import { PageFrame, PageHeader } from "./ui/PageFrame";
 
 /** DEV-only review surface for the Settings sidebar takeover. The Work OS
  * sidebar is replaced by the Settings rail; the selected page renders in the
@@ -32,17 +34,11 @@ export default function SettingsWorkspacePreview() {
       displayName={profileData.profile.displayName}
       avatarUrl={profileData.profile.avatarUrl ?? null}
     />
-    <div className="stage">
-      <header className="masthead">
-        <div><p>November 17</p><h1>Settings</h1></div>
-        <div className="mast-actions">
-          <span className="status-chip">Layout preview</span>
-          <button type="button" className="icon" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-          <span className="avatar">DY</span>
-        </div>
-      </header>
+    <PageFrame width="reading">
+      <PageHeader title="Settings" titleHidden profile={{ name: "DY", onOpen: () => undefined }}>
+        <span className="status-chip">Layout preview</span>
+        <IconButton icon={theme === "dark" ? Sun : Moon} label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")} />
+      </PageHeader>
       <main className="page settings-page settings-workspace-page">
         <SettingsContent
           active={nav.active}
@@ -95,6 +91,6 @@ export default function SettingsWorkspacePreview() {
           busy={busy}
         />
       </main>
-    </div>
+    </PageFrame>
   </div>;
 }

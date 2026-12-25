@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronDown, CircleDashed, ExternalLink, Lock } from "lucide-react";
-import { formatWorkOsFullDate } from "./dateFormat";
+import { formatWorkOsDay, formatWorkOsTime } from "./dateFormat";
 import { EodEvidenceIcon } from "./EodEvidenceIcon";
 import type { EodEvidenceGroup, EodStructuredReport } from "./eodStructured";
 import { LinkedText } from "./LinkedText";
@@ -12,12 +12,6 @@ function statusLabel(status: string | null): string | null {
   if (status === "rejected") return "Changes requested";
   if (status === "draft") return "Draft";
   return null;
-}
-
-function formatAt(value: string | null): string | null {
-  if (!value) return null;
-  const at = new Date(value);
-  return Number.isNaN(at.getTime()) ? null : at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
 function Section({ icon, title, lines }: { icon: ReactNode; title: string; lines: string[] }) {
@@ -45,7 +39,7 @@ function EvidenceSource({ group }: { group: EodEvidenceGroup }) {
       </summary>
       {count ? <ul className="eod-reading-records">
         {group.items.map((item) => {
-          const time = formatAt(item.at);
+          const time = formatWorkOsTime(item.at, undefined, "");
           return <li key={item.id}>
             <div>
               {item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.title} <ExternalLink size={12} aria-hidden /></a> : <strong>{item.title}</strong>}
@@ -94,7 +88,7 @@ export function EodStructuredReadingView({
     <div className="eod-reading" data-variant={variant}>
       {personName || date || statusText ? <div className="eod-reading-meta">
         {personName ? <strong>{personName}</strong> : null}
-        {date ? <span>{formatWorkOsFullDate(date)}</span> : null}
+        {date ? <span>{formatWorkOsDay(date)}</span> : null}
         {statusText ? <span>{statusText}</span> : null}
       </div> : null}
       {part === "evidence" ? null : <section className="eod-reading-summary" aria-labelledby={`${id}-summary`}>

@@ -44,6 +44,7 @@ function render(onWriteSummary: ComposerProps["onWriteSummary"], onSubmit: Compo
   return { host, root, onWriteSummary, onSubmit };
 }
 
+const submitButton = (host: HTMLElement) => [...host.querySelectorAll("button")].find((node) => node.textContent?.trim() === "Submit for review");
 function press(host: HTMLElement, label: string) {
   const button = [...host.querySelectorAll("button")].find((node) => node.textContent?.trim() === label);
   expect(button, `button "${label}"`).toBeDefined();
@@ -248,7 +249,7 @@ it("keeps the in-flight draft when a different report arrives while the summary 
   try {
     await act(async () => { root.render(<EodStructuredComposer {...props} />); });
     await openReview(host);
-    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(true);
+    expect(submitButton(host)?.disabled).toBe(true);
 
     const changed = { ...structured, completed: ["A different draft line"] };
     await act(async () => {
@@ -389,7 +390,7 @@ it("keeps the report unsubmitted after a summary failure and retries on request"
     />));
     await openReview(host);
     expect(host.textContent).toContain("The summary is unavailable.");
-    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(true);
+    expect(submitButton(host)?.disabled).toBe(true);
     await press(host, "Retry summary");
     expect(host.textContent).toContain("Recovered summary.");
     expect(host.textContent).toContain("Assembled from your entries");

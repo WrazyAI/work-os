@@ -109,8 +109,8 @@ touch screen.
 - Type sits on the administration tables' steps: a 13px title, 11px metadata
   and status pill, an 11.5px description, and a 10px tracked column header.
   Readable type is the constraint; chrome yields to it rather than the reverse.
-- The description carries `--dash-muted`, the same step as the metadata line.
-  `--dash-faint` does not clear AA on the row surface, and the description is
+- The description carries `--ui-muted`, the same step as the metadata line.
+  `--ui-faint` does not clear AA on the row surface, and the description is
   content the employee is meant to read.
 - The active sort is stated once, in the column row. A day group states an order
   only when that group deviates from the view's own.

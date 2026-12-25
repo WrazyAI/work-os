@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Snowflake } from "lucide-react";
+import { IconButton } from "../ui/Button";
 import { chooseSnow, useSnowWanted, useWinterSeason } from "./season";
 import { startSnow } from "./snowEngine";
 import "./winter.css";
@@ -35,8 +36,5 @@ export function SnowToggle() {
   const winter = useWinterSeason();
   const on = useSnowWanted();
   if (!winter) return null;
-  const label = on ? "Turn off snow" : "Turn on snow";
-  return <button type="button" className="icon snow-toggle" data-on={on ? "true" : undefined} title={label} aria-label={label} onClick={() => chooseSnow(!on)}>
-    <Snowflake size={17} aria-hidden />
-  </button>;
+  return <IconButton icon={Snowflake} label={on ? "Turn off snow" : "Turn on snow"} className="snow-toggle" data-on={on ? "true" : undefined} onClick={() => chooseSnow(!on)} />;
 }

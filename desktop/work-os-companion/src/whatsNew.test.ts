@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changelogBulletsFor, changelogHistory, formatReleaseDate, parseChangelog, shouldAnnounceUpdate, updateInstalledCopy } from "./whatsNew";
+import { changelogBulletsFor, changelogHistory, parseChangelog, shouldAnnounceUpdate, updateInstalledCopy } from "./whatsNew";
 
 const SAMPLE = `# Changelog
 
@@ -44,13 +44,6 @@ describe("post-install announcement", () => {
     const entries = parseChangelog(legacy);
     expect(entries.map((entry) => [entry.version, entry.date])).toEqual([["0.2.0", null], ["0.2.1", null]]);
     expect(changelogBulletsFor(legacy, "0.2.1")).toEqual(["New note."]);
-  });
-
-  it("formats a logged ship date for display and rejects malformed values", () => {
-    expect(formatReleaseDate("2026-10-12")).toBe("October 12, 2026");
-    expect(formatReleaseDate("2026-02-30")).toBeNull();
-    expect(formatReleaseDate("not-a-date")).toBeNull();
-    expect(formatReleaseDate(null)).toBeNull();
   });
 
   it("parses a changelog checked out with Windows line endings", () => {

@@ -9,27 +9,8 @@
  */
 
 :root:not([data-theme="dark"]) {
-  --tool-ink: #182018;
-  --tool-muted: #5f685d;
-  --tool-faint: #677065;
-  --tool-paper: #fbfaf5;
-  --tool-inset: #f2f5ee;
-  --tool-hover: #eef3e9;
-  --tool-line: #d8ded4;
-  --tool-line-strong: #c2ccc0;
-  --tool-signal: #a8f15b;
-  --tool-signal-strong: #6da52d;
-  --tool-success: #397b37;
-  --tool-success-soft: #e8f4da;
-  --tool-warning: #8a6410;
-  --tool-warning-soft: #fff3d1;
-  --tool-danger: #9f3f35;
-  --tool-danger-soft: #f8ded8;
-  --tool-info: #376b8c;
-  --tool-info-soft: #e8f1f7;
   --tool-radius: 16px;
-  --tool-shadow: 0 1px 2px rgba(20, 30, 18, .04), 0 12px 28px rgba(20, 30, 18, .055);
-  --tool-shadow-hover: 0 2px 4px rgba(20, 30, 18, .05), 0 16px 32px rgba(20, 30, 18, .08);
+  --tool-shadow-hover: 0 2px 4px color-mix(in srgb, var(--ui-ink) 5%, transparent), 0 16px 32px color-mix(in srgb, var(--ui-ink) 8%, transparent);
 }
 
 /* One predictable stack for every artifact attached to a message. */
@@ -49,8 +30,8 @@
 [data-workos-tool-surface] {
   box-sizing: border-box;
   min-width: 0;
-  color: var(--tool-ink);
-  font-size: 13px;
+  color: var(--ui-text);
+  font-size: var(--type-small);
   line-height: 1.45;
 }
 [data-workos-tool-surface] :is(*, *::before, *::after) { box-sizing: border-box; }
@@ -59,7 +40,7 @@
 [data-workos-tool-surface] button { cursor: pointer; }
 [data-workos-tool-surface] button:disabled { cursor: default; }
 [data-workos-tool-surface] :is(button, summary, input, textarea, select):focus-visible {
-  outline: 2px solid var(--conversation-focus, var(--tool-signal-strong));
+  outline: 2px solid var(--ui-text);
   outline-offset: 2px;
 }
 
@@ -70,10 +51,10 @@
   flex: none;
   place-items: center;
   border-radius: 12px;
-  background: var(--relay-tile, #ffb492);
-  color: var(--relay-tile-ink, #241f1c);
+  background: var(--ui-peach);
+  color: var(--ui-on-lime);
 }
-.action-tile.is-danger { background: var(--tool-danger-soft); color: var(--tool-danger); }
+.action-tile.is-danger { background: var(--ui-danger-soft); color: var(--ui-danger); }
 
 /* Controls shared by every slip. */
 [data-workos-tool-surface] :is(.approval-actions button, .task-batch-foot button, .task-selection-primary, .task-selection-secondary, .approval-retry, .chat-task-retry, .chat-task-review) {
@@ -87,30 +68,30 @@
   border-radius: 999px;
   background: transparent;
   box-shadow: none;
-  color: var(--tool-ink);
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--ui-text);
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
   line-height: 1.2;
   white-space: nowrap;
   transition: background-color 100ms ease, opacity 100ms ease;
 }
-[data-workos-tool-surface] :is(.approval-actions button, .task-batch-foot button, .task-selection-secondary, .approval-retry, .chat-task-retry, .chat-task-review):hover:not(:disabled) { background: var(--tool-hover); }
+[data-workos-tool-surface] :is(.approval-actions button, .task-batch-foot button, .task-selection-secondary, .approval-retry, .chat-task-retry, .chat-task-review):hover:not(:disabled) { background: var(--ui-soft); }
 
 [data-workos-tool-surface="approval"] .approval-actions .approval-approve,
 [data-workos-tool-surface="task-selection"] .task-selection-primary,
 [data-workos-tool-surface="batch"] .task-batch-foot button.primary {
   padding: 0 17px;
-  background: var(--tool-ink);
-  color: var(--tool-paper);
+  background: var(--ui-text);
+  color: var(--ui-on-fill);
 }
 [data-workos-tool-surface] :is(.approval-actions .approval-approve, .task-selection-primary, .task-batch-foot button.primary):hover:not(:disabled) {
-  background: color-mix(in srgb, var(--tool-ink) 86%, var(--tool-paper));
+  background: color-mix(in srgb, var(--ui-text) 86%, var(--ui-sheet));
 }
 [data-workos-tool-surface] :is(.approval-actions, .task-batch-foot, .approval-step-nav) button:disabled { opacity: .45; }
 [data-workos-tool-surface].is-destructive :is(.approval-actions .approval-approve, .task-batch-foot button.primary),
 [data-workos-tool-surface].is-destructive :is(.approval-actions .approval-approve, .task-batch-foot button.primary):hover:not(:disabled) {
-  background: var(--tool-danger);
-  color: var(--tool-paper);
+  background: var(--ui-danger);
+  color: var(--ui-on-fill);
 }
 
 /* The exact request stays available, folded away from the decision. */
@@ -120,9 +101,9 @@
   min-height: 32px;
   align-items: center;
   gap: 5px;
-  color: var(--tool-muted);
-  font-size: 12px;
-  font-weight: 540;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
+  font-weight: var(--weight-medium);
   list-style: none;
   cursor: pointer;
 }
@@ -135,9 +116,9 @@
   margin-top: 4px;
   padding: 10px 12px;
   border-radius: 11px;
-  background: #1c1d19;
-  color: #f5f1e8;
-  font: 11px/1.6 ui-monospace, "Cascadia Code", Consolas, monospace;
+  background: var(--ui-ink);
+  color: var(--ui-paper);
+  font: var(--type-note)/1.6 ui-monospace, "Cascadia Code", Consolas, monospace;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -152,11 +133,11 @@
   max-width: 100%;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--tool-line-strong);
+  border: 1px solid var(--ui-rule-strong);
   border-radius: var(--tool-radius);
-  background: var(--tool-paper);
+  background: var(--ui-sheet);
   box-shadow: none;
-  color: var(--tool-ink);
+  color: var(--ui-text);
 }
 [data-workos-tool-surface="task-selection"] .chat-task-head {
   position: relative;
@@ -175,34 +156,34 @@
   align-items: baseline;
   gap: 8px;
   margin: 0;
-  color: var(--tool-ink);
+  color: var(--ui-text);
   font: inherit;
 }
 [data-workos-tool-surface="task-selection"] .chat-task-heading-text {
   overflow: hidden;
-  font-size: 15px;
-  font-weight: 640;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.03em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-[data-workos-tool-surface="task-selection"] .chat-task-summary { color: var(--tool-muted); font-size: 13px; font-weight: 450; }
+[data-workos-tool-surface="task-selection"] .chat-task-summary { color: var(--ui-muted); font-size: var(--type-small); font-weight: var(--weight-regular); }
 [data-workos-tool-surface="task-selection"] .chat-task-head-actions { display: flex; align-items: center; gap: 8px; }
 [data-workos-tool-surface="task-selection"] .chat-task-pill {
   min-height: 0;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--tool-muted);
+  color: var(--ui-muted);
   font: inherit;
-  font-size: 13px;
-  font-weight: 540;
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-[data-workos-tool-surface="task-selection"] .chat-task-pill.is-selected { color: var(--tool-success); }
+[data-workos-tool-surface="task-selection"] .chat-task-pill.is-selected { color: var(--ui-ok); }
 [data-workos-tool-surface="task-selection"] .chat-task-pill.is-none { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-[data-workos-tool-surface="task-selection"] .chat-task-pill.is-proposed { color: var(--tool-warning); }
+[data-workos-tool-surface="task-selection"] .chat-task-pill.is-proposed { color: var(--ui-warning); }
 [data-workos-tool-surface="task-selection"] .chat-task-disclosure {
   display: grid;
   width: 36px;
@@ -211,11 +192,11 @@
   border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--tool-muted);
+  color: var(--ui-muted);
 }
 /* The whole heading row opens the list, not only its chevron. */
 [data-workos-tool-surface="task-selection"] .chat-task-disclosure::after { position: absolute; inset: 0; content: ""; }
-[data-workos-tool-surface="task-selection"] .chat-task-head:hover .chat-task-disclosure { background: var(--tool-hover); color: var(--tool-ink); }
+[data-workos-tool-surface="task-selection"] .chat-task-head:hover .chat-task-disclosure { background: var(--ui-soft); color: var(--ui-text); }
 
 [data-workos-tool-surface="task-selection"] .chat-task-body { min-height: 0; }
 [data-workos-tool-surface="task-selection"] .chat-task-list {
@@ -224,14 +205,14 @@
   overscroll-behavior-x: contain;
   overscroll-behavior-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--tool-line-strong) transparent;
+  scrollbar-color: var(--ui-rule-strong) transparent;
 }
 [data-workos-tool-surface="task-selection"] .chat-task-list-rows { margin: 0; padding: 0 14px; }
 [data-workos-tool-surface="task-selection"] .chat-task-row {
   min-height: 0;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--tool-line);
+  border-top: 1px solid var(--ui-rule);
   border-bottom: 0;
   background: none;
 }
@@ -239,66 +220,66 @@
 [data-workos-tool-surface="task-selection"] .chat-task-row-main { min-height: 56px; gap: 11px; padding: 8px 0; }
 [data-workos-tool-surface="task-selection"] .chat-task-row-head { gap: 8px; border: 0; background: none; color: inherit; font: inherit; }
 [data-workos-tool-surface="task-selection"] :is(.chat-task-row-copy strong, .chat-task-table-title strong) {
-  color: var(--tool-ink);
-  font-size: 14px;
-  font-weight: 580;
+  color: var(--ui-text);
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   line-height: 1.35;
   letter-spacing: -0.02em;
 }
 [data-workos-tool-surface="task-selection"] :is(.chat-task-row-copy small, .chat-task-meta, .chat-task-table-title small) {
   margin-top: 2px;
-  color: var(--tool-muted);
-  font-size: 12px;
-  font-weight: 450;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
+  font-weight: var(--weight-regular);
   line-height: 1.35;
 }
 [data-workos-tool-surface="task-selection"] .chat-task-check { min-width: 24px; min-height: 36px; }
 [data-workos-tool-surface="task-selection"] :is(.chat-task-check, .chat-task-check-inner) > span {
   width: 20px;
   height: 20px;
-  border: 1.5px solid var(--tool-line-strong);
+  border: 1.5px solid var(--ui-rule-strong);
   border-radius: 7px;
-  background: var(--tool-paper);
+  background: var(--ui-sheet);
   color: transparent;
   pointer-events: none;
 }
-[data-workos-tool-surface="task-selection"] label:hover > input:not(:disabled) + span { border-color: var(--tool-ink); }
+[data-workos-tool-surface="task-selection"] label:hover > input:not(:disabled) + span { border-color: var(--ui-text); }
 [data-workos-tool-surface="task-selection"] :is(.chat-task-check, .chat-task-check-inner) input:checked + span {
-  border-color: var(--tool-ink);
-  background: var(--tool-ink);
-  color: var(--tool-paper);
+  border-color: var(--ui-text);
+  background: var(--ui-text);
+  color: var(--ui-on-fill);
 }
-[data-workos-tool-surface="task-selection"] :is(.chat-task-check, .chat-task-check-inner) input:focus-visible + span { outline: 2px solid var(--conversation-focus, var(--tool-signal-strong)); outline-offset: 2px; }
+[data-workos-tool-surface="task-selection"] :is(.chat-task-check, .chat-task-check-inner) input:focus-visible + span { outline: 2px solid var(--ui-text); outline-offset: 2px; }
 [data-workos-tool-surface="task-selection"].chat-task-card .chat-task-state,
 [data-workos-tool-surface="task-selection"] .chat-task-table-row em {
   min-height: 0;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--tool-muted);
-  font-size: 12px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
   font-style: normal;
-  font-weight: 540;
+  font-weight: var(--weight-medium);
   line-height: 1.3;
 }
 [data-workos-tool-surface="task-selection"].chat-task-card .chat-task-state.is-overdue,
-[data-workos-tool-surface="task-selection"] .chat-task-table-row em.is-overdue { color: var(--tool-danger); }
+[data-workos-tool-surface="task-selection"] .chat-task-table-row em.is-overdue { color: var(--ui-danger); }
 [data-workos-tool-surface="task-selection"].chat-task-card .chat-task-state.is-proposed,
-[data-workos-tool-surface="task-selection"] .chat-task-table-row em.is-proposed { color: var(--tool-warning); }
+[data-workos-tool-surface="task-selection"] .chat-task-table-row em.is-proposed { color: var(--ui-warning); }
 
 [data-workos-tool-surface="task-selection"] .chat-task-subtasks {
   margin: 0 0 10px 11px;
   padding: 0 0 0 22px;
   border: 0;
-  border-left: 1.5px solid var(--tool-line-strong);
+  border-left: 1.5px solid var(--ui-rule-strong);
   border-radius: 0;
   background: none;
 }
 [data-workos-tool-surface="task-selection"] .chat-task-subtask { min-height: 36px; border: 0; }
-[data-workos-tool-surface="task-selection"] .chat-task-subtask-title { color: var(--tool-ink); font-size: 13px; }
-[data-workos-tool-surface="task-selection"] .chat-task-subtask-state { font-size: 12px; }
-[data-workos-tool-surface="task-selection"] .chat-task-subtask-retry { min-height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--tool-inset); box-shadow: none; color: var(--tool-ink); font: inherit; font-size: 12px; font-weight: 580; }
-[data-workos-tool-surface="task-selection"] .chat-task-parent-suggestion { margin: 6px 0 4px; padding: 8px 11px; border: 0; border-radius: 11px; background: var(--tool-success-soft); color: var(--tool-ink); font-size: 12px; }
+[data-workos-tool-surface="task-selection"] .chat-task-subtask-title { color: var(--ui-text); font-size: var(--type-small); }
+[data-workos-tool-surface="task-selection"] .chat-task-subtask-state { font-size: var(--type-note); }
+[data-workos-tool-surface="task-selection"] .chat-task-subtask-retry { min-height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--ui-soft); box-shadow: none; color: var(--ui-text); font: inherit; font-size: var(--type-note); font-weight: var(--weight-semibold); }
+[data-workos-tool-surface="task-selection"] .chat-task-parent-suggestion { margin: 6px 0 4px; padding: 8px 11px; border: 0; border-radius: 11px; background: var(--ui-ok-soft); color: var(--ui-text); font-size: var(--type-note); }
 
 [data-workos-tool-surface="task-selection"] .chat-task-notice {
   min-height: 40px;
@@ -306,29 +287,29 @@
   padding: 8px 12px;
   border: 0;
   border-radius: 11px;
-  background: var(--tool-inset);
-  color: var(--tool-ink);
-  font-size: 13px;
+  background: var(--ui-soft);
+  color: var(--ui-text);
+  font-size: var(--type-small);
 }
-[data-workos-tool-surface="task-selection"] .chat-task-notice.is-error { background: var(--tool-danger-soft); color: var(--tool-ink); }
-[data-workos-tool-surface="task-selection"] .chat-task-notice.is-error > svg { color: var(--tool-danger); }
-[data-workos-tool-surface="task-selection"] .chat-task-notice.is-receipt { background: var(--tool-success-soft); }
-[data-workos-tool-surface="task-selection"] .chat-task-notice.is-receipt > svg { color: var(--tool-success); }
+[data-workos-tool-surface="task-selection"] .chat-task-notice.is-error { background: var(--ui-danger-soft); color: var(--ui-text); }
+[data-workos-tool-surface="task-selection"] .chat-task-notice.is-error > svg { color: var(--ui-danger); }
+[data-workos-tool-surface="task-selection"] .chat-task-notice.is-receipt { background: var(--ui-ok-soft); }
+[data-workos-tool-surface="task-selection"] .chat-task-notice.is-receipt > svg { color: var(--ui-ok); }
 
 [data-workos-tool-surface="task-selection"] .chat-task-footer {
   min-height: 56px;
   padding: 8px 8px 8px 14px;
-  border-top: 1px dashed var(--tool-line-strong);
-  background: var(--tool-inset);
+  border-top: 1px dashed var(--ui-rule-strong);
+  background: var(--ui-soft);
 }
-[data-workos-tool-surface="task-selection"] .chat-task-hint { color: var(--tool-muted); font-size: 12px; }
+[data-workos-tool-surface="task-selection"] .chat-task-hint { color: var(--ui-muted); font-size: var(--type-note); }
 /* With nothing selected there is nothing to confirm: the hint stays and the
    unavailable button steps aside until a task is ticked. */
-[data-workos-tool-surface="task-selection"].is-idle .chat-task-footer { min-height: 40px; border-top: 1px solid var(--tool-line); background: none; }
+[data-workos-tool-surface="task-selection"].is-idle .chat-task-footer { min-height: 40px; border-top: 1px solid var(--ui-rule); background: none; }
 [data-workos-tool-surface="task-selection"].is-idle .chat-task-actions { display: none; }
 [data-workos-tool-surface="task-selection"] .task-selection-primary:disabled {
-  background: var(--tool-inset);
-  color: var(--tool-muted);
+  background: var(--ui-soft);
+  color: var(--ui-muted);
 }
 
 [data-workos-tool-surface="task-selection"] .chat-task-filters { gap: 2px; padding: 0 8px 8px; border: 0; background: none; }
@@ -340,15 +321,15 @@
   border-radius: 999px;
   background: none;
   box-shadow: none;
-  color: var(--tool-muted);
+  color: var(--ui-muted);
   font: inherit;
-  font-size: 13px;
-  font-weight: 540;
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
 }
-[data-workos-tool-surface="task-selection"] .chat-task-filters button[aria-pressed="true"] { background: var(--tool-inset); box-shadow: none; color: var(--tool-ink); }
-[data-workos-tool-surface="task-selection"] .chat-task-filters em { min-width: 0; padding: 0; background: none; color: inherit; font-size: 12px; opacity: .8; }
-[data-workos-tool-surface="task-selection"] .task-filter-dot { background: var(--tool-muted); }
-[data-workos-tool-surface="task-selection"] .task-filter-dot.is-overdue { background: var(--tool-danger); }
+[data-workos-tool-surface="task-selection"] .chat-task-filters button[aria-pressed="true"] { background: var(--ui-soft); box-shadow: none; color: var(--ui-text); }
+[data-workos-tool-surface="task-selection"] .chat-task-filters em { min-width: 0; padding: 0; background: none; color: inherit; font-size: var(--type-note); opacity: .8; }
+[data-workos-tool-surface="task-selection"] .task-filter-dot { background: var(--ui-muted); }
+[data-workos-tool-surface="task-selection"] .task-filter-dot.is-overdue { background: var(--ui-danger); }
 
 [data-workos-tool-surface="task-selection"] .chat-task-table { min-width: 0; padding: 0 14px; }
 [data-workos-tool-surface="task-selection"] :is(.chat-task-table-head, .chat-task-table-row) { grid-template-columns: 34px minmax(0, 1fr) auto; column-gap: 0; }
@@ -358,20 +339,20 @@
   grid-template-rows: auto auto;
   align-items: center;
   padding: 8px 0;
-  border-top: 1px solid var(--tool-line);
+  border-top: 1px solid var(--ui-rule);
   border-bottom: 0;
   background: none;
-  color: var(--tool-muted);
-  font-size: 12px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
 }
 [data-workos-tool-surface="task-selection"] .chat-task-table-row:is(:hover, .is-selected) { background: none; }
 [data-workos-tool-surface="task-selection"] .chat-task-table-row > span { padding: 0; }
 [data-workos-tool-surface="task-selection"] .chat-task-table-row > span:nth-child(1) { grid-area: 1 / 1 / 3 / 2; justify-self: start; }
 [data-workos-tool-surface="task-selection"] .chat-task-table-row > span:nth-child(2) { grid-area: 1 / 2; }
-[data-workos-tool-surface="task-selection"] .chat-task-table-row > span:nth-child(3) { grid-area: 1 / 3; padding-left: 12px; justify-self: end; font-size: 12px; font-variant-numeric: tabular-nums; }
+[data-workos-tool-surface="task-selection"] .chat-task-table-row > span:nth-child(3) { grid-area: 1 / 3; padding-left: 12px; justify-self: end; font-size: var(--type-note); font-variant-numeric: tabular-nums; }
 [data-workos-tool-surface="task-selection"] .chat-task-table-row > span:nth-child(4) { grid-area: 2 / 3; padding-left: 12px; justify-self: end; }
-[data-workos-tool-surface="task-selection"] .chat-task-table-row > span:nth-child(5) { grid-area: 2 / 2; overflow: hidden; color: var(--tool-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-[data-workos-tool-surface="task-selection"] .chat-task-table-row > span.is-overdue { color: var(--tool-danger); font-weight: 540; }
+[data-workos-tool-surface="task-selection"] .chat-task-table-row > span:nth-child(5) { grid-area: 2 / 2; overflow: hidden; color: var(--ui-muted); font-size: var(--type-note); text-overflow: ellipsis; white-space: nowrap; }
+[data-workos-tool-surface="task-selection"] .chat-task-table-row > span.is-overdue { color: var(--ui-danger); font-weight: var(--weight-medium); }
 [data-workos-tool-surface="task-selection"] .chat-task-table-detail > span { padding: 0; }
 
 [data-workos-tool-surface="task-selection"] :is(.chat-task-blank, .chat-task-filter-empty) {
@@ -381,17 +362,17 @@
   gap: 3px;
   padding: 6px 14px 18px;
   background: none;
-  color: var(--tool-muted);
+  color: var(--ui-muted);
   text-align: left;
 }
 [data-workos-tool-surface="task-selection"] :is(.chat-task-blank .chat-turn-mark, .chat-task-filter-empty > svg) { display: none; }
-[data-workos-tool-surface="task-selection"] :is(.chat-task-blank, .chat-task-filter-empty) strong { color: var(--tool-ink); font-size: 14px; font-weight: 600; }
-[data-workos-tool-surface="task-selection"] :is(.chat-task-blank p, .chat-task-filter-empty span) { max-width: 44ch; font-size: 13px; }
+[data-workos-tool-surface="task-selection"] :is(.chat-task-blank, .chat-task-filter-empty) strong { color: var(--ui-text); font-size: var(--type-body); font-weight: var(--weight-semibold); }
+[data-workos-tool-surface="task-selection"] :is(.chat-task-blank p, .chat-task-filter-empty span) { max-width: 44ch; font-size: var(--type-small); }
 [data-workos-tool-surface="task-selection"] .chat-task-retry { margin: 8px 0 0 -14px; border: 0 !important; }
 [data-workos-tool-surface="task-selection"] .chat-task-review { min-height: 32px; border: 0 !important; background: none; }
 [data-workos-tool-surface="task-selection"] .chat-task-loading { padding: 4px 14px 16px; }
-[data-workos-tool-surface="task-selection"] .chat-task-loading-row { font-size: 13px; font-weight: 540; }
-[data-workos-tool-surface="task-selection"] .chat-task-skeleton > span { padding: 12px 0 0; border: 0; border-top: 1px solid var(--tool-line); border-radius: 0; background: none; }
+[data-workos-tool-surface="task-selection"] .chat-task-loading-row { font-size: var(--type-small); font-weight: var(--weight-medium); }
+[data-workos-tool-surface="task-selection"] .chat-task-skeleton > span { padding: 12px 0 0; border: 0; border-top: 1px solid var(--ui-rule); border-radius: 0; background: none; }
 
 /* ------------------------------------------------------------------------- */
 /* One-at-a-time approvals                                                   */
@@ -400,16 +381,16 @@
 [data-workos-tool-surface="approval"].approval-flow {
   width: 100%;
   overflow: hidden;
-  border: 1px solid var(--tool-line-strong);
+  border: 1px solid var(--ui-rule-strong);
   border-radius: var(--tool-radius);
-  background: var(--tool-paper);
+  background: var(--ui-sheet);
 }
 /* One segment per action, only when there is more than one to walk through. */
 [data-workos-tool-surface="approval"] .approval-flow-progressbar { display: flex; gap: 4px; padding: 12px 14px 0; }
-[data-workos-tool-surface="approval"] .approval-flow-progressbar span { height: 4px; flex: 1; border-radius: 4px; background: var(--tool-line); }
-[data-workos-tool-surface="approval"] .approval-flow-progressbar span.is-approve { background: var(--tool-success); }
-[data-workos-tool-surface="approval"] .approval-flow-progressbar span.is-skip { background: var(--tool-line-strong); }
-[data-workos-tool-surface="approval"] .approval-flow-progressbar span.is-current { background: var(--tool-ink); }
+[data-workos-tool-surface="approval"] .approval-flow-progressbar span { height: 4px; flex: 1; border-radius: 4px; background: var(--ui-rule); }
+[data-workos-tool-surface="approval"] .approval-flow-progressbar span.is-approve { background: var(--ui-ok); }
+[data-workos-tool-surface="approval"] .approval-flow-progressbar span.is-skip { background: var(--ui-rule-strong); }
+[data-workos-tool-surface="approval"] .approval-flow-progressbar span.is-current { background: var(--ui-text); }
 [data-workos-tool-surface="approval"].approval-flow > header {
   display: grid;
   min-height: 0;
@@ -421,13 +402,13 @@
   background: none;
 }
 [data-workos-tool-surface="approval"] .approval-flow-title { display: grid; min-width: 0; min-height: 40px; align-content: center; gap: 2px; }
-[data-workos-tool-surface="approval"] .approval-flow-title small { color: var(--tool-muted); font-size: 12px; font-weight: 540; }
-[data-workos-tool-surface="approval"] .approval-flow-title strong { color: var(--tool-ink); font-size: 15px; font-weight: 640; line-height: 1.3; letter-spacing: -0.03em; overflow-wrap: anywhere; }
-[data-workos-tool-surface="approval"] .approval-flow-progress { color: var(--tool-muted); font-size: 12px; font-weight: 540; font-variant-numeric: tabular-nums; line-height: 1.4; white-space: nowrap; }
+[data-workos-tool-surface="approval"] .approval-flow-title small { color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-medium); }
+[data-workos-tool-surface="approval"] .approval-flow-title strong { color: var(--ui-text); font-size: var(--type-body); font-weight: var(--weight-semibold); line-height: 1.3; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+[data-workos-tool-surface="approval"] .approval-flow-progress { color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; line-height: 1.4; white-space: nowrap; }
 [data-workos-tool-surface="approval"] .approval-flow-body { display: grid; gap: 6px; padding: 0 14px 6px 66px; }
-[data-workos-tool-surface="approval"] .approval-flow-statement { margin: 0; color: var(--tool-ink); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
-[data-workos-tool-surface="approval"] .approval-unresolved { display: flex; align-items: flex-start; gap: 7px; margin: 2px 0; padding: 9px 11px; border-radius: 11px; background: var(--tool-danger-soft); color: var(--tool-ink); font-size: 13px; }
-[data-workos-tool-surface="approval"] .approval-unresolved svg { flex: none; margin-top: 3px; color: var(--tool-danger); }
+[data-workos-tool-surface="approval"] .approval-flow-statement { margin: 0; color: var(--ui-text); font-size: var(--type-small); line-height: 1.5; overflow-wrap: anywhere; }
+[data-workos-tool-surface="approval"] .approval-unresolved { display: flex; align-items: flex-start; gap: 7px; margin: 2px 0; padding: 9px 11px; border-radius: 11px; background: var(--ui-danger-soft); color: var(--ui-text); font-size: var(--type-small); }
+[data-workos-tool-surface="approval"] .approval-unresolved svg { flex: none; margin-top: 3px; color: var(--ui-danger); }
 [data-workos-tool-surface="approval"].approval-flow > footer {
   display: flex;
   min-height: 57px;
@@ -436,7 +417,7 @@
   justify-content: space-between;
   gap: 6px;
   padding: 8px;
-  border-top: 1px dashed var(--tool-line-strong);
+  border-top: 1px dashed var(--ui-rule-strong);
   background: none;
 }
 [data-workos-tool-surface="approval"] .approval-step-nav { display: flex; }
@@ -449,11 +430,11 @@
   border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--tool-ink);
+  color: var(--ui-text);
 }
-[data-workos-tool-surface="approval"] .approval-step-nav button:hover:not(:disabled) { background: var(--tool-hover); }
+[data-workos-tool-surface="approval"] .approval-step-nav button:hover:not(:disabled) { background: var(--ui-soft); }
 [data-workos-tool-surface="approval"] .approval-actions { display: flex; align-items: center; gap: 2px; margin-left: auto; }
-[data-workos-tool-surface="approval"] .approval-actions .is-selected:not(.approval-approve) { background: var(--tool-inset); }
+[data-workos-tool-surface="approval"] .approval-actions .is-selected:not(.approval-approve) { background: var(--ui-soft); }
 
 /* ------------------------------------------------------------------------- */
 /* Receipts                                                                  */
@@ -472,12 +453,12 @@
   border: 0;
   border-radius: 999px;
   background: none;
-  color: var(--tool-ink);
+  color: var(--ui-text);
   text-align: left;
 }
-[data-workos-tool-surface="action-results"] .approval-results-toggle:hover { background: var(--tool-hover); }
-[data-workos-tool-surface="action-results"] .approval-results-toggle strong { min-width: 0; font-size: 14px; font-weight: 580; letter-spacing: -0.02em; }
-[data-workos-tool-surface="action-results"] .approval-results-chevron { width: 24px; height: 24px; flex: none; padding: 4px; border: 1px solid transparent; color: var(--tool-muted); transition: transform 140ms ease; }
+[data-workos-tool-surface="action-results"] .approval-results-toggle:hover { background: var(--ui-soft); }
+[data-workos-tool-surface="action-results"] .approval-results-toggle strong { min-width: 0; font-size: var(--type-body); font-weight: var(--weight-semibold); letter-spacing: -0.02em; }
+[data-workos-tool-surface="action-results"] .approval-results-chevron { width: 24px; height: 24px; flex: none; padding: 4px; border: 1px solid transparent; color: var(--ui-muted); transition: transform 140ms ease; }
 [data-workos-tool-surface="action-results"] .approval-results-chevron.is-open { transform: rotate(180deg); }
 
 .tool-mark {
@@ -487,31 +468,31 @@
   flex: none;
   place-items: center;
   border-radius: 50%;
-  background: var(--relay-lime, var(--tool-signal));
-  color: var(--relay-lime-ink, #171912);
+  background: var(--ui-lime);
+  color: var(--ui-on-lime);
 }
-.tool-mark.is-danger { background: var(--tool-danger-soft); color: var(--tool-danger); }
-.tool-mark.is-waiting { background: var(--tool-warning-soft); color: var(--tool-warning); }
-.tool-mark.is-quiet { background: var(--tool-inset); color: var(--tool-muted); }
+.tool-mark.is-danger { background: var(--ui-danger-soft); color: var(--ui-danger); }
+.tool-mark.is-waiting { background: var(--ui-warning-soft); color: var(--ui-warning); }
+.tool-mark.is-quiet { background: var(--ui-soft); color: var(--ui-muted); }
 
-[data-workos-tool-surface="action-results"] .approval-results-body { display: grid; border-top: 1px solid var(--tool-line-strong); }
+[data-workos-tool-surface="action-results"] .approval-results-body { display: grid; border-top: 1px solid var(--ui-rule-strong); }
 [data-workos-tool-surface="action-results"] article {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) auto;
   align-items: start;
   gap: 2px 10px;
   padding: 11px 0;
-  border-bottom: 1px solid var(--tool-line);
+  border-bottom: 1px solid var(--ui-rule);
 }
 [data-workos-tool-surface="action-results"] article:last-child { border-bottom: 0; }
-[data-workos-tool-surface="action-results"] article strong { display: block; color: var(--tool-ink); font-size: 14px; font-weight: 580; line-height: 1.4; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-[data-workos-tool-surface="action-results"] article p { margin: 2px 0 0; color: var(--tool-muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
-[data-workos-tool-surface="action-results"] article em { color: var(--tool-muted); font-size: 12px; font-style: normal; font-weight: 540; line-height: 1.65; }
-[data-workos-tool-surface="action-results"] article.is-recorded em { color: var(--tool-success); }
-[data-workos-tool-surface="action-results"] article:is(.is-queued, .is-processing) em { color: var(--tool-warning); }
-[data-workos-tool-surface="action-results"] article.is-failed em { color: var(--tool-danger); }
-[data-workos-tool-surface="action-results"] article .approval-retry { grid-column: 2 / -1; justify-self: start; margin-top: 6px; background: var(--tool-ink); color: var(--tool-paper); }
-[data-workos-tool-surface="action-results"] article .approval-retry:hover { background: color-mix(in srgb, var(--tool-ink) 86%, var(--tool-paper)); }
+[data-workos-tool-surface="action-results"] article strong { display: block; color: var(--ui-text); font-size: var(--type-body); font-weight: var(--weight-semibold); line-height: 1.4; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+[data-workos-tool-surface="action-results"] article p { margin: 2px 0 0; color: var(--ui-muted); font-size: var(--type-small); line-height: 1.45; overflow-wrap: anywhere; }
+[data-workos-tool-surface="action-results"] article em { color: var(--ui-muted); font-size: var(--type-note); font-style: normal; font-weight: var(--weight-medium); line-height: 1.65; }
+[data-workos-tool-surface="action-results"] article.is-recorded em { color: var(--ui-ok); }
+[data-workos-tool-surface="action-results"] article:is(.is-queued, .is-processing) em { color: var(--ui-warning); }
+[data-workos-tool-surface="action-results"] article.is-failed em { color: var(--ui-danger); }
+[data-workos-tool-surface="action-results"] article .approval-retry { grid-column: 2 / -1; justify-self: start; margin-top: 6px; background: var(--ui-text); color: var(--ui-on-fill); }
+[data-workos-tool-surface="action-results"] article .approval-retry:hover { background: color-mix(in srgb, var(--ui-text) 86%, var(--ui-sheet)); }
 
 /* ------------------------------------------------------------------------- */
 /* Batch slips: several tasks and steps, one decision                        */
@@ -521,86 +502,86 @@
   display: block;
   overflow: hidden;
   padding: 0;
-  border: 1px solid var(--tool-line-strong);
+  border: 1px solid var(--ui-rule-strong);
   border-radius: var(--tool-radius);
-  background: var(--tool-paper);
-  color: var(--tool-ink);
+  background: var(--ui-sheet);
+  color: var(--ui-text);
 }
 [data-workos-tool-surface="batch"] > .task-batch-head { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 10px 10px 14px; }
 [data-workos-tool-surface="batch"] .task-batch-heading { display: grid; min-width: 0; gap: 2px; }
-[data-workos-tool-surface="batch"] .task-batch-head small { color: var(--tool-muted); font-size: 12px; font-weight: 540; }
-[data-workos-tool-surface="batch"] .task-batch-head strong { font-size: 15px; font-weight: 640; line-height: 1.3; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+[data-workos-tool-surface="batch"] .task-batch-head small { color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-medium); }
+[data-workos-tool-surface="batch"] .task-batch-head strong { font-size: var(--type-body); font-weight: var(--weight-semibold); line-height: 1.3; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 [data-workos-tool-surface="batch"] .task-batch-head-actions { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 6px; }
-[data-workos-tool-surface="batch"] .planning-icon-button { display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--tool-ink); }
-[data-workos-tool-surface="batch"] .planning-icon-button:hover:not(:disabled) { border: 0; background: var(--tool-hover); color: var(--tool-ink); }
-[data-workos-tool-surface="batch"] .planning-icon-button.is-active { background: var(--tool-ink); color: var(--tool-paper); }
+[data-workos-tool-surface="batch"] .planning-icon-button { display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--ui-text); }
+[data-workos-tool-surface="batch"] .planning-icon-button:hover:not(:disabled) { border: 0; background: var(--ui-soft); color: var(--ui-text); }
+[data-workos-tool-surface="batch"] .planning-icon-button.is-active { background: var(--ui-text); color: var(--ui-on-fill); }
 [data-workos-tool-surface="batch"] .planning-icon-button svg { transition: transform 140ms ease; }
 [data-workos-tool-surface="batch"] .task-batch-collapsed-mark { transform: rotate(-90deg); }
 [data-workos-tool-surface="batch"] .task-batch-back-mark { transform: rotate(90deg); }
 
 [data-workos-tool-surface="batch"] > div[role="region"] { display: grid; gap: 10px; padding: 0 14px 6px; }
-[data-workos-tool-surface="batch"] .task-batch-hint { margin: 0; color: var(--tool-muted); font-size: 13px; line-height: 1.5; }
+[data-workos-tool-surface="batch"] .task-batch-hint { margin: 0; color: var(--ui-muted); font-size: var(--type-small); line-height: 1.5; }
 [data-workos-tool-surface="batch"] :is(.task-batch-list, .task-batch-steps) { display: grid; margin: 0; padding: 0; list-style: none; }
 [data-workos-tool-surface="batch"] .task-batch-list { counter-reset: none; }
-[data-workos-tool-surface="batch"] .task-batch-list > li > article { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0; padding: 12px 0; border-top: 1px solid var(--tool-line); }
+[data-workos-tool-surface="batch"] .task-batch-list > li > article { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0; padding: 12px 0; border-top: 1px solid var(--ui-rule); }
 [data-workos-tool-surface="batch"] .task-batch-list > li > article > div { display: grid; min-width: 0; gap: 4px; }
-[data-workos-tool-surface="batch"] .planning-review-index { display: inline; width: auto; height: auto; border: 0; background: none; color: var(--tool-muted); font-size: 12px; font-weight: 540; font-variant-numeric: tabular-nums; line-height: 1.6; }
+[data-workos-tool-surface="batch"] .planning-review-index { display: inline; width: auto; height: auto; border: 0; background: none; color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; line-height: 1.6; }
 [data-workos-tool-surface="batch"] .task-batch-entry-head { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-[data-workos-tool-surface="batch"] .task-batch-list h3 { margin: 0; color: var(--tool-ink); font-size: 14px; font-weight: 600; line-height: 1.4; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-[data-workos-tool-surface="batch"] .task-batch-list p { margin: 0; color: var(--tool-muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+[data-workos-tool-surface="batch"] .task-batch-list h3 { margin: 0; color: var(--ui-text); font-size: var(--type-body); font-weight: var(--weight-semibold); line-height: 1.4; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+[data-workos-tool-surface="batch"] .task-batch-list p { margin: 0; color: var(--ui-muted); font-size: var(--type-small); line-height: 1.5; overflow-wrap: anywhere; }
 
 /* What each entry does, in words beside it rather than a wall of badges. */
-[data-workos-tool-surface="batch"] :is(.task-batch-pill, .task-batch-chip, .task-batch-outcome) { display: inline-block; padding: 0; border: 0; border-radius: 0; background: none; color: var(--tool-muted); font-size: 12px; font-weight: 560; letter-spacing: -0.01em; line-height: 1.4; text-transform: none; white-space: nowrap; }
+[data-workos-tool-surface="batch"] :is(.task-batch-pill, .task-batch-chip, .task-batch-outcome) { display: inline-block; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); letter-spacing: -0.01em; line-height: 1.4; text-transform: none; white-space: nowrap; }
 [data-workos-tool-surface="batch"] :is(.task-batch-pill.new, .task-batch-pill.edit) { text-transform: lowercase; }
 [data-workos-tool-surface="batch"] :is(.task-batch-pill.new, .task-batch-pill.edit)::first-letter { text-transform: uppercase; }
-[data-workos-tool-surface="batch"] :is(.task-batch-pill.new, .task-batch-outcome.ok) { color: var(--tool-success); }
-[data-workos-tool-surface="batch"] :is(.task-batch-pill.edit, .task-batch-pill.status) { color: var(--tool-info); }
-[data-workos-tool-surface="batch"] .task-batch-outcome.pending { color: var(--tool-warning); }
-[data-workos-tool-surface="batch"] .task-batch-outcome.failed { color: var(--tool-danger); }
-[data-workos-tool-surface="batch"].is-destructive .task-batch-pill.tool { color: var(--tool-danger); }
-[data-workos-tool-surface="batch"] .task-batch-status-arrow { color: var(--tool-muted); }
-[data-workos-tool-surface="batch"] .task-batch-receipt { overflow: hidden; max-width: 190px; color: var(--tool-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+[data-workos-tool-surface="batch"] :is(.task-batch-pill.new, .task-batch-outcome.ok) { color: var(--ui-ok); }
+[data-workos-tool-surface="batch"] :is(.task-batch-pill.edit, .task-batch-pill.status) { color: var(--ui-accent); }
+[data-workos-tool-surface="batch"] .task-batch-outcome.pending { color: var(--ui-warning); }
+[data-workos-tool-surface="batch"] .task-batch-outcome.failed { color: var(--ui-danger); }
+[data-workos-tool-surface="batch"].is-destructive .task-batch-pill.tool { color: var(--ui-danger); }
+[data-workos-tool-surface="batch"] .task-batch-status-arrow { color: var(--ui-muted); }
+[data-workos-tool-surface="batch"] .task-batch-receipt { overflow: hidden; max-width: 190px; color: var(--ui-muted); font-size: var(--type-note); text-overflow: ellipsis; white-space: nowrap; }
 
-[data-workos-tool-surface="batch"] .task-batch-steps { margin-top: 4px; padding-left: 12px; border-left: 1.5px solid var(--tool-line-strong); }
+[data-workos-tool-surface="batch"] .task-batch-steps { margin-top: 4px; padding-left: 12px; border-left: 1.5px solid var(--ui-rule-strong); }
 [data-workos-tool-surface="batch"] .task-batch-steps > li { display: block; padding: 5px 0; border: 0; }
 [data-workos-tool-surface="batch"] .task-batch-steps > li > div { display: grid; min-width: 0; gap: 3px; }
-[data-workos-tool-surface="batch"] .task-batch-steps strong { font-size: 13px; font-weight: 540; line-height: 1.4; }
+[data-workos-tool-surface="batch"] .task-batch-steps strong { font-size: var(--type-small); font-weight: var(--weight-medium); line-height: 1.4; }
 [data-workos-tool-surface="batch"] .task-batch-step-mark { display: none; }
 [data-workos-tool-surface="batch"] .task-batch-state { display: flex; align-items: center; gap: 5px; }
-[data-workos-tool-surface="batch"].is-destructive .task-batch-state { color: var(--tool-danger); }
+[data-workos-tool-surface="batch"].is-destructive .task-batch-state { color: var(--ui-danger); }
 
 [data-workos-tool-surface="batch"] :is(.task-batch-title, .task-batch-description, .task-batch-status select) {
   width: 100%;
   min-height: 40px;
   padding: 9px 12px;
-  border: 1px solid var(--tool-line-strong);
+  border: 1px solid var(--ui-rule-strong);
   border-radius: 11px;
-  background: var(--tool-paper);
-  color: var(--tool-ink);
-  font-size: 13px;
+  background: var(--ui-sheet);
+  color: var(--ui-text);
+  font-size: var(--type-small);
   line-height: 1.45;
 }
-[data-workos-tool-surface="batch"] .task-batch-title { font-weight: 580; }
+[data-workos-tool-surface="batch"] .task-batch-title { font-weight: var(--weight-semibold); }
 [data-workos-tool-surface="batch"] .task-batch-description { min-height: 62px; resize: vertical; }
-[data-workos-tool-surface="batch"] :is(.task-batch-title, .task-batch-description, .task-batch-status select):focus-visible { border-color: var(--tool-ink); outline: 1px solid var(--tool-ink); outline-offset: 0; }
-[data-workos-tool-surface="batch"] .task-batch-status { display: grid; gap: 4px; color: var(--tool-muted); font-size: 12px; }
+[data-workos-tool-surface="batch"] :is(.task-batch-title, .task-batch-description, .task-batch-status select):focus-visible { border-color: var(--ui-text); outline: 1px solid var(--ui-text); outline-offset: 0; }
+[data-workos-tool-surface="batch"] .task-batch-status { display: grid; gap: 4px; color: var(--ui-muted); font-size: var(--type-note); }
 [data-workos-tool-surface="batch"].is-editing .task-batch-entry-head { gap: 5px 10px; }
 
-[data-workos-tool-surface="batch"] :is(.task-batch-entry-message, .task-batch-error) { display: flex; align-items: flex-start; gap: 8px; margin: 2px 0; padding: 9px 11px; border: 0; border-radius: 11px; background: var(--tool-danger-soft); color: var(--tool-ink) !important; font-size: 13px; }
+[data-workos-tool-surface="batch"] :is(.task-batch-entry-message, .task-batch-error) { display: flex; align-items: flex-start; gap: 8px; margin: 2px 0; padding: 9px 11px; border: 0; border-radius: 11px; background: var(--ui-danger-soft); color: var(--ui-text) !important; font-size: var(--type-small); }
 [data-workos-tool-surface="batch"] .task-batch-error { margin: 0 14px 12px; }
 [data-workos-tool-surface="batch"] > div[role="region"] > .task-batch-error { margin: 0; }
-[data-workos-tool-surface="batch"] .task-batch-error svg { flex: none; margin-top: 2px; color: var(--tool-danger); }
-[data-workos-tool-surface="batch"] .task-batch-import { padding: 12px 0; border-top: 1px solid var(--tool-line); }
-[data-workos-tool-surface="batch"] .task-batch-import p { margin: 0; font-size: 13px; }
-[data-workos-tool-surface="batch"] .task-batch-import strong { font-size: 14px; font-weight: 600; }
-[data-workos-tool-surface="batch"] .task-batch-import-note { color: var(--tool-muted); }
-[data-workos-tool-surface="batch"] .task-batch-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px; margin: 0 -14px -6px; padding: 8px; border-top: 1px dashed var(--tool-line-strong); }
+[data-workos-tool-surface="batch"] .task-batch-error svg { flex: none; margin-top: 2px; color: var(--ui-danger); }
+[data-workos-tool-surface="batch"] .task-batch-import { padding: 12px 0; border-top: 1px solid var(--ui-rule); }
+[data-workos-tool-surface="batch"] .task-batch-import p { margin: 0; font-size: var(--type-small); }
+[data-workos-tool-surface="batch"] .task-batch-import strong { font-size: var(--type-body); font-weight: var(--weight-semibold); }
+[data-workos-tool-surface="batch"] .task-batch-import-note { color: var(--ui-muted); }
+[data-workos-tool-surface="batch"] .task-batch-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px; margin: 0 -14px -6px; padding: 8px; border-top: 1px dashed var(--ui-rule-strong); }
 
 /* A settled batch is history: the slip closes to one line. */
-[data-workos-tool-surface="batch"].is-settled { border-color: var(--tool-line); }
+[data-workos-tool-surface="batch"].is-settled { border-color: var(--ui-rule); }
 [data-workos-tool-surface="batch"].is-settled > .task-batch-head { padding: 8px 8px 8px 12px; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; }
 [data-workos-tool-surface="batch"].is-settled .task-batch-heading small { display: none; }
-[data-workos-tool-surface="batch"].is-settled .task-batch-heading strong { font-size: 14px; font-weight: 580; }
+[data-workos-tool-surface="batch"].is-settled .task-batch-heading strong { font-size: var(--type-body); font-weight: var(--weight-semibold); }
 
 /* ------------------------------------------------------------------------- */
 /* Navigation and the thinking trace                                         */
@@ -614,15 +595,15 @@
   align-items: center;
   gap: 9px;
   padding: 0 14px 0 17px;
-  border: 1px solid var(--tool-line-strong);
+  border: 1px solid var(--ui-rule-strong);
   border-radius: 999px;
-  background: var(--tool-paper);
-  color: var(--tool-ink);
-  font-size: 13px;
-  font-weight: 600;
+  background: var(--ui-sheet);
+  color: var(--ui-text);
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
   transition: background-color 100ms ease, border-color 100ms ease;
 }
-[data-workos-tool-surface="navigation"].navigate-button:hover { border-color: var(--tool-ink); background: var(--tool-hover); }
+[data-workos-tool-surface="navigation"].navigate-button:hover { border-color: var(--ui-text); background: var(--ui-soft); }
 [data-workos-tool-surface="navigation"].navigate-button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-workos-tool-surface="navigation"].navigate-button > svg { flex: none; }
 
@@ -632,8 +613,8 @@
 [data-workos-tool-surface="thinking"] .avatar-thinking-spinner {
   width: 14px;
   height: 14px;
-  border: 2px solid var(--tool-line-strong);
-  border-top-color: var(--tool-ink);
+  border: 2px solid var(--ui-rule-strong);
+  border-top-color: var(--ui-text);
   border-radius: 50%;
   animation: tool-surface-spin 800ms linear infinite;
 }
@@ -649,39 +630,39 @@
   border: 0;
   border-radius: 999px;
   background: none;
-  color: var(--tool-ink);
+  color: var(--ui-text);
   text-align: left;
 }
-[data-workos-tool-surface="thinking"] .avatar-thinking-head:hover { background: var(--tool-hover); }
+[data-workos-tool-surface="thinking"] .avatar-thinking-head:hover { background: var(--ui-soft); }
 [data-workos-tool-surface="thinking"] .chat-thinking-mark { width: 30px; height: 30px; flex: none; border: 0; background: none; }
 [data-workos-tool-surface="thinking"] .chat-thinking-mark .chat-mascot-art { width: 100%; height: 100%; margin: 0; }
 [data-workos-tool-surface="thinking"] .tool-mark { margin: 0 2px 0 4px; }
-[data-workos-tool-surface="thinking"] :is(.avatar-thinking-active, .avatar-thinking-done) { min-width: 0; font-size: 14px; font-weight: 560; line-height: 1.35; letter-spacing: -0.02em; }
+[data-workos-tool-surface="thinking"] :is(.avatar-thinking-active, .avatar-thinking-done) { min-width: 0; font-size: var(--type-body); font-weight: var(--weight-semibold); line-height: 1.35; letter-spacing: -0.02em; }
 /* Finished thinking is a footnote to the answer: no success tick, because
    nothing has been saved, and never more than one line. */
-[data-workos-tool-surface="thinking"] .avatar-thinking-done { overflow: hidden; color: var(--tool-muted); font-size: 13px; font-weight: 480; text-overflow: ellipsis; white-space: nowrap; }
-[data-workos-tool-surface="thinking"] .tool-mark { background: none; box-shadow: inset 0 0 0 1px var(--tool-line-strong); color: var(--tool-muted); }
-[data-workos-tool-surface="thinking"] .avatar-thinking-elapsed { min-width: 36px; color: var(--tool-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-[data-workos-tool-surface="thinking"] .avatar-thinking-chevron { flex: none; color: var(--tool-muted); transition: transform 140ms ease; }
+[data-workos-tool-surface="thinking"] .avatar-thinking-done { overflow: hidden; color: var(--ui-muted); font-size: var(--type-small); font-weight: var(--weight-medium); text-overflow: ellipsis; white-space: nowrap; }
+[data-workos-tool-surface="thinking"] .tool-mark { background: none; box-shadow: inset 0 0 0 1px var(--ui-rule-strong); color: var(--ui-muted); }
+[data-workos-tool-surface="thinking"] .avatar-thinking-elapsed { min-width: 36px; color: var(--ui-muted); font-size: var(--type-note); font-variant-numeric: tabular-nums; }
+[data-workos-tool-surface="thinking"] .avatar-thinking-chevron { flex: none; color: var(--ui-muted); transition: transform 140ms ease; }
 [data-workos-tool-surface="thinking"] .avatar-thinking-chevron.open { transform: rotate(180deg); }
 [data-workos-tool-surface="thinking"] .avatar-thinking-trace-wrap { display: grid; transition: grid-template-rows 160ms cubic-bezier(0.2, 0.75, 0.2, 1), opacity 140ms ease; }
 [data-workos-tool-surface="thinking"] .avatar-thinking-trace-clip { min-height: 0; overflow: hidden; }
 [data-workos-tool-surface="thinking"][data-expanded="false"] .avatar-thinking-trace-clip { visibility: hidden; }
-[data-workos-tool-surface="thinking"] .avatar-thinking-trace { margin: 0 0 4px 14px; padding: 2px 0 2px 16px; border-left: 1.5px solid var(--tool-line-strong); }
-[data-workos-tool-surface="thinking"] .avatar-thinking-row { display: grid; min-height: 32px; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 9px; color: var(--tool-muted); font-size: 13px; }
-[data-workos-tool-surface="thinking"] .avatar-thinking-check { color: var(--tool-success); }
+[data-workos-tool-surface="thinking"] .avatar-thinking-trace { margin: 0 0 4px 14px; padding: 2px 0 2px 16px; border-left: 1.5px solid var(--ui-rule-strong); }
+[data-workos-tool-surface="thinking"] .avatar-thinking-row { display: grid; min-height: 32px; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 9px; color: var(--ui-muted); font-size: var(--type-small); }
+[data-workos-tool-surface="thinking"] .avatar-thinking-check { color: var(--ui-ok); }
 [data-workos-tool-surface="thinking"] .avatar-thinking-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[data-workos-tool-surface="thinking"] .avatar-thinking-row.is-active .avatar-thinking-label { color: var(--tool-ink); font-weight: 560; }
-[data-workos-tool-surface="thinking"] .avatar-thinking-detail { overflow: hidden; color: var(--tool-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+[data-workos-tool-surface="thinking"] .avatar-thinking-row.is-active .avatar-thinking-label { color: var(--ui-text); font-weight: var(--weight-semibold); }
+[data-workos-tool-surface="thinking"] .avatar-thinking-detail { overflow: hidden; color: var(--ui-muted); font-size: var(--type-note); text-overflow: ellipsis; white-space: nowrap; }
 
 .conversation-surface .tool-display-error {
   margin: 0;
   padding: 11px 14px;
   border: 0;
   border-radius: 14px;
-  background: var(--tool-danger-soft);
-  color: var(--tool-ink);
-  font-size: 13px;
+  background: var(--ui-danger-soft);
+  color: var(--ui-text);
+  font-size: var(--type-small);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -706,6 +687,6 @@
 }
 
 /* A task's state is a word, not a badge. */
-.chat-task-state { flex: none; color: var(--tool-muted); font-size: 12px; font-weight: 540; letter-spacing: -0.01em; }
-.chat-task-state.is-overdue { color: var(--tool-danger); }
-.chat-task-state.is-proposed { color: var(--tool-success); }
+.chat-task-state { flex: none; color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-medium); letter-spacing: -0.01em; }
+.chat-task-state.is-overdue { color: var(--ui-danger); }
+.chat-task-state.is-proposed { color: var(--ui-ok); }

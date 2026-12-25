@@ -80,7 +80,7 @@ describe("admin recap inbox", () => {
     expect(html).toContain("Confirmed by employee");
     expect(html).toContain("Synthetic Teammate 2");
     // The reviewed window is in the employee's own timezone.
-    expect(html).toContain("October 26, 2026");
+    expect(html).toContain("Oct 26");
     expect(html).toContain("Listened");
   });
 

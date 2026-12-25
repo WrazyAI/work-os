@@ -1,6 +1,6 @@
 import { parseHoliday, type CompanyHoliday } from "@wrazy/work-os-shared/holidays";
 import { apiRequest } from "../api";
-import { shiftWorkOsDate } from "../dateFormat";
+import { shiftWorkOsDate, formatWorkOsDay } from "../dateFormat";
 import { workOsQueryClient } from "../queryClient";
 import { readinessQueryOptions, type AdminReadiness } from "@wrazy/work-os-shared/admin-readiness";
 import type {
@@ -1381,20 +1381,6 @@ export function normalizeSystemStatus(raw: unknown): SystemStatusResponse {
   };
 }
 
-/* --- Small formatters shared by the pages ------------------------------- */
-
-export function shortDate(value: string | null | undefined) {
-  const parsed = Date.parse(String(value ?? ""));
-  if (!Number.isFinite(parsed)) return "—";
-  return new Date(parsed).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
-
-export function dayLabel(value: string) {
-  const parsed = Date.parse(`${value}T12:00:00Z`);
-  if (!Number.isFinite(parsed)) return value;
-  return new Date(parsed).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-}
-
 export function relativeTime(value: string | null | undefined, now = Date.now()) {
   const parsed = Date.parse(String(value ?? ""));
   if (!Number.isFinite(parsed)) return "—";
@@ -1406,23 +1392,7 @@ export function relativeTime(value: string | null | undefined, now = Date.now())
   if (hours < 24) return `${hours}h ago`;
   const days = Math.round(hours / 24);
   if (days < 7) return `${days}d ago`;
-  return shortDate(new Date(parsed).toISOString());
-}
-
-export function formatDuration(seconds: number) {
-  const safe = Math.max(0, Math.round(seconds));
-  const hours = Math.floor(safe / 3600);
-  const minutes = Math.round((safe % 3600) / 60);
-  if (!hours) return `${minutes}m`;
-  return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
-}
-
-export function formatMinutes(minutes: number) {
-  const safe = Math.max(0, Math.round(minutes));
-  const hours = Math.floor(safe / 60);
-  const rest = safe % 60;
-  if (!hours) return `${rest}m`;
-  return rest ? `${hours}h ${rest}m` : `${hours}h`;
+  return formatWorkOsDay(new Date(parsed));
 }
 
 export function statusLabel(value: string | null | undefined) {

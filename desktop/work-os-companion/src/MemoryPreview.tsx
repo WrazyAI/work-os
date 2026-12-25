@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { MemoryModal, MemorySummary, type MemoryFact, type MemoryRecent } from "./MemorySettings";
+import { PageFrame, PageHeader } from "./ui/PageFrame";
 
 // One candidate carries a serialized instant in local_date on purpose: the API
 // can hand back a SQL date as an instant, and the panel must still print a
@@ -51,7 +52,7 @@ export default function MemoryPreview() {
     error: params.has("memory-page-fail") ? "More memories could not be loaded. Please retry." : null,
     onLoadMore: () => { if (!params.has("memory-page-fail")) setLoaded(current => ({ ...current, [status]: current[status] + 5 })); },
   }])) as NonNullable<Parameters<typeof MemoryModal>[0]["factPaging"]> : undefined;
-  return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 17</p><h1>Settings</h1></div></header>
+  return <div className="workspace preview-workspace"><PageFrame><PageHeader title="Settings" note="September 17" />
     <main className="page">
       <div className="insight-brief panel" style={{ padding: 16, marginBottom: 16 }}>
         <p className="insight-empty-note">Memory surface states:</p>
@@ -62,16 +63,16 @@ export default function MemoryPreview() {
             aria-pressed={variant === entry}
             onClick={() => setVariant(entry)}
             style={{
-              minHeight: 34, border: "1px solid var(--line)", borderRadius: 9, padding: "6px 12px",
-              background: variant === entry ? "var(--ink)" : "transparent",
-              color: variant === entry ? "var(--paper)" : "var(--ink)",
+              minHeight: 34, border: "1px solid var(--ui-rule)", borderRadius: 9, padding: "6px 12px",
+              background: variant === entry ? "var(--ui-text)" : "transparent",
+              color: variant === entry ? "var(--ui-sheet)" : "var(--ui-text)",
               fontWeight: variant === entry ? 600 : 500,
             }}
           >{entry === "populated" ? "Populated" : "Empty"}</button>)}
           <button
             type="button"
             onClick={() => setOpen(true)}
-            style={{ minHeight: 34, border: "1px solid var(--line)", borderRadius: 9, padding: "6px 12px", background: "transparent", color: "var(--ink)", fontWeight: 500 }}
+            style={{ minHeight: 34, border: "1px solid var(--ui-rule)", borderRadius: 9, padding: "6px 12px", background: "transparent", color: "var(--ui-text)", fontWeight: 500 }}
           >Open modal</button>
         </div>
       </div>
@@ -115,5 +116,5 @@ export default function MemoryPreview() {
       }}
       onClose={() => setOpen(false)}
     />}
-  </section></div>;
+  </PageFrame></div>;
 }

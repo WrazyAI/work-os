@@ -1,22 +1,17 @@
 import type { ReactNode } from "react";
 import { CalendarDays, ChevronDown, Files, Flag, Search, X } from "lucide-react";
 import { isoDaysAgo, todayIso } from "./data";
-import { DateRangePopup } from "./ReportRange";
+import { PaperRangePicker } from "../PaperDatePicker";
 import { PersonPrint } from "./DispatchArt";
 import { FilterField, FilterSheet } from "./FilterSheet";
 import { Picker } from "./Picker";
-import { AdminButton } from "./ui";
 import {
-  EVIDENCE_KIND_OPTIONS,
-  EVIDENCE_SOURCES,
-  evidenceRangeLabel,
-  evidenceSourceLabel,
-  UNATTRIBUTED,
-  type EvidenceCounts,
-  type EvidenceFilters,
-  type EvidenceKindFilter,
-  type EvidencePerson,
+  EVIDENCE_KIND_OPTIONS, EVIDENCE_SOURCES, evidenceSourceLabel, UNATTRIBUTED, type EvidenceCounts, type EvidenceFilters,
+  type EvidenceKindFilter, type EvidencePerson,
 } from "./evidenceModel";
+import { Button } from "../ui/Button";
+import { Filters } from "../ui/Choice";
+import { formatWorkOsRange } from "../dateFormat";
 
 export const defaultEvidenceRange = () => ({ from: isoDaysAgo(13), to: todayIso() });
 
@@ -47,7 +42,7 @@ export function EvidenceToolbar({ filters, people, active, compact, applied, pla
   onClear: () => void;
 }) {
   const today = todayIso();
-  const range = evidenceRangeLabel(filters.from, filters.to, today);
+  const range = formatWorkOsRange(filters.from, filters.to);
   const known = !filters.personId || filters.personId === UNATTRIBUTED || people.some((person) => person.id === filters.personId);
   const personOptions = [
     { value: "", label: "All people" },
@@ -72,26 +67,21 @@ export function EvidenceToolbar({ filters, people, active, compact, applied, pla
       <FilterSheet compact={compact} count={applied} onClear={onClear}>
       <FilterField label="Person"><Picker ariaLabel="Employee" searchLabel="Find a person" value={!unattributed && filters.personId === UNATTRIBUTED ? "" : filters.personId} options={personOptions} onChange={(personId) => onFilters({ personId })} /></FilterField>
       {source ? <FilterField label="Source"><Picker ariaLabel="Source" value={filters.source} options={sourceOptions} onChange={(next) => onFilters({ source: next })} /></FilterField> : null}
-      <FilterField label="Dates"><DateRangePopup
+      <FilterField label="Dates"><PaperRangePicker
         from={filters.from}
         to={filters.to}
         max={today}
+        today={today}
         onChange={onFilters}
+        presets={PRESETS.map(({ label, days }) => ({ label, from: isoDaysAgo(days), to: today }))}
         className="dk-picker cf-dates"
         label={`Dates: ${range}`}
         title={range}
-        content={<><CalendarDays size={15} aria-hidden /><span>{range}</span><ChevronDown size={15} aria-hidden /></>}
-        dialogLabel="Evidence dates"
-        fromLabel="Evidence from date"
-        toLabel="Evidence to date"
-        presets={<div className="cf-presets" role="group" aria-label="Quick ranges">{PRESETS.map((preset) => {
-          const next = { from: isoDaysAgo(preset.days), to: today };
-          return <button key={preset.label} type="button" aria-pressed={filters.from === next.from && filters.to === next.to} onClick={() => onFilters(next)}>{preset.label}</button>;
-        })}</div>}
-      /></FilterField>
+        panelLabel="Evidence dates"
+      ><CalendarDays size={15} aria-hidden /><span>{range}</span><ChevronDown size={15} aria-hidden /></PaperRangePicker></FilterField>
       {children}
       </FilterSheet>
-      {active && !compact ? <AdminButton variant="ghost" icon={X} onClick={onClear}>Clear</AdminButton> : null}
+      {active && !compact ? <Button kind="quiet" icon={X} onClick={onClear}>Clear</Button> : null}
     </div>
   );
 }
@@ -109,15 +99,9 @@ export function EvidenceKinds({ kind, counts, capped, disputed, children, onKind
 }) {
   return (
     <div className="cf-kinds">
-      <div role="group" aria-label="Evidence kind">
-        {EVIDENCE_KIND_OPTIONS.map((option) => (
-          <button key={option.value} type="button" aria-pressed={kind === option.value} onClick={() => onKind(option.value)}>
-            {option.label} <span>{counts?.[option.value] != null ? `${counts[option.value]!.toLocaleString("en-US")}${capped ? "+" : ""}` : "–"}</span>
-          </button>
-        ))}
-      </div>
+      <Filters label="Evidence kind" items={EVIDENCE_KIND_OPTIONS.map((option) => ({ id: option.value, label: option.label, count: counts?.[option.value] != null ? `${counts[option.value]!.toLocaleString("en-US")}${capped ? "+" : ""}` : "–" }))} value={kind} onChange={onKind} />
       {children}
-      <button type="button" className="cf-disputed" aria-pressed={disputed} onClick={() => onDisputed(!disputed)}><Flag size={14} aria-hidden /> Disputed only</button>
+      <Button icon={Flag} aria-pressed={disputed} onClick={() => onDisputed(!disputed)}>Disputed only</Button>
     </div>
   );
 }

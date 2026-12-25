@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { AlertTriangle, Check, ChevronDown, CircleAlert, ListChecks, RefreshCw } from "lucide-react";
-import { formatWorkOsDate } from "./dateFormat";
+import { formatWorkOsDay } from "./dateFormat";
 import { safeTaskText } from "./taskWorkspace";
 import { readStoredFlag, writeStoredFlag } from "./storedFlags";
 import { cx } from "./chat/cx";
@@ -518,7 +518,7 @@ export function TaskSelectionCard({
     const metadata = [
       task.projectName ? safeTaskText(task.projectName, "Work OS") : "Work OS",
       task.priority ? `${task.priority} priority` : null,
-      task.dueDate ? `Due ${formatWorkOsDate(task.dueDate)}` : overdue ? "Overdue" : null,
+      task.dueDate ? `Due ${formatWorkOsDay(task.dueDate)}` : overdue ? "Overdue" : null,
     ].filter(Boolean).join(" · ");
     const copy = (
       <>
@@ -595,7 +595,7 @@ export function TaskSelectionCard({
               <><strong><OverflowPanText>{titleText}</OverflowPanText></strong>{task.description ? <small><OverflowPanText pan={false}>{safeTaskText(task.description, "")}</OverflowPanText></small> : null}</>
             )}
           </span>
-          <span role="cell" className={overdue ? "is-overdue" : ""}>{task.dueDate ? formatWorkOsDate(task.dueDate) : "No date"}</span>
+          <span role="cell" className={overdue ? "is-overdue" : ""}>{task.dueDate ? formatWorkOsDay(task.dueDate) : "No date"}</span>
           <span role="cell"><em className={proposed ? "is-proposed" : overdue ? "is-overdue" : "is-pending"}>{proposed ? "Proposed" : overdue ? "Overdue" : "Pending"}</em></span>
           <span role="cell" title={task.projectName ?? "Work OS"}>{task.projectName ? safeTaskText(task.projectName, "Work OS") : "Work OS"}</span>
         </div>

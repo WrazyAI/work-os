@@ -80,7 +80,7 @@ describe("admin Otto shell wiring", () => {
     // The masthead binds the resume seam; the sidebar keeps the explicit New
     // chat seam. A reopen must never call the discard path.
     expect(adminWorkspace).toContain("const openOtto = onOpenOtto ?? onNewChat;");
-    expect(adminWorkspace).toContain("onClick={openOtto}");
+    expect(adminWorkspace).toContain("otto={openOtto ? { onOpen: openOtto } : undefined}");
     expect(adminWorkspace).not.toContain("onClick={onNewChat}");
     expect(adminPreview).toContain("onOpenOtto={() => { setOttoTab(\"chat\");");
   });

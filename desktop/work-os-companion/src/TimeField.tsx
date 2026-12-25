@@ -1,4 +1,5 @@
 import { Clock3 } from "lucide-react";
+import { formatWorkOsClock } from "./dateFormat";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -7,7 +8,7 @@ const COMMON_TIMES = Array.from({ length: 48 }, (_, index) => {
   const minutes = (index % 2) * 30;
   return {
     value: `${pad(hours)}:${pad(minutes)}`,
-    label: new Date(2000, 0, 1, hours, minutes).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+    label: formatWorkOsClock(index * 30),
   };
 });
 

@@ -82,7 +82,7 @@ describe("submitted EOD review", () => {
 
   it("keeps the submitted day and snapshot if the workspace rolls into the next day", () => {
     const html = submittedPage({ queued: false, failedRefresh: false, rolledOver: true });
-    expect(html).toContain("Wednesday, November 4");
+    expect(html).toContain("Wednesday, Nov 4");
     expect(html).toContain("Filed handoff notes.");
     expect(html).not.toContain("Old draft.");
   });
@@ -112,7 +112,7 @@ describe("submitted EOD review", () => {
     }));
     expect(html).toContain("EOD submitted");
     expect(html).toContain("with your manager");
-    expect(html).toContain("Wednesday, November 4");
+    expect(html).toContain("Wednesday, Nov 4");
     expect(html).toContain("All EODs");
     expect(html).toContain("Return to today");
     expect(html).toContain('aria-label="End-of-day report"');

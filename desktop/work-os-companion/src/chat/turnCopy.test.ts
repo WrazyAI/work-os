@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { turnCopyText } from "./turnCopy";
+
+// The fixtures are from 2026, and a date leaves out only the current year.
+vi.setSystemTime("2026-12-23T12:00:00Z");
 
 describe("turnCopyText", () => {
   it("copies the prose of a plain turn", () => {
@@ -33,7 +36,7 @@ describe("turnCopyText", () => {
     });
     expect(text).toContain("I'll show you the currently incomplete tasks.");
     expect(text).toContain("Pending tasks:");
-    expect(text).toContain("- Harden task fallback copy (pending, due Aug 29, 2026)");
+    expect(text).toContain("- Harden task fallback copy (pending, due Aug 29)");
     expect(text).toContain("- Order and group task records (overdue)");
     expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });

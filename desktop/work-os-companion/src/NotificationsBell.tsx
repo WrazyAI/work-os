@@ -24,7 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { Skeleton } from "./LoadingUi";
-import { formatWorkOsDate } from "./dateFormat";
+import { formatWorkOsDay, formatWorkOsDuration, formatWorkOsWeekday } from "./dateFormat";
 import { useAnchoredMenu } from "./taskSurfaces";
 import { MASCOT } from "./mascot";
 import { renderViewportSurface } from "./viewportSurface";
@@ -73,27 +73,9 @@ export type AdminNotificationFeed = {
   onAcknowledgeConcerns?: (through: string | null) => void;
 };
 
-function weekdayLabel(date: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
-  const parsed = new Date(`${date}T12:00:00Z`);
-  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return null;
-  try {
-    return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long" }).format(parsed);
-  } catch {
-    return null;
-  }
-}
-
-function observedLabel(minutes: number) {
-  if (!Number.isFinite(minutes) || minutes <= 0) return null;
-  const hours = Math.floor(minutes / 60);
-  const rest = Math.round(minutes % 60);
-  return hours ? `${hours}h ${String(rest).padStart(2, "0")}m observed` : `${rest}m observed`;
-}
-
 export function outstandingRowMeta(day: OutstandingEodDay) {
   const outcomes = day.completedTasks > 0 ? `${day.completedTasks} completed task${day.completedTasks === 1 ? "" : "s"}` : null;
-  return [weekdayLabel(day.date), observedLabel(day.observedMinutes), outcomes].filter(Boolean).join(" · ");
+  return [formatWorkOsWeekday(day.date), day.observedMinutes > 0 ? `${formatWorkOsDuration(day.observedMinutes)} observed` : null, outcomes].filter(Boolean).join(" · ");
 }
 
 /** One recap the employee has not decided yet, as the panel names it. */
@@ -120,8 +102,8 @@ function activityIcon(kind: AdminOverview["recentActivity"][number]["kind"]) {
 }
 
 /** Where the trigger sits. The rail entry opens the panel beside the rail; the
- * masthead icon is used where the settings navigation replaces the rail. */
-type BellPlacement = "rail" | "masthead";
+ * header icon is used where the settings navigation replaces the rail. */
+type BellPlacement = "rail" | "header";
 
 const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), [href], [tabindex="0"]';
 
@@ -160,7 +142,7 @@ function EmptyRows() {
  * panel closes: the marks say what is new since the last visit, and would mean
  * nothing if opening the panel erased them.
  */
-export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days, memoryKeys, overdueKeys, overdueDigestKey, recapKey, eodKeys, readKeys, onSeen, onTabViewed, loading, error, open, onToggle, onClose, onSelect, onOpenMemory, onOpenRecap, onOpenOverdue, onRetry, admin, defaultTab = "employee", placement = "masthead" }: {
+export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days, memoryKeys, overdueKeys, overdueDigestKey, recapKey, eodKeys, readKeys, onSeen, onTabViewed, loading, error, open, onToggle, onClose, onSelect, onOpenMemory, onOpenRecap, onOpenOverdue, onRetry, admin, defaultTab = "employee", placement = "header" }: {
   memoryCandidates: number;
   recap: ReadyRecapSummary | null;
   overdueTasks: number;
@@ -482,7 +464,7 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
         const row = OUTSTANDING_ROW[day.status];
         return personalRow({
           id: day.date, icon: <FileText />, tone: row.tone, keys: [eodKeys?.[index] ?? eodNotificationKey(day.date, day.status)], onOpen: () => onSelect(day), tag: row.tag,
-          title: row.title, meta: [formatWorkOsDate(day.date), outstandingRowMeta(day) || "Recorded workday"].join(" · "),
+          title: row.title, meta: [formatWorkOsDay(day.date), outstandingRowMeta(day) || "Recorded workday"].join(" · "),
         });
       })),
     ];
@@ -599,7 +581,7 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
   return <>
     <button
       type="button"
-      className={inRail ? "sidebar-row notifications-bell" : "icon notifications-bell"}
+      className={inRail ? "sidebar-row notifications-bell" : "ui-icon-button notifications-bell"}
       ref={setTrigger}
       aria-label={label}
       aria-haspopup="dialog"

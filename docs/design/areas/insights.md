@@ -34,11 +34,9 @@ carry-over for the same reason as the companion's. Admin Insights is unchanged.
   period (or day), a keyboard-accessible calendar date picker for the period
   end date, and the existing Today / 7 days / 30 days range switch. Period
   navigation only renders when a real `onThrough` handler exists; the server's
-  existing `through` parameter supplies the data. The date picker is Monday-
-  first, disables dates after the current workday, clamps paging to the latest
-  allowed day, closes on Escape, outside press or tabbing out, and restores
-  focus to its trigger on Escape. Below 600px it hangs from the period row so it
-  stays inside a 360px window. **Today** always returns to the current workday;
+  existing `through` parameter supplies the data. The date picker is the
+  [shared calendar](../patterns/shared-look.md#calendar) with the open period
+  shaded, and it stops at the current workday. **Today** always returns to the current workday;
   while a single earlier day is open the segment reads **Day** and the period
   row offers **Go to today**. Changing the range keeps the open metric and
   keyboard focus, and leaving Insights and returning restores the metric and
@@ -101,7 +99,7 @@ carry-over for the same reason as the companion's. Admin Insights is unchanged.
     durations and a residual “Other apps/sites” row, plus daily disclosures with
     each day's recorded apps and durations. It states that app/site time is
     separate from clocked session time and never establishes task completion.
-    A day without Worktivity rows reads “Not recorded”, never `0h 00m`. The
+    A day without Worktivity rows reads “Not recorded”, never `0m`. The
     freshness line names attendance, because that is what the timestamp records.
     Missing timestamps are reported without inferring a disconnected account.
 - **States and accessibility.** Loading uses a Press-shaped ticket/plan skeleton.
@@ -142,7 +140,7 @@ carry-over for the same reason as the companion's. Admin Insights is unchanged.
 | User-facing label | Source field / calculation | Scope | Numerator / denominator | Comparison | Missing / empty | Drill-down |
 |---|---|---|---|---|---|---|
 | Tasks completed | `tasksCompleted` (completed tasks attributed to the day by server projection) | Selected day or full period | Count | Equal previous period count; no percentage against zero | `0` is a recorded zero | Day record; task references open historical Tasks |
-| Session time | `observedSeconds` from reliable elapsed session time minus breaks | Selected day or full period | Duration | Equal previous period duration | No session records `0h 00m`; corrections show `needs_correction` | Day record session rows + correction |
+| Session time | `observedSeconds` from reliable elapsed session time minus breaks | Selected day or full period | Duration | Equal previous period duration | No session records `0m`; corrections show `needs_correction` | Day record session rows + correction |
 | Check-ins | `updates` (substantive `work_check_ins` rows) | Selected day or full period | Count | Equal previous period count | `0` means no substantive check-ins | Day record check-ins and inline check-in references |
 | Plan completion (period) | `insightPlanTotals(days)`: sums of `planAdherence.selectedCompleted / selected` | Full period | Completed plan items / plan items | Previous period ratio; percentage-point delta only when both denominators exist | No plan items shows “No planned tasks” | Compare periods, Daily breakdown, Plan reliability |
 | Daily plan progress | `dailyPlanProgress(day)` from `planStatus`, `planAdherence`, `completedOutsidePlan` | Selected day | Completed plan items / plan items; outside plan = the server's `completedOutsidePlan` (completed tasks with no live plan item, deferred items included as planned), only when a plan exists | None; day-specific | `planStatus = none` → “No plan recorded”; no plan items → “No planned tasks recorded”; seal dash; older server without the field → outside-plan line hidden | Day record plan section |

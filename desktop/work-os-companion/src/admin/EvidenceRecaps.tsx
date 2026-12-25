@@ -4,7 +4,6 @@ import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { isUnreviewedRecap } from "@wrazy/work-os-shared/recap-review";
 import {
   adminRecapDayKey,
-  adminRecapDayLabel,
   adminRecapMatches,
   adminRecapStatusLabel,
   groupAdminRecaps,
@@ -19,7 +18,9 @@ import { useQueueSelection } from "./EvidenceParts";
 import { ExitMotion } from "./ExitMotion";
 import { EvidenceLine, RecapReading, toneClass, toRecapRow } from "./RecapLedger";
 import { useKept, useSection, type SectionMemory } from "./sectionMemory";
-import { AdminButton, Drawer, Notice } from "./ui";
+import { Drawer, Notice } from "./ui";
+import { Button, IconButton } from "../ui/Button";
+import { namedDay } from "./docketDates";
 
 export const RECAP_STATUS_OPTIONS: Array<{ value: AdminRecapStatusFilter; label: string }> = [
   { value: "all", label: "All statuses" },
@@ -92,10 +93,10 @@ export default function EvidenceRecaps({ personId, from, to, search, status, sel
 
   if (intervals.isPending) return <CasefileSkeleton label="Loading activity recaps" />;
   if (intervals.isLoadingError) {
-    return <div className="cf-empty" role="alert"><EvidencePrint /><h2>Couldn’t load recaps</h2><p>{intervals.error.message}</p><AdminButton onClick={() => void intervals.refetch()}>Retry</AdminButton></div>;
+    return <div className="cf-empty" role="alert"><EvidencePrint /><h2>Couldn’t load recaps</h2><p>{intervals.error.message}</p><Button onClick={() => void intervals.refetch()}>Retry</Button></div>;
   }
   const loadMore = more ? (
-    <button type="button" className="cf-more" disabled={intervals.isFetchingNextPage} onClick={() => void intervals.fetchNextPage()}>{intervals.isFetchingNextPage ? "Loading…" : "Load earlier recaps"}</button>
+    <Button disabled={intervals.isFetchingNextPage} onClick={() => void intervals.fetchNextPage()}>{intervals.isFetchingNextPage ? "Loading…" : "Load earlier recaps"}</Button>
   ) : null;
   const searched = more && (search.trim() || status !== "all") ? <p className="cf-partial">Showing matches from the {rows.length.toLocaleString("en-US")} most recent recaps.</p> : null;
   if (!current) {
@@ -126,15 +127,15 @@ export default function EvidenceRecaps({ personId, from, to, search, status, sel
       <EvidencePrint />
     </div>
   );
-  const records = <button type="button" className="cf-inspect" onClick={() => onOpenRecords(current)}>Open this day’s records <ArrowUpRight size={16} aria-hidden /></button>;
+  const records = <Button trailingIcon={ArrowUpRight} onClick={() => onOpenRecords(current)}>Open this day’s records</Button>;
   return (
     <>
-      {intervals.isRefetchError ? <Notice tone="warn" action={<AdminButton onClick={() => void intervals.refetch()}>Refresh</AdminButton>}>Couldn’t refresh the recaps. You’re seeing the last ones that loaded.</Notice> : null}
+      {intervals.isRefetchError ? <Notice tone="warn" action={<Button onClick={() => void intervals.refetch()}>Refresh</Button>}>Couldn’t refresh the recaps. You’re seeing the last ones that loaded.</Notice> : null}
       <div className="cf-case is-recaps">
         <div className="cf-queue" ref={queue} role="region" aria-label="Activity recaps" onKeyDown={onKeyDown}>
           {groups.map((group) => (
             <div key={group.date || "unknown"}>
-              <h3><span>{adminRecapDayLabel(group.date, today) || "No date recorded"}</span><span>{group.items.length}</span></h3>
+              <h3><span>{namedDay(group.date, today) || "No date recorded"}</span><span>{group.items.length}</span></h3>
               {group.items.map((recap) => (
                 <button key={recap.id} type="button" className="cf-row" data-key={recap.id} aria-current={recap === current || undefined} tabIndex={recap === current ? 0 : -1} onClick={() => { onSelect(recap.id); if (window.matchMedia?.(EVIDENCE_NARROW).matches) setReading(true); }}>
                   <PersonPrint personId={recap.personId ?? ""} name={recap.personName ?? "Unmapped person"} />
@@ -154,8 +155,8 @@ export default function EvidenceRecaps({ personId, from, to, search, status, sel
           <header>
             <b>Recap</b>
             <span role="status">{(index + 1).toLocaleString("en-US")} / {order.length.toLocaleString("en-US")}{more ? "+" : ""}</span>
-            <button type="button" aria-label="Previous recap" disabled={!step(-1)} onClick={step(-1)}><ChevronLeft size={17} aria-hidden /></button>
-            <button type="button" aria-label="Next recap" disabled={!step(1)} onClick={step(1)}><ChevronRight size={17} aria-hidden /></button>
+            <IconButton icon={ChevronLeft} label="Previous recap" disabled={!step(-1)} onClick={step(-1)} />
+            <IconButton icon={ChevronRight} label="Next recap" disabled={!step(1)} onClick={step(1)} />
           </header>
           <RecapReading key={current.id} recap={current} cover={cover} />
           {records}
@@ -166,12 +167,12 @@ export default function EvidenceRecaps({ personId, from, to, search, status, sel
         open={reading}
         onClose={() => setReading(false)}
         title="Activity recap"
-        subtitle={adminRecapDayLabel(adminRecapDayKey(current), today)}
+        subtitle={namedDay(adminRecapDayKey(current), today)}
         width={560}
         backdropClassName="dk-panel cf-panel is-recap"
         actions={<>
-          <button type="button" className="icon" aria-label="Previous recap" disabled={!step(-1)} onClick={step(-1)}><ChevronLeft size={18} aria-hidden /></button>
-          <button type="button" className="icon" aria-label="Next recap" disabled={!step(1)} onClick={step(1)}><ChevronRight size={18} aria-hidden /></button>
+          <IconButton icon={ChevronLeft} label="Previous recap" disabled={!step(-1)} onClick={step(-1)} />
+          <IconButton icon={ChevronRight} label="Next recap" disabled={!step(1)} onClick={step(1)} />
         </>}
       >
         <RecapReading key={current.id} recap={current} cover={cover} />

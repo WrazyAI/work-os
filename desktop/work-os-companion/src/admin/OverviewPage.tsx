@@ -4,10 +4,11 @@ import { RefreshCw } from "lucide-react";
 import { useNotifications } from "../NotificationFlyouts";
 import { ADMIN_OVERVIEW_STALE_KEY, overviewStaleMessage } from "./adminNotifications";
 import { adminKeys, adminReadinessQueryOptions, fetchAdminOverview, normalizeAdminOverview, todayIso } from "./data";
-import { readinessAttention } from "@wrazy/work-os-shared/admin-readiness";
 import Dispatch, { DispatchSkeleton } from "./Dispatch";
 import type { SectionMemory } from "./sectionMemory";
 import type { AdminConcernSummary, AdminOverview, AdminSection, AdminSectionFocus } from "./types";
+import { Button } from "../ui/Button";
+import { readinessAttention } from "@wrazy/work-os-shared/admin-readiness";
 
 export default function OverviewPage({ onOpenSection, onOpenPerson, onOpenRecaps, concerns, viewer, memory }: {
   onOpenSection: (section: AdminSection, focus?: AdminSectionFocus) => void;
@@ -56,9 +57,7 @@ export default function OverviewPage({ onOpenSection, onOpenPerson, onOpenRecaps
         <div className="dp-unavailable" role="alert">
           <h2>The overview didn’t load</h2>
           <p>Decisions, attendance and activity aren’t available yet, so nothing here can be counted as clear. Check your connection, then try again.</p>
-          <button type="button" className="dp-action" disabled={overview.isFetching} onClick={() => void overview.refetch()}>
-            {overview.isFetching ? "Trying again" : "Try again"}<RefreshCw aria-hidden />
-          </button>
+          <Button kind="primary" trailingIcon={RefreshCw} className="dp-action" disabled={overview.isFetching} onClick={() => void overview.refetch()}>{overview.isFetching ? "Trying again" : "Try again"}</Button>
         </div>
       </div>
     );

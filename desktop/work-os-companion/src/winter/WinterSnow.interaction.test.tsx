@@ -15,7 +15,7 @@ let still = false;
 
 const Page = ({ view = "day" }: { view?: string }) => <div className="stage">
   <WinterSnow view={view} />
-  <header className="masthead"><SnowToggle /></header>
+  <header className="page-header"><SnowToggle /></header>
   <section className="up-next">Up next</section>
   <ul><li className="task-row">Row</li></ul>
   <MascotPet isolated />

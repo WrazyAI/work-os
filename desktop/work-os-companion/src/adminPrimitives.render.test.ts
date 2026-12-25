@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { seedAdminFixtures } from "./admin/adminFixtures";
 import { GroupedBars, ShareBars, StackedTimeBars, chartReadoutPlacement } from "./admin/charts";
 import { adminKeys, isoDaysAgo, todayIso } from "./admin/data";
-import { AdminCard, AdminControls, AdminControlsGroup, Avatar, Drawer, Pill, Segmented } from "./admin/ui";
+import { AdminCard, AdminControls, AdminControlsGroup, Avatar, Drawer, Pill } from "./admin/ui";
 
 describe("administration primitives", () => {
   it("gives a card's controls their own band under the title", () => {
@@ -53,18 +53,6 @@ describe("administration primitives", () => {
     expect(markup).toContain(">AO<");
   });
 
-  it("marks the segmented filter's current option with aria-pressed", () => {
-    const markup = renderToStaticMarkup(createElement(Segmented<"open" | "all">, {
-      value: "open",
-      onChange: () => undefined,
-      ariaLabel: "Task filter",
-      options: [{ value: "open", label: "Open", count: 43 }, { value: "all", label: "All" }],
-    }));
-    expect(markup).toContain('aria-label="Task filter"');
-    expect(markup).toContain('aria-pressed="true"');
-    expect(markup).toContain(">43<");
-  });
-
   it("renders a drawer as a labelled modal only while open", () => {
     const open = renderToStaticMarkup(createElement(Drawer, { open: true, onClose: () => undefined, title: "Ben Sato", subtitle: "ben@example.com", children: "body copy" }));
     expect(open).toContain('role="dialog"');
@@ -99,7 +87,7 @@ describe("administration primitives", () => {
     expect(stacked).toContain('role="group"');
     expect(stacked).toContain('tabindex="0"');
     expect(stacked).toContain("aria-describedby=");
-    expect(stacked).toContain("2h observed");
+    expect(stacked).toContain("2h 00m observed");
     expect(stacked).toContain('class="admin-legend-button"');
     expect(stacked).toContain('aria-pressed="false"');
     expect(stacked).toContain("admin-chart-live");
@@ -110,7 +98,7 @@ describe("administration primitives", () => {
     const grouped = renderToStaticMarkup(createElement(GroupedBars, {
       ariaLabel: "counts",
       points: [{ label: "Oct 14", values: { outcomes: 3, updates: 2 } }],
-      series: [{ key: "outcomes", label: "Outcomes", color: "var(--ink)" }, { key: "updates", label: "Updates", color: "#82bd39" }],
+      series: [{ key: "outcomes", label: "Outcomes", color: "var(--ui-text)" }, { key: "updates", label: "Updates", color: "#82bd39" }],
     }));
     expect(grouped).toContain('tabindex="0"');
     expect(grouped).toContain("admin-grouped");
@@ -154,7 +142,7 @@ describe("administration primitives", () => {
     expect(renderToStaticMarkup(createElement(GroupedBars, {
       ariaLabel: "counts",
       points: [{ label: "Oct 14", values: { outcomes: 0, updates: 0 } }],
-      series: [{ key: "outcomes", label: "Outcomes", color: "var(--ink)" }, { key: "updates", label: "Updates", color: "#82bd39" }],
+      series: [{ key: "outcomes", label: "Outcomes", color: "var(--ui-text)" }, { key: "updates", label: "Updates", color: "#82bd39" }],
     }))).toContain("Nothing was recorded");
   });
 

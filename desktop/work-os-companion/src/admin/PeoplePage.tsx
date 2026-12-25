@@ -4,41 +4,26 @@ import { apiRequest } from "../api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, CalendarClock, FileCheck2, MessageSquareText, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useNotifications } from "../NotificationFlyouts";
-import { formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
+import { formatWorkOsTime, formatWorkOsDay, formatWorkOsDuration, formatWorkOsClock } from "../dateFormat";
 import { buildPersonWorkdays, recapDaysFromIntervals, recapReviewLabel, recapsForDay, reportForDay } from "./adminPersonRecord";
 import {
-  adminKeys,
-  ADMIN_DETAIL_STALE_MS,
-  ADMIN_STALE_MS,
-  attendanceLabel,
-  fetchAdminOverview,
-  fetchPeople,
-  fetchPersonDetail,
-  fetchPersonEngagement,
-  formatDuration,
-  isoDaysAgo,
-  normalizeAdminOverview,
-  normalizePeople,
-  normalizePersonDetail,
-  normalizePersonEngagement,
-  relativeTime,
-  reportTone,
-  setAdminPersonConcernExclusion,
-  statusLabel,
-  todayIso,
-  updateAdminPerson,
+  adminKeys, ADMIN_DETAIL_STALE_MS, ADMIN_STALE_MS, attendanceLabel, fetchAdminOverview, fetchPeople, fetchPersonDetail,
+  fetchPersonEngagement, isoDaysAgo, normalizeAdminOverview, normalizePeople, normalizePersonDetail, normalizePersonEngagement, relativeTime,
+  reportTone, setAdminPersonConcernExclusion, statusLabel, todayIso, updateAdminPerson,
 } from "./data";
-import { AdminButton, AdminRowsSkeleton, Avatar, Drawer, KeyValue, Notice, Pill, SelectField } from "./ui";
+import { AdminRowsSkeleton, Avatar, Drawer, KeyValue, Notice, Pill, SelectField } from "./ui";
 import PeopleConcerns from "./PeopleConcerns";
 import PeopleIndex, { PeopleIndexSkeleton } from "./PeopleIndex";
 import ConcernFlag from "./ConcernFlag";
 import { recordState, useCloseIfGone, useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { AdminOverview, AdminSection, AdminSectionFocus, PersonDetailResponse, PersonEngagementResponse, PlanOriginCategory, PromptEngagementSummary } from "./types";
+import { Button } from "../ui/Button";
 import "./docket.css";
 import "./people.css";
+import { Tabs } from "../ui/Choice";
 
-const RECORD_VIEWS = ["Today", "Workdays", "Reports", "Activity", "Profile"] as const;
-type RecordView = typeof RECORD_VIEWS[number];
+type RecordView = "Today" | "Workdays" | "Reports" | "Activity" | "Profile";
+const RECORD_VIEWS = (["Today", "Workdays", "Reports", "Activity", "Profile"] as const).map((id) => ({ id, label: id }));
 
 /** The team index, and a drawer that carries one person's own record: today's
  * measures and recaps, schedule and workdays, reports, delivery and evidence,
@@ -67,6 +52,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
   // In Concerns the person is that list's filter, not an open record.
   const [selectedId, setSelectedId] = useKept<string | null>(slot, "selectedId", view === "roster" ? initialPersonId ?? null : null);
   const [receipt, setReceipt] = useState<{ personId: string; message: string } | null>(null);
+  const recordNav = useRef<HTMLDivElement>(null);
   const [recordView, setRecordView] = useKept<RecordView>(slot, "recordView", "Today");
   // By person: a review that finishes after its drawer closed must not move the open one.
   const [decided, setDecided] = useState<readonly string[]>([]);
@@ -210,7 +196,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
   }
 
   const retry = (
-    <AdminButton variant="ghost" icon={RefreshCw} disabled={roster.isFetching || overview.isFetching} onClick={() => { void roster.refetch(); void overview.refetch(); }}>Retry</AdminButton>
+    <Button kind="quiet" icon={RefreshCw} disabled={roster.isFetching || overview.isFetching} onClick={() => { void roster.refetch(); void overview.refetch(); }}>Retry</Button>
   );
 
   return (
@@ -257,8 +243,9 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
         ) : detail.error || !detail.data?.person ? (
           <Notice tone="err">{((detail.error as Error | null)?.message) ?? "The person record could not be loaded."}</Notice>
         ) : (
-          <div className="admin-grid admin-drawer-grid admin-person-record">
-            <RecordNavigation view={recordView} onSelect={setRecordView} />
+          <>
+          <div className="pi-nav" ref={recordNav}><Tabs label="Person record" panelId="person-record" items={RECORD_VIEWS} value={recordView} onChange={(next) => { setRecordView(next); recordNav.current?.closest(".admin-drawer-body")?.scrollTo?.(0, 0); }} /></div>
+          <div className="admin-grid admin-drawer-grid admin-person-record" id="person-record" role="tabpanel" aria-labelledby={`person-record-tab-${recordView}`}>
             {writesDisabled ? <Notice tone="info">Preview only. Person changes are disabled.</Notice> : null}
             {/* A waiting decision opens with the record, and its receipt stays there. Settled proposals sit with the schedule. */}
             {!writesDisabled && detail.data.arrangementProposal ? <div className="admin-block" hidden={recordView !== (detail.data.arrangementProposal.status === "submitted" || decided.includes(selectedId ?? "") ? "Today" : "Workdays")}><ArrangementReview key={`${selectedId}:${detail.data.arrangementProposal.revision}`} proposal={detail.data.arrangementProposal} onReview={async (body) => {
@@ -316,7 +303,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                 </div>
                 <div className="admin-kv">
                   <span>Observed time</span>
-                  <b>{selectedStatus?.session || todayWorkday ? formatDuration(observedSeconds) : "No session"}</b>
+                  <b>{selectedStatus?.session || todayWorkday ? formatWorkOsDuration(observedSeconds / 60) : "No session"}</b>
                 </div>
                 <Measure
                   label="Recaps"
@@ -381,8 +368,8 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                 <ul className="admin-rows">
                   {detail.data.schedules.slice(0, 4).map((schedule, index) => (
                     <li key={index}>
-                      <span>{schedule.arrangement === "flexible" ? "Flexible hours" : `${String(schedule.shift_start ?? schedule.start ?? "").slice(0, 5)}–${String(schedule.shift_end ?? schedule.end ?? "").slice(0, 5)}`}</span>
-                      <small>{String(schedule.timezone ?? "")} · from {formatWorkOsFullDate(String(schedule.effective_from ?? ""))}</small>
+                      <span>{schedule.arrangement === "flexible" ? "Flexible hours" : `${formatWorkOsClock(String(schedule.shift_start ?? schedule.start ?? ""))}–${formatWorkOsClock(String(schedule.shift_end ?? schedule.end ?? ""))}`}</span>
+                      <small>{String(schedule.timezone ?? "")} · from {formatWorkOsDay(String(schedule.effective_from ?? ""))}</small>
                     </li>
                   ))}
                 </ul>
@@ -403,9 +390,9 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                     <tbody>
                       {workdays.map((workday) => (
                         <tr key={workday.date} className="static">
-                          <td data-label="Day">{formatWorkOsFullDate(workday.date)}</td>
+                          <td data-label="Day">{formatWorkOsDay(workday.date)}</td>
                           <td data-label="State">{statusLabel(workday.state)}</td>
-                          <td data-label="Observed" className="admin-numeric">{workday.observedSeconds ? formatDuration(workday.observedSeconds) : "—"}</td>
+                          <td data-label="Observed" className="admin-numeric">{workday.observedSeconds ? formatWorkOsDuration(workday.observedSeconds / 60) : "—"}</td>
                           <td data-label="Recaps" className="admin-numeric" title={workday.recapCount ? `${workday.recapCount} recap${workday.recapCount === 1 ? "" : "s"} · ${workday.recapReviewed} reviewed` : "No recaps"}>
                             {workday.recapCount ? String(workday.recapCount) : "—"}
                           </td>
@@ -450,7 +437,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                   {deliveryFailureNote(engagement.data.prompts) ? <p className="admin-quiet">{deliveryFailureNote(engagement.data.prompts)}</p> : null}
                   <div className="admin-today-grid">
                     <KeyValue label="Notifications" value={`${engagement.data.bell.opens} ${engagement.data.bell.opens === 1 ? "open" : "opens"} · ${engagement.data.bell.reads} read`} />
-                    <KeyValue label="Otto" value={`${engagement.data.mascot.openNow ? "Open now" : "Closed"} · ${formatDuration(engagement.data.mascot.visibleSeconds)} visible`} />
+                    <KeyValue label="Otto" value={`${engagement.data.mascot.openNow ? "Open now" : "Closed"} · ${formatWorkOsDuration(engagement.data.mascot.visibleSeconds / 60)} visible`} />
                     <KeyValue label="Morning plan" value={`${engagement.data.morningPlan.confirmedDays} confirmed`} />
                   </div>
                   <p className="admin-quiet">{presenceNote(engagement.data)}</p>
@@ -485,7 +472,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
               ) : (
                 <p className="admin-empty-note">No recaps recorded today.</p>
               )}
-              {onOpenRecaps || onOpenSection ? <button type="button" className="admin-block-action" onClick={openAllRecaps}>View all recaps</button> : null}
+              {onOpenRecaps || onOpenSection ? <Button kind="quiet" onClick={openAllRecaps}>View all recaps</Button> : null}
             </section>
 
             <section className="admin-block" hidden={recordView !== "Reports"}>
@@ -499,7 +486,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                   <ul className="admin-rows spaced admin-report-list">
                     {detail.data.reports.slice(0, 6).map((report, index) => {
                       const reportId = String(report.id ?? "");
-                      const reportDate = formatWorkOsFullDate(String(report.report_date ?? ""), "Report");
+                      const reportDate = formatWorkOsDay(String(report.report_date ?? ""), { fallback: "Report" });
                       const status = String(report.status ?? "draft");
                       const reportTitle = String(report.title ?? "").trim() || "End-of-day report";
                       return (
@@ -525,13 +512,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
               ) : (
                 <p className="admin-empty-note">No EOD reports for this person yet.</p>
               )}
-              <button
-                type="button"
-                className="admin-block-action"
-                onClick={() => personRecord?.person.id && openSection("review", { personId: personRecord.person.id })}
-              >
-                View all reports
-              </button>
+              <Button kind="quiet" onClick={() => personRecord?.person.id && openSection("review", { personId: personRecord.person.id })}>View all reports</Button>
             </section>
 
             <section className="admin-block" hidden={recordView !== "Activity"}>
@@ -544,46 +525,18 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                 <KeyValue label="Disputed" value={String(detail.data.evidenceSummary.disputed)} />
               </div>
               {detail.data.evidenceSummary.ghl > 0 && personRecord?.person.id ? (
-                <button
-                  type="button"
-                  className="admin-block-action"
-                  onClick={() => openSection("evidence", { personId: personRecord.person.id, evidenceSource: "ghl" })}
-                >
-                  Open GoHighLevel evidence
-                </button>
+                <Button kind="quiet" onClick={() => openSection("evidence", { personId: personRecord.person.id, evidenceSource: "ghl" })}>Open GoHighLevel evidence</Button>
               ) : null}
               <p className="admin-quiet">Observed activity is neutral context. Your own screenshots open in Evidence. A teammate&apos;s screenshots open only for flagged or disputed records.</p>
             </section>
           </div>
+          </>
         )}
       </Drawer>
     </div>
   );
 }
 
-/** The five parts of a record. Arrows move between them; the rest stay in the
- * record, unread by the keyboard and screen reader until they are chosen. */
-function RecordNavigation({ view, onSelect }: { view: RecordView; onSelect: (view: RecordView) => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const activate = (index: number) => {
-    onSelect(RECORD_VIEWS[index]!);
-    ref.current?.querySelectorAll("button")[index]?.focus({ preventScroll: true });
-    ref.current?.closest(".admin-drawer-body")?.scrollTo?.(0, 0);
-  };
-  return (
-    <div ref={ref} className="pi-nav" role="group" aria-label="Person record">
-      {RECORD_VIEWS.map((label, index) => (
-        <button key={label} type="button" aria-pressed={view === label} onClick={() => activate(index)} onKeyDown={(event) => {
-          const last = RECORD_VIEWS.length - 1;
-          const target = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last }[event.key];
-          if (target === undefined) return;
-          event.preventDefault();
-          activate(target);
-        }}>{label}</button>
-      ))}
-    </div>
-  );
-}
 
 function promptRows(prompts: PersonEngagementResponse["prompts"]) {
   return [

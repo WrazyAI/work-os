@@ -1,16 +1,21 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { HOLIDAY_MAX_DAYS, HOLIDAY_NAME_MAX, holidayLength, holidayRangeLabel, parseHoliday, type CompanyHoliday, type HolidayField } from "@wrazy/work-os-shared/holidays";
+import {
+  HOLIDAY_MAX_DAYS, HOLIDAY_NAME_MAX, holidayLength, parseHoliday, type CompanyHoliday, type HolidayField,
+} from "@wrazy/work-os-shared/holidays";
 import { useNotifications } from "../NotificationFlyouts";
 import { PaperDatePicker } from "../PaperDatePicker";
 import { adminKeys, ADMIN_STALE_MS, createHoliday, deleteHoliday, fetchHolidays, normalizeHolidays, updateHoliday, type HolidayDraft, type HolidayFlagChange } from "./data";
 import { WAITING_FOR_CONNECTION } from "./SettingsPage";
-import { AdminButton, AdminCard, AdminRowsSkeleton, Notice, Pill } from "./ui";
+import { AdminCard, AdminRowsSkeleton, Notice, Pill } from "./ui";
+import { Button } from "../ui/Button";
+import { formatWorkOsDay, formatWorkOsRange, workOsToday } from "../dateFormat";
 
 const EMPTY: HolidayDraft = { name: "", startsOn: "", endsOn: "" };
 
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
-const localToday = () => new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+/** "Fri, Dec 25", or both ends of a longer one. */
+const holidayWhen = ({ startsOn, endsOn }: Pick<CompanyHoliday, "startsOn" | "endsOn">) => startsOn === endsOn ? formatWorkOsDay(startsOn, { weekday: "short" }) : formatWorkOsRange(startsOn, endsOn);
 
 /** Only what the server reported moving in the flag queue. */
 export function holidayReceipt(lead: string, flags?: HolidayFlagChange) {
@@ -74,7 +79,7 @@ function HolidayForm({ initial, submitLabel, busyLabel, busy, error, autoFocus =
         <div className="admin-field" data-field="startsOn">
           <span aria-hidden>First day</span>
           <PaperDatePicker
-            showIcon label={`First day${draft.startsOn ? `, ${holidayRangeLabel({ startsOn: draft.startsOn, endsOn: draft.startsOn })}` : ""}`}
+            showIcon label={`First day${draft.startsOn ? `, ${formatWorkOsDay(draft.startsOn, { weekday: "short" })}` : ""}`}
             value={draft.startsOn} placeholder="Choose a day" triggerClassName="holiday-date" disabled={busy}
             aria-invalid={invalid("startsOn")} aria-describedby={describe("startsOn")}
             onChange={(startsOn) => change({ startsOn })}
@@ -83,7 +88,7 @@ function HolidayForm({ initial, submitLabel, busyLabel, busy, error, autoFocus =
         <div className="admin-field" data-field="endsOn">
           <span aria-hidden>Last day (optional)</span>
           <PaperDatePicker
-            showIcon label={`Last day, ${draft.endsOn ? holidayRangeLabel({ startsOn: draft.endsOn, endsOn: draft.endsOn }) : "same day"}`}
+            showIcon label={`Last day, ${draft.endsOn ? formatWorkOsDay(draft.endsOn, { weekday: "short" }) : "same day"}`}
             value={draft.endsOn} placeholder="Same day" triggerClassName="holiday-date"
             clearable clearLabel="Same day" disabled={busy || !draft.startsOn}
             min={draft.startsOn || undefined} max={draft.startsOn ? addDays(draft.startsOn, HOLIDAY_MAX_DAYS - 1) : undefined}
@@ -95,8 +100,8 @@ function HolidayForm({ initial, submitLabel, busyLabel, busy, error, autoFocus =
       {problem ? <p className="holiday-problem" id={`${id}-problem`} role="alert">{problem.error}</p> : null}
       {error && !problem ? <Notice tone="err">{(error as Error).message}</Notice> : null}
       <div className="holiday-form-actions">
-        <AdminButton type="submit" variant="primary" disabled={busy}>{busy ? busyLabel : submitLabel}</AdminButton>
-        {onCancel ? <AdminButton disabled={busy} onClick={onCancel}>Cancel</AdminButton> : null}
+        <Button type="submit" kind="primary" disabled={busy}>{busy ? busyLabel : submitLabel}</Button>
+        {onCancel ? <Button disabled={busy} onClick={onCancel}>Cancel</Button> : null}
       </div>
     </form>
   );
@@ -118,11 +123,11 @@ function RemoveDialog({ holiday, onClose }: { holiday: CompanyHoliday; onClose: 
       <div className="admin-confirm-dialog-body">
         <h1 id={titleId}>Remove {holiday.name}?</h1>
         <p className="admin-confirm-dialog-copy">
-          {holidayRangeLabel(holiday)} {holiday.endsOn < localToday() ? "becomes an ordinary day again. Any flags this holiday cleared come back." : "goes back to normal. Reminders start again, and any flags this holiday cleared come back."}
+          {holidayWhen(holiday)} {holiday.endsOn < workOsToday() ? "becomes an ordinary day again. Any flags this holiday cleared come back." : "goes back to normal. Reminders start again, and any flags this holiday cleared come back."}
         </p>
         <form method="dialog" className="admin-confirm-dialog-actions">
-          <button type="submit" value="cancel" className="admin-button secondary" autoFocus>Cancel</button>
-          <button type="submit" value="confirm" className="admin-button primary">Remove holiday</button>
+          <Button type="submit" value="cancel" autoFocus>Cancel</Button>
+          <Button kind="danger" type="submit" value="confirm">Remove holiday</Button>
         </form>
       </div>
     </dialog>
@@ -138,7 +143,7 @@ export function HolidaysSettings() {
   /** Remounts the add form empty after a save, and only then. */
   const [added, setAdded] = useState(0);
   const page = useRef<HTMLDivElement>(null);
-  const today = localToday();
+  const today = workOsToday();
 
   const list = useQuery({ queryKey: adminKeys.holidays(), queryFn: fetchHolidays, select: normalizeHolidays, staleTime: ADMIN_STALE_MS });
   // A holiday moves flags, so every administration count is read again.
@@ -150,7 +155,7 @@ export function HolidaysSettings() {
       const saved = holiday ?? draft;
       void refresh();
       setAdded((count) => count + 1);
-      notifications.success(holidayReceipt(`${saved.name}, ${holidayRangeLabel(saved)}.`, flags), "Holiday added");
+      notifications.success(holidayReceipt(`${saved.name}, ${holidayWhen(saved)}.`, flags), "Holiday added");
     },
   });
   const edit = useMutation({
@@ -159,14 +164,14 @@ export function HolidaysSettings() {
       const saved = holiday ?? draft;
       void refresh();
       closeEditor(id);
-      notifications.success(holidayReceipt(`${saved.name}, ${holidayRangeLabel(saved)}.`, flags), "Holiday saved");
+      notifications.success(holidayReceipt(`${saved.name}, ${holidayWhen(saved)}.`, flags), "Holiday saved");
     },
   });
   const remove = useMutation({
     mutationFn: (holiday: CompanyHoliday) => deleteHoliday(holiday.id),
     onSuccess: ({ flags }, holiday) => {
       void refresh();
-      notifications.success(holidayReceipt(`${holiday.name}, ${holidayRangeLabel(holiday)}.`, flags), "Holiday removed");
+      notifications.success(holidayReceipt(`${holiday.name}, ${holidayWhen(holiday)}.`, flags), "Holiday removed");
       page.current?.querySelector<HTMLElement>("[data-field=name] input")?.focus();
     },
     // Someone else may have removed it already; show the list as it is.
@@ -200,19 +205,12 @@ export function HolidaysSettings() {
             ) : <>
               <span>
                 {holiday.name}
-                <small>{holidayRangeLabel(holiday)}{days > 1 ? ` · ${days} days` : ""}</small>
+                <small>{holidayWhen(holiday)}{days > 1 ? ` · ${days} days` : ""}</small>
               </span>
               {holiday.startsOn <= today && holiday.endsOn >= today ? <Pill tone="ok">Today</Pill> : null}
               <div className="holiday-row-actions">
-                <button
-                  type="button" className="admin-button secondary" data-holiday-edit={holiday.id}
-                  disabled={edit.isPending || remove.isPending}
-                  onClick={() => { edit.reset(); setEditing(holiday.id); }}
-                >Edit<span className="sr-only"> {holiday.name}</span></button>
-                <button
-                  type="button" className="admin-button secondary" disabled={remove.isPending}
-                  onClick={() => { remove.reset(); setRemoving(holiday); }}
-                >{remove.isPending && remove.variables?.id === holiday.id ? "Removing…" : "Remove"}<span className="sr-only"> {holiday.name}</span></button>
+                <Button data-holiday-edit={holiday.id} disabled={edit.isPending || remove.isPending} onClick={() => { edit.reset(); setEditing(holiday.id); }}>Edit<span className="sr-only"> {holiday.name}</span></Button>
+                <Button kind="danger" disabled={remove.isPending} onClick={() => { remove.reset(); setRemoving(holiday); }}>{remove.isPending && remove.variables?.id === holiday.id ? "Removing…" : "Remove"}<span className="sr-only"> {holiday.name}</span></Button>
               </div>
             </>}
           </li>
@@ -225,7 +223,7 @@ export function HolidaysSettings() {
     <div className="admin-grid admin-settings-page holiday-page" ref={page}>
       {waiting ? <Notice tone="warn">{WAITING_FOR_CONNECTION}</Notice> : null}
       {list.error && !list.data ? (
-        <Notice tone="err" action={<AdminButton disabled={list.isFetching} onClick={() => void list.refetch()}>{list.isFetching ? "Trying…" : "Try again"}</AdminButton>}>
+        <Notice tone="err" action={<Button disabled={list.isFetching} onClick={() => void list.refetch()}>{list.isFetching ? "Trying…" : "Try again"}</Button>}>
           Holidays couldn’t be loaded. {(list.error as Error).message}
         </Notice>
       ) : null}

@@ -37,8 +37,8 @@ opens, administration included.
   narrow windows the version sits above its notes and sticks to the top.
 - Memory, Suggestion review, and the day's screenshots panel ask for input or show images,
   so they keep their own layout, but take the same tint, lettering, and focus ring
-  wherever they open. Add a panel to the token lists in `paper-tasks.css` rather
-  than giving it colours of its own.
+  wherever they open. A new panel uses the [shared colours](../tokens.md#companion)
+  and needs none of its own.
 - Plan your day and the clock-in and clock-out dialogs collect a decision, but are
   built on the same sheet. Their buttons sit in `.paper-sheet-actions`: quiet
   outlines and at most one lime action.

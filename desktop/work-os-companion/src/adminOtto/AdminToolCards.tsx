@@ -2,12 +2,13 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNod
 import { Check, ChevronDown, CircleAlert, Clock3, Minus } from "lucide-react";
 import type { AdminOttoPendingAction, AdminRead, Page, PersonRef, ReviewedRecap, WorkRecord } from "@wrazy/work-os-shared/admin-otto/contracts";
 import { AdminRecapView, type AdminRecapPlayback } from "./AdminRecapView";
-import { adminCalendarDate, adminRecapDate, adminReviewStatusLabel } from "./labels";
+import { adminRecapDate, adminReviewStatusLabel } from "./labels";
 import { safeAdminRecordHref } from "./recordLinks";
 import { ChatMarkdown } from "../ChatMarkdown";
 import { ActionTile } from "../chat/ActionTile";
 import { cx } from "../chat/cx";
 import "./admin-tool-cards.css";
+import { formatWorkOsDay } from "../dateFormat";
 
 /** Local compatibility seam; older previews deliberately do not expose ID diffs. */
 export type AdminToolAction = AdminOttoPendingAction & {
@@ -83,7 +84,7 @@ export function AdminReadCard({ result, onOpenRecord, onOpenRecap, onListen, pla
       <div className="admin-tool-main"><strong className="admin-tool-title"><RecordLink url={task.recordUrl} onOpenRecord={onOpenRecord}>{task.title}</RecordLink></strong>
         <p className="admin-tool-meta">{task.assignees.map((person) => person.displayName || "Unnamed teammate").join(", ") || "Unassigned"}</p>
         {task.parentTitle || task.parentId ? <p className="admin-tool-meta">Subtask of {task.parentTitle || "a parent task"}</p> : null}
-        {task.effectiveDueDate ? <p className="admin-tool-meta">Due {adminCalendarDate(task.effectiveDueDate)}</p> : null}
+        {task.effectiveDueDate ? <p className="admin-tool-meta">Due {formatWorkOsDay(task.effectiveDueDate)}</p> : null}
       </div><span className={`admin-tool-state${task.status === "overdue" ? " is-attention" : ""}`}>{task.status === "overdue" ? "Overdue" : "Open"}</span>
     </li>)}</ol> : <p>No tasks matched that request. Try another person or date range.</p>}
   </ReadFrame>;
@@ -98,7 +99,7 @@ export function AdminReadCard({ result, onOpenRecord, onOpenRecap, onListen, pla
         const timezone = result.windows.find((window) => window.personId === record.personId)?.timezone;
         return <li key={record.id}><article className={`admin-tool-record admin-tool-record--${record.source}`}>
           <header><strong>{name}</strong><span className="admin-tool-meta">{recordSourceLabel(record.source)}</span></header>
-          <p className="admin-tool-meta"><time dateTime={record.localDate}>{adminCalendarDate(record.localDate)}</time>{timezone ? ` · ${timezone}` : ""}</p>
+          <p className="admin-tool-meta"><time dateTime={record.localDate}>{formatWorkOsDay(record.localDate)}</time>{timezone ? ` · ${timezone}` : ""}</p>
           {record.source === "submitted_eod" ? <div className="admin-tool-document"><h5>Submitted report</h5><ChatMarkdown text={record.text || "No report text available."} /></div>
             : record.source === "update" ? <blockquote>{record.text || "No update text available."}</blockquote>
               : record.source === "workday" ? <dl className="admin-tool-workday"><dt>Day record</dt><dd>{record.text || "No day details available."}</dd></dl>
@@ -228,7 +229,7 @@ function displayChanges(action: AdminToolAction) {
     (typeof change.from === "string" || change.from === null) && (typeof change.to === "string" || change.to === null))
     .map((change) => ({ label: labels[change.field], before: change.from as string | null, after: change.to as string | null }));
 }
-const displayValue = (value: string | null) => value === null ? "Not set" : /^\d{4}-\d{2}-\d{2}$/.test(value) ? adminCalendarDate(value) : value;
+const displayValue = (value: string | null) => value === null ? "Not set" : /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatWorkOsDay(value) : value;
 
 export type AdminActionBatchProps = {
   actions: AdminOttoPendingAction[];

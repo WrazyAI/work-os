@@ -3,12 +3,13 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { PayrollFinding, PayrollReview } from "@wrazy/work-os-shared/payroll/contracts";
 import { payrollCorrectionOptions, type PayrollCorrectionCode } from "@wrazy/work-os-shared/payroll/corrections";
-import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { statusLabel } from "../data";
-import { AdminButton, Notice } from "../ui";
+import { Notice } from "../ui";
 import { desktopPayroll } from "./api";
 import { PayrollPanel } from "./parts";
 import { PayrollSources } from "./PayrollSources";
+import { Button } from "../../ui/Button";
+import { formatWorkOsDay } from "../../dateFormat";
 
 export const FINDING_LABELS: Record<PayrollFinding["kind"], string> = {
   inactivity: "Inactivity",
@@ -168,12 +169,12 @@ export function PayrollFrameDialog({ record, finding, onClose }: { record: Payro
   const { urls, busy, error, load } = usePayrollFrameUrls(record, finding);
   const summaries = finding.frameSummaryIds ?? [];
   return <PayrollPanel open width={640} onClose={onClose} title={`Evidence · ${FINDING_LABELS[finding.kind]}`}
-    footer={<div className="dk-foot"><AdminButton onClick={onClose} disabled={busy}>Close</AdminButton></div>}>
+    footer={<div className="dk-foot"><Button onClick={onClose} disabled={busy}>Close</Button></div>}>
     <div className="pr-stack">
-      <p className="pr-note">{payrollFullDate(finding.date)} · {summaries.length} same-day {summaries.length === 1 ? "screenshot" : "screenshots"}. Representative evidence, not a complete gallery; access is logged.</p>
+      <p className="pr-note">{formatWorkOsDay(finding.date)} · {summaries.length} same-day {summaries.length === 1 ? "screenshot" : "screenshots"}. Representative evidence, not a complete gallery; access is logged.</p>
       <PayrollFrameGallery urls={urls} busy={busy} error={error} />
       <label className="pr-field"><span>Access reason</span><input value={reason} maxLength={500} disabled={busy} onChange={(event) => setReason(event.target.value)} placeholder="Why are you reviewing this evidence?" /></label>
-      <div><AdminButton onClick={() => void load(reason)} disabled={busy || !reason.trim()}>{busy ? "Opening…" : "Reload with this reason"}</AdminButton></div>
+      <div><Button onClick={() => void load(reason)} disabled={busy || !reason.trim()}>{busy ? "Opening…" : "Reload with this reason"}</Button></div>
       {error ? <Notice tone="err">{error}</Notice> : null}
     </div>
   </PayrollPanel>;
@@ -236,10 +237,10 @@ export function PayrollFindingDrawer({ record, finding, meta, canDecide, readOnl
     title={`Review · ${FINDING_LABELS[finding.kind]}`}
     width={640}
     footer={<div className="dk-foot">
-      <AdminButton onClick={onClose} disabled={busy}>Close</AdminButton>
-      <AdminButton variant="primary" disabled={!canDecide || busy || !choice} onClick={() => choice && onResolve(choice.action, choice.correction)}>
+      <Button onClick={onClose} disabled={busy}>Close</Button>
+      <Button kind="primary" disabled={!canDecide || busy || !choice} onClick={() => choice && onResolve(choice.action, choice.correction)}>
         {busy ? "Saving…" : choice?.cta ?? "Apply"}
-      </AdminButton>
+      </Button>
     </div>}
   >
     <div className="pr-stack">

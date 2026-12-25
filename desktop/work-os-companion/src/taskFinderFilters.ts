@@ -12,11 +12,6 @@ export function taskFinderDatePreset(preset: "today" | "this_week" | "last_week"
   return { from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) };
 }
 
-export function taskFinderRangeError(from: string, to: string) {
-  try { validateTaskFinderFilters({ from, to }); return ""; }
-  catch (error) { return error instanceof Error ? error.message : "Choose a valid date range"; }
-}
-
 /** Adapter for local/offline sources; remote results are filtered in SQL. */
 export function filterFinderTasks(rows: TaskRow[], filters: TaskFinderFilters, currentDate: string) {
   const { search, status, from, to } = validateTaskFinderFilters(filters);

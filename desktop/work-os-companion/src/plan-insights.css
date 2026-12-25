@@ -1,5 +1,4 @@
-.plan-heading,
-.insights-heading {
+.plan-heading {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -9,18 +8,18 @@
   display: grid;
   gap: 6px;
   margin-bottom: 30px;
-  font-size: 9px;
+  font-size: var(--type-note);
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: var(--muted);
+  color: var(--ui-muted);
 }
 .plan-history input {
   height: 38px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 9px;
-  background: var(--paper);
+  background: var(--ui-sheet);
   padding: 0 10px;
-  color: var(--ink);
+  color: var(--ui-text);
 }
 .plan-status-row {
   display: flex;
@@ -35,35 +34,21 @@
   gap: 9px;
 }
 .plan-status-row small {
-  font-size: 9px;
-  color: var(--muted);
+  font-size: var(--type-note);
+  color: var(--ui-muted);
 }
-.plan-state,
-.save-state {
+.plan-state {
   display: inline-flex;
   border-radius: 20px;
   padding: 6px 9px;
-  background: var(--inset);
-  font: 600 8px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  background: var(--ui-inset);
+  font: var(--weight-semibold) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.09em;
 }
-.plan-state.confirmed,
-.save-state.saved {
-  background: var(--tool-success-soft);
-  color: var(--tool-success);
-}
-.save-state.saving {
-  background: var(--warning-soft);
-  color: var(--warning-ink);
-}
-.save-state.offline {
-  background: var(--inset);
-  color: var(--muted);
-}
-.save-state.conflict {
-  background: var(--danger-soft);
-  color: var(--danger);
+.plan-state.confirmed {
+  background: var(--ui-ok-soft);
+  color: var(--ui-ok);
 }
 .plan-board-title {
   display: flex;
@@ -77,24 +62,24 @@
   gap: 3px;
 }
 .plan-board-title strong {
-  font: 600 12px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }
 .plan-board-title small {
-  font-size: 9px;
-  color: var(--muted);
+  font-size: var(--type-note);
+  color: var(--ui-muted);
 }
 .plan-board-title button {
   min-height: 34px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 9px;
-  background: var(--inset);
+  background: var(--ui-inset);
   padding: 0 11px;
   display: flex;
   align-items: center;
   gap: 6px;
 }
 .plan-list article.outcome {
-  background: rgba(184, 255, 90, 0.08);
+  background: color-mix(in srgb, var(--ui-lime) 8%, transparent);
   margin: 0 -10px;
   padding-left: 10px;
   padding-right: 10px;
@@ -103,49 +88,28 @@
 .plan-list article input {
   width: 100%;
   border: 0;
-  border-bottom: 1px solid #cfd0c5;
+  border-bottom: 1px solid var(--ui-rule);
   background: transparent;
   padding: 5px 2px;
-  font-weight: 600;
-  color: var(--ink);
+  font-weight: var(--weight-semibold);
+  color: var(--ui-text);
 }
 .plan-list article input:focus {
-  background: var(--white);
+  background: var(--ui-raised);
 }
 .plan-actions {
   align-items: center;
   justify-content: space-between;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
   padding-top: 18px;
 }
 .plan-actions small {
-  font-size: 9px;
-  color: var(--muted);
+  font-size: var(--type-note);
+  color: var(--ui-muted);
 }
 .plan-archive h3 {
-  font: 600 20px/1.35 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-section)/1.35 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   max-width: 680px;
-}
-.range-switch {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 30px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--paper);
-}
-.range-switch button {
-  height: 32px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  padding: 0 11px;
-  font-size: 10px;
-}
-.range-switch button.active {
-  background: var(--ink);
-  color: var(--paper);
 }
 .insight-brief {
   margin-top: 12px;
@@ -156,19 +120,19 @@
   gap: 20px;
 }
 .insight-brief > header span {
-  font: 600 9px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: var(--signal-deep);
+  color: var(--ui-ok);
 }
 .insight-brief h3 {
-  font: 600 19px/1.35 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-lead)/1.35 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   max-width: 690px;
   margin: 8px 0;
 }
 .insight-brief > header small {
-  font-size: 9px;
-  color: var(--muted);
+  font-size: var(--type-note);
+  color: var(--ui-muted);
   white-space: nowrap;
 }
 .insight-brief > div {
@@ -179,112 +143,31 @@
 }
 .insight-brief > div section {
   padding: 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 11px;
-  background: var(--inset);
+  background: var(--ui-inset);
 }
 .insight-brief section strong {
-  font-size: 10px;
+  font-size: var(--type-note);
 }
 .insight-brief section p {
-  font-size: 10px;
+  font-size: var(--type-note);
   line-height: 1.5;
-  color: var(--muted);
-}
-.insight-table-wrap .scroll-fade-region {
-  padding-right: 6px;
-}
-.insight-table-wrap table {
-  width: 100%;
-  min-width: 720px;
-  border-collapse: collapse;
-  font-size: 9px;
-}
-.insight-table-wrap caption {
-  text-align: left;
-  font: 600 10px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  margin-bottom: 8px;
-}
-.insight-table-wrap th,
-.insight-table-wrap td {
-  text-align: left;
-  padding: 9px;
-  border-top: 1px solid var(--line);
-  white-space: nowrap;
-}
-.insight-table-wrap th {
-  color: var(--muted);
-  font-weight: 500;
-}
-.insight-table-wrap td button {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface-raised);
-  color: var(--ink);
-  padding: 4px 8px;
-  font: inherit;
-  font-size: 10px;
-  font-weight: 650;
-  cursor: pointer;
-}
-.insight-drilldown {
-  margin-top: 12px;
-}
-.insight-drilldown .drilldown-list {
-  display: grid;
-  gap: 6px;
-  padding-bottom: 10px;
+  color: var(--ui-muted);
 }
 .drilldown-list > button,
-.drilldown-list button { color: var(--ink); }
-.insight-drilldown .drilldown-list > button {
-  display: grid;
-  grid-template-columns: 90px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--inset);
-  color: var(--ink);
-  padding: 0 12px;
-  text-align: left;
-}
-.insight-drilldown button span {
-  font-size: 8px;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.insight-drilldown button strong {
-  font-size: 10px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.insight-drilldown footer {
-  margin-top: 14px;
-  font-size: 8px;
-  color: var(--muted);
-}
-.insight-disclaimer {
-  font-size: 9px;
-  color: var(--muted);
-  line-height: 1.5;
-  margin: 14px 2px;
-}
+.drilldown-list button { color: var(--ui-text); }
 .attendance-context {
   display: block;
   margin-top: 14px;
-  color: var(--faint);
-  font-size: 10px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
 }
 @media (max-width: 780px) {
-  .plan-heading,
-  .insights-heading {
+  .plan-heading {
     display: block;
   }
-  .plan-history,
-  .range-switch {
+  .plan-history {
     width: max-content;
   }
   .insight-brief > div {
@@ -300,31 +183,15 @@
   .plan-actions {
     align-items: flex-end;
   }
-  .metric-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 /* Activity context — neutral Worktivity app/site summary, never a score */
-.insight-activity .activity-provenance {
-  margin: 10px 0 0;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.45;
-}
 
 /* Rhythm split: heatmap on the left, stat rows and timing on the right. */
-.rhythm-timing {
-  display: grid;
-  gap: 10px;
-}
-.rhythm-timing .card-title {
-  margin: 0;
-}
 .split-chart-title {
   margin: 0 0 10px;
-  color: var(--muted);
-  font-size: 10px;
+  color: var(--ui-muted);
+  font-size: var(--type-note);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }

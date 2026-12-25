@@ -4,11 +4,14 @@ import { todayIso } from "../data";
 import type { AdminInsights } from "../types";
 import { Bars, type Bar } from "./Bars";
 import {
-  METRICS, barText, bucketTick, bucketTitle, buildChart, comparison, describeMetric, earlierValue, formatMetric, metricOf, percent, periodLabel, sessionMinutes,
-  type Bucket, type Interval, type Member, type MetricId, hours, whole,
+  METRICS, barText, bucketTick, bucketTitle, buildChart, comparison, describeMetric, earlierValue, formatMetric, metricOf, percent,
+  sessionMinutes, type Bucket, type Interval, type Member, type MetricId, whole,
 } from "./model";
-import { Face, SourceLink, stepIndex, swatch } from "./parts";
+import { Face, SourceLink, swatch } from "./parts";
 import type { SourceKind } from "./records";
+import { Button, IconButton } from "../../ui/Button";
+import { ViewSwitch } from "../../ui/Choice";
+import { formatWorkOsRange, formatWorkOsDuration } from "../../dateFormat";
 
 const ICONS = { tasks: Check, time: Clock3, checkins: MessagesSquare, reports: Files } as const;
 
@@ -17,17 +20,7 @@ export type OpenRecord = (personId: string, interval: string | null, from: strin
 export type OpenSource = (kind: SourceKind, personId: string, days: { from: string; to: string }, from: string) => void;
 
 export function MetricTabs({ value, onChange }: { value: MetricId; onChange: (metric: MetricId) => void }) {
-  return <div className="sg-metrics" role="group" aria-label="Measure" onKeyDown={(event) => {
-    const next = stepIndex(event, METRICS.findIndex((metric) => metric.id === value), METRICS.length);
-    if (next === null) return;
-    onChange(METRICS[next]!.id);
-    event.currentTarget.querySelectorAll("button")[next]?.focus();
-  }}>
-    {METRICS.map(({ id, tab }) => {
-      const Icon = ICONS[id];
-      return <button key={id} type="button" aria-pressed={id === value} tabIndex={id === value ? 0 : -1} onClick={() => onChange(id)}><Icon size={16} aria-hidden />{tab}</button>;
-    })}
-  </div>;
+  return <ViewSwitch label="Measure" items={METRICS.map(({ id, tab }) => ({ id, label: tab }))} value={value} onChange={onChange} />;
 }
 
 /** Bars for one metric, in the shape the chart draws. */
@@ -36,7 +29,7 @@ export function barsFor(intervals: readonly Interval[], team: readonly Member[],
   return intervals.map(({ bucket, total, parts, unlisted }) => ({
     key: bucket.key,
     tick: bucketTick(bucket),
-    label: `${periodLabel(bucket.start, bucket.end)}: ${describeMetric(metric, total)}${bucket.days.includes(today) ? ", today so far" : ""}`,
+    label: `${formatWorkOsRange(bucket.start, bucket.end)}: ${describeMetric(metric, total)}${bucket.days.includes(today) ? ", today so far" : ""}`,
     total,
     text: barText(metric, total),
     parts: order.flatMap((member) => { const value = parts.get(member.id); return value ? [{ id: member.id, tint: member.tint, value }] : []; }),
@@ -84,13 +77,13 @@ export function Signal({ data, team, solo, metric, interval, onMetric, onInterva
   const compare = chart.total === null ? "Not available for this period" : comparison(metric, chart.total, past, data.range);
   const long = text.length > 4;
   return <div className="sg-spread" ref={root}>
-    <section className="sg-signal" aria-label={metricOf(metric).title}>
+    <section className="sg-signal" data-sheet="lime" aria-label={metricOf(metric).title}>
       <MetricTabs value={metric} onChange={onMetric} />
       <div className="sg-headline" data-long={long || undefined}>
         <div aria-live="polite">
           <strong key={metric}>{text}</strong>
           <h2>{metricOf(metric).title}</h2>
-          <p>{compare}{past.state === "failed" ? <button type="button" className="sg-link" onClick={onRetryEarlier}>Try again</button> : null}</p>
+          <p>{compare}{past.state === "failed" ? <Button kind="quiet" onClick={onRetryEarlier}>Try again</Button> : null}</p>
           {chart.weekend ? <p className="sg-aside">{chart.weekend} dated on a weekend, not in the bars</p> : null}
         </div>
         <Dish />
@@ -99,11 +92,11 @@ export function Signal({ data, team, solo, metric, interval, onMetric, onInterva
         <Bars bars={bars} selected={current.bucket.key} onSelect={onInterval} label={`${metricOf(metric).title} by ${current.bucket.kind}`} minWidth={data.range === "7d" ? 56 : 64} />
         <div className="sg-walk">
           <div aria-live="polite">
-            <b>{periodLabel(current.bucket.start, current.bucket.end)}</b>
+            <b>{formatWorkOsRange(current.bucket.start, current.bucket.end)}</b>
             <small>{describeMetric(metric, current.total)}{current.bucket.days.includes(today) ? " so far" : ""}</small>
           </div>
-          <button type="button" aria-label={`Previous ${current.bucket.kind}`} disabled={at === 0} onClick={() => onInterval(chart.intervals[at - 1]!.bucket.key)}><ChevronLeft size={17} aria-hidden /></button>
-          <button type="button" aria-label={`Next ${current.bucket.kind}`} disabled={at === chart.intervals.length - 1} onClick={() => onInterval(chart.intervals[at + 1]!.bucket.key)}><ChevronRight size={17} aria-hidden /></button>
+          <IconButton icon={ChevronLeft} label={`Previous ${current.bucket.kind}`} disabled={at === 0} onClick={() => onInterval(chart.intervals[at - 1]!.bucket.key)} />
+          <IconButton icon={ChevronRight} label={`Next ${current.bucket.kind}`} disabled={at === chart.intervals.length - 1} onClick={() => onInterval(chart.intervals[at + 1]!.bucket.key)} />
         </div>
       </> : <p className="sg-nochart">The daily breakdown isn’t available for this period.</p>}
     </section>
@@ -137,7 +130,7 @@ function Breakdown({ team, metric, current, pinned, onPin, highlight, openRecord
           <button type="button" className="sg-pin" aria-pressed={pinned === member.id} aria-label={`Highlight ${member.name} in the chart`} title="Highlight in the chart" onClick={() => onPin(pinned === member.id ? null : member.id)}>
             <i className="sg-swatch" {...swatch(member.tint)} />
           </button>
-          <button type="button" className="sg-person" data-return={key} aria-label={`${member.name}, ${periodLabel(bucket.start, bucket.end)}: ${value === null ? "no daily record" : describeMetric(metric, value)}. Open record`} onClick={() => openRecord(member.id, bucket.key, key)}>
+          <button type="button" className="sg-person" data-return={key} aria-label={`${member.name}, ${formatWorkOsRange(bucket.start, bucket.end)}: ${value === null ? "no daily record" : describeMetric(metric, value)}. Open record`} onClick={() => openRecord(member.id, bucket.key, key)}>
             <Face member={member} />
             <span>{member.name}</span>
             <b data-quiet={!value || undefined}>{shown}</b>
@@ -156,7 +149,7 @@ function Portrait({ member, bucket, openRecord, openSource }: { member: Member; 
     const value = member.days ? member.days.filter((day) => bucket.days.includes(day.date)).reduce((sum, day) => sum + day[metric.day], 0) : null;
     return { metric, value };
   });
-  return <aside className="sg-portrait" aria-label={member.name}>
+  return <aside className="sg-portrait" data-sheet="tint" aria-label={member.name}>
     <Engraved member={member} />
     <h2>{member.name}</h2>
     <p>{member.role}</p>
@@ -164,11 +157,11 @@ function Portrait({ member, bucket, openRecord, openSource }: { member: Member; 
       <dt className="sg-portrait-when">{bucketTitle(bucket)}</dt>
       {chart.map(({ metric, value }) => <div key={metric.id}>
         <dt>{metric.title}</dt>
-        <dd>{value === null ? "No daily record" : metric.id === "time" && !value ? "No session" : <SourceLink returnKey={`portrait:${metric.id}`} label={`${metric.title}, ${member.name}, ${periodLabel(bucket.start, bucket.end)}: ${formatMetric(metric.id, value)}. Open records`}
+        <dd>{value === null ? "No daily record" : metric.id === "time" && !value ? "No session" : <SourceLink returnKey={`portrait:${metric.id}`} label={`${metric.title}, ${member.name}, ${formatWorkOsRange(bucket.start, bucket.end)}: ${formatMetric(metric.id, value)}. Open records`}
           onOpen={value ? () => openSource(metric.id, member.id, { from: bucket.start, to: bucket.end }, `portrait:${metric.id}`) : undefined}>{formatMetric(metric.id, value)}</SourceLink>}</dd>
       </div>)}
     </dl>
-    <button type="button" className="sg-cta" data-return="portrait" onClick={() => openRecord(member.id, null, "portrait")}>Open full record <ArrowUpRight size={16} aria-hidden /></button>
+    <Button kind="primary" trailingIcon={ArrowUpRight} data-return="portrait" onClick={() => openRecord(member.id, null, "portrait")}>Open full record</Button>
   </aside>;
 }
 
@@ -209,11 +202,11 @@ export function Summary({ data, team, solo, onSection, openSource, openReports }
       ? <button type="button" className="sg-link" data-return="summary:plan" onClick={() => onSection("trends")}>{whole(totals.plannedCompleted)} of {whole(totals.planned)} planned</button>
       : "Nothing was planned" },
     solo
-      ? { icon: Clock3, name: "Session time", value: minutes ? hours(minutes) : "—", note: minutes === null ? "Not available" : minutes ? link("time", minutes, "On workdays") : "No sessions recorded" }
-      : { icon: Users, name: "Active employees", value: <>{totals.activePeople} <em>/ {team.length}</em></>, note: minutes === null ? "Session time not available" : `${hours(minutes)} in sessions` },
+      ? { icon: Clock3, name: "Session time", value: minutes ? formatWorkOsDuration(minutes) : "—", note: minutes === null ? "Not available" : minutes ? link("time", minutes, "On workdays") : "No sessions recorded" }
+      : { icon: Users, name: "Active employees", value: <>{totals.activePeople} <em>/ {team.length}</em></>, note: minutes === null ? "Session time not available" : `${formatWorkOsDuration(minutes)} in sessions` },
     { icon: Files, name: "Reports submitted", value: totals.eodSubmitted.toLocaleString("en-US"), note: link("reports", totals.eodSubmitted + totals.eodRejected, `${totals.eodApproved} approved · ${totals.eodRejected} returned`) },
   ];
-  return <dl className="sg-summary" aria-label={`Totals for ${periodLabel(data.from, data.through)}`}>
+  return <dl className="sg-summary" aria-label={`Totals for ${formatWorkOsRange(data.from, data.through)}`}>
     {facts.map(({ icon: Icon, name, value, note }) => <div key={name}>
       <dt><Icon size={16} aria-hidden />{name}</dt>
       <dd><strong>{value}</strong><small>{note}</small></dd>

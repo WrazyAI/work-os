@@ -6,10 +6,11 @@ import { displayTaskState, hasTaskMenu } from "../taskActions";
 import { EllipsisMenu, TaskActionMenuItems } from "../taskSurfaces";
 import { adminTaskStatusRecord, currentWorkflowStatus, TASK_SORT_COLUMNS, taskCreatedDate, taskEffectiveDueDate, taskTitle, trimmedText, type TaskSortDirection, type TaskSortKey, type TaskSortState } from "./adminTaskModel";
 import { statusLabel, type AdminTaskRow } from "./data";
-import { dueLabel, formatDay, FULL_DATE } from "./docketDates";
+import { dueLabel } from "./docketDates";
 import { TaskAttachmentIndicator } from "./TaskAttachmentIndicator";
 import { StatusPill } from "./TaskDrawer";
 import { People, taskPeople, type TaskRoster } from "./TaskPeople";
+import { formatWorkOsDay } from "../dateFormat";
 
 /** The table head: every labeled column is a sort control with its state in
  * words for a screen reader. Created is ordered from the sort menu, because
@@ -134,7 +135,7 @@ export const TaskRow = memo(function TaskRow({ task, today, roster, busy, menuOp
       </td>
       <td data-label="Assignees"><People people={taskPeople(task, roster)} /></td>
       <td data-label="Due" className="dk-due">
-        <time dateTime={due ?? undefined} title={due ? `${formatDay(due, FULL_DATE)}.${created ? ` Created ${formatDay(created, FULL_DATE)}.` : ""}` : undefined}>{dueLabel(due, today)}</time>
+        <time dateTime={due ?? undefined} title={due ? `${formatWorkOsDay(due)}.${created ? ` Created ${formatWorkOsDay(created)}.` : ""}` : undefined}>{dueLabel(due, today)}</time>
         {due && !recorded ? <small title="No due date was recorded, so this is one day after the task was created.">Default</small> : null}
       </td>
       <td data-label="Status"><StatusPill task={task} today={today} /></td>

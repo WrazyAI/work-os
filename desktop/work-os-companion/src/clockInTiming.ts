@@ -1,5 +1,6 @@
 import type { DayData } from "./types";
 import type { WorktivityControlResult } from "./worktivityControl";
+import { workOsDayKey } from "./dateFormat";
 
 const LATE_AFTER_MS = 15 * 60_000;
 const EARLY_GRACE_MS = 30 * 60_000;
@@ -13,10 +14,6 @@ export type ClockInTiming =
   | { kind: "off_schedule" };
 
 export type LateClockIn = { startsAt: string | null; clockedInAt: string };
-
-function localDate(at: string, timezone: string) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(at));
-}
 
 /** How a clock-in at `now` sits against the day's schedule. Late is only ever
  * something to tell the employee about; it never asks for a reason. */
@@ -36,7 +33,7 @@ export function clockInTiming(day: Pick<DayData, "shift" | "dayShift" | "arrange
   // names today's, or yesterday's on a day off, which is not a late start.
   const ended = day?.dayShift;
   const timezone = shift?.timezone ?? day?.arrangement?.timezone;
-  if (ended && timezone && now >= Date.parse(ended.endsAt) && localDate(ended.startsAt, timezone) === day?.shiftDate) {
+  if (ended && timezone && now >= Date.parse(ended.endsAt) && workOsDayKey(ended.startsAt, timezone) === day?.shiftDate) {
     return { kind: "late", startsAt: ended.startsAt, body: { exception_acknowledged: true, exception_reason: SHIFT_ENDED_NOTE } };
   }
   return { kind: "off_schedule" };

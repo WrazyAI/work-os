@@ -170,7 +170,7 @@ describe("Tasks Up next ticket", () => {
     const p = props(failed, { todayTasks: [], currentPlan: null, taskHistory: [], focusTasks: [] });
     act(() => root.render(<TasksWorkspace {...p} />));
     expect(host.querySelector(".paper-ticket")?.textContent).toContain("Couldn’t load Up next.");
-    act(() => host.querySelector<HTMLButtonElement>(".paper-ticket-retry")!.click());
+    act(() => host.querySelector<HTMLButtonElement>(".paper-ticket-status .ui-button")!.click());
     expect(failed.retry).toHaveBeenCalledOnce();
 
     const empty = controller();

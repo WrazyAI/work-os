@@ -1,5 +1,6 @@
 import type { KeyboardEvent, ReactNode } from "react";
 import { Check } from "lucide-react";
+import "./ui/look.css";
 
 /** A small set of exclusive choices: a segmented radio group.
  * The selected option owns the tab stop, arrow keys move and select, and the
@@ -29,7 +30,7 @@ export function SettingsChoice<T extends string>({ label, value, options, onChan
 
   const cards = options.some((option) => option.preview);
   return (
-    <div className={`settings-choice${cards ? " is-cards" : ""}`} role="radiogroup" aria-label={label}>
+    <div className={cards ? "settings-choice is-cards" : "ui-switch"} role="radiogroup" aria-label={label}>
       {options.map((option) => (
         <button
           key={option.value}

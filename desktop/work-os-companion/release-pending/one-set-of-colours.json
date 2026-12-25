@@ -1,0 +1,12 @@
+{
+  "id": "one-set-of-colours",
+  "type": "feature",
+  "summary": "Every page, dialog and chat uses one set of colours, so light and dark look the same everywhere.",
+  "verification": "npx vitest run src/styles/colors.test.ts, plus every companion test file in two halves; 45 screens compared before and after in light and dark at 1440x900, and viewed in dark at 720x600.",
+  "macosSpecific": false,
+  "notes": [
+    "Dark mode uses the same shade on every page. Some pages used to be bluer or greener than others.",
+    "A few labels that were hard to read in dark mode are now clear.",
+    "Moving around with the keyboard shows the same outline on every page."
+  ]
+}

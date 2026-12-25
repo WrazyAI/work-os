@@ -15,7 +15,7 @@
 }
 
 .otto-shadow {
-  fill: rgba(24, 32, 24, 0.12);
+  fill: color-mix(in srgb, var(--ui-ink) 12%, transparent);
 }
 
 .otto-antenna {
@@ -86,7 +86,7 @@
 
 .otto-concern {
   fill: none;
-  stroke: #d4493f;
+  stroke: var(--ui-late);
   stroke-width: 2.5;
   stroke-linecap: round;
 }
@@ -105,14 +105,10 @@
 
 .otto-late-mark {
   fill: none;
-  stroke: #d4493f;
+  stroke: var(--ui-late);
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.mascot-pet .otto[data-tone="late"] .otto-late-mark {
-  stroke: #e2604f;
 }
 
 .otto-figure {
@@ -347,11 +343,6 @@
 
 /* Sizes -------------------------------------------------------------------- */
 
-.otto-inline {
-  width: 36px;
-  height: 36px;
-}
-
 .otto-eod {
   width: 40px;
   height: 40px;
@@ -365,17 +356,7 @@
 .mascot-hero-art {
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 16px 28px rgba(24, 32, 24, 0.12));
-}
-
-.mascot-celebrate {
-  width: 64px;
-  height: 64px;
-}
-
-.mascot-celebrate-art {
-  width: 64px;
-  height: 64px;
+  filter: drop-shadow(0 16px 28px color-mix(in srgb, var(--ui-ink) 12%, transparent));
 }
 
 .avatar-pet .avatar-pet-art.otto {
@@ -419,12 +400,12 @@
   justify-items: center;
   gap: 8px;
   padding: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 12px;
 }
 
 .otto-preview-cell small {
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: 10px;
 }
 
@@ -434,12 +415,12 @@
 }
 
 .otto-preview-dark {
-  background: #171914;
-  border-color: #2a2d26;
+  background: var(--ui-ink);
+  border-color: var(--ui-ink);
 }
 
 .otto-preview-dark .card-title span {
-  color: #f3f1e9;
+  color: var(--ui-paper);
 }
 
 
@@ -458,33 +439,33 @@
 }
 
 .mascot-lab-controls button {
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 999px;
-  background: var(--white);
-  color: var(--ink);
+  background: var(--ui-raised);
+  color: var(--ui-text);
   padding: 7px 10px;
   font: 650 11px/1 Manrope, Inter, sans-serif;
   cursor: pointer;
 }
 
 .mascot-lab-controls button[aria-pressed="true"] {
-  border-color: #9bcf68;
-  background: #edf8e4;
-  box-shadow: inset 0 0 0 1px rgba(124, 201, 54, .18);
+  border-color: var(--ui-text);
+  background: var(--ui-fill);
+  color: var(--ui-on-fill);
 }
 
 .mascot-lab-live {
   display: grid;
   min-height: 280px;
   place-items: center;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 18px;
-  background: #fbfcf8;
+  background: var(--ui-paper);
 }
 
 .mascot-lab-live.dark {
-  background: #171914;
-  border-color: #2a2d26;
+  background: var(--ui-ink);
+  border-color: var(--ui-ink);
 }
 
 .mascot-lab-live.dark .otto,
@@ -517,7 +498,7 @@
   gap: 8px;
   min-height: 126px;
   padding: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 14px;
 }
 
@@ -527,9 +508,9 @@
 }
 
 .mascot-lab-state.dark {
-  background: #171914;
-  border-color: #2a2d26;
-  color: #f3f1e9;
+  background: var(--ui-ink);
+  border-color: var(--ui-ink);
+  color: var(--ui-paper);
 }
 
 .mascot-lab.reduced-motion .mascot-pet,

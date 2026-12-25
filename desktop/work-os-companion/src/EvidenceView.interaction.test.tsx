@@ -102,7 +102,7 @@ describe("finding and ordering", () => {
   it("counts matches per category and offers a way back from no results", () => {
     render();
     type("portal");
-    const counts = Array.from(document.querySelectorAll(".evidence-tab span")).map((node) => Number(node.textContent));
+    const counts = Array.from(document.querySelectorAll(".ui-filters em")).map((node) => Number(node.textContent));
     expect(counts[0]).toBe(rows().length);
     expect(counts[1]! + counts[2]! + counts[3]!).toBe(counts[0]);
     type("nothing like this");

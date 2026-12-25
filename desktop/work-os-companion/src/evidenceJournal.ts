@@ -1,5 +1,5 @@
 import { isEmployeeAttachedEvidence, taskEvidenceFromRow, type TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
-import { formatWorkOsDate, formatWorkOsTime } from "./dateFormat";
+import { formatWorkOsTime, formatWorkOsDay, workOsDayKey } from "./dateFormat";
 
 /**
  * The employee Evidence journal's record model.
@@ -88,16 +88,6 @@ const validIso = (value: unknown) => {
   const iso = text(value);
   return iso && !Number.isNaN(Date.parse(iso)) ? iso : null;
 };
-
-export function evidenceLocalDate(iso: string, timezone?: string): string {
-  try {
-    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(iso));
-    const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
-    return `${part("year")}-${part("month")}-${part("day")}`;
-  } catch {
-    return iso.slice(0, 10);
-  }
-}
 
 /** Only web links leave the app. A relative path here is the authenticated file
  * route and a `javascript:` or `file:` value is never legitimate evidence. */
@@ -197,7 +187,7 @@ function timeOf(row: EvidenceRow, input: { source: string; event: Record<string,
   const savedHere = ["manual", "agent", "loom"].includes(input.source) && !row.evidence_event_id;
   const created = savedHere ? validIso(row.created_at) : null;
   const day = text(row.evidence_date).slice(0, 10);
-  if (created && (!day || created.slice(0, 10) === day || evidenceLocalDate(created, input.timezone) === day)) return { kind: "at", iso: created };
+  if (created && (!day || created.slice(0, 10) === day || workOsDayKey(created, input.timezone) === day)) return { kind: "at", iso: created };
   return { kind: "unknown" };
 }
 
@@ -344,14 +334,6 @@ export function evidenceTimeLabel(record: Pick<EvidenceRecord, "time">, day: str
   if (record.time.kind === "all-day") return "All day";
   if (record.time.kind === "unknown") return "No time";
   const time = formatWorkOsTime(record.time.iso, timezone, "No time");
-  const localDate = evidenceLocalDate(record.time.iso, timezone);
-  return day && localDate !== day && time !== "No time" ? `${formatWorkOsDate(localDate)}, ${time}` : time;
-}
-
-export function formatEvidenceMinutes(minutes: number): string {
-  const total = Math.max(0, Math.round(minutes));
-  const hours = Math.floor(total / 60);
-  const rest = total % 60;
-  if (!hours) return `${rest} min`;
-  return rest ? `${hours} hr ${rest} min` : `${hours} hr`;
+  const localDate = workOsDayKey(record.time.iso, timezone) ?? record.time.iso.slice(0, 10);
+  return day && localDate !== day && time !== "No time" ? `${formatWorkOsDay(localDate)}, ${time}` : time;
 }

@@ -1,8 +1,8 @@
 import type { PayrollCitationSummary, PayrollPeriod, PayrollWeekBrief } from "@wrazy/work-os-shared/payroll/contracts";
 import { Skeleton } from "../../LoadingUi";
 import { payrollBriefText, payrollBriefTitle } from "@wrazy/work-os-shared/payroll/briefs";
-import { payrollDateRange } from "@wrazy/work-os-shared/payroll/dates";
 import { PayrollSources } from "./PayrollSources";
+import { formatWorkOsRange } from "../../dateFormat";
 
 function briefSourceCount(brief: PayrollWeekBrief): number {
   const keys = new Set<string>();
@@ -47,7 +47,7 @@ export function PayrollWeekBriefCard({ organizationId, reviewId, brief, period, 
       <p className="pr-brief-week">Week {brief.week}</p>
       <h3>{title}</h3>
       <p className="pr-brief-period">
-        {dates ? payrollDateRange(dates.from, dates.through) : "Dates unavailable"}
+        {dates ? formatWorkOsRange(dates.from, dates.through) : "Dates unavailable"}
         <span className="pr-brief-state" data-tone={state.tone}>{state.label}</span>
       </p>
     </header>

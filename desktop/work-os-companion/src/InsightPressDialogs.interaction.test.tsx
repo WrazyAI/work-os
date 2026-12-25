@@ -5,6 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AppTimePanel, ComparePeriodsPanel, DailyBreakdownPanel, DayRecordPanel } from "./InsightPressDialogs";
 import type { InsightDay, InsightsData } from "./types";
 
+// The fixtures are from 2026, and a date leaves out only the current year.
+vi.setSystemTime("2026-12-23T12:00:00Z");
+
 function day(date: string, overrides: Partial<InsightDay> = {}): InsightDay {
   return {
     date,
@@ -82,11 +85,10 @@ it("maps every date in a 30-day newest-first daily breakdown to its exact record
     await act(async () => row.click());
     expect(select).toHaveBeenCalledTimes(1);
     expect(select).toHaveBeenCalledWith(expected);
-    expect(row.getAttribute("aria-label")).toContain(`${expected.slice(0, 4)}`);
   }
-  expect(rows[0]!.getAttribute("aria-label")).toContain("September 30, 2026");
-  expect(rows[15]!.getAttribute("aria-label")).toContain("September 15, 2026");
-  expect(rows[29]!.getAttribute("aria-label")).toContain("September 1, 2026");
+  expect(rows[0]!.getAttribute("aria-label")).toContain("Sep 30");
+  expect(rows[15]!.getAttribute("aria-label")).toContain("Sep 15");
+  expect(rows[29]!.getAttribute("aria-label")).toContain("Sep 1");
 });
 
 it("keeps missing plans, zero numerators, and outside-plan work distinct in a day record", async () => {
@@ -175,7 +177,7 @@ it("shows days without a Worktivity record as not recorded", async () => {
   const days = [day("2026-09-10", { activityContext: 0, trackedMinutes: 0, topApps: [] }), day("2026-09-11", { activityContext: 1, trackedMinutes: 0, topApps: [] }), day("2026-09-12", { activityContext: 1 })];
   await act(async () => root.render(<AppTimePanel data={{ ...dataWith(days), freshness: { niftySyncedAt: null, worktivityObservedAt: "2026-09-12T17:00:00.000Z" } }} />));
   expect(host.querySelector(".ip-app-day.is-missing")?.textContent).toBe("Sep 10Not recorded");
-  expect(host.querySelector(".ip-app-day.is-zero")?.textContent).toContain("Sep 110h 00m");
+  expect(host.querySelector(".ip-app-day.is-zero")?.textContent).toContain("Sep 110m");
   expect(host.textContent).toContain("Attendance last observed");
 });
 

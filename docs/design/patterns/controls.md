@@ -100,5 +100,5 @@ activate, Home/End jump to the ends, and the active destination carries
 between rows, and Enter expands. Radio groups use ←/→ with roving tabindex ([appearance preferences](../areas/appearance.md)).
 
 Focus is visible on every interactive element. A focus outline must reach 3:1
-against its surroundings; the current signal-lime outline does not ([color tokens](../tokens.md#color)).
+against its surroundings; the companion rings every control in ink ([color tokens](../tokens.md#companion)).
 Dismissal never leaves focus on removed content.

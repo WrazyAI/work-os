@@ -1,9 +1,10 @@
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Pin, PinOff } from "lucide-react";
-import { formatWorkOsDate } from "./dateFormat";
+import { formatWorkOsDay } from "./dateFormat";
 import { FadeArc } from "./LoadingUi";
 import { MASCOT } from "./mascot";
 import { taskCheckboxA11y, taskCheckboxEnabled, taskDueDateSeed } from "./taskActions";
 import { safeTaskText, type TaskRow } from "./taskWorkspace";
+import { Button } from "./ui/Button";
 
 export type PaperTicketSource = "pin" | "otto" | "plan";
 
@@ -43,21 +44,21 @@ export function PaperTaskTicket({ queue, current, pinned, source = "plan", reaso
       : due === today
         ? "Due today"
         : due < today
-          ? `Overdue · ${formatWorkOsDate(due)}`
-          : `Due ${formatWorkOsDate(due)}`;
+          ? `Overdue · ${formatWorkOsDay(due)}`
+          : `Due ${formatWorkOsDay(due)}`;
   const showReason = Boolean(current && source === "otto");
   const tickLabel = current ? taskCheckboxA11y(current, flight === "completing", title) : null;
-  return <section className="paper-ticket" aria-label="Up next" aria-busy={status === "loading" || undefined} data-source={current ? source : undefined}>
+  return <section className="paper-ticket" data-sheet="lime" aria-label="Up next" aria-busy={status === "loading" || undefined} data-source={current ? source : undefined}>
     <header>
       <span className="paper-ticket-kicker"><Check size={19} strokeWidth={3.4} aria-hidden="true" />Up next</span>
-      {current && canPin && <button
-        type="button"
-        className={`paper-ticket-pin${pinned ? " is-pinned" : ""}`}
+      {current && canPin && <Button
+        kind="quiet"
+        icon={pinned ? PinOff : Pin}
         onClick={togglePin}
         aria-pressed={pinned}
         aria-label={pinned ? "Unpin task" : "Pin task"}
         title={pinned ? "Unpin from Up next" : "Pin to Up next"}
-      >{pinned ? <PinOff size={15} aria-hidden="true" /> : <Pin size={15} aria-hidden="true" />}<span>{pinned ? "Pinned" : "Pin"}</span></button>}
+      >{pinned ? "Pinned" : "Pin"}</Button>}
     </header>
     <div className="paper-ticket-line" aria-live="polite">
       {current ? <>
@@ -74,7 +75,7 @@ export function PaperTaskTicket({ queue, current, pinned, source = "plan", reaso
           <ArrowUpRight size={19} aria-hidden="true" />
         </button>
       </> : status === "loading" ? <p className="paper-ticket-status">Loading Up next…</p>
-        : status === "error" ? <p className="paper-ticket-status" role="status">Couldn’t load Up next.{onRetry && <button type="button" className="paper-ticket-retry" onClick={onRetry}>Retry</button>}</p>
+        : status === "error" ? <p className="paper-ticket-status" role="status">Couldn’t load Up next.{onRetry && <Button onClick={onRetry}>Retry</Button>}</p>
           : <button type="button" className="paper-title paper-title-empty" onClick={add}>
             <span>Add a task to your day</span>
             <ArrowUpRight size={19} aria-hidden="true" />
@@ -82,7 +83,7 @@ export function PaperTaskTicket({ queue, current, pinned, source = "plan", reaso
     </div>
     {showReason && <div className="paper-ticket-reason">
       <span><strong>Suggested by {MASCOT.name}</strong>{reason ? ` · ${reason}` : ""}</span>
-      {onDismiss && <button type="button" onClick={onDismiss}>Dismiss</button>}
+      {onDismiss && <Button kind="quiet" onClick={onDismiss}>Dismiss</Button>}
     </div>}
     <footer>
       <i className="paper-barcode" aria-hidden="true" />

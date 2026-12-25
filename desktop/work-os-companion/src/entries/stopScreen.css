@@ -1,25 +1,15 @@
 /* The full-window stops: a crash, and saved data that will not open. */
 .stop-screen {
   /* The redesigned pages' paper, not the older --canvas. */
-  --stop-page: #f3f1e9;
-  --stop-raised: #fffdf8;
-  --ink: #191b16;
-  --muted: #5b6054;
   --stop-card: clamp(84px, 17vh, 148px);
   box-sizing: border-box;
   display: grid;
   min-height: calc(100vh - var(--app-frame-top, 0px));
   padding: 28px 24px;
-  background: var(--stop-page);
-  color: var(--ink);
+  background: var(--ui-ground);
+  color: var(--ui-text);
   font-family: TrailInter, "Segoe UI", sans-serif;
   overflow-x: clip;
-}
-:root[data-theme="dark"] .stop-screen {
-  --stop-page: #232422;
-  --stop-raised: #2c2d2b;
-  --ink: #f6f4ec;
-  --muted: #b6b5a9;
 }
 .stop-content {
   display: flex;
@@ -47,7 +37,7 @@
 .stop-content h1 {
   margin: 0;
   outline: none;
-  color: var(--ink);
+  color: var(--ui-text);
   font: 700 clamp(26px, 5.4vw, 38px)/1.1 TrailInter, "Segoe UI", sans-serif;
   letter-spacing: -0.035em;
   text-wrap: balance;
@@ -55,7 +45,7 @@
 .stop-note,
 .stop-hint {
   margin: 12px 0 0;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: 15px;
   line-height: 1.5;
   text-wrap: pretty;
@@ -72,22 +62,22 @@
 .stop-screen button {
   min-height: 42px;
   padding: 0 16px;
-  border: 1px solid color-mix(in srgb, var(--ink) 38%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ui-text) 38%, transparent);
   border-radius: 10px;
   background: transparent;
-  color: var(--ink);
+  color: var(--ui-text);
   font: 620 14px/1.2 TrailInter, "Segoe UI", sans-serif;
   cursor: pointer;
   transition: background-color 150ms ease;
 }
-.stop-screen button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.stop-screen button:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-text) 8%, transparent); }
 .stop-screen button:active:not(:disabled) { transform: scale(0.985); }
 .stop-screen button:disabled { opacity: 0.5; cursor: default; }
-.stop-screen button.stop-primary { border-color: #161915; background: #d2fc64; color: #161915; font-weight: 690; }
-.stop-screen button.stop-primary:hover:not(:disabled) { background: #dcfd84; }
-.stop-screen button.stop-danger { border-color: currentColor; color: color-mix(in srgb, var(--danger) 76%, var(--ink)); }
-.stop-screen button.stop-quiet { border-color: transparent; color: var(--muted); }
-.stop-screen :is(button, summary, pre):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.stop-screen button.stop-primary { border-color: var(--ui-ink); background: var(--ui-lime); color: var(--ui-ink); font-weight: 690; }
+.stop-screen button.stop-primary:hover:not(:disabled) { background: var(--ui-lime); }
+.stop-screen button.stop-danger { border-color: currentColor; color: color-mix(in srgb, var(--ui-danger) 76%, var(--ui-text)); }
+.stop-screen button.stop-quiet { border-color: transparent; color: var(--ui-muted); }
+.stop-screen :is(button, summary, pre):focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
 
 /* A diagnosis reads as a report: set left, findings instead of the cards. */
 .stop-diagnosis { align-items: stretch; width: min(100%, 560px); text-align: left; }
@@ -98,26 +88,26 @@
   margin: 26px 0 0;
   padding: 18px 20px;
   border-radius: 14px;
-  background: var(--stop-raised);
+  background: var(--ui-sheet);
 }
 .stop-check > div { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; }
 .stop-check svg {
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
-  color: var(--ink);
+  background: color-mix(in srgb, var(--ui-text) 14%, transparent);
+  color: var(--ui-text);
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.stop-check [data-state="ok"] svg { background: #d2fc64; color: #161915; }
-.stop-check :is([data-state="stopped"], [data-state="waiting"]) svg { background: #ff643a; color: #161915; }
+.stop-check [data-state="ok"] svg { background: var(--ui-lime); color: var(--ui-ink); }
+.stop-check :is([data-state="stopped"], [data-state="waiting"]) svg { background: var(--ui-orange); color: var(--ui-ink); }
 .stop-check dt { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.stop-check dd { margin: 0; color: var(--muted); font-size: 14px; text-align: right; }
-.stop-check :is([data-state="stopped"], [data-state="waiting"]) dd { color: var(--ink); font-weight: 600; }
+.stop-check dd { margin: 0; color: var(--ui-muted); font-size: 14px; text-align: right; }
+.stop-check :is([data-state="stopped"], [data-state="waiting"]) dd { color: var(--ui-text); font-weight: 600; }
 
 .stop-details { width: 100%; margin-top: 18px; }
 .stop-details summary {
@@ -125,19 +115,19 @@
   margin: 0 auto;
   padding: 9px 12px;
   border-radius: 8px;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: 13px;
   cursor: pointer;
 }
-.stop-details summary:hover { color: var(--ink); }
+.stop-details summary:hover { color: var(--ui-text); }
 .stop-details pre {
   max-height: 132px;
   margin: 8px 0 0;
   padding: 12px 14px;
   overflow: auto;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  color: var(--ink);
+  background: color-mix(in srgb, var(--ui-text) 7%, transparent);
+  color: var(--ui-text);
   font: 12px/1.55 ui-monospace, "Cascadia Mono", Consolas, monospace;
   text-align: left;
   white-space: pre-wrap;
@@ -145,7 +135,7 @@
 }
 .stop-details > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .stop-details button { min-height: 36px; padding: 0 12px; font-size: 13px; }
-.stop-details span { color: var(--muted); font-size: 13px; }
+.stop-details span { color: var(--ui-muted); font-size: 13px; }
 
 @media (max-width: 480px) {
   .stop-actions { align-self: stretch; }

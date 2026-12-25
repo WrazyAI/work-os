@@ -4,25 +4,18 @@ import { completionEvidenceTypeLabel, formatEvidenceFileSize, type TaskEvidenceR
 import { EvidencePreviewDialog, EvidenceThumbnail, type EvidenceLoader } from "./EvidencePreview";
 import { EvidenceSourceIcon } from "./EvidencePrints";
 import { EvidenceArt, EvidenceByline, EvidenceMarks, EvidencePager, EvidenceRecordAction } from "./EvidenceSlip";
-import { evidenceTimeLabel, formatEvidenceMinutes, type EvidenceRecord } from "./evidenceJournal";
-import { formatWorkOsDateTime, formatWorkOsLetterDate } from "./dateFormat";
+import { evidenceTimeLabel, type EvidenceRecord } from "./evidenceJournal";
+import { formatWorkOsDateTime, formatWorkOsDay, formatWorkOsDuration, formatWorkOsZone } from "./dateFormat";
 import { useModalScrollLock } from "./modalScrollLock";
 import { renderViewportSurface } from "./viewportSurface";
+import { IconButton } from "./ui/Button";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
-
-function zoneLabel(iso: string, timezone?: string) {
-  try {
-    return new Intl.DateTimeFormat("en-US", { timeZone: timezone, timeZoneName: "short" }).formatToParts(new Date(iso)).find((part) => part.type === "timeZoneName")?.value ?? "";
-  } catch {
-    return "";
-  }
-}
 
 function happened(record: EvidenceRecord, timezone?: string) {
   if (record.time.kind === "all-day") return "Total for the day";
   if (record.time.kind === "unknown") return "The source didn’t record a time";
-  return `${formatWorkOsDateTime(record.time.iso, timezone, "Time unavailable")} ${zoneLabel(record.time.iso, timezone)}`.trim();
+  return `${formatWorkOsDateTime(record.time.iso, timezone, { fallback: "Time unavailable" })} ${formatWorkOsZone(record.time.iso, timezone)}`.trim();
 }
 
 /** Worth a line only when a record arrived later than it happened. */
@@ -113,8 +106,8 @@ export function EvidenceRecordDialog({ record, day, timezone, index, total, onSt
       <div className="paper-evidence-layer" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
         <section ref={dialogRef} className="evidence-folio" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
           <header className="evidence-record-head">
-            <p aria-live="polite">Record {index + 1} of {total}<span> · {formatWorkOsLetterDate(day)}</span></p>
-            <button type="button" className="evidence-round" aria-label="Close record" title="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button>
+            <p aria-live="polite">Record {index + 1} of {total}<span> · {formatWorkOsDay(day, { weekday: "long" })}</span></p>
+            <IconButton icon={X} label="Close record" title="Close" onClick={onClose} />
           </header>
           <div ref={scrollRef} className="evidence-record-scroll" role="region" aria-label="Record details" tabIndex={0}>
             <EvidenceArt record={record} day={day} />
@@ -134,19 +127,19 @@ export function EvidenceRecordDialog({ record, day, timezone, index, total, onSt
                 <span className="evidence-record-file-copy"><strong>{attachment.fileName}</strong><small>{completionEvidenceTypeLabel(attachment.contentType)} · {formatEvidenceFileSize(attachment.sizeBytes)}</small></span>
                 <span className="evidence-record-file-actions">
                   <EvidenceRecordAction record={record} only="file" onPreview={setPreview} />
-                  <button type="button" className="evidence-round" aria-label={`Download ${attachment.fileName}`} title="Download" onClick={() => onDownloadFile(attachment)}><Download size={16} aria-hidden="true" /></button>
+                  <IconButton icon={Download} label={`Download ${attachment.fileName}`} title="Download" onClick={() => onDownloadFile(attachment)} />
                 </span>
               </section>}
 
               {activity && <section className="evidence-record-apps" aria-label="App and site time">
-                <h3>{formatEvidenceMinutes(activity.totalMinutes)} tracked</h3>
-                {activity.apps.length > 0 && <ul>{activity.apps.map((app, at) => <li key={`${app.name}-${at}`}><span>{app.name}</span><span>{formatEvidenceMinutes(app.minutes)}</span></li>)}</ul>}
+                <h3>{formatWorkOsDuration(activity.totalMinutes)} tracked</h3>
+                {activity.apps.length > 0 && <ul>{activity.apps.map((app, at) => <li key={`${app.name}-${at}`}><span>{app.name}</span><span>{formatWorkOsDuration(app.minutes)}</span></li>)}</ul>}
               </section>}
 
               <dl className="evidence-record-facts">
                 <Detail label="Attribution"><span className="evidence-record-marks"><EvidenceMarks record={{ ...record, correction: null }} /></span><small>{record.attribution.note}</small></Detail>
                 <Detail label="Happened">{happened(record, timezone)}</Detail>
-                {addedLater(record) && <Detail label="Added to Work OS">{formatWorkOsDateTime(record.addedAt, timezone, "Time unavailable")}</Detail>}
+                {addedLater(record) && <Detail label="Added to Work OS">{formatWorkOsDateTime(record.addedAt, timezone, { fallback: "Time unavailable" })}</Detail>}
                 <Detail label="Source">{record.sourceLabel}</Detail>
                 {record.repository && <Detail label="Repository">{record.repository}</Detail>}
                 {record.task && <Detail label="Task">{record.task.title || "Linked task"}</Detail>}

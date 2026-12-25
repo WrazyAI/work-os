@@ -59,7 +59,7 @@ describe("admin recap view", () => {
     expect(html).toContain("The prototype was local, not deployed.");
     // The employee identity and review window are always present.
     expect(html).toContain("Synthetic Ada");
-    expect(html).toContain("October 26, 2026");
+    expect(html).toContain("Oct 26");
   });
 
   it("renders a confirmed recap without claiming a correction or a decision", () => {

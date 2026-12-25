@@ -5,7 +5,6 @@ import { ArrowUpRight, Cable, Camera, ChevronLeft, ChevronRight, ExternalLink, G
 import {
   adminRecapCoverageLabel,
   adminRecapDayKey,
-  adminRecapDayLabel,
   adminRecapEvidenceCounts,
   adminRecapMatches,
   adminRecapStatusKey,
@@ -17,17 +16,19 @@ import {
 } from "@wrazy/work-os-shared/admin-recap-ledger";
 import { adminKeys, fetchAdminIntervals, fetchPeople, normalizePeople, todayIso, type AdminIntervalListResponse } from "./data";
 import { ClearPrint, LedgerPrint } from "./DocketArt";
-import { formatDay, shiftDay, weekLabel, weekStart } from "./docketDates";
+import { namedDay, shiftDay, weekStart } from "./docketDates";
 import { WeekCalendar, type DayCount, type DocketLayout } from "./DocketWeek";
 import { PersonPrint } from "./DispatchArt";
 import { FilterField, FilterSheet, useCompactAdmin } from "./FilterSheet";
 import { Picker } from "./Picker";
 import { useCloseIfGone, useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { ActivityIntervalView } from "./types";
-import { AdminButton, cycleFocus, Notice } from "./ui";
+import { cycleFocus, Notice } from "./ui";
 import { ScreenshotReel } from "../ScreenshotViewer";
+import { Button, IconButton } from "../ui/Button";
 import "./docket.css";
 import "./recap-ledger.css";
+import { formatWorkOsDay, formatWorkOsRange, formatWorkOsDateTime, formatWorkOsTime } from "../dateFormat";
 
 export type RecapRange = "30" | "7" | "today";
 
@@ -80,35 +81,6 @@ function safeHttpUrl(value: string | null | undefined): string | null {
   } catch {
     return null;
   }
-}
-
-function formatFrameTime(value: string, timezone: string | null | undefined): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
-  try {
-    return new Intl.DateTimeFormat("en-US", { timeZone: timezone || undefined, hour: "numeric", minute: "2-digit" }).format(date);
-  } catch {
-    return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  }
-}
-
-function fullStamp(value: string | null | undefined, timezone: string | null | undefined): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
-  try {
-    return new Intl.DateTimeFormat("en-US", { timeZone: timezone || undefined, month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }).format(date);
-  } catch {
-    return date.toLocaleString();
-  }
-}
-
-function dateOnlyLabel(value: string | null | undefined): string {
-  const text = String(value ?? "").slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return "—";
-  const date = new Date(`${text}T12:00:00Z`);
-  if (!Number.isFinite(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
 export function toneClass(recap: AdminRecapRow): string {
@@ -241,7 +213,7 @@ export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, fi
       ) : <>
         <header className="admin-recap-folio-head">
           <span />
-          <button type="button" className="admin-recap-icon-button" aria-label="Close recap details" onClick={onClose}><X size={17} aria-hidden /></button>
+          <IconButton icon={X} label="Close recap details" onClick={onClose} />
         </header>
         {selectedLoading ? (
           <div className="admin-recap-loading" role="status" aria-label="Loading recap"><i /><i /><i /></div>
@@ -283,34 +255,34 @@ export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, fi
     {loading || error ? null : (
       <div className="dk-result">
         <span role="status">{visible.length.toLocaleString("en-US")} {visible.length === 1 ? "recap" : "recaps"}{period ? ` · ${period}` : ""}</span>
-        {day && onDay ? <button type="button" onClick={() => onDay("")}>Whole week <X size={14} aria-hidden /></button> : null}
-        {filtersActive ? <button type="button" onClick={clearFilters}>Clear filters <X size={14} aria-hidden /></button> : null}
+        {day && onDay ? <Button kind="quiet" trailingIcon={X} onClick={() => onDay("")}>Whole week</Button> : null}
+        {filtersActive ? <Button kind="quiet" trailingIcon={X} onClick={clearFilters}>Clear filters</Button> : null}
       </div>
     )}
-    {stale ? <Notice tone="warn" action={<AdminButton onClick={onRetry}>Refresh</AdminButton>}>{stale}</Notice> : null}
+    {stale ? <Notice tone="warn" action={<Button onClick={onRetry}>Refresh</Button>}>{stale}</Notice> : null}
 
     <div className="admin-recap-split">
       {error ? (
         <div className="dk-empty" role="alert">
           <h3>Couldn’t load recaps.</h3>
           <p>{error}</p>
-          <AdminButton onClick={onRetry}>Retry</AdminButton>
+          <Button onClick={onRetry}>Retry</Button>
         </div>
       ) : loading ? (
         <div className="admin-recap-ledger"><div className="admin-recap-loading" role="status" aria-label="Loading recaps">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</div></div>
       ) : !visible.length ? (
         <div className="dk-empty">
           <ClearPrint />
-          <h3>{filtersActive ? "No recaps match these filters." : day ? `No recaps on ${formatDay(day, { weekday: "long", month: "long", day: "numeric" })}.` : hideRange ? "No recaps this week." : "No recaps in this range."}</h3>
+          <h3>{filtersActive ? "No recaps match these filters." : day ? `No recaps on ${formatWorkOsDay(day, { weekday: "long" })}.` : hideRange ? "No recaps this week." : "No recaps in this range."}</h3>
           <p>{filtersActive ? "Try another person, status, or period." : "A recap appears here after a work interval is summarized."}</p>
-          {filtersActive ? <AdminButton onClick={clearFilters}>Clear filters</AdminButton> : null}
+          {filtersActive ? <Button onClick={clearFilters}>Clear filters</Button> : null}
         </div>
       ) : (
         <div className="admin-recap-ledger">
           {groups.map((group) => (
             <section key={group.date || "unknown"}>
               <h3 className="admin-recap-day">
-                <span>{adminRecapDayLabel(group.date, today)}</span>
+                <span>{namedDay(group.date, today)}</span>
                 <span>{group.items.length} {group.items.length === 1 ? "recap" : "recaps"}</span>
               </h3>
               <ul className="admin-recap-entries">
@@ -376,11 +348,11 @@ function RecapFolio({ recap, viewerPersonId, today, onClose, onPrev, onNext }: {
     <>
       <header className="admin-recap-folio-head">
         <div>
-          <button type="button" className="admin-recap-icon-button" aria-label="Previous recap" title="Previous recap" disabled={!onPrev} onClick={onPrev}><ChevronLeft size={17} aria-hidden /></button>
-          <button type="button" className="admin-recap-icon-button" aria-label="Next recap" title="Next recap" disabled={!onNext} onClick={onNext}><ChevronRight size={17} aria-hidden /></button>
+          <IconButton icon={ChevronLeft} label="Previous recap" disabled={!onPrev} onClick={onPrev} />
+          <IconButton icon={ChevronRight} label="Next recap" disabled={!onNext} onClick={onNext} />
         </div>
-        <span>{adminRecapDayLabel(adminRecapDayKey(recap), today)}</span>
-        <button type="button" className="admin-recap-icon-button" aria-label="Close recap details" title="Close recap details" onClick={onClose}><X size={17} aria-hidden /></button>
+        <span>{namedDay(adminRecapDayKey(recap), today)}</span>
+        <IconButton icon={X} label="Close recap details" onClick={onClose} />
       </header>
       <RecapReading key={recap.id} recap={recap} pictures={viewerPersonId && recap.personId === viewerPersonId ? "own" : "withheld"} />
     </>
@@ -402,10 +374,10 @@ export function RecapReading({ recap, cover, pictures }: { recap: AdminRecapRow;
   const uncertainties = recap.uncertainties ?? [];
   const notReady = Boolean(recap.generationStatus && recap.generationStatus !== "ready");
   const provenance: Array<[string, string]> = [];
-  if (recap.reviewedAt) provenance.push(["Reviewed", fullStamp(recap.reviewedAt, recap.timezone)]);
-  if (recap.generatedAt) provenance.push(["Generated", fullStamp(recap.generatedAt, recap.timezone)]);
+  if (recap.reviewedAt) provenance.push(["Reviewed", formatWorkOsDateTime(recap.reviewedAt, recap.timezone)]);
+  if (recap.generatedAt) provenance.push(["Generated", formatWorkOsDateTime(recap.generatedAt, recap.timezone)]);
   if (coverage) provenance.push(["Coverage", coverage]);
-  if (recap.reviewSource === "payroll_auto" && recap.payrollDate) provenance.push(["Payroll approval", dateOnlyLabel(recap.payrollDate)]);
+  if (recap.reviewSource === "payroll_auto" && recap.payrollDate) provenance.push(["Payroll approval", formatWorkOsDay(recap.payrollDate)]);
   if (recap.evidenceExpired) provenance.push(["Screenshots", "Deleted after 30 days; the recap text is kept."]);
 
   return (
@@ -448,7 +420,7 @@ export function RecapReading({ recap, cover, pictures }: { recap: AdminRecapRow;
                 frames={frames.map((frame, index) => ({
                   key: `${frame.summaryId ?? index}-${frame.capturedAt}`,
                   summaryId: frame.retained === false ? null : frame.summaryId ?? null,
-                  time: formatFrameTime(frame.capturedAt, recap.timezone),
+                  time: formatWorkOsTime(frame.capturedAt, recap.timezone),
                   app: frame.visibleApp ?? null,
                   summary: [frame.usedInModel === false ? "Not used in recap." : null, frame.frameSummary ?? frame.summary].filter(Boolean).join(" ") || null,
                 }))}
@@ -457,7 +429,7 @@ export function RecapReading({ recap, cover, pictures }: { recap: AdminRecapRow;
                   const expired = frame.retained === false;
                   return (
                     <li key={`${frame.summaryId ?? frame.id ?? index}-${frame.capturedAt}`} className="admin-recap-frame">
-                      <span className="admin-recap-frame-time">{formatFrameTime(frame.capturedAt, recap.timezone)}</span>
+                      <span className="admin-recap-frame-time">{formatWorkOsTime(frame.capturedAt, recap.timezone)}</span>
                       <span className="admin-recap-frame-copy">
                         <span className="admin-recap-frame-meta">
                           {frame.visibleApp ? <span className="admin-recap-frame-app">{frame.visibleApp}</span> : null}
@@ -708,7 +680,7 @@ export default function RecapLedger({ viewerPersonId = "", layout = "list", init
       people={(people.data?.people ?? []).map((person) => ({ id: String(person.id), name: String(person.display_name ?? "Unnamed") })).sort((left, right) => left.name.localeCompare(right.name))}
       banner={banner}
       hideRange={calendar}
-      period={calendar ? (day ? formatDay(day, { weekday: "long", month: "long", day: "numeric" }) : weekLabel(week, today)) : rangeLabel.toLowerCase()}
+      period={calendar ? (day ? formatWorkOsDay(day, { weekday: "long" }) : formatWorkOsRange(week, shiftDay(week, 6))) : rangeLabel.toLowerCase()}
       day={day}
       onDay={pickDay}
       loading={intervals.isPending && !paused}

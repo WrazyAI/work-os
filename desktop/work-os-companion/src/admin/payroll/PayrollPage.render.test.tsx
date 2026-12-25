@@ -34,8 +34,8 @@ describe("native payroll audit history", () => {
     expect(markup).not.toContain(">Records<");
     expect((markup.match(/data-audit-open=/g) ?? []).length).toBe(4);
     expect(markup).toContain("4 audits");
-    expect(markup).toContain('aria-label="Open Ada Okafor payroll audit for December 1, 2026 – December 11, 2026"');
-    expect(markup).toContain('aria-label="Open Mei Tanaka payroll audit for December 1, 2026 – December 15, 2026"');
+    expect(markup).toContain('aria-label="Open Ada Okafor payroll audit for Dec 1–11"');
+    expect(markup).toContain('aria-label="Open Mei Tanaka payroll audit for Dec 1–15"');
     expect(markup).toContain(">Audit period<");
     expect(markup).toContain(">Pay date<");
   });
@@ -44,19 +44,19 @@ describe("native payroll audit history", () => {
     const markup = render();
     expect(markup).toContain('aria-label="Search employees"');
     expect(markup).toContain('aria-label="Audit period: any dates"');
-    expect(markup).toContain('aria-pressed="true">All <span>4</span>');
-    expect(markup).toContain("Needs review <span>2</span>");
-    expect(markup).toContain("Approved <span>1</span>");
-    expect(markup).toContain("Failed <span>1</span>");
+    expect(markup).toContain('aria-pressed="true">All <em>4</em>');
+    expect(markup).toContain("Needs review <em>2</em>");
+    expect(markup).toContain("Approved <em>1</em>");
+    expect(markup).toContain("Failed <em>1</em>");
     expect(markup).not.toContain("Clear filters");
   });
 
   it("totals approved hours only, and says what the total covers", () => {
     const markup = render();
-    const ticket = markup.slice(markup.indexOf('class="pr-ticket"'), markup.indexOf('class="pr-states"'));
+    const ticket = markup.slice(markup.indexOf('class="pr-ticket"'), markup.indexOf('class="ui-filters"'));
     // Three of the four audits carry an estimate. None of it is approved time:
     // 3,596 recorded - 5 outside - 270 break - 17 inactivity = 3,304 minutes.
-    expect(ticket).toContain("<strong>55h 4m</strong>");
+    expect(ticket).toContain("<strong>55h 04m</strong>");
     expect(ticket).toContain("1 of 4 audits approved");
     expect(ticket).toContain("All pay periods");
     expect(ticket).toContain("Review audits");
@@ -66,7 +66,7 @@ describe("native payroll audit history", () => {
     const base = { reviewId: "r", personId: "p", displayName: "Ada", active: true, payDate: "2026-12-16",
       window: { from: "2026-12-01", through: "2026-12-15" }, canDelete: true, analysisRevision: 2,
       totals: { recorded: 500, eligibleTracked: 500, outside: 0, break: 0, inactivity: 0, held: 0, manualExcluded: 0, recommended: 480, approved: 0 } };
-    expect(auditHours({ ...base, status: "needs_review", analysisStatus: "done" })).toEqual({ value: "8h", note: "Estimate · revision 2" });
+    expect(auditHours({ ...base, status: "needs_review", analysisStatus: "done" })).toEqual({ value: "8h 00m", note: "Estimate · revision 2" });
     expect(auditHours({ ...base, status: "approved", analysisStatus: "done", totals: { ...base.totals, approved: 450 } })).toEqual({ value: "7h 30m", note: "Approved · revision 2" });
     expect(auditHours({ ...base, status: "needs_review", analysisStatus: "running" }).value).toBe("—");
     expect(auditHours({ ...base, status: "failed", analysisStatus: "failed", analysisRevision: 0 })).toEqual({ value: "—", note: "Analysis failed" });

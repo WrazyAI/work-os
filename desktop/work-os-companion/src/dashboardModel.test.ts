@@ -1,15 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildWorkdayDashboardModel, dashboardRemainingLabel, resolveDashboardShift } from "./dashboardModel";
 import type { AttendanceProjection } from "./types";
 import type { ShiftPulse } from "./shiftPulse";
 
+// The fixtures are from 2026, and a date leaves out only the current year.
+vi.setSystemTime("2026-12-23T12:00:00Z");
+
 const pulse: ShiftPulse = {
-  elapsedLabel: "03:00",
-  breakLabel: "00:00",
+  elapsedLabel: "3h 00m",
+  breakLabel: "0m",
   breakSeconds: 0,
   progressPercent: 37.5,
-  observedElapsedLabel: "02:54",
-  observedBreakLabel: "00:00",
+  observedElapsedLabel: "2h 54m",
+  observedBreakLabel: "0m",
   schedulePhase: "in_progress",
 };
 
@@ -90,7 +93,7 @@ describe("buildWorkdayDashboardModel", () => {
 
   it("formats provider freshness for people and keeps the schedule timezone", () => {
     const model = buildWorkdayDashboardModel(input({ timezone: "UTC" }));
-    expect(model.sync.detail).toBe("Updated September 20, 12:00 PM");
+    expect(model.sync.detail).toBe("Updated Sep 20, 12:00 PM");
   });
 
   it("uses the configured next window when the day endpoint has no resolved shift", () => {

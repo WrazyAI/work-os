@@ -4,6 +4,7 @@ import { AgentAccessSettings, agentAccessViewDescription } from "./AgentAccessSe
 import { SettingsPageHead, SETTINGS_TITLE_ID } from "./SettingsPageHead";
 import { SettingsBlock, type SettingsPageId, type SettingsPageMeta } from "./settingsSections";
 import type { PersonalSettingsProps } from "./PersonalSettings";
+import { Button } from "./ui/Button";
 
 type SettingsContentProps = PersonalSettingsProps & {
   active: SettingsPageId;
@@ -47,9 +48,7 @@ export function SettingsContent({ active, pages, ...props }: SettingsContentProp
       {...(inAgentAccess ? {
         title: "Agent access",
         description: agentAccessViewDescription(props.agentAccessSurface),
-        lead: <button ref={agentAccessBackRef} type="button" className="settings-view-back" onClick={backToSession}>
-          <ArrowLeft size={15} aria-hidden /> Back to Session
-        </button>,
+        lead: <Button kind="quiet" icon={ArrowLeft} ref={agentAccessBackRef} onClick={backToSession}>Back to Session</Button>,
       } : {})}
     />
     <div className="settings-content-body">

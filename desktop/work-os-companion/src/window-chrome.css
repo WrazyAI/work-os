@@ -3,12 +3,7 @@
    and action. theme.css carries the dark values. */
 :root {
   --window-chrome-height: 0px;
-  --wc-bar: #f3f1e9;
-  --wc-raised: #fffdf8;
-  --wc-ink: #191b16;
-  --wc-muted: #5d5f56;
-  --wc-hover: color-mix(in srgb, var(--wc-ink) 8%, transparent);
-  --wc-shadow: 0 0 0 1px #15170f1a, 0 18px 50px #171a1333;
+  --wc-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-ink) 10%, transparent), 0 18px 50px color-mix(in srgb, var(--ui-ink) 20%, transparent);
 }
 
 html.window-chrome-active {
@@ -86,11 +81,11 @@ html.window-chrome-active body {
   display: block;
   height: 12px;
   margin-bottom: -12px;
-  background: linear-gradient(to bottom, var(--wc-bar), color-mix(in srgb, var(--wc-bar) 72%, transparent) 40%, color-mix(in srgb, var(--wc-bar) 22%, transparent) 75%, transparent);
+  background: linear-gradient(to bottom, var(--ui-ground), color-mix(in srgb, var(--ui-ground) 72%, transparent) 40%, color-mix(in srgb, var(--ui-ground) 22%, transparent) 75%, transparent);
   pointer-events: none;
 }
 
-/* Keeps the rail's and masthead's own z-index inside the page, below that edge.
+/* Keeps the rail's and page header's own z-index inside the page, below that edge.
    The entrance animation does this too, but not with reduced motion. */
 .window-chrome-content .workspace {
   isolation: isolate;
@@ -139,8 +134,8 @@ html.modal-open .window-chrome-content {
      needs more room, the name moves over and shortens before anything else. */
   grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
-  background: var(--wc-bar);
-  color: var(--wc-ink);
+  background: var(--ui-ground);
+  color: var(--ui-text);
   font: 560 13px/18px TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   letter-spacing: -0.012em;
   white-space: nowrap;
@@ -196,12 +191,12 @@ html.modal-open .window-chrome-content {
 }
 
 .wc-trigger > svg {
-  color: var(--wc-muted);
+  color: var(--ui-muted);
 }
 
 .wc-bar :is(.wc-trigger, .wc-controls button):hover,
 .wc-bar .wc-trigger.is-open {
-  background: var(--wc-hover);
+  background: var(--ui-hover);
 }
 
 /* Nightly is a release-channel state, not a warning: a quiet violet moon
@@ -229,7 +224,7 @@ html.modal-open .window-chrome-content {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: var(--wc-muted);
+  color: var(--ui-muted);
 }
 
 /* On shift is filled, off shift is an empty ring, administration is square:
@@ -239,7 +234,7 @@ html.modal-open .window-chrome-content {
   height: 7px;
   box-sizing: border-box;
   border-radius: 50%;
-  background: var(--sidebar-on);
+  background: var(--ui-live);
 }
 
 .wc-status.is-off > i {
@@ -249,7 +244,7 @@ html.modal-open .window-chrome-content {
 
 .wc-status.is-admin > i {
   border-radius: 2px;
-  background: var(--sidebar-admin-dot);
+  background: var(--ui-accent);
 }
 
 /* An update put off with Later stays in the caption until it installs. */
@@ -261,8 +256,8 @@ html.modal-open .window-chrome-content {
   height: 26px;
   padding: 0 10px 0 8px;
   border-radius: 8px;
-  background: #d2fc64;
-  color: #191b16;
+  background: var(--ui-lime);
+  color: var(--ui-ink);
   font-weight: 640;
   cursor: pointer;
 }
@@ -274,11 +269,11 @@ html.modal-open .window-chrome-content {
 }
 
 .wc-bar .wc-update-tab:hover {
-  background: #c4f04e;
+  background: var(--ui-lime);
 }
 
 .wc-bar .wc-update-tab:focus-visible {
-  outline-color: var(--wc-ink);
+  outline-color: var(--ui-text);
   outline-offset: 2px;
 }
 
@@ -301,8 +296,8 @@ html.modal-open .window-chrome-content {
 }
 
 .wc-bar .wc-controls .wc-close:hover {
-  background: #c42b1c;
-  color: #fff;
+  background: var(--ui-late);
+  color: var(--ui-white);
 }
 
 /* One sheet: the places on the left, what you can do on a tinted leaf beside
@@ -320,7 +315,7 @@ html.modal-open .window-chrome-content {
   overscroll-behavior: contain;
   padding: 6px;
   border-radius: 14px;
-  background: var(--wc-raised);
+  background: var(--ui-sheet);
   box-shadow: var(--wc-shadow);
 }
 
@@ -342,7 +337,7 @@ html.modal-open .window-chrome-content {
   gap: 12px;
   padding: 6px;
   border-radius: 9px;
-  background: var(--wc-bar);
+  background: var(--ui-ground);
 }
 
 /* Quit keeps the last line of the leaf, away from everything else. */
@@ -389,7 +384,7 @@ html.modal-open .window-chrome-content {
 }
 
 .wc-menu-heading small {
-  color: var(--wc-muted);
+  color: var(--ui-muted);
   font-size: 12px;
   font-weight: 500;
 }
@@ -417,7 +412,7 @@ html.modal-open .window-chrome-content {
 }
 
 .wc-menu kbd {
-  color: var(--wc-muted);
+  color: var(--ui-muted);
   font: inherit;
   font-size: 12px;
   font-weight: 500;
@@ -425,24 +420,24 @@ html.modal-open .window-chrome-content {
 }
 
 .wc-menu button:is(:hover, :focus-visible):not(:disabled) {
-  background: var(--wc-hover);
+  background: var(--ui-hover);
 }
 
 .wc-menu button:disabled {
-  color: var(--wc-muted);
+  color: var(--ui-muted);
   opacity: 1;
 }
 
 .wc-menu button[aria-current],
 .wc-menu button[aria-current]:is(:hover, :focus-visible) {
-  background: var(--sidebar-active);
-  color: var(--sidebar-active-ink);
+  background: var(--ui-lime);
+  color: var(--ui-on-lime);
   font-weight: 660;
 }
 
 .wc-bar[data-tone="admin"] .wc-menu button[aria-current] {
-  background: var(--sidebar-admin);
-  color: var(--sidebar-admin-ink);
+  background: var(--ui-cobalt);
+  color: var(--ui-on-cobalt);
 }
 
 .wc-menu button[aria-current] kbd {
@@ -477,12 +472,12 @@ html.modal-open .window-chrome-content {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--ui-ink) 16%, transparent);
 }
 
-.wc-traffic-close { background: #ff5f57; }
-.wc-traffic-min { background: #febc2e; }
-.wc-traffic-zoom { background: #28c840; }
+.wc-traffic-close { background: var(--ui-mac-close); }
+.wc-traffic-min { background: var(--ui-mac-minimize); }
+.wc-traffic-zoom { background: var(--ui-mac-zoom); }
 
 @media (max-width: 580px) {
   .wc-page {

@@ -4,6 +4,7 @@ import type { DailyPlan } from "./types";
 import { buildFocusPlan, type FocusPlanGroup } from "./focusPlan";
 import { useModalScrollLock } from "./modalScrollLock";
 import type { TaskRow } from "./taskWorkspace";
+import { Button, IconButton } from "./ui/Button";
 
 /** The plan's parent rows stay closed by default; each one owns its subtasks. */
 export function FocusPlanList({ groups, expandedIds, onToggle }: {
@@ -128,28 +129,28 @@ export function TaskFocusDetails({ text, provenance, date, historical, plan, tas
   });
 
   return <>
-    <section className={`panel task-agenda-strip ${historical ? "historical" : ""}`} aria-label="Agenda" onClick={(event) => {
+    <section className={`panel task-agenda-strip ${historical ? "historical" : ""}`} data-sheet="cobalt" aria-label="Agenda" onClick={(event) => {
       if (!(event.target as Element).closest("button, a, input, select, textarea")) openDialog();
     }}>
       {children}
-      <button ref={trigger} className="task-focus-details-trigger" type="button" aria-haspopup="dialog" aria-label="Open focus details" title="Open focus details" onClick={openDialog}><span className="task-focus-details-label">Open focus</span><ChevronRight size={16} aria-hidden="true" /></button>
+      <Button ref={trigger} kind="quiet" trailingIcon={ChevronRight} className="task-focus-details-trigger" aria-haspopup="dialog" aria-label="Open focus details" title="Open focus details" onClick={openDialog}>Open focus</Button>
     </section>
     {open && <dialog ref={dialog} tabIndex={-1} className={`task-focus-dialog${closing ? " is-closing" : ""}`} aria-labelledby="task-focus-dialog-title" onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={(event) => {
       if (event.target !== event.currentTarget) return;
       const bounds = event.currentTarget.getBoundingClientRect();
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dismiss();
     }}>
-      <header><div><small>{date} <span className="task-focus-date-separator">/</span> {historical ? "Workday" : "My Day"}</small><h2 id="task-focus-dialog-title">{historical ? "Workday focus" : "Today’s focus"}</h2></div><button type="button" aria-label="Close focus details" title="Close focus details" onClick={() => dismiss()}><X size={18} /></button></header>
+      <header><div><small>{date} <span className="task-focus-date-separator">/</span> {historical ? "Workday" : "My Day"}</small><h2 id="task-focus-dialog-title">{historical ? "Workday focus" : "Today’s focus"}</h2></div><IconButton icon={X} label="Close focus details" onClick={() => dismiss()} /></header>
       <div className="task-focus-dialog-body">
-        <section className="task-focus-statement"><div className="task-focus-statement-heading"><span className="task-focus-target"><Target size={18} aria-hidden="true" /></span><span>The focus</span></div><p>{text}</p><small>{provenance}</small></section>
+        <section className="task-focus-statement" data-sheet="cobalt"><div className="task-focus-statement-heading"><span className="task-focus-target"><Target size={18} aria-hidden="true" /></span><span>The focus</span></div><p>{text}</p><small>{provenance}</small></section>
         <section className="task-focus-plan" aria-label="Selected planned tasks"><div className="task-focus-plan-heading"><div><h3>On the plan</h3><p>{plan ? planGroups.total ? `${planGroups.completed} of ${planGroups.total} recorded done` : "No items were selected for this plan." : "No plan recorded for this day"}</p></div>{planGroups.total > 0 && <span aria-label={`${planGroups.total} planned tasks`}>{planGroups.total}</span>}</div>
           {planGroups.total > 0 ? <FocusPlanList groups={planGroups.groups} expandedIds={expandedIds} onToggle={toggleGroup} /> : <p className="task-focus-plan-empty">{plan ? "No items were selected for this plan." : "Your focus is available above."}</p>}
         </section>
       </div>
       <footer>
         {historical
-          ? <button type="button" onClick={() => dismiss()}>Close</button>
-          : <button type="button" onClick={() => dismiss(onEdit)}>Edit focus</button>}
+          ? <Button onClick={() => dismiss()}>Close</Button>
+          : <Button kind="primary" onClick={() => dismiss(onEdit)}>Edit focus</Button>}
       </footer>
     </dialog>}
   </>;

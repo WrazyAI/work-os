@@ -50,8 +50,7 @@ from their generic messages. No error classification itself replaces data.
 
 A crash and a vault that will not open share one full-window surface,
 [StopScreen.tsx](../../../desktop/work-os-companion/src/StopScreen.tsx): the
-redesigned pages' paper (`#f3f1e9` light, `#232422` dark, never the older
-`--canvas`) with the title bar in the same tint, a plain title, the bounded
+redesigned pages' paper (`--ui-ground`) with the title bar in the same tint, a plain title, the bounded
 explanation, one lime action, and quieter alternatives beside it. Focus lands on
 the title, never a button, so a key already on its way presses nothing.
 

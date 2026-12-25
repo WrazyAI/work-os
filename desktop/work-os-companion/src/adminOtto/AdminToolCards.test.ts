@@ -43,7 +43,7 @@ describe("admin read cards", () => {
     const html = read(result);
     expect(html).toContain(`admin-tool-record--${source}`);
     expect(html).toContain("Ada");
-    expect(html).toContain("Oct 26, 2026");
+    expect(html).toContain("Oct 26");
     expect(html).toContain("&lt;script&gt;");
     expect(html).not.toContain("<script>");
   });
@@ -101,7 +101,7 @@ describe("admin explicit approvals", () => {
     const html = batch([action()]);
     expect(html).toContain("Prepare launch");
     expect(html).toContain("Ada");
-    expect(html).toContain("Nov 6, 2026");
+    expect(html).toContain("Nov 6");
     expect(html).toContain("Create task");
     expect(html).not.toMatch(/private-person|private-preview|Priority|→|Expires/);
   });

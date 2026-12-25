@@ -1,33 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  comparablePeriod,
-  consistencyChips,
-  dailyPlanProgress,
-  flowBreakdown,
-  formatInsightDayHeading,
-  formatInsightDuration,
-  formatInsightMetricComparison,
-  formatInsightMetricValue,
-  formatInsightPeriod,
-  heatmapCells,
-  heatmapColumns,
-  insightAppTime,
-  insightChartData,
-  insightComparisonRows,
-  insightMetricValue,
-  insightRangeLength,
-  insightRangeSummary,
-  insightSeries,
-  niceCeil,
-  niceTicks,
-  onTimeRate,
-  planStatusLabel,
-  sharePercent,
-  shiftInsightPeriod,
-  trendAxis,
-  trendLineSegments,
-  trendSummary,
-  updateKindBreakdown,
+  comparablePeriod, consistencyChips, dailyPlanProgress, flowBreakdown, formatInsightMetricComparison, formatInsightMetricValue,
+  heatmapCells, heatmapColumns, insightAppTime, insightChartData, insightComparisonRows, insightMetricValue, insightRangeLength,
+  insightRangeSummary, insightSeries, niceCeil, niceTicks, onTimeRate, planStatusLabel, sharePercent, shiftInsightPeriod, trendAxis,
+  trendLineSegments, trendSummary, updateKindBreakdown,
 } from "./insights";
 import type { DayData, InsightDay, InsightsData } from "./types";
 
@@ -306,22 +282,13 @@ describe("Press insights presentation helpers", () => {
     expect(shiftInsightPeriod("7d", "not-a-date", -1)).toBeNull();
   });
 
-  it("formats period ranges in letter months and handles single/cross-year ranges", () => {
-    expect(formatInsightPeriod("2026-09-07", "2026-09-13")).toBe("Sep 7 – Sep 13, 2026");
-    expect(formatInsightPeriod("2026-09-12", "2026-09-12")).toBe("Sep 12, 2026");
-    expect(formatInsightPeriod("2025-12-28", "2026-01-03")).toBe("Dec 28, 2025 – Jan 3, 2026");
-    expect(formatInsightPeriod("", "2026-09-13")).toBe("—");
-    expect(formatInsightDayHeading("2026-09-12")).toBe("Saturday, September 12");
-  });
-
   it("formats metric totals and comparisons with exact units", () => {
     expect(insightMetricValue({ tasksCompleted: 3, observedSeconds: 7200, updates: 2 }, "tasks")).toBe(3);
     expect(insightMetricValue({ tasksCompleted: 3, observedSeconds: 7200, updates: 2 }, "session")).toBe(7200);
     expect(insightMetricValue({ tasksCompleted: 3, observedSeconds: 7200, updates: 2 }, "checkins")).toBe(2);
     expect(formatInsightMetricValue(7200, "session")).toBe("2h 00m");
-    expect(formatInsightMetricValue(0, "session")).toBe("0h 00m");
-    expect(formatInsightMetricValue(48 * 60, "session")).toBe("0h 48m");
-    expect(formatInsightDuration(0)).toBe("0h 00m");
+    expect(formatInsightMetricValue(0, "session")).toBe("0m");
+    expect(formatInsightMetricValue(48 * 60, "session")).toBe("48m");
     expect(formatInsightMetricValue(12, "tasks")).toBe("12");
     expect(formatInsightMetricComparison("tasks", 30, 24, "7d", true)).toBe("6 more than the previous 7 days");
     expect(formatInsightMetricComparison("tasks", 24, 30, "7d", true)).toBe("6 fewer than the previous 7 days");

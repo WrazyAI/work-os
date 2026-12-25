@@ -1,4 +1,4 @@
-import { Columns2, Rows2 } from "lucide-react";
+import { Columns2, Plus, Rows2 } from "lucide-react";
 import "./styles/paper-tasks.css";
 import { useModalFocusTrap } from "./app/hooks/useModalFocusTrap";
 import { useCallback, useEffect, useState } from "react";
@@ -14,6 +14,9 @@ import { DEFAULT_TASK_SORT, suggestDailyGoal, taskKind, unfinishedBefore, type T
 import { taskDueDateSeed } from "./taskActions";
 import type { DailyPlan } from "./types";
 import { TaskDateNavigator } from "./TaskDateNavigator";
+import { Button } from "./ui/Button";
+import { ViewSwitch } from "./ui/Choice";
+import { PageFrame, PageHeader } from "./ui/PageFrame";
 import { taskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 
 const CURRENT_DATE = "2026-08-21";
@@ -502,14 +505,18 @@ export default function TasksPreview() {
       if (paper && view === "day") location.search = "?preview-today";
       if (paper && view === "insights") location.search = "?preview-insights";
     }} onNewChat={() => undefined} initiallyCollapsed={params.get("sidebar") !== "expanded"} />
-    <div className={`stage${previewHistorical ? "" : " has-dock"}`}><header className="masthead">
-      <div><h1>Tasks</h1></div><div className="mast-actions">
-      {paper && !previewHistorical && <div className="paper-switch" role="group" aria-label="Layout">
-        <button aria-label="Tickets above" title="Tickets above" aria-pressed={!side} onClick={() => switchLayout(false)}><Rows2 size={17}/></button>
-        <button aria-label="Tickets beside" title="Tickets beside" aria-pressed={side} onClick={() => switchLayout(true)}><Columns2 size={17}/></button>
-      </div>}
-      {taskView !== "overdue" && <TaskDateNavigator currentDate={CURRENT_DATE} selectedDate={previewDate} onDate={setPreviewDate} />}
-      {paper ? <span className="avatar">DZ</span> : <button className="avatar">DZ</button>}</div></header>
+    <PageFrame width="standard" className={previewHistorical ? undefined : "has-dock"}>
+      <PageHeader
+        title="Tasks"
+        action={previewHistorical ? null : <Button kind="primary" icon={Plus} onClick={() => setCreateOpen(true)}>Add task</Button>}
+        profile={{ name: "Dana Whitfield", onOpen: () => undefined }}
+      >
+        {paper && !previewHistorical && <ViewSwitch label="Layout" value={side ? "side" : "top"} onChange={(layout) => switchLayout(layout === "side")} items={[
+          { id: "top", label: "Tickets above", icon: Rows2 },
+          { id: "side", label: "Tickets beside", icon: Columns2 },
+        ]} />}
+        {taskView !== "overdue" && <TaskDateNavigator currentDate={CURRENT_DATE} selectedDate={previewDate} onDate={setPreviewDate} />}
+      </PageHeader>
       <TasksWorkspace
         upNext={paper ? {
           task: pinnedTask ?? null,
@@ -617,6 +624,6 @@ export default function TasksPreview() {
         }}
         onClose={() => setEvidenceScenario(null)}
       />}
-    </div>
+    </PageFrame>
   </div>;
 }

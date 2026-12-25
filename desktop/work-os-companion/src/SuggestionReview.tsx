@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, MessageSquareText, X } from "lucide-react";
 import { decideSuggestion, usePendingSuggestionsQuery } from "./workOsQueries";
@@ -7,8 +7,9 @@ import { MASCOT } from "./mascot";
 import { MascotMark } from "./chat/MascotMark";
 import { useModalScrollLock } from "./modalScrollLock";
 import { renderViewportSurface } from "./viewportSurface";
-import { formatWorkOsDate } from "./dateFormat";
+import { formatWorkOsDay } from "./dateFormat";
 import type { PendingSuggestion } from "./types";
+import { Button, IconButton } from "./ui/Button";
 
 /** Label case for an operation or field key: `add_subtask` -> `Add subtask`. */
 const sentence = (value: string) => value.replaceAll("_", " ").replace(/^./, (char) => char.toUpperCase());
@@ -71,13 +72,13 @@ export function SuggestionReviewBand({ suggestions, loading, error, onOpen, onRe
       </div>
     </div>
     <div className="suggestion-summary-side">
-      {error ? <p className="suggestion-summary-error" role="alert"><span>{error}</span><button type="button" onClick={onRetry}>Retry</button></p>
+      {error ? <p className="suggestion-summary-error" role="alert"><span>{error}</span><Button onClick={onRetry}>Retry</Button></p>
         : loading ? <span className="suggestion-summary-loading" role="status">Loading suggestions…</span>
           : <div className="suggestion-summary-stats" aria-label={`${waiting} waiting, ${attention} need attention`}>
             <span className={waiting > 0 ? "attention" : ""}><b>{waiting}</b><small>waiting</small></span>
             <span className={attention > 0 ? "attention" : ""}><b>{attention}</b><small>need attention</small></span>
           </div>}
-      <button type="button" className="suggestion-summary-view" onClick={onOpen}>Review</button>
+      <Button onClick={onOpen}>Review</Button>
     </div>
   </section>;
 }
@@ -92,7 +93,7 @@ export function SuggestionCard({ proposal, busy, onDecide }: {
   const meta = suggestionStatusMeta(proposal.status);
   const actions = suggestionActions(proposal.status);
   const fields = suggestionFields(proposal);
-  const proposed = /^\d{4}-\d{2}-\d{2}/.test(proposal.created_at) ? formatWorkOsDate(proposal.created_at.slice(0, 10)) : null;
+  const proposed = /^\d{4}-\d{2}-\d{2}/.test(proposal.created_at) ? formatWorkOsDay(proposal.created_at.slice(0, 10)) : null;
   return <article className="suggestion-card" data-status={proposal.status}>
     <header className="suggestion-card-head">
       <div className="suggestion-card-identity">
@@ -111,8 +112,8 @@ export function SuggestionCard({ proposal, busy, onDecide }: {
     <footer className="suggestion-card-foot">
       <small>{proposed ? `Proposed ${proposed}` : "Proposed earlier"}</small>
       <div className="suggestion-card-actions">
-        <button type="button" disabled={busy} onClick={() => onDecide(proposal.id, "reject")}>{actions.reject}</button>
-        {actions.accept ? <button type="button" className="primary" disabled={busy} onClick={() => onDecide(proposal.id, "accept")}><Check size={14} aria-hidden="true" /> {actions.accept}</button> : null}
+        <Button disabled={busy} onClick={() => onDecide(proposal.id, "reject")}>{actions.reject}</Button>
+        {actions.accept ? <Button kind="primary" icon={Check} disabled={busy} onClick={() => onDecide(proposal.id, "accept")}>{actions.accept}</Button> : null}
       </div>
     </footer>
   </article>;
@@ -135,7 +136,7 @@ export function SuggestionReviewModal({ suggestions, busyId, error, onDecide, on
     const frame = window.requestAnimationFrame(() => {
       const dialog = dialogRef.current;
       if (!dialog || dialog.contains(document.activeElement)) return;
-      dialog.querySelector<HTMLElement>(".suggestion-modal-close")?.focus();
+      dialog.querySelector<HTMLElement>('[aria-label="Close suggestion review"]')?.focus();
     });
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") { event.preventDefault(); onCloseRef.current(); return; }
@@ -166,7 +167,7 @@ export function SuggestionReviewModal({ suggestions, busyId, error, onDecide, on
             <h2 id="suggestion-modal-title">Suggestion review</h2>
             <p>Task changes {MASCOT.name} proposed that still need a decision. Nothing is written until you approve it.</p>
           </div>
-          <button type="button" className="suggestion-modal-close" aria-label="Close suggestion review" onClick={onClose}><X size={16} /></button>
+          <IconButton icon={X} label="Close suggestion review" onClick={onClose} />
         </header>
         <div className="suggestion-modal-body">
           {error && <p className="suggestion-modal-error" role="alert">{error}</p>}
