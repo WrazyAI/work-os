@@ -32,12 +32,11 @@ there is never more than one guide per page.
   (accessible name `How <page> works`) reopens the guide for the page on
   screen. Reopening by hand does not consume an unseen guide; acknowledgement
   happens on dismissal.
-- **The film** — one short clip per numbered step, of the real app. **Pilot:** My
-  Day follows the rules below; the other guides still carry the earlier 1000×500,
-  30fps clips from `scripts/shoot-guide-films.mjs`, shown whole inside the new
-  frame until they are re-shot.
-  - `scripts/shoot-guides.mjs` films the sample day in `vite.guides.config.ts` from
-    the shots in `scripts/guides/shots.mjs`: 1600×900 at 60fps, H.264 MP4.
+- **The film** — one short clip per numbered step, of the real app.
+  - `scripts/shoot-guides.mjs` films the shots in `scripts/guides/shots.mjs` at
+    1600×900 and 60fps, H.264 MP4. Employee pages use the sample day in
+    `vite.guides.config.ts`; administration pages use the scripted previews, where
+    approving and filtering really work.
   - One idea per clip, three to five seconds, ending on the result.
   - Every click and keystroke is real input on a real control. The page's clock,
     timers and animations advance exactly one frame per picture, so the app's own
@@ -73,17 +72,11 @@ there is never more than one guide per page.
 - **Opt-out** — Settings → Page guides switches automatic guides; the modal's
   quiet action writes the same account flag. The `?` keeps working either way,
   and the tour stays available from Settings whatever the flag says.
-- **Administration** — the seven administration sections carry the same guide
-  contract with their own keys (`admin_overview` … `admin_settings`): one
-  first-visit pass per section, the `?` beside the section title replays it,
-  and the first
-  administration guide offers the workspace tour, which walks the seven
-  sections in order and moves the real workspace. Every administration page is
-  filmed like the employee pages — shot through the admin-shell fixtures boot —
-  so all twelve guides play film; the modal, flags, and opt-out are shared,
-  never a second copy, and the administration Settings page carries the same
-  Page guides group — the automatic-guides switch and `Replay the full tour`,
-  which walks the administration workspace.
+- **Administration** — the eight administration sections, Payroll included, carry
+  the same guides under their own keys (`admin_overview` … `admin_settings`). The
+  first one offers the administration tour, which walks the sections in order and
+  moves the real workspace. The sheet, flags and opt-out are shared, never a
+  second copy, and Settings there has the same Page guides page.
 
 ## Reduced-motion film behavior
 

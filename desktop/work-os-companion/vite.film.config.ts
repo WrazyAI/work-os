@@ -5,7 +5,7 @@ import base from "./vite.config";
 /**
  * The filming build.
  *
- * `scripts/shoot-guide-films.mjs` photographs the real companion, which means it
+ * The tutorial and guide recorders photograph the real companion, which means it
  * needs the development-only scaffolding: the `?offline` fixture boot and the
  * `?preview-*` routes. It also needs the app to behave like the app — under the
  * dev server a single click re-renders this very large component tree slowly

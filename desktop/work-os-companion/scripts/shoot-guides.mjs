@@ -5,13 +5,14 @@
  *   npx vite build --config vite.guides.config.ts
  *   node scripts/shoot-guides.mjs day            # film a guide
  *   node scripts/shoot-guides.mjs day --clip=2   # one step of it
- *   node scripts/shoot-guides.mjs day --draft    # quick look: 20fps, nothing published
+ *   node scripts/shoot-guides.mjs day --draft    # quick look: small, 10fps, nothing published
  *
  * The page's clock, timers and animations stand still between frames and move on
  * by exactly one frame each time, so a slow computer films the same thing as a
  * fast one. Clicks and typing are real input on the real app. Nothing reaches a
  * server. Shots live in `guides/shots.mjs`.
  *
+ * Clips film one at a time; GUIDE_JOBS=3 uses a free computer better.
  * CHROMIUM_PATH picks a browser when Playwright's own is not installed.
  */
 import { spawn } from "node:child_process";
@@ -31,9 +32,8 @@ const draft = args.includes("--draft");
 const only = args.find((arg) => arg.startsWith("--clip="))?.slice(7);
 const guide = args.find((arg) => !arg.startsWith("--")) ?? "day";
 const OUT = draft ? resolve(process.env.GUIDE_DRAFTS ?? resolve(APP, "dist-guides/drafts")) : resolve(APP, "public/guides");
-const FPS = draft ? 20 : 60;
-const WINDOW = { width: 1280, height: 720 };
-const PICTURE = { width: 1600, height: 900 };
+const FPS = draft ? 10 : 60;
+const PICTURE = draft ? { width: 800, height: 450 } : { width: 1600, height: 900 };
 const START = new Date("2026-11-04T10:12:00");
 
 const smooth = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -51,6 +51,7 @@ await once(server, "listening");
 const base = `http://127.0.0.1:${server.address().port}`;
 
 async function film(browser, id, clip) {
+  const WINDOW = clip.window ?? { width: 1280, height: 720 };
   const context = await browser.newContext({ viewport: WINDOW, deviceScaleFactor: 1, colorScheme: "light" });
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
@@ -64,14 +65,17 @@ async function film(browser, id, clip) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(1500);
   await clip.before?.(page);
+  await page.mouse.move(clip.pointer?.x ?? 900, clip.pointer?.y ?? 760);
+  await page.waitForTimeout(400);
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
 
   const name = `${guide}-${id}`;
   const file = join(OUT, `${name}.mp4`);
   const encoder = spawn("ffmpeg", ["-y", "-v", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "pipe:0",
-    "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", draft ? "veryfast" : "slower", "-crf", process.env.GUIDE_CRF ?? "23", "-tune", "animation",
+    "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", draft ? "veryfast" : "slow", "-crf", process.env.GUIDE_CRF ?? "25", "-tune", "animation",
     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-g", String(FPS), "-movflags", "+faststart", file], { stdio: ["pipe", "ignore", "inherit"] });
   const encoded = once(encoder, "exit");
+  encoder.stdin.on("error", () => undefined);
   const cdp = await context.newCDPSession(page);
 
   let frames = 0;
@@ -152,14 +156,22 @@ async function film(browser, id, clip) {
         const area = typeof target === "string" ? await box(target) : target;
         const width = WINDOW.width / zoom;
         const height = width * 9 / 16;
-        to = { width, x: Math.min(WINDOW.width - width, Math.max(0, area.x + area.width / 2 - width / 2 + dx)), y: Math.min(WINDOW.height - height, Math.max(0, area.y + area.height / 2 - height / 2 + dy)) };
+        to = { width, x: Math.min(WINDOW.width - width, Math.max(0, area.x + area.width / 2 - width / 2 + dx)), // Something taller than the picture keeps its heading in view.
+          y: Math.min(WINDOW.height - height, Math.max(0, (area.height > height ? area.y - 10 : area.y + area.height / 2 - height / 2) + dy)) };
       }
       camera = { from, to, start: frames * 1000 / FPS, ms };
     },
     async cut(target, options) { await act.look(target, { ...options, ms: 1 }); camera.from = camera.to; },
     see: (selector) => box(selector),
   };
-  await clip.shots(act);
+  try {
+    await clip.shots(act);
+  } catch (error) {
+    // Name the clip, keep what was on screen, and leave no encoder waiting.
+    encoder.kill("SIGKILL");
+    if (last) writeFileSync(join(OUT, `${name}-failed.jpg`), last);
+    throw new Error(`${name}: ${error.message.replace(`${name}: `, "").split("\n")[0]}`);
+  }
   encoder.stdin.end();
   const [code] = await encoded;
   if (code !== 0) throw new Error(`${name}: the encoder failed`);
@@ -172,8 +184,15 @@ async function film(browser, id, clip) {
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const started = performance.now();
+if (!GUIDES[guide]) throw new Error(`No shots for ${guide}. Guides: ${Object.keys(GUIDES).join(", ")}`);
 const clips = Object.entries(GUIDES[guide]).filter(([id]) => !only || id === only);
-const results = await Promise.allSettled(clips.map(([id, clip]) => film(browser, id, clip)));
+const results = [];
+const waiting = [...clips];
+await Promise.all(Array.from({ length: Number(process.env.GUIDE_JOBS ?? 1) }, async () => {
+  for (let next = waiting.shift(); next; next = waiting.shift()) {
+    results.push(await film(browser, ...next).then((value) => ({ status: "fulfilled", value }), (reason) => ({ status: "rejected", reason })));
+  }
+}));
 await browser.close();
 server.close();
 const failed = results.filter((result) => result.status === "rejected");
@@ -186,7 +205,7 @@ console.log(`${Math.round((performance.now() - started) / 1000)}s to film`);
 if (!draft && !failed.length) {
   for (const { name } of shot) for (const suffix of ["", "-still"]) {
     const jpg = join(OUT, `${name}${suffix}.jpg`);
-    const [code] = await once(spawn("ffmpeg", ["-y", "-v", "error", "-i", jpg, "-c:v", "libwebp", "-quality", "84", join(OUT, `${name}${suffix}.webp`)], { stdio: ["ignore", "ignore", "inherit"] }), "exit");
+    const [code] = await once(spawn("ffmpeg", ["-y", "-v", "error", "-i", jpg, "-c:v", "libwebp", "-quality", "70", join(OUT, `${name}${suffix}.webp`)], { stdio: ["ignore", "ignore", "inherit"] }), "exit");
     if (code !== 0) throw new Error(`${name}: the still failed`);
     rmSync(jpg);
   }

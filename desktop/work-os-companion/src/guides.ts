@@ -1,307 +1,132 @@
-import {
-  Activity,
-  AlertTriangle,
-  Archive,
-  CalendarRange,
-  ClipboardCheck,
-  Eye,
-  FileCheck2,
-  FileText,
-  Filter,
-  Flag,
-  Gauge,
-  Images,
-  Layers,
-  ListChecks,
-  ListTodo,
-  MessageSquareText,
-  Plug,
-  Search,
-  Send,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
-  SquarePen,
-  Sun,
-  Table2,
-  UserRound,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
 import type { GuideView } from "./guideState";
-
-export interface GuideStep {
-  icon: LucideIcon;
-  title: string;
-  body: string;
-}
 
 export interface GuideDefinition {
   /** Header title, e.g. "How My Day works". */
   title: string;
   /** One sentence under the title: what the page is for. */
   promise: string;
-  /** Two or three steps; the modal is small on purpose. */
-  steps: GuideStep[];
+  /** The steps, in order. Each has a clip in guideFilms.ts with the same title. */
+  steps: { title: string; body: string }[];
 }
 
-/**
- * The page guides, one per workspace page: the five employee pages and the
- * seven administration sections. Copy is short and truthful — it describes
- * what the surface does, never scores or promises. Every page is filmed (see
- * guideFilms.ts), and the numbered steps are the film's chapters.
- */
+/** One guide per workspace page. Copy says what the page does, in one short
+ * sentence a step, and never scores or promises. */
 export const PAGE_GUIDES: Record<GuideView, GuideDefinition> = {
   day: {
     title: "How My Day works",
     promise: "Plan it, work it, wrap it up.",
     steps: [
-      {
-        icon: Sun,
-        title: "Set your focus",
-        body: "Write one line about today. Otto shapes a plan, and you confirm it.",
-      },
-      {
-        icon: ListTodo,
-        title: "Work your list",
-        body: "Pin what comes next, then tick it off when it’s done.",
-      },
-      {
-        icon: FileCheck2,
-        title: "Close your day",
-        body: "Near the end of your shift, your report is drafted. Check it, then submit.",
-      },
+      { title: "Set your focus", body: "Write one line about today. Otto shapes a plan, and you confirm it." },
+      { title: "Work your list", body: "Pin what comes next, then tick it off when it’s done." },
+      { title: "Close your day", body: "Near the end of your shift, your report is drafted. Check it, then submit." },
     ],
   },
   tasks: {
     title: "How Tasks works",
-    promise: "Everything you planned and finished, with its source intact.",
+    promise: "Everything on your plate, and everything you’ve finished.",
     steps: [
-      {
-        icon: ListChecks,
-        title: "Pick a view",
-        body: "My day, Unfinished, Completed, or All — date navigation moves through your plan history.",
-      },
-      {
-        icon: SquarePen,
-        title: "Add and change work",
-        body: "Add a task in the composer, or open a task to rename, re-date, or move it.",
-      },
-      {
-        icon: Archive,
-        title: "Complete or archive",
-        body: "Completed work stays as history. Tasks that came from Nifty archive back to Nifty.",
-      },
+      { title: "Pick a view", body: "My day, Unfinished, Overdue, Completed or All tasks." },
+      { title: "Add a task", body: "Give it a name and a due date." },
+      { title: "Open the details", body: "Add subtasks, change the date or attach evidence." },
     ],
   },
   review: {
     title: "How EOD Review works",
-    promise: "Turn the recorded day into a report your manager can review.",
+    promise: "Your day, already written up. You check it and send it.",
     steps: [
-      {
-        icon: Sparkles,
-        title: "Draft it",
-        body: "Create an end-of-day draft. The assistant may write the narrative from your recorded day.",
-      },
-      {
-        icon: Eye,
-        title: "Read the record",
-        body: "Outcomes, proposed changes, and evidence stay separate until you accept each one.",
-      },
-      {
-        icon: Send,
-        title: "Submit",
-        body: "Only what you submit reaches your manager. Draft, pending, approved, and rejected states stay honest.",
-      },
+      { title: "Check the draft", body: "Fix a line, remove one, or add a suggestion." },
+      { title: "See where it came from", body: "Evidence lists the tasks and activity behind the draft." },
+      { title: "Submit it", body: "Read the summary, then send it to your manager." },
     ],
   },
   insights: {
     title: "How Insights works",
-    promise: "Your record, read one stream at a time — never a single score.",
+    promise: "Your own record. It never turns into a score.",
     steps: [
-      {
-        icon: CalendarRange,
-        title: "Choose the range",
-        body: "Look at today, the last 7 days, or the last 30 days.",
-      },
-      {
-        icon: Layers,
-        title: "Read one stream at a time",
-        body: "Completed tasks, plan reliability, updates, and recorded activity context stay separate.",
-      },
-      {
-        icon: ShieldCheck,
-        title: "Keep the labels",
-        body: "Activity context is descriptive. It never proves productivity, effort, or completion.",
-      },
+      { title: "Choose the range", body: "Today, 7 days or 30. Step back to see earlier periods." },
+      { title: "Switch the measure", body: "See finished tasks, session time or check-ins." },
+      { title: "Open a day", body: "Pick a day to see what was recorded." },
     ],
   },
   settings: {
     title: "How Settings works",
-    promise: "Account, device, and workday choices in one calm place.",
+    promise: "Your details, this device and how Otto works with you.",
     steps: [
-      {
-        icon: Search,
-        title: "Find any setting",
-        body: "Search from the top, or choose a category: Account, App, and your data. Back to app returns you where you were.",
-      },
-      {
-        icon: UserRound,
-        title: "Profile in place",
-        body: "Identity, region and time, workday, privacy, and your work profile open on one page, without a modal.",
-      },
-      {
-        icon: SlidersHorizontal,
-        title: "Device and workday",
-        body: "Theme and text size live on Appearance; scheduled check-ins and what the app records live on Workday.",
-      },
+      { title: "Find any setting", body: "Type what you’re after and press Enter." },
+      { title: "Make it yours", body: "Choose light or dark, the text size and Otto’s size." },
+      { title: "Keep your details right", body: "Your name, working hours and privacy are in Profile." },
     ],
   },
   admin_overview: {
     title: "How Overview works",
-    promise: "The team's day and everything that needs a decision, in one place.",
+    promise: "What needs you, and how the team is doing.",
     steps: [
-      {
-        icon: Gauge,
-        title: "See who is working",
-        body: "The roster shows each teammate's attendance state and how fresh their record is.",
-      },
-      {
-        icon: AlertTriangle,
-        title: "Clear what needs attention",
-        body: "Pending reviews, outstanding EODs, overdue tasks, disputed evidence, and blockers lead the page.",
-      },
-      {
-        icon: Activity,
-        title: "Follow the activity",
-        body: "Recent updates, recaps, completions, evidence, and submissions stream beside today's counts.",
-      },
+      { title: "Start with what needs you", body: "Step through the open issues and go straight to each one." },
+      { title: "See who’s on", body: "Open the team list to see who is working, paused or off." },
+      { title: "Catch up on the day", body: "Updates, finished tasks and reports as they come in." },
     ],
   },
   admin_people: {
     title: "How People works",
-    promise: "The roster, and each person's recent record in one drawer.",
+    promise: "Everyone on the team, one click from their day.",
     steps: [
-      {
-        icon: Users,
-        title: "Find the person",
-        body: "The roster lists everyone with their role, schedule, and attendance state.",
-      },
-      {
-        icon: UserRound,
-        title: "Open the record",
-        body: "The drawer carries mappings, schedule and exceptions, and recent workdays.",
-      },
-      {
-        icon: FileText,
-        title: "Read what they filed",
-        body: "Reports, updates and recaps, and a seven-day evidence summary stay beside the person.",
-      },
+      { title: "Find someone", body: "Search by name, email or role, or filter by status." },
+      { title: "Read their day", body: "Pick a person to see today’s recaps, tasks and report." },
+      { title: "Open the full record", body: "Their schedule, recent days, reports and recaps." },
     ],
   },
   admin_tasks: {
     title: "How Tasks & Recaps works",
-    promise: "The organization's task record and read-only recap ledger, each with its evidence intact.",
+    promise: "Every task in the workspace, and the team’s recaps.",
     steps: [
-      {
-        icon: Filter,
-        title: "Filter the record",
-        body: "Switch between Tasks and Recaps, then narrow by status, person, and date without leaving the record.",
-      },
-      {
-        icon: ListChecks,
-        title: "Open a task",
-        body: "A task opens its own detail with status, assignees, and due date intact.",
-      },
-      {
-        icon: ListTodo,
-        title: "Add work for the team",
-        body: "The add-task flow writes a local task into the organization record.",
-      },
+      { title: "Narrow the list", body: "Jump to what’s overdue, or filter by person and project." },
+      { title: "See the week", body: "Calendar shows what is due each day." },
+      { title: "Add work for someone", body: "Name it, choose who does it and when it’s due." },
     ],
   },
   admin_review: {
     title: "How EOD Review works",
-    promise: "Submitted reports, read as documents, and the decision each one needs.",
+    promise: "Read each report, check it, then decide.",
     steps: [
-      {
-        icon: MessageSquareText,
-        title: "Work the queue",
-        body: "Every submitted end-of-day waits in the queue until it is decided. Pick a day to read only its reports.",
-      },
-      {
-        icon: FileText,
-        title: "Read the document",
-        body: "Report, Evidence, Recaps and History sit behind one row of tabs. Previous and Next move through the queue.",
-      },
-      {
-        icon: ClipboardCheck,
-        title: "Decide",
-        body: "Manager notes and an optional manager version are recorded with the decision.",
-      },
+      { title: "Work through the queue", body: "Reports wait here, by day, until you decide." },
+      { title: "Check the evidence", body: "See the work behind a report without leaving it." },
+      { title: "Decide", body: "Approve it, or ask for changes with a note." },
+    ],
+  },
+  admin_payroll: {
+    title: "How Payroll works",
+    promise: "Check the hours, then approve them.",
+    steps: [
+      { title: "Start with what’s flagged", body: "Needs review holds the audits waiting on you." },
+      { title: "Open an audit", body: "See each day’s hours and any question about them." },
+      { title: "Run a new one", body: "Choose a person and a pay period." },
     ],
   },
   admin_insights: {
     title: "How Insights works",
-    promise: "The written brief, measured ranges, and each person's facts — never a score.",
+    promise: "How the team’s work is going, without scores.",
     steps: [
-      {
-        icon: Gauge,
-        title: "Set the range",
-        body: "Fixed ranges compare the selected period with the equal period before it.",
-      },
-      {
-        icon: Sparkles,
-        title: "Read the brief and measurements",
-        body: "A written brief and a metric strip sit above the daily-record chart.",
-      },
-      {
-        icon: Table2,
-        title: "Open a person's facts",
-        body: "The per-person table opens a detail drawer; activity stays context, never a productivity score.",
-      },
+      { title: "Set the range", body: "Compare 7, 30 or 90 days with the period before." },
+      { title: "Switch the measure", body: "Tasks, session time, check-ins or reports." },
+      { title: "Look at one person", body: "Open someone’s own numbers from the list." },
     ],
   },
   admin_evidence: {
     title: "How Evidence works",
-    promise: "The organization's record, its integrations, and when a frame may be opened.",
+    promise: "The record behind the work, and what’s missing from it.",
     steps: [
-      {
-        icon: Images,
-        title: "Filter the record",
-        body: "Read records by day, or open an employee’s folder. Search, person, source, and dates follow you between them.",
-      },
-      {
-        icon: Plug,
-        title: "Check the integrations",
-        body: "Connections shows each provider, its repositories, and the accounts still waiting for a person.",
-      },
-      {
-        icon: Flag,
-        title: "Open a flagged frame",
-        body: "Screenshot access is limited to flagged or disputed items, with a recorded reason and an audit entry.",
-      },
+      { title: "Filter the record", body: "By kind, person, source or date." },
+      { title: "Open a record", body: "See what happened, when, and whose work it was." },
+      { title: "Find the gaps", body: "Coverage shows the days with nothing recorded." },
     ],
   },
   admin_settings: {
     title: "How Settings works",
-    promise: "Your own settings first, then the workspace's features, members, and connections.",
+    promise: "Your settings, and the workspace’s.",
     steps: [
-      {
-        icon: UserRound,
-        title: "Your settings first",
-        body: "Your profile, device, appearance, and page guides sit in the rail above the workspace's own configuration.",
-      },
-      {
-        icon: SlidersHorizontal,
-        title: "Features and status",
-        body: "Workspace status and feature switches are separate pages; a switch applies to every member.",
-      },
-      {
-        icon: Users,
-        title: "Members, teams, and connections",
-        body: "Memberships, roles, teams, and the provider connections that feed the record each open on their own page.",
-      },
+      { title: "Yours or the workspace’s", body: "Personal is just for you. Workspace applies to everyone." },
+      { title: "Choose who counts", body: "In People, switch off test accounts and shared inboxes." },
+      { title: "Manage access", body: "Members decides who can sign in. Teams decides who reviews whom." },
     ],
   },
 };

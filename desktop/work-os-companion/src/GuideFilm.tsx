@@ -42,7 +42,7 @@ export default function GuideFilm({ view, films, step, take, autoplay, onPlaying
 
   if (!film) return <div className="guide-film is-missing" data-guide-view={view}><p>This guide’s film is not on this device.</p></div>;
   return <div id="page-guide-art" className="guide-film" data-guide-view={view}>
-    <img key={film.file} src={(!autoplay && film.still) || film.poster} alt="" draggable={false} />
+    <img key={film.file} src={autoplay ? film.poster : film.still} alt="" draggable={false} />
     {films.map((clip, index) => index === step || index === step + 1 ? <video
       key={clip.file}
       ref={(video) => { if (video) videos.current.set(index, video); else videos.current.delete(index); }}
