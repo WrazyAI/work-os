@@ -22,6 +22,7 @@ export const ADMIN_GUIDE_VIEWS = [
   "admin_people",
   "admin_tasks",
   "admin_review",
+  "admin_payroll",
   "admin_insights",
   "admin_evidence",
   "admin_settings",
@@ -126,11 +127,6 @@ export function queueGuidePreferenceWrite(
   return tail.catch(() => undefined).then(write);
 }
 
-/** The films still show the app from before the redesign, so no guide opens by
- * itself and the tour is not offered until they are re-shot. Nobody's first
- * visit or saved choice is touched, and the ? beside a page title still works. */
-export const GUIDES_PAUSED = true;
-
 export type GuideDecision =
   /** Nothing to decide yet (flags unknown, no page, or already evaluated). */
   | { action: "wait" }
@@ -148,9 +144,7 @@ export function decideGuideOpen(options: {
   evaluatedView: string | null;
   blocked: boolean;
   state: GuideState;
-  paused?: boolean;
 }): GuideDecision {
-  if (options.paused) return { action: "wait" };
   if (!options.enabled || !options.trusted || !options.activeView) return { action: "wait" };
   if (options.evaluatedView === options.activeView) return { action: "wait" };
   if (options.blocked || !guideAutoOpens(options.state, options.activeView)) return { action: "skip" };
@@ -189,12 +183,12 @@ export function reconcileGuideState(
 /** The administration sections were named to read well on their own; their
  * guide keys are the same names under an `admin_` prefix, so a flag can never
  * be mistaken for an employee page's. */
-const ADMIN_GUIDE_FOR_SECTION: Record<AdminSection, AdminGuideView | null> = {
+const ADMIN_GUIDE_FOR_SECTION: Record<AdminSection, AdminGuideView> = {
   overview: "admin_overview",
   people: "admin_people",
   tasks: "admin_tasks",
   review: "admin_review",
-  payroll: null,
+  payroll: "admin_payroll",
   insights: "admin_insights",
   evidence: "admin_evidence",
   settings: "admin_settings",
@@ -205,15 +199,14 @@ const ADMIN_SECTION_FOR_GUIDE: Record<AdminGuideView, AdminSection> = {
   admin_people: "people",
   admin_tasks: "tasks",
   admin_review: "review",
+  admin_payroll: "payroll",
   admin_insights: "insights",
   admin_evidence: "evidence",
   admin_settings: "settings",
 };
 
 /** The guide that answers for an administration section. */
-export function guideViewForAdminSection(section: Exclude<AdminSection, "payroll">): AdminGuideView;
-export function guideViewForAdminSection(section: AdminSection): AdminGuideView | null;
-export function guideViewForAdminSection(section: AdminSection): AdminGuideView | null {
+export function guideViewForAdminSection(section: AdminSection): AdminGuideView {
   return ADMIN_GUIDE_FOR_SECTION[section];
 }
 

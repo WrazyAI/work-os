@@ -48,7 +48,7 @@ test("guide state normalizes malformed rows and drops unknown keys", () => {
 test("guide keys are an explicit allowlist covering both workspaces", () => {
   assert.deepEqual([...WORK_OS_GUIDE_KEYS], [
     "day", "tasks", "review", "insights", "settings",
-    "admin_overview", "admin_people", "admin_tasks", "admin_review", "admin_insights", "admin_evidence", "admin_settings",
+    "admin_overview", "admin_people", "admin_tasks", "admin_review", "admin_payroll", "admin_insights", "admin_evidence", "admin_settings",
   ]);
   assert.equal(isWorkOsGuideKey("day"), true);
   assert.equal(isWorkOsGuideKey("admin_overview"), true);

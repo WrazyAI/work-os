@@ -83,7 +83,7 @@ import { useSettingsNavigation } from "./settingsNavigation";
 import PageGuide from "./PageGuide";
 import GuideTour, { ADMIN_TOUR_PAGES } from "./GuideTour";
 import { usePageGuides } from "./usePageGuides";
-import { GUIDES_PAUSED, adminSectionForGuideView, guideViewForAdminSection, guideViewForSidebar, isAdminGuideView, type GuideView } from "./guideState";
+import { adminSectionForGuideView, guideViewForAdminSection, guideViewForSidebar, isAdminGuideView, type GuideView } from "./guideState";
 import { DEFAULT_RECAP_VOICE, normalizeRecapVoice, RECAP_VOICE_EVENT } from "./recapSpeech";
 import { SnowToggle, WinterSnow } from "./winter/WinterSnow";
 import { APPEARANCE_DEFAULTS, APPEARANCE_EVENT, applyAppearance, normalizeAppearance, rememberTheme, watchSystemTheme, type MascotSize, type TextSize, type ThemePreference } from "./appearance";
@@ -1199,10 +1199,11 @@ export default function App() {
   /** The guide that answers for the page on screen: the administration
    * sections have their own guides, keyed and worded for that surface. */
   const pageGuideView = adminWorkspaceBranch ? guideViewForAdminSection(adminSection) : guideViewForSidebar(view);
-  const welcomeBusyRef = useRef(true);
+  /** Setup or a welcome is up. It is worked out further down, from what the guides know. */
+  const [scenePlaying, setScenePlaying] = useState(true);
   const pageGuideLabel = views.find((item) => item.id === view)?.label ?? "this page";
   const {
-    open: openPageGuide,
+    open: pageGuide,
     autoOpen: pageGuideAutoOpen,
     firstVisit: pageGuideFirstVisit,
     openGuide,
@@ -1217,7 +1218,7 @@ export default function App() {
     enabled: (!!session || ADMIN_SHELL_BOOT) && !syncBypass,
     organizationId: session?.organizationId ?? (ADMIN_SHELL_BOOT ? ADMIN_SHELL_SESSION.organizationId : null),
     activeView: pageGuideView,
-    blocked: activeOverlaysOpen || themePromptOpen || !themeSettingsLoaded || welcomeBusyRef.current,
+    blocked: activeOverlaysOpen || themePromptOpen || !themeSettingsLoaded || scenePlaying,
     fixture: ADMIN_SHELL_GUIDE_STATE ?? undefined,
   });
   /** Someone who knew the old look is shown the new one, once, over the page
@@ -1241,7 +1242,9 @@ export default function App() {
   useEffect(() => { if (welcome.setup) setAdminSection("overview"); }, [welcome.setup]);
   /** A scene is over the page, so nothing else opens by itself. */
   const sceneBusy = welcome.busy || firstRun.up;
-  welcomeBusyRef.current = sceneBusy;
+  if (scenePlaying !== sceneBusy) setScenePlaying(sceneBusy);
+  /** A guide due during the scene waits, and shows once the page is theirs. */
+  const openPageGuide = sceneBusy ? null : pageGuide;
   const pageRef = useRef<HTMLDivElement>(null);
   const navigateAdmin = useCallback((next: AdminSection, focus?: AdminSectionFocus) => {
     setAdminSection(next);
@@ -1336,11 +1339,13 @@ export default function App() {
   const navigateAdminGuide = useCallback((guide: GuideView) => {
     const section = adminSectionForGuideView(guide);
     if (section) navigateAdmin(section);
-  }, [navigateAdmin]);
+    markSeen(guide);
+  }, [markSeen, navigateAdmin]);
   /** The employee tour lands on sidebar pages and leaves admin views alone. */
   const navigateEmployeeGuide = useCallback((guide: GuideView) => {
     if (!isAdminGuideView(guide)) setView(guide);
-  }, []);
+    markSeen(guide);
+  }, [markSeen]);
   const chooseTheme = useCallback(async (next: ThemePreference, options: { markSeen?: boolean } = {}) => {
     const request = ++themeRequestRef.current;
     setTheme(next);
@@ -5963,7 +5968,7 @@ export default function App() {
 
   /* The whole-workspace tour walks the pages of the branch that offers it:
    * the employee pages or the administration sections. */
-  const offerWorkspaceTour = !GUIDES_PAUSED && pageGuideAutoOpen && pageGuideFirstVisit && (employeeWorkspaceBranch || adminWorkspaceBranch);
+  const offerWorkspaceTour = pageGuideAutoOpen && pageGuideFirstVisit && (employeeWorkspaceBranch || adminWorkspaceBranch);
 
   /* The global overlay layer: every branch that can show these surfaces mounts
    * this exact fragment — the employee workspace and the administration shell —
@@ -5981,7 +5986,7 @@ export default function App() {
     />}
     {whatsNew && whatsNewNotes && <WhatsNewModal displayVersion={displayUpdateVersion(whatsNew.version)} bullets={whatsNewNotes.bullets} history={whatsNewNotes.history} onClose={() => setWhatsNew(null)} />}
     {debugPageGuide && <PageGuide view={debugPageGuide} autoOpen={pageGuideAutoOpen} developerPreview onClose={() => setDebugPageGuide(null)} onDisableAutoOpen={() => undefined} />}
-    {!debugPageGuide && openPageGuide && <PageGuide view={openPageGuide} autoOpen={pageGuideAutoOpen} paused={GUIDES_PAUSED} onClose={closeGuide} onDisableAutoOpen={disableAutoOpen} onStartTour={offerWorkspaceTour ? () => { const scope = isAdminGuideView(openPageGuide) ? "admin" : "employee"; closeGuide(); setTourScope(scope); } : undefined} />}
+    {!debugPageGuide && openPageGuide && <PageGuide view={openPageGuide} autoOpen={pageGuideAutoOpen} onClose={closeGuide} onDisableAutoOpen={disableAutoOpen} onStartTour={offerWorkspaceTour ? () => { const scope = isAdminGuideView(openPageGuide) ? "admin" : "employee"; closeGuide(); setTourScope(scope); } : undefined} />}
     {/* The tour walks the pages of the branch that offered it: the employee
         sidebar or the administration sections, each of which it navigates for
         real. It never mounts outside its own branch. */}
