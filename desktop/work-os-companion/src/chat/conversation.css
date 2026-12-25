@@ -34,8 +34,9 @@
   right: 24px;
   bottom: 24px;
   width: min(480px, calc(100vw - 48px));
-  height: min(680px, calc(100dvh - var(--app-frame-top, 0px) - 48px));
-  max-height: calc(100dvh - var(--app-frame-top, 0px) - 48px);
+  /* The room left clear above and below it, on top of the title bar's own. */
+  --open-gap: 48px;
+  height: min(680px, calc(100dvh - var(--app-frame-top, 0px) - var(--open-gap)));
 }
 
 /* The dashboard entry point stays out of document flow. The page owns its
@@ -636,8 +637,7 @@
     bottom: 12px;
     left: auto;
     width: min(480px, calc(100vw - 24px));
-    height: min(680px, calc(100dvh - 24px));
-    max-height: calc(100dvh - 24px);
+    --open-gap: 24px;
   }
 }
 
@@ -653,8 +653,7 @@
     bottom: 10px;
     left: 10px;
     width: auto;
-    height: min(680px, calc(100dvh - 20px));
-    max-height: calc(100dvh - 20px);
+    --open-gap: 20px;
   }
 
   [data-conversation-surface="in-app"] .chat-surface { border-radius: 24px; }
@@ -726,8 +725,5 @@
 
   /* The open sheet also loses the bar's height from its own bound, so its
      header stays inside the viewport on a 667px-tall window. */
-  [data-conversation-surface="in-app"].progress-dock.open {
-    height: min(680px, calc(100dvh - 92px));
-    max-height: calc(100dvh - 92px);
-  }
+  [data-conversation-surface="in-app"].progress-dock.open { --open-gap: 92px; }
 }

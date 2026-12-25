@@ -310,8 +310,8 @@ test("both recorders keep the same capture contract", () => {
 test("the voice surfaces use semantic tokens and no decorative recording loop", () => {
   const css = read("desktop/work-os-companion/src/chat/chat.css");
   assert.match(css, /\.chat-voice-meter-bar/);
-  assert.match(css, /background: var\(--color-signal-strong\)/);
-  assert.match(css, /\.chat-voice-note\.is-receipt \{ color: var\(--color-accent-ink\); \}/);
+  assert.match(css, /\.chat-voice-meter-bar \{[^}]*background: var\(--ui-[\w-]+\)/);
+  assert.match(css, /\.chat-voice-note\.is-receipt \{ color: var\(--ui-ok\); \}/);
   /* The meter follows data, and under reduced motion it stops easing. */
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.chat-voice-meter-bar \{ transition: height 90ms linear; \}/);
   const composer = read("desktop/work-os-companion/src/chat/ChatComposer.tsx");
