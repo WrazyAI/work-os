@@ -9,4 +9,5 @@ src-tauri/gen/
 
 # The capture rig used by scripts/shoot-guide-films.mjs. Never shipped.
 dist-film/
+dist-guides/
 dist-otto-film/

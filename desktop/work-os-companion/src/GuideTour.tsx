@@ -1,19 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
-import { Check, X } from "lucide-react";
-import { useReducedMotion } from "./PageGuide";
+import { useEffect, useState } from "react";
+import GuideSheet from "./GuideSheet";
 import { PAGE_GUIDES } from "./guides";
-import { guideFilmsFor } from "./guideFilms";
-import { GuideScreen, clockLabel } from "./GuideFilm";
 import { MASCOT } from "./mascot";
-import { MascotMark } from "./chat/MascotMark";
 import { ADMIN_GUIDE_VIEWS, EMPLOYEE_GUIDE_VIEWS, type GuideView } from "./guideState";
 
-/**
- * The order the workspace is introduced in. My Day first because it is where a
- * workday starts and ends; Settings last because it is where you go once you
- * know what you want to change. The administration sequence follows the
- * section order the workspace itself uses.
- */
+/** My Day first because a workday starts and ends there; Settings last because
+ * it is where you go once you know what to change. */
 export const TOUR_PAGES: GuideView[] = [...EMPLOYEE_GUIDE_VIEWS];
 export const ADMIN_TOUR_PAGES: GuideView[] = [...ADMIN_GUIDE_VIEWS];
 
@@ -21,27 +13,11 @@ export const ADMIN_TOUR_PAGES: GuideView[] = [...ADMIN_GUIDE_VIEWS];
 const shortTitle = (view: GuideView) => PAGE_GUIDES[view].title.replace(/^How /, "").replace(/ works$/, "");
 
 /**
- * The whole-workspace tour.
- *
- * Every page keeps its own guide, reachable from the `?` in its header. This is
- * the other entry point: the same films, played as one pass, at the moment the
- * workspace is new — or the administration sections, played the same way. The
- * step list is a prop so one component walks either workspace. Choosing a page
- * navigates the real application to it, so the tour is a walk through the
- * product rather than a carousel laid over it — and when it closes, the person
- * is standing on the last page it showed.
- *
- * It never advances on its own. Each page's clips play through and then it
- * waits, because moving someone to another screen unasked is the opposite of
- * guiding them.
+ * The page guides as one walk. Choosing a page takes the real app there, so
+ * closing leaves the person on the last page it showed. A page's clips play
+ * through and then it waits: it never changes page by itself.
  */
-export default function GuideTour({
-  pages = TOUR_PAGES,
-  subject = "your workspace",
-  onNavigate,
-  onClose,
-}: {
-  /** The pages this walk visits, in order. */
+export default function GuideTour({ pages = TOUR_PAGES, subject = "your workspace", onNavigate, onClose }: {
   pages?: GuideView[];
   /** Names the workspace the walk covers, e.g. "the administration workspace". */
   subject?: string;
@@ -50,114 +26,20 @@ export default function GuideTour({
   onClose: () => void;
 }) {
   const [page, setPage] = useState(0);
-  const [chapter, setChapter] = useState(0);
   const view = pages[page]!;
-  const guide = PAGE_GUIDES[view];
-  const films = guideFilmsFor(view);
-  const reduced = useReducedMotion();
-  const last = page === pages.length - 1;
-
-  // The application follows the tour.
+  const next = pages[page + 1];
   useEffect(() => { onNavigate(view); }, [onNavigate, view]);
-  useEffect(() => { setChapter(0); }, [page]);
 
-  const advance = useCallback(() => {
-    setChapter((current) => (current + 1 < guide.steps.length ? current + 1 : current));
-  }, [guide.steps.length]);
-
-  const goTo = (index: number) => {
-    if (index < 0 || index >= pages.length) return;
-    setPage(index);
-  };
-
-  return (
-    <div
-      className="task-modal-backdrop guide-backdrop"
-      role="presentation"
-      onMouseDown={(event) => { if (event.currentTarget === event.target) onClose(); }}
-    >
-      <section
-        className="task-modal guide-modal guide-tour"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="guide-tour-title"
-        aria-describedby="guide-tour-promise"
-      >
-        <GuideScreen
-          view={view}
-          film={films[chapter] ?? null}
-          chapter={chapter}
-          total={guide.steps.length}
-          chapterKey={`${view}:${chapter}`}
-          autoplay={!reduced}
-          fallbackTitle={guide.steps[chapter]?.title ?? guide.title}
-          onEnded={advance}
-        />
-        <header className="guide-head">
-          <div className="guide-header-copy">
-            <MascotMark className="guide-mascot" />
-            <span>{MASCOT.name}&rsquo;s tour of {subject}</span>
-            <h2 id="guide-tour-title">{guide.title}</h2>
-            <p id="guide-tour-promise">{guide.promise}</p>
-          </div>
-          <button type="button" aria-label="Close the tour" title="Close the tour" onClick={onClose}><X size={17} /></button>
-        </header>
-
-        {/* Where this page sits in the walk. Choosing one jumps the tour and
-            takes the application with it. */}
-        <ol className="guide-tour-rail" aria-label="Pages in this tour">
-          {pages.map((step, index) => (
-            <li key={step}>
-              <button
-                type="button"
-                className={index === page ? "is-current" : index < page ? "is-done" : ""}
-                aria-current={index === page ? "step" : undefined}
-                onClick={() => goTo(index)}
-              >
-                <span aria-hidden="true">{index < page ? <Check size={11} strokeWidth={3} /> : index + 1}</span>
-                {shortTitle(step)}
-              </button>
-            </li>
-          ))}
-        </ol>
-
-        <ol className="guide-steps">
-          {guide.steps.map((step, index) => (
-            <li key={step.title} className="guide-step">
-              <button
-                type="button"
-                className="guide-step-control"
-                aria-controls="page-guide-art"
-                aria-pressed={chapter === index}
-                onClick={() => setChapter(index)}
-              >
-                <span className="guide-step-mark" aria-hidden="true"><step.icon size={15} strokeWidth={1.9} /></span>
-                <span className="guide-step-copy">
-                  <strong>{index + 1}. {step.title}</strong>
-                  <small>{step.body}</small>
-                </span>
-                {films[index]?.seconds ? <span className="guide-step-time" aria-hidden="true">{clockLabel(films[index]!.seconds)}</span> : null}
-              </button>
-            </li>
-          ))}
-        </ol>
-
-        <footer className="guide-modal-footer guide-tour-footer">
-          <span className="guide-tour-track" aria-hidden="true">
-            {pages.map((step, index) => <i key={step} className={index <= page ? "is-past" : ""} />)}
-          </span>
-          <button type="button" className="guide-quiet-action" onClick={onClose}>
-            {last ? "Finish" : "Leave the tour here"}
-          </button>
-          {last ? (
-            <button type="button" className="primary" onClick={onClose}>Got it</button>
-          ) : (
-            <button type="button" className="primary" onClick={() => goTo(page + 1)}>
-              Next: {shortTitle(pages[page + 1]!)}
-            </button>
-          )}
-        </footer>
-      </section>
-    </div>
-  );
+  return <GuideSheet view={view} label={`${MASCOT.name}’s tour of ${subject}`} closeLabel="Close the tour" onClose={onClose}
+    rail={<nav className="guide-tour-rail" aria-label="Pages in this tour"><ol>
+      {pages.map((item, index) => <li key={item}>
+        <button type="button" aria-current={index === page ? "step" : undefined} onClick={() => setPage(index)}>{shortTitle(item)}</button>
+      </li>)}
+    </ol></nav>}
+    footer={<>
+      {next ? <button type="button" className="is-quiet" onClick={onClose}>Leave the tour here</button> : null}
+      {next
+        ? <button type="button" className="primary" onClick={() => setPage(page + 1)}>Next: {shortTitle(next)}</button>
+        : <button type="button" className="primary" onClick={onClose}>Got it</button>}
+    </>} />;
 }

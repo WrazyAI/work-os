@@ -70,48 +70,6 @@ describe("completion evidence dialog", () => {
   });
 });
 
-describe("page guide and tour", () => {
-  it("uses the companion ink steps instead of missing color aliases", () => {
-    const rail = rule(styles, ".guide-tour-rail button");
-    const badge = rule(styles, ".guide-tour-rail button > span");
-    const currentBadge = rule(styles, ".guide-tour-rail button.is-current > span");
-    expect(rail).toContain("color: var(--muted)");
-    expect(badge).toContain("background: var(--white)");
-    expect(badge).toContain("color: var(--muted)");
-    expect(currentBadge).toContain("color: var(--ink-on-signal)");
-    expect(rail).not.toContain("#687267");
-  });
-
-  it("keeps the film play control dark-on-white in both materials", () => {
-    const play = rule(styles, ".guide-film-play");
-    expect(play).toContain("color: var(--ink-on-signal)");
-    expect(play).toContain("rgba(255, 255, 255, 0.94)");
-  });
-
-  it("keeps the screening plate ink in both themes", () => {
-    // A theme token would invert the plate in dark mode and put light paper
-    // behind the light interface in the clip. The plate is fixed ink; only the
-    // product inside the film changes with the theme.
-    const screen = rule(styles, ".guide-screen");
-    expect(screen).toContain("background:");
-    expect(screen).toContain("#121712");
-    expect(screen).not.toContain("var(--ink)");
-    const caption = rule(styles, ".guide-screen-foot strong");
-    expect(caption).toContain("#fafaf6");
-  });
-
-  it("uses the muted ink step for guide copy and quiet actions", () => {
-    for (const [source, selector] of [
-      [styles, ".task-modal.guide-modal > header.guide-head p"],
-      [styles, ".guide-step-copy small"],
-      [styles, ".task-modal.guide-modal > footer.guide-modal-footer .guide-quiet-action"],
-      [styles, ".guide-auto-note"],
-    ] as const) {
-      expect(rule(source, selector), selector).toContain("var(--muted)");
-    }
-  });
-});
-
 describe("settings memory bands", () => {
   it("keeps the mascot tile and actions on theme surfaces", () => {
     const tile = rule(workspace, ".memory-summary-figure");

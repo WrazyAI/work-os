@@ -169,7 +169,7 @@ describe("detached panels", () => {
   });
 
   // 100vw ignores the backdrop's padding, so these ran past it on the right.
-  it.each([".task-modal.profile-modal", ".task-modal.guide-modal", ".task-modal.guide-modal.guide-tour"])("sizes %s from its padded backdrop", (selector) => {
+  it.each([".task-modal.profile-modal"])("sizes %s from its padded backdrop", (selector) => {
     expect(blocks(read("styles/legacy-surfaces.css"), selector).join(";")).not.toMatch(/(?:^|[ ;])width: [^;]*100vw/);
   });
 });

@@ -5,6 +5,8 @@ export interface GuideFilm {
   file: string;
   /** First-frame still, shown before playback and under reduced motion. */
   poster: string;
+  /** The frame that best shows the step, held under reduced motion. */
+  still?: string;
   /** Short label for the step this clip illustrates. */
   chapter: string;
   /** Exact encoded length in seconds. */
@@ -13,9 +15,9 @@ export interface GuideFilm {
 
 export const GUIDE_FILMS: Record<GuideView, GuideFilm[]> = {
   day: [
-    { file: "guides/day-1.mp4", poster: "guides/day-1.webp", chapter: "Start with a plan", seconds: 7.23 },
-    { file: "guides/day-2.mp4", poster: "guides/day-2.webp", chapter: "Work the day", seconds: 6.03 },
-    { file: "guides/day-3.mp4", poster: "guides/day-3.webp", chapter: "Close it out", seconds: 5.87 },
+    { file: "guides/day-1.mp4", poster: "guides/day-1.webp", still: "guides/day-1-still.webp", chapter: "Set your focus", seconds: 4.78 },
+    { file: "guides/day-2.mp4", poster: "guides/day-2.webp", still: "guides/day-2-still.webp", chapter: "Work your list", seconds: 3.5 },
+    { file: "guides/day-3.mp4", poster: "guides/day-3.webp", still: "guides/day-3-still.webp", chapter: "Close your day", seconds: 2.92 },
   ],
   tasks: [
     { file: "guides/tasks-1.mp4", poster: "guides/tasks-1.webp", chapter: "Pick a view", seconds: 5.37 },

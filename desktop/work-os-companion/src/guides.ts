@@ -54,22 +54,22 @@ export interface GuideDefinition {
 export const PAGE_GUIDES: Record<GuideView, GuideDefinition> = {
   day: {
     title: "How My Day works",
-    promise: "Your workday in one place — the plan, the work, and the close-out.",
+    promise: "Plan it, work it, wrap it up.",
     steps: [
       {
         icon: Sun,
-        title: "Start with a plan",
-        body: "Set today's focus, keep or edit the suggestions, and confirm. Nothing is filed until you confirm.",
+        title: "Set your focus",
+        body: "Write one line about today. Otto shapes a plan, and you confirm it.",
       },
       {
         icon: ListTodo,
-        title: "Work the day",
-        body: "Clock in with Worktivity, tick off tasks, and answer check-ins when they arrive.",
+        title: "Work your list",
+        body: "Pin what comes next, then tick it off when it’s done.",
       },
       {
         icon: FileCheck2,
-        title: "Close it out",
-        body: "Draft your end-of-day from what was recorded, review it, then submit.",
+        title: "Close your day",
+        body: "Near the end of your shift, your report is drafted. Check it, then submit.",
       },
     ],
   },
