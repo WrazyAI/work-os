@@ -1,8 +1,0 @@
-{
-  "id": "chat-clears-title-bar",
-  "type": "fix",
-  "summary": "In a small window, Otto's open chat stays below the title bar.",
-  "verification": "npx vitest run src/chat/openChatHeight.test.ts; measured on screen at 720x600, 1280x600 and 1280x800, with and without the title bar.",
-  "macosSpecific": false,
-  "notes": ["In a small window, the top of Otto's chat no longer slides under the title bar."]
-}

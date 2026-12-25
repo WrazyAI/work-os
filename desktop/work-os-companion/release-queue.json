@@ -1421,14 +1421,218 @@
       "summary": "The first-run setup and the employee redesign welcome show the app's current lime Otto bar instead of the previous card, drawn by the same component as the app.",
       "verification": "Ledger 54b56272-dd00-40d5-88ac-af9ef1df6498. Played in Chromium over a sample workspace: 29 first-run and 19 redesign welcome routes pass, light and dark, wide and narrow, reduced motion. The drawn bar matches the app's measured size and position and Otto lands on its face with and without his winter hat. Not yet run in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "admin-filters-fit-small-windows",
+      "type": "fix",
+      "summary": "Administration pages fit the smallest window: one Filters button with a count, a one-line header, and records near the top.",
+      "verification": "Ledger 84abeaa0-3972-4d7d-b408-4058b9f2e509. FilterSheet.interaction.test.tsx and the affected admin suites; checked in Chromium light, dark and 720x600 with sample data. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "admin-otto-focus-on-open",
+      "type": "fix",
+      "summary": "Ask Otto puts the cursor in the message box.",
+      "verification": "Ledger 0cecf9e8-a38c-40f4-8916-73c341444310. AdminOttoChat.interaction.test.tsx; typed straight after pressing Ask Otto in Chromium. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "admin-page-polish",
+      "type": "fix",
+      "summary": "Admin rows and cards read clearly: payroll names, the dark payroll ticket, the selected recap, long names, and the EOD day summary.",
+      "verification": "Ledger 84abeaa0-3972-4d7d-b408-4058b9f2e509. PeopleIndex.interaction.test.tsx, PayrollPage.interaction.test.tsx and EvidencePage.interaction.test.tsx; checked in Chromium light, dark and 720x600 with sample data. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "admin-pages-remember-place",
+      "type": "fix",
+      "summary": "Administration sections come back with the search, filters, view, open record and scroll position they were left with.",
+      "verification": "Ledger 75842c73-9ca7-430f-be07-463280354322. AdminMemory.interaction.test.tsx and the affected admin suites; checked in Chromium light, dark and 720x600 with sample data. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "admin-queue-and-shift-counts",
+      "type": "fix",
+      "summary": "Decision queue rows open their record, and people on a break are counted as paused, not on shift, everywhere.",
+      "verification": "Ledger 84abeaa0-3972-4d7d-b408-4058b9f2e509. Dispatch.interaction.test.tsx, dispatchModel.test.ts and adminNotificationModel.test.ts; checked in Chromium light, dark and 720x600 with sample data. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "administrator-setup",
+      "type": "feature",
+      "summary": "A new administrator sets up people, teams and what gets recorded, then lands on Overview.",
+      "verification": "Ledger eb3264e0-b614-4622-9836-7de33c1bf6db. Played start to finish in Chromium against a stand-in server, light, dark and at 720x600, with seventeen checks covering a page that keeps breaking (also after a restart), notices held until setup ends, refused changes, offline, a workspace that doesn't load, a restart halfway, broken drawing and motion, reduced motion, keyboard and no title bar. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "bigger-task-click-areas",
+      "type": "fix",
+      "summary": "My Day and subtask checkboxes, task names, and View all tasks have click areas of about 40px.",
+      "verification": "In desktop/work-os-companion: npx vitest run src/closedLauncher.test.ts src/motionTokens.test.ts src/myDay.test.ts src/DashboardSurface.render.test.ts src/tasksWorkspace.render.test.ts src/settingsNavigation.test.ts src/InsightPress.interaction.test.tsx src/ConnectScreen.render.test.ts src/avatarLogic.test.ts (171 passed). Checked in Chromium, light and dark, 1440x900 and 720x600. Not yet run in an installed Windows or Mac build. Ledger 2a64f64d-6aab-4973-a4ce-8dfb3ab0c836.",
+      "macosSpecific": false
+    },
+    {
+      "id": "chat-clears-title-bar",
+      "type": "fix",
+      "summary": "In a small window, Otto's open chat stays below the title bar.",
+      "verification": "npx vitest run src/chat/openChatHeight.test.ts; measured on screen at 720x600, 1280x600 and 1280x800, with and without the title bar.",
+      "macosSpecific": false
+    },
+    {
+      "id": "insights-empty-and-error-states",
+      "type": "fix",
+      "summary": "Insights shows an illustrated empty state and a clear error with Try again.",
+      "verification": "In desktop/work-os-companion: npx vitest run src/closedLauncher.test.ts src/motionTokens.test.ts src/myDay.test.ts src/DashboardSurface.render.test.ts src/tasksWorkspace.render.test.ts src/settingsNavigation.test.ts src/InsightPress.interaction.test.tsx src/ConnectScreen.render.test.ts src/avatarLogic.test.ts (171 passed). Checked in Chromium, light and dark, 1440x900 and 720x600. Not yet run in an installed Windows or Mac build. Ledger 2a64f64d-6aab-4973-a4ce-8dfb3ab0c836.",
+      "macosSpecific": false
+    },
+    {
+      "id": "loading-screens-match-pages",
+      "type": "fix",
+      "summary": "My Day and EOD loading screens match the redesigned pages, and two hard-to-read status labels meet contrast.",
+      "verification": "Ledger 0cecf9e8-a38c-40f4-8916-73c341444310. loadingUi.render and themeContrast tests; Chromium measured the labels at 6.1:1 or better in light and dark. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "new-page-guides",
+      "type": "feature",
+      "summary": "Page guides and the workspace tour have a new window and short new films of the current app for every page, Payroll included.",
+      "verification": "Ledger 7baba2d8-72c2-4cf6-9b0f-d7d7b8be037b. Guide, tour, settings and registry tests; every clip watched and counted at 60fps; opened in Chromium at 1440x900, 1280x720 and 720x600 in light, dark and reduced motion. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "new-task-due-date",
+      "type": "fix",
+      "summary": "The New task dialog has a due date, and a new task shows exactly the date it is saved with.",
+      "verification": "Ledger 0cecf9e8-a38c-40f4-8916-73c341444310. taskDocket.interaction.test.tsx; checked in Chromium light, dark and 720x600. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "notifications-wait-for-dialogs",
+      "type": "fix",
+      "summary": "Notifications wait while a dialog is open instead of covering its buttons.",
+      "verification": "Ledger 0cecf9e8-a38c-40f4-8916-73c341444310. NotificationFlyouts.interaction.test.tsx; checked in Chromium at 720x600 with a dialog open, closed, and failing. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "one-date-and-time-format",
+      "type": "feature",
+      "summary": "Dates, times and durations read the same on every page and follow the 12 or 24-hour setting.",
+      "verification": "npx vitest run src/dateFormat.test.ts src/dateFormatGuard.test.ts, plus every companion test file in two halves; checked on screen at 1440x900 light and 720x600 dark on 12 pages.",
+      "macosSpecific": false
+    },
+    {
+      "id": "one-name-per-thing",
+      "type": "fix",
+      "summary": "Employee pages use one name for each thing: Today's focus, My Day, Due date, and Chat.",
+      "verification": "In desktop/work-os-companion: npx vitest run src/closedLauncher.test.ts src/motionTokens.test.ts src/myDay.test.ts src/DashboardSurface.render.test.ts src/tasksWorkspace.render.test.ts src/settingsNavigation.test.ts src/InsightPress.interaction.test.tsx src/ConnectScreen.render.test.ts src/avatarLogic.test.ts (171 passed). Checked in Chromium, light and dark, 1440x900 and 720x600. Not yet run in an installed Windows or Mac build. Ledger 2a64f64d-6aab-4973-a4ce-8dfb3ab0c836.",
+      "macosSpecific": false
+    },
+    {
+      "id": "one-set-of-colours",
+      "type": "feature",
+      "summary": "Every page, dialog and chat uses one set of colours, so light and dark look the same everywhere.",
+      "verification": "npx vitest run src/styles/colors.test.ts, plus every companion test file in two halves; 45 screens compared before and after in light and dark at 1440x900, and viewed in dark at 720x600.",
+      "macosSpecific": false
+    },
+    {
+      "id": "one-setup-at-every-text-size",
+      "type": "fix",
+      "summary": "Setup has one look: the old setup screens are gone, and the drawn My Day matches the Medium text size.",
+      "verification": "Ledger eb3264e0-b614-4622-9836-7de33c1bf6db. All 17 setup scenarios from the debugger, the first-run and redesign welcome routes, and the try-again message were played in Chromium; the drawn and real My Day were measured at both text sizes. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "one-shared-calendar",
+      "type": "feature",
+      "summary": "Every date and date range is picked on one calendar with quick ranges and a visible span.",
+      "verification": "npx vitest run src/PaperRangePicker.interaction.test.tsx src/PaperDatePicker.interaction.test.tsx src/admin/payroll; checked on screen at 1440x900 light, 720x600 dark and 500x600 light in Tasks, Insights, Evidence, EOD Review and Payroll.",
+      "macosSpecific": false
+    },
+    {
+      "id": "page-guide-films-new-look",
+      "type": "feature",
+      "summary": "All 39 page guide films show the redesigned app, for employees and administrators.",
+      "verification": "All 39 clips refilmed at 1600x900 and 60fps and checked frame by frame; the five employee guides played through in the guide window (light, dark, 720px, reduced motion) and all 24 administration clips played in Chromium; 153 focused companion tests passed.",
+      "macosSpecific": false
+    },
+    {
+      "id": "page-guides-paused",
+      "type": "fix",
+      "summary": "Page guides and the tour invitation no longer open by themselves until their films match the new design, and guide films respect reduced motion.",
+      "verification": "Ledger 0cecf9e8-a38c-40f4-8916-73c341444310. guideState, PageGuide and GuideTour tests; Chromium run of the app shell opened no guide. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "page-titles-follow-text-size",
+      "type": "fix",
+      "summary": "Page titles on My Day, Tasks, and Insights grow with the text size setting.",
+      "verification": "In desktop/work-os-companion: npx vitest run src/closedLauncher.test.ts src/motionTokens.test.ts src/myDay.test.ts src/DashboardSurface.render.test.ts src/tasksWorkspace.render.test.ts src/settingsNavigation.test.ts src/InsightPress.interaction.test.tsx src/ConnectScreen.render.test.ts src/avatarLogic.test.ts (171 passed). Checked in Chromium, light and dark, 1440x900 and 720x600. Not yet run in an installed Windows or Mac build. Ledger 2a64f64d-6aab-4973-a4ce-8dfb3ab0c836.",
+      "macosSpecific": false
+    },
+    {
+      "id": "people-in-insights-switch",
+      "type": "fix",
+      "summary": "The Insights exclusion switch now reads forwards: on means the person counts.",
+      "verification": "Ledger 0cecf9e8-a38c-40f4-8916-73c341444310. SettingsPage.render.test.ts; checked in Chromium with sample people. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "plain-connect-screen",
+      "type": "fix",
+      "summary": "The backup Connect screen is a plain, still sheet with one button.",
+      "verification": "In desktop/work-os-companion: npx vitest run src/closedLauncher.test.ts src/motionTokens.test.ts src/myDay.test.ts src/DashboardSurface.render.test.ts src/tasksWorkspace.render.test.ts src/settingsNavigation.test.ts src/InsightPress.interaction.test.tsx src/ConnectScreen.render.test.ts src/avatarLogic.test.ts (171 passed). Checked in Chromium, light and dark, 1440x900 and 720x600. Not yet run in an installed Windows or Mac build. Ledger 2a64f64d-6aab-4973-a4ce-8dfb3ab0c836.",
+      "macosSpecific": false
+    },
+    {
+      "id": "plain-words-for-admin-pages",
+      "type": "fix",
+      "summary": "Settings, notifications, Overview, Insights, Payroll and Evidence say what they mean without internal terms, and Diagnostics shows only to administrators and on Nightly builds.",
+      "verification": "Ledger 84abeaa0-3972-4d7d-b408-4058b9f2e509. SettingsFolio.interaction.test.tsx, adminNotifications.test.ts and the affected admin suites; checked in Chromium light, dark and 720x600 with sample data. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "quicker-closing-motion",
+      "type": "fix",
+      "summary": "Dialogs, menus, and drawers close promptly with one shared curve, and the side rail no longer overshoots.",
+      "verification": "In desktop/work-os-companion: npx vitest run src/closedLauncher.test.ts src/motionTokens.test.ts src/myDay.test.ts src/DashboardSurface.render.test.ts src/tasksWorkspace.render.test.ts src/settingsNavigation.test.ts src/InsightPress.interaction.test.tsx src/ConnectScreen.render.test.ts src/avatarLogic.test.ts (171 passed). Checked in Chromium, light and dark, 1440x900 and 720x600. Not yet run in an installed Windows or Mac build. Ledger 2a64f64d-6aab-4973-a4ce-8dfb3ab0c836.",
+      "macosSpecific": false
+    },
+    {
+      "id": "remember-last-page-and-mode",
+      "type": "feature",
+      "summary": "Refreshing the app keeps the page on screen, closing and reopening it starts on My Day or Overview in the last chosen mode unless something is unfinished, and a reminder opened from administration no longer changes that mode.",
+      "verification": "Ledger 6467d819-969d-457f-9229-c8d3356ec915. Companion typecheck and focused tests passed. Chromium run of the real app shell with simulated server replies: refresh in both modes, a reminder opened from administration, reopening after it, reopening after switching modes from the sidebar and the title-bar menu, closing the window with and without unfinished work, a crashed page, and sign out. Checked again after merging the new setups, welcomes, admin section memory and the shared look: 15 Chromium checks of the real app over a simulated network, covering refresh and closing on each page except Payroll with real figures, and closing or refreshing during setup and both welcomes. The full suites are left to the pull request's GitHub checks. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "small-window-otto-launcher",
+      "type": "fix",
+      "summary": "In small windows the closed Otto launcher is a 48px round button, and pages scroll clear of it.",
+      "verification": "In desktop/work-os-companion: npx vitest run src/closedLauncher.test.ts src/motionTokens.test.ts src/myDay.test.ts src/DashboardSurface.render.test.ts src/tasksWorkspace.render.test.ts src/settingsNavigation.test.ts src/InsightPress.interaction.test.tsx src/ConnectScreen.render.test.ts src/avatarLogic.test.ts (171 passed). Checked in Chromium, light and dark, 1440x900 and 720x600. Not yet run in an installed Windows or Mac build. Ledger 2a64f64d-6aab-4973-a4ce-8dfb3ab0c836.",
+      "macosSpecific": false
+    },
+    {
+      "id": "tasks-shared-look",
+      "type": "feature",
+      "summary": "Every page uses the new shared page header, buttons, tabs and text sizes.",
+      "verification": "npx vitest run (all companion test files, in groups); checked on screen at 1440x900 light and 720x600 dark on every employee and Administration page.",
+      "macosSpecific": false
+    },
+    {
+      "id": "welcome-opens-on-old-page",
+      "type": "fix",
+      "summary": "The redesign welcome no longer shows the new My Day or Overview for a moment before it starts.",
+      "verification": "useWelcome and reveal tests; the loading screen's lift filmed frame by frame in Chromium for both welcomes, also slowed down and in reduced motion. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "workday-settings-page-removed",
+      "type": "fix",
+      "summary": "The Workday settings page, which had nothing to change, is gone; check-ins are explained in Profile.",
+      "verification": "In desktop/work-os-companion: npx vitest run src/closedLauncher.test.ts src/motionTokens.test.ts src/myDay.test.ts src/DashboardSurface.render.test.ts src/tasksWorkspace.render.test.ts src/settingsNavigation.test.ts src/InsightPress.interaction.test.tsx src/ConnectScreen.render.test.ts src/avatarLogic.test.ts (171 passed). Checked in Chromium, light and dark, 1440x900 and 720x600. Not yet run in an installed Windows or Mac build. Ledger 2a64f64d-6aab-4973-a4ce-8dfb3ab0c836.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
-  "operatorOverride": {
-    "version": "0.5.80",
-    "updateId": "admin-concerns-queue",
-    "approvedBy": "operator",
-    "reason": "Operator asked to ship the rebuilt admin Concerns view and the onboarding fix in the next Nightly.",
-    "approvedAt": "2026-12-24"
-  }
+  "operatorOverride": null
 }
