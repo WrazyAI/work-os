@@ -75,10 +75,10 @@ describe("administration page headers", () => {
 
   it("keeps the evidence sections above the record filters", () => {
     const markup = renderPage(createElement(EvidencePage, {}));
-    const order = ['aria-label="Evidence sections"', 'aria-label="Browse records by"', 'aria-label="Filter evidence"', 'aria-label="Evidence kind"', 'aria-label="Records"'].map((label) => markup.indexOf(label));
+    const order = ['aria-label="Evidence sections"', 'aria-label="Show records as"', 'aria-label="Filter evidence"', 'aria-label="Evidence kind"', 'aria-label="Records"'].map((label) => markup.indexOf(label));
     expect(order.every((at) => at > -1)).toBe(true);
     expect(order).toEqual([...order].sort((left, right) => left - right));
-    for (const section of ["Records", "Coverage", "Recaps", "Connections", "Employees", "Disputed only"]) expect(markup).toContain(section);
+    for (const section of ["Records", "Coverage", "Recaps", "Connections", "List", "By person", "Disputed only"]) expect(markup).toContain(section);
     for (const label of ["Search evidence\"", "Employee: All people", "Source: All sources"]) expect(markup).toContain(`aria-label="${label}`);
     expect(markup).toContain('aria-label="Dates: ');
   });

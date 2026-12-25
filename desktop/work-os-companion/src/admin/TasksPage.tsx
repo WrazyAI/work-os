@@ -565,7 +565,7 @@ function Tasks({ slot, returning, layout, creating, onCreating, draft, onDraft: 
     {unavailable ? (
       <div className="dk-empty" role="alert">
         <h3>{offline ? "You’re offline." : "Couldn’t load tasks."}</h3>
-        <p>{offline ? "Tasks will load when the connection returns." : messageOf(tasks.error, "The task record did not answer.")}</p>
+        <p>{offline ? "Tasks will load when the connection returns." : messageOf(tasks.error, "The task list didn’t respond.")}</p>
         <AdminButton onClick={() => void tasks.refetch()}>Retry</AdminButton>
       </div>
     ) : tasks.isPending || (tasks.isPlaceholderData && !rows.length) ? (

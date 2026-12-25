@@ -65,10 +65,10 @@ it("opens Connections, loads GHL names, and maps an unmapped GHL actor", async (
     const connections = () => [...document.querySelectorAll<HTMLButtonElement>('nav[aria-label="Evidence sections"] button')].find((entry) => entry.textContent?.includes("Connections"));
     await settleUntil(() => !!connections());
     await act(async () => { connections()!.click(); });
-    await settleUntil(() => text().includes("Unmapped GHL accounts"));
+    await settleUntil(() => text().includes("Unmapped GoHighLevel accounts"));
 
-    await settleUntil(() => !!button("Load GHL names"));
-    await act(async () => { button("Load GHL names")!.click(); });
+    await settleUntil(() => !!button("Load names"));
+    await act(async () => { button("Load names")!.click(); });
     await settleUntil(() => text().includes("Marcus Reed"));
 
     const picker = document.querySelector<HTMLButtonElement>('button[aria-label^="Map u-ghl-199 to a person"]');

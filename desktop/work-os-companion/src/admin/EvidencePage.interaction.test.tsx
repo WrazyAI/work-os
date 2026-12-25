@@ -259,7 +259,7 @@ describe("evidence connections", () => {
     await until(() => dialog()?.querySelector('[aria-label="Remove example-org/storefront"]'), "repositories load");
     await click(dialog().querySelector<HTMLElement>('[aria-label="Remove example-org/storefront"]'));
     expect(log("/repos").filter((entry) => entry.method === "DELETE")).toHaveLength(0);
-    await click(dialog().querySelector<HTMLElement>('[aria-label="Remove the webhook for example-org/storefront"]'));
+    await click(dialog().querySelector<HTMLElement>('[aria-label="Disconnect example-org/storefront"]'));
     await until(() => log("/repos").some((entry) => entry.method === "DELETE"), "webhook removed");
   });
 });

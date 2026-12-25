@@ -15,7 +15,7 @@ export default function SettingsWorkspacePreview() {
   const [theme, setTheme] = useState<ThemePreference>("dark");
   const [updateChannel, setUpdateChannel] = useState<UpdateChannel>("stable");
   const [busy, setBusy] = useState(false);
-  const nav = useSettingsNavigation(true);
+  const nav = useSettingsNavigation(true, updateChannel === "nightly");
   const profileData = useMemo(() => profilePreviewData(), []);
 
   useEffect(() => {

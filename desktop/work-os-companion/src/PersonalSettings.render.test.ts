@@ -100,10 +100,10 @@ describe("personal settings", () => {
     expect(markup).toContain("Desktop updates");
     expect(markup).toContain("Show page guides automatically");
     expect(markup).toContain("Replay the full tour");
-    expect(markup).toContain("Offline queue");
+    expect(markup).toContain("Offline updates");
     expect(markup).toContain("Account session");
     expect(markup).toContain("Sign out");
-    expect(markup).toContain("Scenario debugger");
+    expect(markup).toContain("Diagnostics window");
     expect(markup).toContain("Export diagnostics");
     expect(markup).toContain("Restart onboarding");
   });

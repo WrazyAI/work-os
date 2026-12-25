@@ -75,10 +75,10 @@ export function filterSettingsPages<T extends SettingsNavPage>(pages: T[], query
 /** Shared state for the Settings index and the Settings content pane. The
  * index replaces the Work OS sidebar while Settings is on screen, so both
  * siblings need the same active page and record-dependent page list. */
-export function useSettingsNavigation(hasPersonalRecord: boolean) {
+export function useSettingsNavigation(hasPersonalRecord: boolean, showDiagnostics: boolean) {
   const pages = useMemo(
-    () => SETTINGS_PAGES.filter((page) => !page.requiresPersonalRecord || hasPersonalRecord),
-    [hasPersonalRecord],
+    () => SETTINGS_PAGES.filter((page) => (!page.requiresPersonalRecord || hasPersonalRecord) && (!page.requiresDiagnostics || showDiagnostics)),
+    [hasPersonalRecord, showDiagnostics],
   );
   const [requested, setRequested] = useState<SettingsPageId>(() => storedPage() ?? "general");
   const active = pages.some((page) => page.id === requested) ? requested : pages[0]?.id ?? "general";

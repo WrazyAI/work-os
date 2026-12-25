@@ -363,7 +363,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                 Detect attendance, recap, and EOD concerns
               </label>
               <p className="admin-quiet">
-                Excluding this employee stops new concerns and admin notifications. Their resolved concern history stays in the ledger.
+                Excluding this employee stops new concerns and admin notifications. Their resolved concern history is kept.
               </p>
               {detail.data.person.excluded_from_concerns ? (
                 <Pill tone="warn" title="Excluded from concern detection">

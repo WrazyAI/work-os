@@ -178,7 +178,7 @@ export function PersonalInsights({
     : null;
   useEffect(() => {
     if (!data?.freshness.stale) return;
-    notifications.persistent("insights-stale-data", `Retained insight data is stale${staleAt ? ` as of ${formatWorkOsDateTime(staleAt)}` : ""}. Refresh is pending.`, "Insights refresh pending", "info");
+    notifications.persistent("insights-stale-data", `${staleAt ? `These numbers are from ${formatWorkOsDateTime(staleAt)}` : "These numbers are not the latest"}. They will update after the next refresh.`, "Insights are out of date", "info");
   }, [data?.freshness.stale, notifications, staleAt]);
   useEffect(() => {
     if (!correctionMessage) return;
@@ -286,7 +286,7 @@ export function PersonalInsights({
       key: "update-coverage",
       label: "Days with a check-in",
       percent: ratio(daysWithUpdate, dayCount),
-      detail: `${daysWithUpdate} of ${dayCount} day${dayCount === 1 ? "" : "s"} with a substantive check-in`,
+      detail: `${daysWithUpdate} of ${dayCount} day${dayCount === 1 ? "" : "s"} with a check-in on a plan or task`,
     },
     {
       key: "recorded-days",
@@ -582,7 +582,7 @@ export function PersonalInsights({
                   <div className="ip-subsection">
                     <h3><Layers size={16} aria-hidden="true" /> Record mix</h3>
                     <FlowStages slices={flow} ariaLabel={`Record mix for ${rangeLabel}: ${flow.map((slice) => `${slice.label} ${slice.value}`).join(", ")}`} />
-                    <p className="ip-note">Shares of the range&apos;s recorded items on one 0–100% scale; a composition, not a conversion funnel. Carry-over is a closing snapshot, so it stays under Closing attention.</p>
+                    <p className="ip-note">Shares of the range&apos;s recorded items on one 0–100% scale; it shows the mix, not steps from one to the next. Carry-over is counted once at the end, so it stays under Closing attention.</p>
                   </div>
                   <div className="ip-subsection">
                     <h3><MessageSquareText size={16} aria-hidden="true" /> Check-in types</h3>

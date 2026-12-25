@@ -238,7 +238,7 @@ function Reading({ row, role, viewerPersonId }: { row: EvidenceRow; role?: strin
   const facts: Array<[string, ReactNode]> = [
     ["Recorded", `${evidenceShortDate(evidenceDate(row))} · ${evidenceTime(row)}`],
     ["Outcome", evidenceSubtitle(row)],
-    ["Attribution", evidenceAttribution(row)],
+    ["How we know", evidenceAttribution(row)],
   ];
   if (correction) facts.push(["Correction", <span className="cf-flag" key="c"><Flag size={12} aria-hidden /> {correction}</span>]);
   if (row.task) facts.push(["Task", row.task.title]);

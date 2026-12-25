@@ -65,8 +65,8 @@ export default function EvidenceDetailDrawer({ row, role, viewerPersonId = "", o
   const provider: Array<[string, ReactNode]> = row ? [
     ["Outcome", status!.label],
     ["Occurred", `${formatWorkOsFullDate(occurred)} · ${formatWorkOsTime(occurred)}`],
-    ["Mirrored", sameInstant(occurred, row.created_at) ? "Same as occurred" : `${formatWorkOsFullDate(row.created_at)} · ${formatWorkOsTime(row.created_at)}`],
-    ["Class", statusLabel(row.event?.evidence_class ?? "—")],
+    ["Copied in", sameInstant(occurred, row.created_at) ? "Same as occurred" : `${formatWorkOsFullDate(row.created_at)} · ${formatWorkOsTime(row.created_at)}`],
+    ["Evidence type", statusLabel(row.event?.evidence_class ?? "—")],
     ["Content", evidenceContentLabel(row)],
   ] : [];
   const duration = row ? evidenceDuration(row) : null;
@@ -90,7 +90,7 @@ export default function EvidenceDetailDrawer({ row, role, viewerPersonId = "", o
       {row ? (
         <div className="cf-detail" ref={top}>
           <p className="cf-summary">{row.summary || "No summary was recorded for this item."}</p>
-          {disputed ? <Notice tone="warn"><Flag size={14} aria-hidden /> This record is disputed. The provider event is kept as it arrived.</Notice> : null}
+          {disputed ? <Notice tone="warn"><Flag size={14} aria-hidden /> This record is disputed. The original is kept as it arrived.</Notice> : null}
 
           {deal && ghl ? (
             <section className="dk-section">
@@ -108,31 +108,31 @@ export default function EvidenceDetailDrawer({ row, role, viewerPersonId = "", o
           ) : null}
 
           <section className="dk-section">
-            <h3>Attribution</h3>
+            <h3>Person</h3>
             <EvidenceWho row={row} role={role} />
             <Facts rows={[
-              ["Actor", evidenceActor(row)],
+              ["Done by", evidenceActor(row)],
               ["Assigned to", evidenceAssignee(row) ?? "—"],
               ["Automation", evidenceAutomation(row) ? "Yes" : "No"],
-              ["Basis", evidenceAttribution(row)],
+              ["How we know", evidenceAttribution(row)],
             ]} />
             <p className="admin-quiet">{evidenceWhoNote(row)}</p>
           </section>
 
           <section className="dk-section">
-            <h3>Provider record</h3>
+            <h3>Original record</h3>
             <Facts rows={provider} />
-            <p className="admin-quiet">Occurred is the provider’s own time. Mirrored is when the event was copied into Work OS.</p>
+            <p className="admin-quiet">Occurred is the service’s own time. Copied in is when Work OS saved it.</p>
           </section>
 
           <ScreenshotFrame key={row.id} row={row} viewerPersonId={viewerPersonId} />
 
           <section className="dk-section">
-            <h3>Provenance</h3>
+            <h3>In Work OS</h3>
             <Facts rows={[
               ["Correction", statusLabel(row.event?.correction_status ?? "none")],
               ["Recorded", relativeTime(row.created_at)],
-              ...(link ? [["Artifact", <a key="link" href={link} target="_blank" rel="noreferrer">Open the artifact <ExternalLink size={13} aria-hidden /></a>] as [string, ReactNode]] : []),
+              ...(link ? [["Original", <a key="link" href={link} target="_blank" rel="noreferrer">Open the original <ExternalLink size={13} aria-hidden /></a>] as [string, ReactNode]] : []),
             ]} />
             <div className="cf-receipt"><i aria-hidden /><small><span className="sr-only">Event id </span>{eventId}</small></div>
           </section>
@@ -153,7 +153,7 @@ function ScreenshotFrame({ row, viewerPersonId }: { row: EvidenceRow; viewerPers
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const access = useMutation({
     mutationFn: (input: { summaryId: string; reason: string }) => requestScreenshotAccess(input.summaryId, input.reason),
-    onSuccess: () => { if (mounted.current) notifications.success("The retained frame is ready; this view was recorded with your reason.", "Screenshot access prepared"); },
+    onSuccess: () => { if (mounted.current) notifications.success("The screenshot is ready. This view was recorded with your reason.", "Screenshot access prepared"); },
   });
 
   const shot = evidenceScreenshot(row);
@@ -161,29 +161,29 @@ function ScreenshotFrame({ row, viewerPersonId }: { row: EvidenceRow; viewerPers
   if (!shot || state === "none") return null;
   return (
     <section className="dk-section">
-      <h3><Lock size={14} aria-hidden /> Screenshot frame</h3>
+      <h3><Lock size={14} aria-hidden /> Screenshot</h3>
       <Facts rows={[
         ["Processing", statusLabel(shot.processing_status)],
         ["Confidence", shot.confidence != null ? `${Math.round(shot.confidence * 100)}%` : "—"],
       ]} />
       {shot.summary ? <p className="cf-frame-summary">{shot.summary}</p> : null}
       {state === "deleted" ? (
-        <Notice tone="warn">This frame was flagged as sensitive and the image was deleted; the summary stays on the record.</Notice>
+        <Notice tone="warn">This screenshot was flagged as sensitive and deleted. Its summary is kept.</Notice>
       ) : state === "own" ? <>
-        <p className="admin-quiet">Your own retained frame. Each preview is recorded in the screenshot access log.</p>
+        <p className="admin-quiet">Your own screenshot. Each time it is opened is recorded.</p>
         {showOwn
-          ? <ScreenshotImage summaryId={shot.id} size="preview" alt="Your retained Worktivity frame for this evidence item" className="cf-shot" unavailableLabel="This frame is no longer available" />
+          ? <ScreenshotImage summaryId={shot.id} size="preview" alt="Your Worktivity screenshot for this record" className="cf-shot" unavailableLabel="This screenshot is no longer available" />
           : <AdminButton icon={Camera} onClick={() => setShowOwn(true)}>View frame</AdminButton>}
       </> : state === "reviewable" ? <>
-        <p className="admin-quiet">Raw frames stay limited to flagged or disputed review. Every view is recorded with the reason you give.</p>
+        <p className="admin-quiet">Screenshots open only for flagged or disputed records. Every view is recorded with the reason you give.</p>
         <form className="cf-reason" onSubmit={(event) => { event.preventDefault(); if (reason.trim() && !access.isPending) access.mutate({ summaryId: shot.id, reason: reason.trim() }); }}>
-          <TextField label="Reason" value={reason} onChange={setReason} ariaLabel="Reason for viewing this retained screenshot" placeholder="Why this frame is being reviewed" />
+          <TextField label="Reason" value={reason} onChange={setReason} ariaLabel="Reason for viewing this retained screenshot" placeholder="Why this screenshot is being reviewed" />
           <AdminButton type="submit" icon={Camera} disabled={!reason.trim() || access.isPending}>{access.isPending ? "Preparing…" : "View frame"}</AdminButton>
         </form>
         {access.error ? <Notice tone="err">{(access.error as Error).message}</Notice> : null}
-        {access.data ? <img className="cf-shot" src={access.data.url} alt="Retained screenshot frame for this evidence item" /> : null}
+        {access.data ? <img className="cf-shot" src={access.data.url} alt="Screenshot for this record" /> : null}
       </> : (
-        <Notice tone="info">Raw frames stay behind the flagged/disputed review rule. This item is not disputed, so only its summary is shown.</Notice>
+        <Notice tone="info">Screenshots open only for flagged or disputed records. This record is not disputed, so only its summary is shown.</Notice>
       )}
     </section>
   );

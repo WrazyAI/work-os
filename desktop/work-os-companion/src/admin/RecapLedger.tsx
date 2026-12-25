@@ -254,7 +254,7 @@ export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, fi
   ) : narrow ? null : (
     <aside className="admin-recap-empty-panel" aria-label="Recap details">
       <h2>Select a recap</h2>
-      <p>Choose a recap from the ledger to see its evidence.</p>
+      <p>Choose a recap to see its evidence.</p>
     </aside>
   );
 
@@ -402,7 +402,7 @@ export function RecapReading({ recap, cover, pictures }: { recap: AdminRecapRow;
   if (recap.generatedAt) provenance.push(["Generated", fullStamp(recap.generatedAt, recap.timezone)]);
   if (coverage) provenance.push(["Coverage", coverage]);
   if (recap.reviewSource === "payroll_auto" && recap.payrollDate) provenance.push(["Payroll approval", dateOnlyLabel(recap.payrollDate)]);
-  if (recap.evidenceExpired) provenance.push(["Retention", "Screenshots expired after 30 days; the recap text is kept."]);
+  if (recap.evidenceExpired) provenance.push(["Screenshots", "Deleted after 30 days; the recap text is kept."]);
 
   return (
     <div className="admin-recap-folio-body">
@@ -460,7 +460,7 @@ export function RecapReading({ recap, cover, pictures }: { recap: AdminRecapRow;
                           {frame.usedInModel === false ? <span className="admin-recap-frame-warning">Not used in recap</span> : null}
                           {expired ? <span className="admin-recap-frame-warning">Image expired</span> : null}
                         </span>
-                        <span className="admin-recap-frame-summary">{frame.frameSummary ?? frame.summary ?? "Frame retained without a text summary."}</span>
+                        <span className="admin-recap-frame-summary">{frame.frameSummary ?? frame.summary ?? "This screenshot has no text summary."}</span>
                       </span>
                     </li>
                   );
@@ -481,7 +481,7 @@ export function RecapReading({ recap, cover, pictures }: { recap: AdminRecapRow;
             </Disclosure>
           ) : null}
           {provenance.length ? (
-            <Disclosure title="Provenance">
+            <Disclosure title="How this recap was made">
               <dl className="admin-recap-provenance">
                 {provenance.map(([label, value]) => (
                   <div key={label} style={{ display: "contents" }}>

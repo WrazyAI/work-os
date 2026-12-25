@@ -264,7 +264,7 @@ export function evidenceWhoNote(row: EvidenceRow): string {
 export function evidenceContentLabel(row: EvidenceRow): string {
   if (row.ghl?.contentAvailability === "available") return "Body available in GoHighLevel";
   if (row.ghl?.contentAvailability === "on_demand") return "Body available on demand in GoHighLevel";
-  if (row.source === "worktivity") return "Private retained frame";
+  if (row.source === "worktivity") return "Private screenshot";
   return "Metadata only";
 }
 

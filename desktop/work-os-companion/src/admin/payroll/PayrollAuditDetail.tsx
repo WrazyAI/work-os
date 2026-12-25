@@ -405,7 +405,7 @@ function AuditRecord({ record, userId, section, onSection, writesDisabled, onRes
             <AdminButton disabled={writesDisabled} onClick={() => setIntent({ kind: "reopen" })}>Reopen with reason</AdminButton>
           </> : <>
             {record.blockers.length ? <ul className="pr-blockers">{record.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul> : null}
-            <p>{canApprove ? "Approving creates an immutable receipt for this revision." : approvalHint ?? "Finish the review before approving."}</p>
+            <p>{canApprove ? "Approving saves a receipt for this revision that cannot be changed." : approvalHint ?? "Finish the review before approving."}</p>
             {!canApprove && !stale && attention.length ? <AdminButton variant="primary" onClick={() => focusView("payroll-findings")}>Review {attention.length} finding{attention.length === 1 ? "" : "s"}</AdminButton> : null}
             <AdminButton variant={canApprove ? "primary" : "secondary"} disabled={!canApprove || writesDisabled} onClick={() => setIntent({ kind: "approve" })}>Approve payable hours</AdminButton>
             {rebuild}

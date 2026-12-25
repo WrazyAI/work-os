@@ -43,7 +43,7 @@ export default function OverviewPage({ onOpenSection, onOpenPerson, onOpenRecaps
       notifications.clearPersistent(ADMIN_OVERVIEW_STALE_KEY);
       return;
     }
-    notifications.persistent(ADMIN_OVERVIEW_STALE_KEY, message, "Overview snapshot is stale", "info");
+    notifications.persistent(ADMIN_OVERVIEW_STALE_KEY, message, "Overview is out of date", "info");
   }, [generatedAt, notifications]);
 
   // A failed refresh keeps the last snapshot on the desk, labelled as such.

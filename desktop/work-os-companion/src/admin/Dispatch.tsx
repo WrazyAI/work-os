@@ -211,7 +211,7 @@ export default function Dispatch(props: DispatchProps) {
       {failed ? (
         <div className="dp-alert" role="status">
           <TriangleAlert aria-hidden />
-          <span>The overview didn’t refresh. You’re seeing the snapshot from {formatWorkOsTime(data.generatedAt)}.</span>
+          <span>The overview didn’t refresh. You’re seeing the numbers from {formatWorkOsTime(data.generatedAt)}.</span>
           <button type="button" className="dp-link" disabled={refreshing} onClick={onRefresh}><RefreshCw aria-hidden />{refreshing ? "Trying again" : "Try again"}</button>
         </div>
       ) : null}

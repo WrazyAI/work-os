@@ -187,7 +187,7 @@ export default function PayrollPage({ organizationId, userId, memory }: {
     try {
       await removeAudit(row);
       setArmed(null);
-      setAnnouncement("Audit deleted. The record stays until retention expires.");
+      setAnnouncement("Audit deleted. Its record is kept until its storage period ends.");
       requestAnimationFrame(() => {
         const triggers = [...document.querySelectorAll<HTMLButtonElement>("[data-payroll-delete-trigger]")];
         triggers[Math.min(index, triggers.length - 1)]?.focus();

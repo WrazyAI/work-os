@@ -118,7 +118,7 @@ describe("settings sidebar takeover", () => {
   it("puts the employee token surface and its guide on Session", () => {
     const markup = renderContent({ active: "session" });
     expect(markup).toContain("Agent access");
-    expect(markup).toContain("Scoped tokens");
+    expect(markup).toContain("Access tokens");
     expect(markup).toContain("User API guide");
     expect(markup).toContain("https://app.wrazyhq.com/docs/agent-api/user");
     expect(markup).not.toContain("Admin tokens");

@@ -27,9 +27,9 @@ const isRunning = (row: PayrollAuditRow) => row.analysisStatus === "queued" || r
 export function auditHours(row: PayrollAuditRow): { value: string; note: string } {
   if (isRunning(row)) return { value: "—", note: row.analysisRevision > 0 ? "Re-analyzing" : "Analyzing" };
   if (row.analysisRevision < 1) return { value: "—", note: row.analysisStatus === "failed" ? "Analysis failed" : row.analysisStatus === "canceled" ? "Analysis canceled" : "No analysis yet" };
-  if (row.status === "approved") return { value: formatMinutes(row.totals.approved), note: `Approved · rev ${row.analysisRevision}` };
+  if (row.status === "approved") return { value: formatMinutes(row.totals.approved), note: `Approved · revision ${row.analysisRevision}` };
   const interrupted = row.analysisStatus === "failed" ? " · last run failed" : row.analysisStatus === "canceled" ? " · last run canceled" : "";
-  return { value: formatMinutes(row.totals.recommended), note: `Estimate · rev ${row.analysisRevision}${interrupted}` };
+  return { value: formatMinutes(row.totals.recommended), note: `Estimate · revision ${row.analysisRevision}${interrupted}` };
 }
 
 const periodLabel = ({ from, through }: Period) => from && through ? periodText(from, through)
@@ -108,7 +108,7 @@ export function PayrollRegister({
     <div className="pr-count">
       <span role="status">{pending ? "Loading payroll audits" : error && !page ? "Audits unavailable"
         : settling ? "Updating audits…"
-          : `${total} ${filtered ? "matching" : "retained"} audit${total === 1 ? "" : "s"}`}</span>
+          : `${total}${filtered ? " matching" : ""} audit${total === 1 ? "" : "s"}`}</span>
       {filtered ? <button type="button" onClick={onClear}>Clear filters</button> : null}
     </div>
 
@@ -122,7 +122,7 @@ export function PayrollRegister({
     </div> : null}
 
     {page && rows.length === 0 && !settling ? <div className="dk-empty">
-      <h3>{filtered ? "No audits match these filters" : "No retained audits yet"}</h3>
+      <h3>{filtered ? "No audits match these filters" : "No audits yet"}</h3>
       <p>{filtered ? "Clear the filters or start a new audit." : "Start an audit to review one person’s hours for a pay period."}</p>
       {filtered ? <AdminButton onClick={onClear}>Clear filters</AdminButton> : <AdminButton variant="primary" onClick={onNewAudit}>New audit</AdminButton>}
     </div> : null}

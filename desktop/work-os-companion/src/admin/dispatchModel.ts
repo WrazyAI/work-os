@@ -261,7 +261,7 @@ export function buildDecisions(
       countLabel: plural(item.count, "record"),
       summary: item.message || "The workspace flagged this without a description.",
       reason: "The workspace flagged this for an administrator.",
-      scope: "Current snapshot",
+      scope: "As of the last update",
       action: "Open record",
       target: { section, focus: { fresh: true } },
     };

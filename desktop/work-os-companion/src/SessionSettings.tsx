@@ -22,7 +22,7 @@ export function SessionSettings({ queueCount, queueAttentionCount, sessionApiBas
         <header className="settings-group-head"><h3 id="settings-sync-title">Sync &amp; session</h3></header>
         <section className="settings-panel">
           <Setting
-            title="Offline queue"
+            title="Offline updates"
             detail={queueAttentionCount
               ? `${queueAttentionCount} update${queueAttentionCount === 1 ? "" : "s"} need attention`
               : queueCount

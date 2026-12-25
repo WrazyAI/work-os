@@ -212,7 +212,7 @@ describe("coming back to a section", () => {
   it("keeps the Overview issue and place", async () => {
     await open("overview", () => installDispatchPreview("dense"));
     // The queue wraps, so one step back from the first issue is the last.
-    await click("Previous issue", await until(() => one(".dp-lead")));
+    await click(/^Previous issue/, await until(() => one(".dp-lead .dp-pager")));
     document.documentElement.scrollTop = 300;
     await awayAndBack("overview");
     expect(one(".dp-issue h3")?.textContent).toBe("Overdue tasks");

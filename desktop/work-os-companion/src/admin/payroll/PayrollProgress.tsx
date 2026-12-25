@@ -22,7 +22,7 @@ export function PayrollProgress({ record }: { record: PayrollReview }) {
     <h3 id="payroll-progress-title">{rebuilding ? "New draft in progress" : "Audit in progress"}</h3>
     <p>{rebuilding ? "The previous revision stays hidden until this draft is ready." : "Reading evidence and building the payroll review."}</p>
     <div role="status" aria-live="polite">
-      <p className="pr-progress-now">{progress.status === "queued" ? "Queued. Waiting for the payroll worker." : progress.message}</p>
+      <p className="pr-progress-now">{progress.status === "queued" ? "Queued. It has not started yet." : progress.message}</p>
       <div className="pr-progress-track" data-busy={percent === null || undefined} aria-hidden="true">
         <i style={percent === null ? undefined : { transform: `scaleX(${percent / 100})` }} />
       </div>
