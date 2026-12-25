@@ -212,6 +212,8 @@ label is written from the answer on screen, never from the control just pressed.
   view hands on to its owning page with the same person, and with the same dates
   where that page filters by them. Tasks and People do not, so they open on the
   person. **Back to Insights** restores range, section, record, scroll and focus.
+  The rail restores the same, except focus
+  ([Returning to a section](../admin/shell.md#returning-to-a-section)).
 - **Words.** Tasks completed, Check-ins, Reports submitted, Planned items
   completed. Session time is clock-in to clock-out without pauses; it is not
   app and site time, and neither shows that work was finished. Submitted is not

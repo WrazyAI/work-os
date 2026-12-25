@@ -102,7 +102,7 @@ export function adminNotificationDecisions(
         count: item.count,
         action: decisionAction(code),
         section,
-        ...(code === "tasks_overdue" ? { focus: { taskView: "open" as const } } : {}),
+        focus: code === "tasks_overdue" ? { taskView: "open" } : { fresh: true },
       };
     });
 }
@@ -176,13 +176,13 @@ function activityTarget(item: AdminOverview["recentActivity"][number]): { sectio
     return { section: "tasks", focus: { ...(personId ? { personId } : {}), taskView: "completed" } };
   }
   if (item.kind === "eod_submitted") {
-    return { section: "review", focus: personId ? { personId } : undefined };
+    return { section: "review", focus: personId ? { personId } : { fresh: true } };
   }
   if (item.kind === "evidence") {
-    return { section: "evidence", focus: personId ? { personId } : undefined };
+    return { section: "evidence", focus: personId ? { personId } : { fresh: true } };
   }
   if (item.kind === "recap" || item.kind === "update") {
-    return { section: "people", focus: personId ? { personId } : undefined };
+    return { section: "people", focus: personId ? { personId } : { fresh: true } };
   }
   return { section: "overview" };
 }

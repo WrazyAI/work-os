@@ -45,7 +45,8 @@ employee concern, and the details panel says so.
 **After a refresh.** Selection follows the issue's code. When the selected issue
 has been handled, the desk moves to whatever now holds its place. It does not
 animate, announce, or move focus. Opening a record and coming back restores the
-selected issue and the scroll position.
+selected issue and the scroll position, through the memory every section shares
+([Returning to a section](shell.md#returning-to-a-section)).
 
 **An empty queue.** "No decisions waiting" appears only when the snapshot,
 setup check and concern summary have all answered. Otherwise the panel says "No

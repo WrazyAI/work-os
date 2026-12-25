@@ -14,6 +14,7 @@ import { defaultEvidenceRange, EvidenceKinds, EvidenceToolbar } from "./Evidence
 import EvidenceRecaps, { RECAP_STATUS_OPTIONS } from "./EvidenceRecaps";
 import { shiftDay } from "./docketDates";
 import { Picker } from "./Picker";
+import { newSectionMemory, pageScroller, useKept, useKeptRef, useSection, type SectionMemory } from "./sectionMemory";
 import { AdminButton, Notice } from "./ui";
 import {
   buildDateRange,
@@ -69,10 +70,16 @@ const readFilters = (filters: EvidenceFilters, search: string): Record<string, s
   q: search,
 });
 
+const newDay = (values: SectionMemory["values"]) => {
+  const filters = values.get("filters") as EvidenceFilters | undefined;
+  if (filters) values.set("filters", { ...filters, ...defaultEvidenceRange() });
+  if ((values.get("scope") as Scope | null | undefined)?.date) values.set("scope", null);
+};
+
 /** Administration Evidence: the organization's recorded activity, read as a
  * casefile, by employee folder, by day, or as recaps. Observation, output and
  * recaps stay separate records, and none of them claims work was finished. */
-export default function EvidencePage({ initialTab = "evidence", initialPersonId = "", initialSource = "", initialDisputed = false, initialDate = "", initialThrough = "", viewerPersonId = "" }: {
+export default function EvidencePage({ initialTab = "evidence", initialPersonId = "", initialSource = "", initialDisputed = false, initialDate = "", initialThrough = "", viewerPersonId = "", memory }: {
   initialTab?: "evidence" | "recaps";
   initialPersonId?: string;
   initialSource?: string;
@@ -82,11 +89,13 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   /** The last day, when a link opens a longer range than one workday. */
   initialThrough?: string;
   viewerPersonId?: string;
+  memory?: SectionMemory;
 } = {}) {
+  const { slot, returning } = useSection(memory, newDay);
   const today = todayIso();
-  const [section, setSection] = useState<Section>(initialTab === "recaps" ? "recaps" : "records");
-  const [browse, setBrowse] = useState<Browse>("records");
-  const [filters, setFilters] = useState<EvidenceFilters>(() => ({
+  const [section, setSection] = useKept<Section>(slot, "section", initialTab === "recaps" ? "recaps" : "records");
+  const [browse, setBrowse] = useKept<Browse>(slot, "browse", "records");
+  const [filters, setFilters] = useKept<EvidenceFilters>(slot, "filters", () => ({
     personId: initialPersonId,
     source: initialSource,
     ...(initialDate ? { from: initialDate, to: initialThrough || initialDate } : defaultEvidenceRange()),
@@ -94,13 +103,13 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
     kind: "all",
     disputed: initialDisputed,
   }));
-  const [scope, setScope] = useState<Scope | null>(null);
-  const [recapStatus, setRecapStatus] = useState<AdminRecapStatusFilter>("all");
-  const [recapId, setRecapId] = useState<string | null>(null);
-  const [folderLimit, setFolderLimit] = useState(FOLDER_PAGE);
-  const [activity, setActivity] = useState(false);
+  const [scope, setScope] = useKept<Scope | null>(slot, "scope", null);
+  const [recapStatus, setRecapStatus] = useKept<AdminRecapStatusFilter>(slot, "recapStatus", "all");
+  const [recapId, setRecapId] = useKept<string | null>(slot, "recapId", null);
+  const [folderLimit, setFolderLimit] = useKept(slot, "folderLimit", FOLDER_PAGE);
+  const [activity, setActivity] = useKept(slot, "activity", false);
   const typed = (scope?.search ?? filters.search).trim();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(typed);
   useEffect(() => {
     // Clearing answers at once; typing waits for a pause.
     const timer = window.setTimeout(() => setSearch(typed), typed ? 250 : 0);
@@ -191,12 +200,10 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
 
   // Where the reader was before a folder, count or recap opened.
   const root = useRef<HTMLDivElement>(null);
-  const origin = useRef<{ selector: string; scroller: HTMLElement | null; top: number } | null>(null);
-  const [returning, setReturning] = useState(0);
+  const origin = useKeptRef<{ selector: string; top: number } | null>(slot, "origin", null);
+  const [wentBack, setWentBack] = useState(0);
   const enter = (next: Scope, selector: string) => {
-    let scroller = root.current?.parentElement ?? null;
-    while (scroller && scroller.scrollHeight <= scroller.clientHeight + 1) scroller = scroller.parentElement;
-    origin.current = { selector, scroller, top: scroller?.scrollTop ?? 0 };
+    origin.current = { selector, top: pageScroller().scrollTop };
     if (next.search !== undefined) setSearch(next.search);
     setScope(next);
     setSection("records");
@@ -206,20 +213,29 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
     setSection(scope.from === "employees" ? "records" : scope.from);
     setSearch(filters.search.trim());
     setScope(null);
-    setReturning((now) => now + 1);
+    setWentBack((now) => now + 1);
   };
   const back = useRef<HTMLButtonElement>(null);
   const scopeKey = scope ? `${scope.from}:${scope.personId}:${scope.date ?? ""}` : "";
-  useLayoutEffect(() => { if (!scopeKey) return; back.current?.focus({ preventScroll: true }); back.current?.scrollIntoView?.({ block: "nearest" }); }, [scopeKey]);
+  const arriving = useRef(returning);
+  useLayoutEffect(() => { const reopened = arriving.current; arriving.current = false; if (!scopeKey || reopened) return; back.current?.focus({ preventScroll: true }); back.current?.scrollIntoView?.({ block: "nearest" }); }, [scopeKey]);
   useLayoutEffect(() => {
     const from = origin.current;
-    if (!returning || !from) return;
+    if (!wentBack || !from) return;
     origin.current = null;
     const opener = root.current?.querySelector<HTMLElement>(from.selector);
     opener?.focus({ preventScroll: true });
     opener?.scrollIntoView?.({ block: "nearest", inline: "center" });
-    if (from.scroller) from.scroller.scrollTop = from.top;
-  }, [returning]);
+    pageScroller().scrollTop = from.top;
+  }, [origin, wentBack]);
+  // The chosen record and open groups belong to one set of filters.
+  const caseKey = JSON.stringify([recordFilters, scopeKey]);
+  const caseMemory = useMemo(() => {
+    const last = slot.values.get("case") as { key: string; memory: SectionMemory } | undefined;
+    const kept = last?.key === caseKey ? last : { key: caseKey, memory: newSectionMemory() };
+    slot.values.set("case", kept);
+    return kept.memory;
+  }, [caseKey, slot]);
   const go = (next: Section) => { setSection(next); setSearch(filters.search.trim()); setScope(null); };
 
   const filtered = !!(filters.personId || filters.source || filters.search.trim() || filters.disputed || filters.kind !== "all");
@@ -305,7 +321,8 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
       {reading ? (paused(evidence) ?? (evidence.isPending ? <CasefileSkeleton label="Loading evidence" /> : evidence.isLoadingError ? failed(evidence) : <>
         {stale(evidence)}
         <EvidenceCasefile
-          key={JSON.stringify([recordFilters, scopeKey])}
+          key={caseKey}
+          memory={caseMemory}
           rows={rows}
           total={total}
           partial={total > rows.length}
@@ -349,6 +366,7 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
         search={search}
         status={recapStatus}
         selectedId={recapId}
+        memory={slot}
         filtered={recapsFiltered}
         onSelect={setRecapId}
         onClear={() => { if (recapStatus === "awaiting" && !search) setRecapStatus("all"); else clear(); }}

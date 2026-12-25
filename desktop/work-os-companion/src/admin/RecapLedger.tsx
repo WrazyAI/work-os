@@ -21,6 +21,7 @@ import { formatDay, shiftDay, weekLabel, weekStart } from "./docketDates";
 import { WeekCalendar, type DayCount, type DocketLayout } from "./DocketWeek";
 import { PersonPrint } from "./DispatchArt";
 import { Picker } from "./Picker";
+import { useCloseIfGone, useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { ActivityIntervalView } from "./types";
 import { AdminButton, cycleFocus, Notice } from "./ui";
 import { ScreenshotReel } from "../ScreenshotViewer";
@@ -534,27 +535,32 @@ async function fetchAllAdminIntervals(filters: Record<string, string>): Promise<
 
 /** Fetching wrapper for the Tasks & Recaps ledger. Every figure it shows counts
  * the whole period: the read above pages until the period is complete. */
-export default function RecapLedger({ viewerPersonId = "", layout = "list", initialRecapId = null, initialPersonId = "", onRecapChange }: {
+export default function RecapLedger({ viewerPersonId = "", layout = "list", initialRecapId = null, initialPersonId = "", onRecapChange, memory, returning = false }: {
   viewerPersonId?: string;
   layout?: DocketLayout;
   initialRecapId?: string | null;
   initialPersonId?: string;
   onRecapChange?: (recapId: string | null) => void;
+  memory?: SectionMemory;
+  returning?: boolean;
 }) {
+  const { slot } = useSection(memory);
   const today = todayIso();
   const calendar = layout === "calendar";
-  const [filters, setFilters] = useState<RecapLedgerFilters>({ search: "", personId: initialPersonId, status: "all", range: "30" });
-  const [week, setWeek] = useState(() => weekStart(today));
-  const [day, setDay] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(initialRecapId);
+  const [filters, setFilters] = useKept<RecapLedgerFilters>(slot, "filters", { search: "", personId: initialPersonId, status: "all", range: "30" });
+  const [week, setWeek] = useKept(slot, "week", () => weekStart(today));
+  const [day, setDay] = useKept(slot, "day", "");
+  const [selectedId, setSelectedId] = useKept<string | null>(slot, "selectedId", initialRecapId);
   const [previousRecapProp, setPreviousRecapProp] = useState(initialRecapId);
   if (initialRecapId !== previousRecapProp) {
     setPreviousRecapProp(initialRecapId);
     setSelectedId(initialRecapId ?? null);
   }
-  useEffect(() => {
-    setFilters((current) => current.personId === initialPersonId ? current : { ...current, personId: initialPersonId });
-  }, [initialPersonId]);
+  const [previousPersonProp, setPreviousPersonProp] = useState(initialPersonId);
+  if (initialPersonId !== previousPersonProp) {
+    setPreviousPersonProp(initialPersonId);
+    setFilters((current) => ({ ...current, personId: initialPersonId }));
+  }
 
   const people = useQuery({ queryKey: adminKeys.people(), queryFn: fetchPeople, select: normalizePeople, staleTime: 60_000 });
   const from = calendar ? week : rangeFrom(today, filters.range);
@@ -581,6 +587,9 @@ export default function RecapLedger({ viewerPersonId = "", layout = "list", init
   });
   const looked = selectedLookup.data?.intervals.find((row) => row.id === selectedId);
   const selected = loaded.find((row) => row.id === selectedId) ?? (looked ? toRecapRow(looked) : null);
+
+  const missing = needsRecap && selectedLookup.isFetchedAfterMount && selectedLookup.isSuccess && !looked;
+  useCloseIfGone(returning, selectedId, selected ? "here" : missing ? "gone" : "unknown", () => setSelectedId(null));
 
   const rows = useMemo(() => (calendar && day ? loaded.filter((row) => adminRecapDayKey(row) === day) : loaded), [calendar, day, loaded]);
   // In the order the ledger reads, so Previous and Next follow the page.

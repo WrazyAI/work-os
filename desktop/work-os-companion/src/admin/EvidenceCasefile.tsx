@@ -23,6 +23,7 @@ import {
   groupEvidenceEntries,
   type EvidenceEntry,
 } from "./evidenceModel";
+import { useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { EvidenceRow } from "./types";
 
 const PAGE = 80;
@@ -35,7 +36,7 @@ type Entry = { key: string; date: string; first: boolean; entry: EvidenceEntry }
 const rowKey = (id: string) => `row:${id}`;
 const groupKey = (key: string) => `group:${key}`;
 
-export default function EvidenceCasefile({ rows, total, partial, capped, dayCounts, roles, viewerPersonId, empty, note }: {
+export default function EvidenceCasefile({ rows, total, partial, capped, dayCounts, roles, viewerPersonId, empty, note, memory }: {
   rows: EvidenceRow[];
   /** Everything the filters match, which can be more than the loaded rows. */
   total: number;
@@ -47,11 +48,14 @@ export default function EvidenceCasefile({ rows, total, partial, capped, dayCoun
   viewerPersonId: string;
   empty: ReactNode;
   note: string;
+  memory?: SectionMemory;
 }) {
-  const [picked, setPicked] = useState<string | null>(null);
-  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
-  const [limit, setLimit] = useState(PAGE);
-  const [detail, setDetail] = useState<EvidenceRow | null>(null);
+  const { slot, returning } = useSection(memory);
+  const [picked, setPicked] = useKept<string | null>(slot, "picked", null);
+  const [opened, setOpened] = useKept<ReadonlySet<string>>(slot, "opened", new Set());
+  const [limit, setLimit] = useKept(slot, "limit", PAGE);
+  const [detail, setDetail] = useKept<EvidenceRow | null>(slot, "detail", null);
+  const [left] = useState(returning ? detail : null);
   const queue = useRef<HTMLDivElement>(null);
   const moveFocus = useRef(false);
 
@@ -82,11 +86,11 @@ export default function EvidenceCasefile({ rows, total, partial, capped, dayCoun
     if (!place) return;
     if (reveal && place.group) setOpened((now) => now.has(place.group!) ? now : new Set(now).add(place.group!));
     setLimit((now) => place.index < now ? now : Math.ceil((place.index + 1) / PAGE) * PAGE);
-  }, [home]);
+  }, [home, setLimit, setOpened, setPicked]);
   const open = useCallback((row: EvidenceRow) => {
     select(row);
     if (isNarrow()) setDetail(row);
-  }, [select]);
+  }, [select, setDetail]);
   const toggle = useCallback((key: string, group: EvidenceRow[]) => {
     setOpened((now) => {
       const next = new Set(now);
@@ -94,7 +98,7 @@ export default function EvidenceCasefile({ rows, total, partial, capped, dayCoun
       return next;
     });
     setPicked((now) => group.some((row) => row.id === now) ? now : group[0]!.id);
-  }, []);
+  }, [setOpened, setPicked]);
   const step = (direction: -1 | 1) => {
     const next = order[index + direction];
     return next ? () => { select(next); setDetail((now) => now ? next : now); } : undefined;
@@ -142,7 +146,7 @@ export default function EvidenceCasefile({ rows, total, partial, capped, dayCoun
   };
 
   if (!current) return <>{empty}</>;
-  const shownDetail = detail ? order.find((row) => row.id === detail.id) ?? detail : null;
+  const shownDetail = detail ? order.find((row) => row.id === detail.id) ?? (detail === left ? null : detail) : null;
   return (
     <>
       <div className="cf-case">

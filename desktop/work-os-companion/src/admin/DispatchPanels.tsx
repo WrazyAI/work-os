@@ -278,7 +278,7 @@ function TrendPanel({ panel, onPanel, trends, onOpenSection, onOpenRecaps }: Pan
   const go = () => {
     if (metric === "recaps") return onOpenRecaps();
     if (metric === "completed") return onOpenSection("tasks", { taskView: "completed" });
-    return onOpenSection(metric === "evidence" ? "evidence" : "people");
+    return onOpenSection(metric === "evidence" ? "evidence" : "people", { fresh: true });
   };
   return <>
     <div className="dp-filters" role="group" aria-label="Measure">

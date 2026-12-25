@@ -1861,7 +1861,7 @@ export default function App() {
         void emit(OTTO_ADMIN_ATTENTION_DISMISS_EVENT, parsed).catch(() => undefined);
         if (item.kind === "recap_reviewed") openAdminOttoSurface({ tab: "recaps" });
         else if (item.kind === "concerns") navigateAdmin("people", { peopleView: "concerns" });
-        else navigateAdmin("review", item.personId ? { personId: item.personId } : undefined);
+        else navigateAdmin("review", item.personId ? { personId: item.personId } : { fresh: true });
       });
     }).then((cleanup) => {
       if (cancelled) cleanup(); else off = cleanup;
@@ -1965,7 +1965,7 @@ export default function App() {
         dismiss();
         if (item.kind === "recap_reviewed") openAdminOttoSurface({ tab: "recaps", recap: options.recap ?? null });
         else if (item.kind === "concerns") navigateAdmin("people", { peopleView: "concerns" });
-        else navigateAdmin("review", item.personId ? { personId: item.personId } : undefined);
+        else navigateAdmin("review", item.personId ? { personId: item.personId } : { fresh: true });
       });
     };
     const listen: NotificationAction[] = item.kind === "recap_reviewed" && item.count === 1 && options.recap
@@ -3071,6 +3071,7 @@ export default function App() {
       void adminOttoDeliveryRef.current?.stop();
       setLateClockIn(null);
       setSession(null);
+      setAdminSection("overview"); setAdminFocus({});
       setConnectNotice(sessionNotice("invalid"));
       notifications.error("This device's connection is no longer accepted. Connect it again to keep working.", "Connect this device");
     });
@@ -4055,7 +4056,7 @@ export default function App() {
       requestOttoAudioStop();
       void adminOttoDeliveryRef.current?.stop();
       await clearWorkOsAccountCache(queryClient, session?.token ?? null);
-      setSession(null); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setLateClockIn(null); setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setProfileOpen(false); setEvidenceDate(""); setEvidenceFocusId(null);
+      setSession(null); setAdminSection("overview"); setAdminFocus({}); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setLateClockIn(null); setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setProfileOpen(false); setEvidenceDate(""); setEvidenceFocusId(null);
       setScenario(DEFAULT_DEBUG_SCENARIO); setBusy(false);
     }
   }

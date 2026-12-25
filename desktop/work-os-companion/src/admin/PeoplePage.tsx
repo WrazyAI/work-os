@@ -32,6 +32,7 @@ import { AdminButton, AdminRowsSkeleton, Avatar, Drawer, KeyValue, Notice, Pill,
 import PeopleConcerns from "./PeopleConcerns";
 import PeopleIndex, { PeopleIndexSkeleton } from "./PeopleIndex";
 import ConcernFlag from "./ConcernFlag";
+import { recordState, useCloseIfGone, useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { AdminOverview, AdminSection, AdminSectionFocus, PersonDetailResponse, PersonEngagementResponse, PlanOriginCategory, PromptEngagementSummary } from "./types";
 import "./docket.css";
 import "./people.css";
@@ -43,7 +44,7 @@ type RecordView = typeof RECORD_VIEWS[number];
  * measures and recaps, schedule and workdays, reports, delivery and evidence,
  * and the mappings behind their row. Every measure whose record has a
  * destination opens it. */
-export default function PeoplePage({ initialPersonId, initialPersonName, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps, writesDisabled = false }: {
+export default function PeoplePage({ initialPersonId, initialPersonName, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps, writesDisabled = false, memory, concernsMemory }: {
   initialPersonId?: string;
   initialPersonName?: string;
   initialView?: "roster" | "concerns";
@@ -53,16 +54,20 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
   onOpenRecaps?: () => void;
   /** Preview seam: reading stays live while profile and concern writes stay off. */
   writesDisabled?: boolean;
+  memory?: SectionMemory;
+  concernsMemory?: SectionMemory;
 }) {
   const queryClient = useQueryClient();
   const notifications = useNotifications();
-  // The parent's focus is the source of truth: returning to the roster and
-  // opening a person from the ledger both update the focus, which remounts this
-  // page with the destination already selected.
+  // The parent chooses the view: returning to the roster and opening a person
+  // from the ledger both update its focus, which remounts this page with the
+  // destination already selected.
   const view = initialView ?? "roster";
-  const [selectedId, setSelectedId] = useState<string | null>(initialPersonId ?? null);
+  const { slot, returning } = useSection(memory);
+  // In Concerns the person is that list's filter, not an open record.
+  const [selectedId, setSelectedId] = useKept<string | null>(slot, "selectedId", view === "roster" ? initialPersonId ?? null : null);
   const [receipt, setReceipt] = useState<{ personId: string; message: string } | null>(null);
-  const [recordView, setRecordView] = useState<RecordView>("Today");
+  const [recordView, setRecordView] = useKept<RecordView>(slot, "recordView", "Today");
   // By person: a review that finishes after its drawer closed must not move the open one.
   const [decided, setDecided] = useState<readonly string[]>([]);
   const rosterEnabled = view === "roster";
@@ -90,6 +95,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
     enabled: rosterEnabled && !!selectedId,
     staleTime: ADMIN_DETAIL_STALE_MS,
   });
+  useCloseIfGone(returning, selectedId, recordState(detail), () => setSelectedId(null));
   // Delivery and presence are a supporting part of the record, not a page of
   // their own; the seven-day window matches the drawer's evidence range.
   const engagementTo = todayIso();
@@ -196,6 +202,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
         initialPersonId={initialPersonId}
         initialPersonName={initialPersonName}
         writesDisabled={writesDisabled}
+        memory={concernsMemory}
         onBack={() => onOpenSection?.("people", { peopleView: "roster" })}
         onOpenPerson={(personId) => onOpenSection?.("people", { personId, peopleView: "roster" })}
       />
@@ -216,6 +223,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
           roster={roster.data}
           statusById={statusById}
           initialPersonId={initialPersonId}
+          memory={slot}
           onOpen={(personId) => { setRecordView("Today"); setDecided((ids) => ids.filter((id) => id !== personId)); setSelectedId(personId); }}
         />
       </> : roster.error || overview.error ? (

@@ -7,6 +7,7 @@ import { NotificationProvider } from "../NotificationFlyouts";
 import { adminKeys } from "./data";
 import { installDispatchPreview, previewConcerns, type DispatchScenario } from "./dispatchPreview";
 import OverviewPage from "./OverviewPage";
+import { newSectionMemory, type SectionMemory } from "./sectionMemory";
 
 /** The shipped page over a scripted backend: real queries, real dialog. */
 
@@ -36,14 +37,14 @@ async function until(done: () => unknown) {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 15)); });
   }
 }
-async function open(scenario: DispatchScenario, ready = ".dp-pair .dp-issue") {
+async function open(scenario: DispatchScenario, ready = ".dp-pair .dp-issue", memory?: SectionMemory) {
   uninstall = installDispatchPreview(scenario);
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
   await act(async () => root.render(
     <QueryClientProvider client={client}><NotificationProvider>
-      <OverviewPage concerns={previewConcerns(scenario)} viewer={{ personId: null, avatarUrl: null }} onOpenSection={opened.section} onOpenPerson={opened.person} onOpenRecaps={opened.recaps} />
+      <OverviewPage memory={memory} concerns={previewConcerns(scenario)} viewer={{ personId: null, avatarUrl: null }} onOpenSection={opened.section} onOpenPerson={opened.person} onOpenRecaps={opened.recaps} />
     </NotificationProvider></QueryClientProvider>,
   ));
   await until(() => host.querySelector(ready));
@@ -99,13 +100,14 @@ it("does not replay the operator's move when a refresh removes that issue", asyn
 });
 
 it("comes back to the issue the operator left", async () => {
-  await open("dense");
+  const memory = newSectionMemory();
+  await open("dense", ".dp-pair .dp-issue", memory);
   await click("Overdue tasks", host.querySelector(".dp-queue")!);
   await act(async () => root.unmount());
   root = createRoot(host);
   await act(async () => root.render(
     <QueryClientProvider client={client}><NotificationProvider>
-      <OverviewPage concerns={previewConcerns("dense")} onOpenSection={opened.section} onOpenPerson={opened.person} onOpenRecaps={opened.recaps} />
+      <OverviewPage memory={memory} concerns={previewConcerns("dense")} onOpenSection={opened.section} onOpenPerson={opened.person} onOpenRecaps={opened.recaps} />
     </NotificationProvider></QueryClientProvider>,
   ));
   expect(text(".dp-issue h3")).toBe("Overdue tasks");

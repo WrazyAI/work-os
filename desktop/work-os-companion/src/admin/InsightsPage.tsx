@@ -17,6 +17,7 @@ import { Apps } from "./insights/Apps";
 import { RecordPanel } from "./insights/Record";
 import { Sources } from "./insights/Sources";
 import { FIRST_VIEW, newMemory, type InsightsMemory, type InsightsView, type SectionId } from "./insights/view";
+import { pageScroller, useKept, useSection } from "./sectionMemory";
 import type { AdminInsightRange } from "./types";
 import "./docket.css";
 import "./dispatch.css";
@@ -27,14 +28,6 @@ const SECTIONS: ReadonlyArray<{ id: SectionId; label: string }> = [
 ];
 const RANGES: readonly AdminInsightRange[] = ["7d", "30d", "90d"];
 const ignore: OpenSection = () => undefined;
-
-/** The nearest box that scrolls, which differs between the app and a browser. */
-function scroller(node: HTMLElement | null): Element | null {
-  for (let at = node?.parentElement; at; at = at.parentElement) {
-    if (/auto|scroll/.test(getComputedStyle(at).overflowY) && at.scrollHeight > at.clientHeight) return at;
-  }
-  return document.scrollingElement;
-}
 
 /** Focus the control a record was opened from; a folded list hands over its
  * own summary. */
@@ -54,15 +47,11 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
 }) {
   const [own] = useState(newMemory);
   const kept = memory ?? own;
-  const [resumed] = useState(() => kept.resume ? { scroll: kept.scroll, focus: kept.focus } : null);
-  const [view, setView] = useState<InsightsView>(() => {
-    if (initialPersonId) return { ...FIRST_VIEW, personId: initialPersonId };
-    if (!kept.view) return FIRST_VIEW;
-    return resumed ? kept.view : { ...kept.view, record: null, source: null };
-  });
-  const change = useCallback((next: Partial<InsightsView>) => setView((current) => ({ ...current, ...next })), []);
+  const { returning } = useSection(kept);
+  const [resumed] = useState(() => kept.resume ? { focus: kept.focus } : null);
+  const [view, setView] = useKept<InsightsView>(kept, "view", initialPersonId ? { ...FIRST_VIEW, personId: initialPersonId } : FIRST_VIEW);
+  const change = useCallback((next: Partial<InsightsView>) => setView((current) => ({ ...current, ...next })), [setView]);
   const { range, personId, section, metric } = view;
-  useEffect(() => { kept.view = view; }, [kept, view]);
 
   const insights = useQuery({
     queryKey: adminKeys.insights(range, personId),
@@ -93,6 +82,9 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
   const everyone = useMemo(() => data ? members(data) : [], [data]);
   const solo = shownPerson ? team[0] ?? null : null;
   const unknown = !!data && !!shownPerson && !team.length;
+  // Someone remembered from an earlier visit who has since left the team.
+  const [remembered] = useState(returning ? personId : "");
+  useLayoutEffect(() => { if (unknown && shownPerson === remembered) change({ personId: "" }); }, [change, remembered, shownPerson, unknown]);
   const sourceMember = view.source ? everyone.find((member) => member.id === view.source!.personId) ?? null : null;
 
   const root = useRef<HTMLDivElement | null>(null);
@@ -102,17 +94,16 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
   // Safari does not focus a button on click, so the page notes it instead.
   const note = (event: MouseEvent) => { pressed.current = (event.target as Element).closest<HTMLElement>("[data-return]")?.dataset.return ?? null; };
   const leave = useCallback<OpenSection>((next, focus) => {
-    kept.scroll = scroller(root.current)?.scrollTop ?? 0;
     kept.focus = pressed.current;
     onOpenSection(next, focus);
   }, [kept, onOpenSection]);
   const openRecord = useCallback<OpenRecord>((id, interval, from) => {
     setView((current) => ({ ...current, record: { personId: id, interval, whole: interval === null, days: [], from } }));
-  }, []);
+  }, [setView]);
   const openSource = useCallback<OpenSource>((kind, id, days, from) => {
-    kept.under = scroller(root.current)?.scrollTop ?? 0;
+    kept.under = pageScroller().scrollTop;
     setView((current) => ({ ...current, source: { kind, personId: id, ...days, opener: from } }));
-  }, [kept]);
+  }, [kept, setView]);
   const closeSource = () => {
     kept.resume = false;
     pendingFocus.current = view.source?.opener ?? null;
@@ -128,7 +119,7 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
   useLayoutEffect(() => {
     // Opening starts at the top; closing goes back to where the page was.
     if (firstLayout.current) { firstLayout.current = false; return; }
-    scroller(root.current)?.scrollTo(0, sourceOpen ? 0 : kept.under);
+    pageScroller().scrollTop = sourceOpen ? 0 : kept.under;
   }, [kept, sourceOpen]);
   useEffect(() => {
     // Once the panel has settled: it takes focus as it opens, and hands it to
@@ -150,7 +141,6 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
     kept.resume = false;
     // After every panel's own opening focus.
     queueMicrotask(() => {
-      scroller(root.current)?.scrollTo(0, resumed.scroll);
       if (!focusReturn(resumed.focus, !recordOpen)) root.current?.querySelector<HTMLElement>('.sg-sources h2, .sg-nav [aria-pressed="true"]')?.focus({ preventScroll: true });
     });
   }, [kept, ready, recordOpen, resumed]);

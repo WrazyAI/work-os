@@ -120,6 +120,36 @@ and shimmer. Placeholders follow the incoming rows, metrics, or charts; row
 groups offset the beam slightly so they don't all brighten at once. Reduced
 motion keeps the same layout with a static fill.
 
+## Returning to a section
+
+**Where you left it.** Every section comes back as it was left: search,
+filters, sorting, view or tab, open record, and scroll position. This covers
+Overview, People and its Concerns page, Tasks and Recaps, EOD Review, Payroll,
+Insights, and Evidence. The rail, the menus and the workspace tour all open a
+section this way.
+
+- **One memory.** `admin/sectionMemory.ts` holds it, and the shell owns one per
+  organization, account and role. A page keeps a value with `useKept` in place
+  of `useState`. Never add a second store, a module-level cache, or a write to
+  disk or browser storage.
+- **When it goes.** Signing out, switching to the employee view, or a change of
+  account, organization or role drops all of it at once.
+- **A link wins.** A visit with a focus (a person, a report, an overdue count)
+  starts from that focus alone, at the top, and becomes what is remembered. A
+  count with no filter of its own passes `fresh`, so it never lands on filters
+  that hide what it counted.
+- **A missing record closes quietly.** If the remembered record no longer
+  exists, the section opens without it and says nothing. A record someone asked
+  for on this visit still reports that it is missing, and a failed read still
+  offers Retry.
+- **A new day.** Dates chosen on an earlier day return to their defaults, so
+  today's records are never hidden. Other filters hold.
+- **Not kept.** Dialogs, menus, an armed delete, receipts and unsaved forms.
+  Unsent EOD notes have their own rule in [EOD Review](eod-review.md).
+
+Scroll is held while a section loads and released at the reader's first touch,
+wheel or key press.
+
 ## Data and authorization
 
 Administration endpoints are admin- or manager-scoped and organization-scoped

@@ -23,6 +23,7 @@ import {
 import { eodMetricFacts, parseEodMarkdown, type EodDocument, type EodSection } from "./eod";
 import { ExitMotion } from "./ExitMotion";
 import { filedText, managerVersion, personIdOf, personNameOf, reportDay, reportStatusText, versionText, type Decision } from "./reviewModel";
+import { useKept, useSection, type SectionMemory } from "./sectionMemory";
 import { one, type ActivityIntervalView, type EvidenceResponse, type EvidenceRow, type WorkOsReportRow } from "./types";
 import { AdminButton, Notice } from "./ui";
 
@@ -55,7 +56,7 @@ function useSettled(value: string, delay = 200) {
   return settled === value;
 }
 
-export function ReportReader({ report, position, total, drafts, saving, error, onStep, onBack, onDecide, onOpenConcerns, onOpenEvidence, onOpenRecaps }: {
+export function ReportReader({ report, position, total, drafts, saving, error, onStep, onBack, onDecide, onOpenConcerns, onOpenEvidence, onOpenRecaps, memory }: {
   report: WorkOsReportRow;
   position: number;
   total: number;
@@ -70,10 +71,12 @@ export function ReportReader({ report, position, total, drafts, saving, error, o
   onOpenConcerns?: (personId: string, name: string) => void;
   onOpenEvidence?: (personId: string) => void;
   onOpenRecaps?: () => void;
+  memory?: SectionMemory;
 }) {
+  const { slot } = useSection(memory);
   const id = useId();
   // A newly opened report always starts at its own first section.
-  const [shown, setShown] = useState<{ report: string; section: ReportSection }>({ report: report.id, section: "Report" });
+  const [shown, setShown] = useKept<{ report: string; section: ReportSection }>(slot, "reader", { report: report.id, section: "Report" });
   if (shown.report !== report.id) setShown({ report: report.id, section: "Report" });
   const section = shown.report === report.id ? shown.section : "Report";
   const scroller = useRef<HTMLDivElement | null>(null);

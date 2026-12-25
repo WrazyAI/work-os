@@ -263,7 +263,7 @@ export function buildDecisions(
       reason: "The workspace flagged this for an administrator.",
       scope: "Current snapshot",
       action: "Open record",
-      target: { section },
+      target: { section, focus: { fresh: true } },
     };
   });
   return decisions.sort((left, right) =>

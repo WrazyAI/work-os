@@ -1,10 +1,11 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { PORTRAIT_PALETTES } from "@wrazy/work-os-shared/portrait";
 import { personInitials, PortraitArt, usePicture } from "@wrazy/work-os-shared/ui/Portrait";
 import { attendanceLabel, relativeTime, statusLabel } from "./data";
 import { Picker } from "./Picker";
 import { Empty } from "./ui";
+import { revealRow, useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { AdminOverviewPerson, PeopleResponse } from "./types";
 
 type Person = PeopleResponse["people"][number];
@@ -64,18 +65,21 @@ function scheduleText(status?: Status) {
 /** The team as an index: everyone on the left, the chosen teammate's day on
  * the right. Choosing someone reads what is already loaded; only Open record
  * asks for more. */
-export default function PeopleIndex({ roster, statusById, initialPersonId, onOpen }: {
+export default function PeopleIndex({ roster, statusById, initialPersonId, memory, onOpen }: {
   roster: PeopleResponse;
   statusById: ReadonlyMap<string, Status>;
   initialPersonId?: string;
+  memory?: SectionMemory;
   onOpen: (personId: string) => void;
 }) {
-  const [search, setSearch] = useState("");
-  const [role, setRole] = useState("");
-  const [attendance, setAttendance] = useState<AttendanceFilter>("all");
-  const [selection, setSelection] = useState(initialPersonId ?? "");
+  const { slot } = useSection(memory);
+  const [search, setSearch] = useKept(slot, "search", "");
+  const [role, setRole] = useKept(slot, "role", "");
+  const [attendance, setAttendance] = useKept<AttendanceFilter>(slot, "attendance", "all");
+  const [selection, setSelection] = useKept(slot, "selection", initialPersonId ?? "");
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => revealRow(listRef.current), []);
 
   const paperIndex = useMemo(() => new Map(roster.people.map((person, index) => [String(person.id), index % PAPERS.length])), [roster.people]);
   // The mapping on the person is the record. The overview can lag a change

@@ -42,6 +42,7 @@ the same records and never stack:
 
 Search, person, project, status, and sort belong to the page and survive a
 layout change. A day filter does not: it is cleared on leaving the calendar.
+Leaving the section keeps all of it; see [Returning to a section](shell.md#returning-to-a-section).
 
 **Meaning of color.** Lime is the summary and finished work, cobalt is the
 calendar and work in progress, orange is only ever overdue. Faces are the shared

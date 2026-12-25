@@ -7,7 +7,8 @@ import { payrollFullDate, payrollFullDateTime, payrollTimeLabel } from "@wrazy/w
 import { ADMIN_DETAIL_STALE_MS, formatMinutes, statusLabel } from "../data";
 import { AdminButton, Notice } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
-import { pageScroller, PayrollPanel, periodText, useSendOnce } from "./parts";
+import { pageScroller, recordState, useCloseIfGone } from "../sectionMemory";
+import { PayrollPanel, periodText, useSendOnce } from "./parts";
 import { CoverPicture } from "./PayrollArt";
 import { FINDING_LABELS, PayrollFindingDrawer, PayrollFrameDialog, type FindingAction } from "./PayrollFindingReview";
 import { describeDay, firstWorkedDay, PayrollHours, reportDays } from "./PayrollHours";
@@ -27,11 +28,13 @@ export type AuditWalk = {
 /** One audit as a timecard: a printed cover, its place in the list, then the
  * report. The cover comes from the row that was opened, so it is there at once
  * and nothing moves when the report arrives under it. */
-export function PayrollAuditDetail({ organizationId, userId, reviewId, personId, name, payDate, window: opened, section = "payroll-hours", onSection, arrive = "back", walk = null, onBack }: {
+export function PayrollAuditDetail({ organizationId, userId, reviewId, personId, name, payDate, window: opened, section = "payroll-hours", onSection, arrive = "back", walk = null, onBack, onGone }: {
   organizationId: string; userId: string; reviewId: string; personId: string; name: string; payDate: string;
   window?: { from: string; through: string };
   section?: string; onSection?: (section: string) => void;
   arrive?: "back" | "previous" | "next"; walk?: AuditWalk | null; onBack: () => void;
+  /** Set for an audit reopened from memory: it closes quietly if it was deleted. */
+  onGone?: () => void;
 }) {
   const page = useRef<HTMLDivElement>(null);
   const request = useRef<string | null>(null);
@@ -46,6 +49,7 @@ export function PayrollAuditDetail({ organizationId, userId, reviewId, personId,
     refetchIntervalInBackground: false,
     retry: false,
   });
+  useCloseIfGone(!!onGone, reviewId, recordState(review), () => onGone?.());
   const runId = review.data?.run?.id;
   const running = isRunning(review.data);
   useEffect(() => {

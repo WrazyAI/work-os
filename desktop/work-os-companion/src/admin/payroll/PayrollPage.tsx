@@ -8,7 +8,7 @@ import { NewPayrollAudit, type StartedAudit } from "./NewPayrollAudit";
 import { PayrollAuditDetail } from "./PayrollAuditDetail";
 import type { PayrollDeleteStage } from "./PayrollDeleteControl";
 import { PayrollRegister } from "./PayrollRegister";
-import { pageScroller } from "./parts";
+import { pageScroller, useKept, useKeptRef, useSection, type SectionMemory } from "../sectionMemory";
 import "../dispatch.css";
 import "../docket.css";
 import "./payroll.css";
@@ -36,24 +36,26 @@ const scopeOf = (key: readonly unknown[]) => JSON.stringify([key.at(-5), key.at(
  *
  * This component owns the filters, the place in the list and the open audit;
  * they outlive a visit to a report, so returning lands where the reader was. */
-export default function PayrollPage({ organizationId, userId }: {
-  organizationId: string; userId: string;
+export default function PayrollPage({ organizationId, userId, memory }: {
+  organizationId: string; userId: string; memory?: SectionMemory;
 }) {
+  const { slot: kept, returning } = useSection(memory);
   const [newAudit, setNewAudit] = useState(false);
-  const [selection, setSelection] = useState<Selection | null>(null);
-  const [section, setSection] = useState("payroll-hours");
-  const [cursors, setCursors] = useState<(string | null)[]>([null]);
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<PayrollReviewStatus | "">("");
-  const [period, setPeriod] = useState({ from: "", through: "" });
+  const [selection, setSelection] = useKept<Selection | null>(kept, "selection", null);
+  const [left] = useState(returning ? selection : null);
+  const [section, setSection] = useKept(kept, "section", "payroll-hours");
+  const [cursors, setCursors] = useKept<(string | null)[]>(kept, "cursors", [null]);
+  const [search, setSearch] = useKept(kept, "search", "");
+  const [query, setQuery] = useState(search.trim());
+  const [status, setStatus] = useKept<PayrollReviewStatus | "">(kept, "status", "");
+  const [period, setPeriod] = useKept(kept, "period", { from: "", through: "" });
   const [armed, setArmed] = useState<{ reviewId: string; stage: Exclude<PayrollDeleteStage, 0> } | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [walking, setWalking] = useState(false);
   const [walkError, setWalkError] = useState<string | null>(null);
-  const place = useRef<{ top: number; reviewId: string; moved?: boolean } | null>(null);
+  const place = useKeptRef<{ top: number; reviewId: string; moved?: boolean } | null>(kept, "place", null);
   const cursor = cursors.at(-1) ?? null;
   const api = desktopPayroll(organizationId);
   const keys = desktopPayrollKey(organizationId, userId);
@@ -103,8 +105,12 @@ export default function PayrollPage({ organizationId, userId }: {
   };
   // Where the reader was: remembered on the way in, restored on the way out.
   const reading = selection !== null;
+  const arriving = useRef(returning);
   useLayoutEffect(() => {
-    if (reading) { pageScroller().scrollTop = 0; return; }
+    // An audit reopened from memory keeps the place it was left at.
+    const reopened = arriving.current;
+    arriving.current = false;
+    if (reading) { if (!reopened) pageScroller().scrollTop = 0; return; }
     const back = place.current;
     if (!back) return;
     place.current = null;
@@ -113,7 +119,7 @@ export default function PayrollPage({ organizationId, userId }: {
     // The remembered offset belongs to the audit first opened, not to one walked to.
     if (back.moved) opener?.closest("tr")?.scrollIntoView({ block: "center" });
     opener?.focus({ preventScroll: true });
-  }, [reading]);
+  }, [place, reading]);
 
   const found = selection ? rows.findIndex((row) => row.reviewId === selection.reviewId) : -1;
   const slot = found >= 0 ? found : selection?.at ?? 0;
@@ -202,6 +208,7 @@ export default function PayrollPage({ organizationId, userId }: {
     payDate={selection.payDate} window={selection.window}
     section={section} onSection={setSection}
     arrive={selection.arrive}
+    onGone={selection === left ? () => setSelection(null) : undefined}
     walk={page && !page.figures ? {
       position: found >= 0 ? (cursors.length - 1) * AUDIT_PAGE_SIZE + found + 1 : null,
       total: page.total,
