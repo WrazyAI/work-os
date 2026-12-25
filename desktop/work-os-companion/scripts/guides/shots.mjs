@@ -76,17 +76,17 @@ export const GUIDES = {
 
   tasks: {
     1: {
-      title: "Pick a view", url: `${OPEN}&more`, ready: ".masthead", pointer: { x: 640, y: 560 }, before: open("Tasks", ".task-list-tab"),
+      title: "Pick a view", url: `${OPEN}&more`, ready: ".page-header", pointer: { x: 640, y: 560 }, before: open("Tasks", "[role=tab]"),
       async shots({ click, hold }) {
         await hold(180);
-        await click('.task-list-tab:has-text("Unfinished")', { ms: 480, after: 900 });
-        await click('.task-list-tab:has-text("All tasks")', { ms: 420, after: 1100 });
+        await click('[role=tab]:has-text("Unfinished")', { ms: 480, after: 900 });
+        await click('[role=tab]:has-text("All tasks")', { ms: 420, after: 1100 });
       },
     },
     2: {
-      title: "Add a task", url: `${OPEN}&more`, ready: ".masthead", pointer: { x: 640, y: 560 }, before: open("Tasks", ".task-list-tab"),
+      title: "Add a task", url: `${OPEN}&more`, ready: ".page-header", pointer: { x: 640, y: 560 }, before: open("Tasks", "[role=tab]"),
       async shots({ click, hold, look, type }) {
-        await click(".task-toolbar-icon.is-primary", { ms: 460, after: 60 });
+        await click(button("Add task", ".page-header"), { ms: 460, after: 60 });
         await look(".task-draft-modal", { zoom: 1.3, ms: 520 });
         await hold(260);
         await type("Plan the launch email", 28);
@@ -98,7 +98,7 @@ export const GUIDES = {
       },
     },
     3: {
-      title: "Open the details", url: `${OPEN}&more`, ready: ".masthead", pointer: { x: 640, y: 560 }, before: open("Tasks", ".task-list-tab"),
+      title: "Open the details", url: `${OPEN}&more`, ready: ".page-header", pointer: { x: 640, y: 560 }, before: open("Tasks", "[role=tab]"),
       async shots({ click, hold, look }) {
         await hold(160);
         await click('.task-open:has-text("Reply to design feedback")', { ms: 480, after: 160 });
@@ -110,7 +110,7 @@ export const GUIDES = {
 
   review: {
     1: {
-      title: "Check the draft", url: `${OPEN}&day=eod_due`, at: "2026-11-04T17:20:00", ready: ".masthead", pointer: { x: 700, y: 560 }, before: open("EOD Review", ".eod-guided-card"),
+      title: "Check the draft", url: `${OPEN}&day=eod_due`, at: "2026-11-04T17:20:00", ready: ".page-header", pointer: { x: 700, y: 560 }, before: open("EOD Review", ".eod-guided-card"),
       async shots({ click, cut, hold }) {
         await cut(".eod-guided-card", { zoom: 1.4, dx: 24 });
         await hold(260);
@@ -119,7 +119,7 @@ export const GUIDES = {
       },
     },
     2: {
-      title: "See where it came from", url: `${OPEN}&day=eod_due`, at: "2026-11-04T17:20:00", ready: ".masthead", pointer: { x: 700, y: 560 }, before: open("EOD Review", ".eod-guided-card"),
+      title: "See where it came from", url: `${OPEN}&day=eod_due`, at: "2026-11-04T17:20:00", ready: ".page-header", pointer: { x: 700, y: 560 }, before: open("EOD Review", ".eod-guided-card"),
       async shots({ click, hold, look }) {
         await hold(180);
         await click(".eod-evidence-launcher", { ms: 520, after: 160 });
@@ -128,7 +128,7 @@ export const GUIDES = {
       },
     },
     3: {
-      title: "Submit it", url: `${OPEN}&day=eod_due`, at: "2026-11-04T17:20:00", ready: ".masthead", pointer: { x: 700, y: 560 }, before: open("EOD Review", ".eod-guided-card"),
+      title: "Submit it", url: `${OPEN}&day=eod_due`, at: "2026-11-04T17:20:00", ready: ".page-header", pointer: { x: 700, y: 560 }, before: open("EOD Review", ".eod-guided-card"),
       async shots({ click, hold, look }) {
         await click(".eod-guided-steps li:last-child button", { ms: 460, after: 800 });
         await click(".eod-guided-submit", { ms: 520, after: 120 });
@@ -143,14 +143,14 @@ export const GUIDES = {
 
   insights: {
     1: {
-      title: "Choose the range", url: OPEN, ready: ".masthead", pointer: { x: 760, y: 560 }, before: open("Insights", ".ip-day-button"),
+      title: "Choose the range", url: OPEN, ready: ".page-header", pointer: { x: 760, y: 560 }, before: open("Insights", ".ip-day-button"),
       async shots({ click, hold }) {
         await hold(200);
         await click(button("30 days"), { ms: 520, after: 1500 });
       },
     },
     2: {
-      title: "Switch the measure", url: OPEN, ready: ".masthead", pointer: { x: 760, y: 560 }, before: open("Insights", ".ip-day-button"),
+      title: "Switch the measure", url: OPEN, ready: ".page-header", pointer: { x: 760, y: 560 }, before: open("Insights", ".ip-day-button"),
       async shots({ click, hold }) {
         await hold(160);
         await click(button("Session time", ".stage"), { ms: 460, after: 1000 });
@@ -158,7 +158,7 @@ export const GUIDES = {
       },
     },
     3: {
-      title: "Open a day", url: OPEN, ready: ".masthead", pointer: { x: 760, y: 560 }, before: open("Insights", ".ip-day-button"),
+      title: "Open a day", url: OPEN, ready: ".page-header", pointer: { x: 760, y: 560 }, before: open("Insights", ".ip-day-button"),
       async shots({ click, hold, look }) {
         await hold(160);
         await click('.ip-day-button:has-text("Tue")', { ms: 440, after: 480 });
@@ -171,7 +171,7 @@ export const GUIDES = {
 
   settings: {
     1: {
-      title: "Find any setting", url: OPEN, ready: ".masthead", pointer: { x: 760, y: 560 }, before: open("Settings", ".settings-find"),
+      title: "Find any setting", url: OPEN, ready: ".page-header", pointer: { x: 760, y: 560 }, before: open("Settings", ".settings-find"),
       async shots({ click, hold, type, page }) {
         await click(".settings-find", { ms: 480, after: 320 });
         await type("text size", 45);
@@ -181,14 +181,14 @@ export const GUIDES = {
       },
     },
     2: {
-      title: "Make it yours", url: OPEN, ready: ".masthead", pointer: { x: 760, y: 600 }, before: open("Settings", ".settings-find", '.settings-nav-item:has-text("Appearance")'),
+      title: "Make it yours", url: OPEN, ready: ".page-header", pointer: { x: 760, y: 600 }, before: open("Settings", ".settings-find", '.settings-nav-item:has-text("Appearance")'),
       async shots({ click, hold }) {
         await hold(160);
         await click('[role="radio"]:has-text("Dark")', { ms: 480, after: 1500 });
       },
     },
     3: {
-      title: "Keep your details right", url: OPEN, ready: ".masthead", pointer: { x: 760, y: 560 }, before: open("Settings", ".settings-find"),
+      title: "Keep your details right", url: OPEN, ready: ".page-header", pointer: { x: 760, y: 560 }, before: open("Settings", ".settings-find"),
       async shots({ click, hold }) {
         await hold(160);
         await click('.settings-nav-item:has-text("Profile")', { ms: 480, after: 800 });
@@ -312,7 +312,7 @@ export const GUIDES = {
       title: "Decide", url: admin("review"), ready: "h1", window: WIDE, pointer: { x: 760, y: 620 },
       async shots({ click, hold, look }) {
         await hold(180);
-        await click('.admin-button.primary:has-text("Approve")', { ms: 480, after: 160 });
+        await click('.ui-button:has-text("Approve")', { ms: 480, after: 160 });
         await look(DIALOG, { zoom: 1.4, ms: 520 });
         await hold(300);
         await click(button("Approve report", DIALOG), { ms: 380, after: 100 });

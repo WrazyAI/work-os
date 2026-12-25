@@ -10,7 +10,7 @@
   let pointer;
   const mount = () => {
     const style = document.createElement("style");
-    style.textContent = `.notice.debug { display: none !important; } * { cursor: none !important; caret-color: currentColor; }
+    style.textContent = `.ui-notice:has(.lucide-bug) { display: none !important; } * { cursor: none !important; caret-color: currentColor; }
       #stage-pointer { position: fixed; inset: 0 auto auto 0; width: 0; height: 0; margin: 0; padding: 0; border: 0; overflow: visible; background: none; pointer-events: none; }
       #stage-pointer * { position: absolute; left: 0; top: 0; }
       #stage-pointer svg { width: 34px; height: 34px; margin: -3px 0 0 -7px; transform-origin: 7px 3px; filter: drop-shadow(0 2px 4px rgba(20, 22, 12, .32)); }
