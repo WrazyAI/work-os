@@ -63,6 +63,7 @@ own [record and access contract](docs/design/admin/evidence.md).
 | Changing | Read |
 |---|---|
 | Color, typography, geometry, elevation, light/dark material | [Tokens](docs/design/tokens.md) |
+| Companion page header, page width, type sizes, buttons, tabs, filters, switch | [Shared look](docs/design/patterns/shared-look.md) |
 | Actions, forms, search/filter controls, menus, tabs, shortcuts | [Controls and keyboard behavior](docs/design/patterns/controls.md) |
 | Task-row layout, status, selection, text overflow, completion cascade | [Task rows](docs/design/patterns/task-rows.md) |
 | Task drawer, completion uploads, file preview/download | [Task details and evidence](docs/design/patterns/task-details.md) |

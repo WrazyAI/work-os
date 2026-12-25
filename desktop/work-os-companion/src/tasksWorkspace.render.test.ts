@@ -76,14 +76,13 @@ describe("Tasks workspace filters", () => {
       onLoadMore: () => undefined,
     }));
 
-    expect(markup).toContain('aria-label="Task actions"');
     expect(markup).toContain('aria-label="Search tasks"');
     // Search owns the date filter, so a second button for it would repeat it.
     expect(markup).not.toContain('aria-label="Search tasks by date"');
     expect(markup).not.toContain('placeholder="Search tasks"');
   });
 
-  it("puts the views and two icon actions in the panel header and leaves column labels alone", () => {
+  it("puts the views and Search in the panel header and leaves column labels alone", () => {
     const markup = renderToStaticMarkup(createElement(TasksWorkspace, {
       currentDate: "2026-08-26",
       historyDate: "2026-08-26",
@@ -121,10 +120,9 @@ describe("Tasks workspace filters", () => {
     const header = markup.match(/<header class="task-list-header">[\s\S]*?<\/header>/)?.[0] ?? "";
 
     expect(header).toContain('aria-label="Task views"');
-    expect(header).toContain('aria-label="Task actions"');
     expect(header).toContain('aria-label="Search tasks"');
-    expect(header).toContain('aria-label="Add task"');
-    expect(header).not.toContain("> Add task<");
+    // Add task is the page's main action, so it lives in the page header.
+    expect(header).not.toContain("Add task");
     const selectedTab = header.match(/<button[^>]*aria-selected="true"[^>]*>/)?.[0] ?? "";
     expect(selectedTab).toContain('tabindex="0"');
     expect(header.match(/tabindex="-1"/g)?.length).toBe(4);
@@ -132,52 +130,13 @@ describe("Tasks workspace filters", () => {
     expect(header).toContain('aria-controls="task-list-panel"');
     expect(markup).toContain('id="task-list-panel"');
     expect(markup).toContain('role="tabpanel"');
-    expect(markup).toContain('aria-labelledby="task-list-tab-all"');
+    expect(markup).toContain('aria-labelledby="task-list-panel-tab-all"');
     expect(markup).not.toContain("tasks-toolbar");
     expect(markup).not.toContain("task-search-toolbar");
     // The list's own header row carries labels only, below the panel header.
     const headerEnd = markup.indexOf(header) + header.length;
     expect(markup.indexOf("sort-header-row")).toBeGreaterThan(headerEnd);
     expect(markup).not.toContain("sort-header-action");
-  });
-
-  it("keeps Add task available when the list has no rows", () => {
-    const markup = renderToStaticMarkup(createElement(TasksWorkspace, {
-      currentDate: "2026-08-26",
-      historyDate: "2026-08-26",
-      currentPlan: null,
-      historicalPlan: null,
-      historicalTasks: [],
-      goal: "",
-      goalProvenance: null,
-      suggestion: null,
-      saveState: "saved",
-      taskView: "all",
-      taskSort: DEFAULT_TASK_SORT,
-      todayTasks: [],
-      taskHistory: [],
-      carryOver: [],
-      carryOverOpen: false,
-      loadingMore: false,
-      hasMore: false,
-      busy: false,
-      onTaskView: () => undefined,
-      onTaskSort: () => undefined,
-      onDate: async () => undefined,
-      onEditFocus: () => undefined,
-      onAddTask: () => undefined,
-      onOpenTask: () => undefined,
-      onEditTask: () => undefined,
-      onArchiveTask: () => undefined,
-      onDeleteTask: () => undefined,
-      onSurfaceTask: () => undefined,
-      onTaskCompletion: () => undefined,
-      onCarryOverOpen: () => undefined,
-      onLoadMore: () => undefined,
-    }));
-
-    expect(markup).toContain('aria-label="Add task"');
-    expect(markup).toContain("Add task");
   });
 
   it("keeps search and date filters on a historical day without tabs or Add task", () => {
@@ -215,7 +174,7 @@ describe("Tasks workspace filters", () => {
       onLoadMore: () => undefined,
     }));
 
-    expect(markup).toContain('aria-label="Task actions"');
+    expect(markup).toContain('aria-label="Search tasks"');
     expect(markup).not.toContain('role="tablist"');
     expect(markup).not.toContain('role="tabpanel"');
     expect(markup).not.toContain("Add task");
@@ -326,7 +285,7 @@ describe("Tasks workspace filters", () => {
       pageCounts: { total: 1, open: 1, completed: 0, overdue: 1 },
       pageTotal: 1,
     }));
-    expect(markup).toContain('id="task-list-tab-overdue"');
+    expect(markup).toContain('id="task-list-panel-tab-overdue"');
     expect(markup).toContain('aria-selected="true"');
     expect(markup).toContain("Late report");
     expect(markup).not.toContain("No tasks surfaced");
@@ -397,7 +356,6 @@ describe("Tasks workspace ordering contract", () => {
     expect(markup).not.toContain("Task queue");
     expect(markup).not.toContain("Scheduled today");
     expect(markup).toContain("Due date, sorted descending.");
-    expect(markup).toContain("Add task");
 
     const latestDueIndex = markup.indexOf("Soon work");
     const olderDueIndex = markup.indexOf("Late work");
@@ -614,7 +572,7 @@ describe("Tasks workspace cursor paging", () => {
       onLoadMore: () => undefined,
     }));
     expect(markup).toContain("Showing 1 of 51");
-    expect(markup).toContain(">Load more</button>");
+    expect(markup).toContain("<span>Load more</span></button>");
     expect(markup).not.toContain("Load older tasks");
   });
 

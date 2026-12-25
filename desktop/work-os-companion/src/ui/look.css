@@ -169,6 +169,8 @@
   .ui-icon-button.is-avatar:hover { background: #ff7c58; }
 }
 .ui-button[data-kind="quiet"][aria-pressed="true"] { background: color-mix(in srgb, var(--ui-text) 12%, transparent); }
+/* The app fades every disabled button; these carry readable colours instead. */
+:is(.ui-button, .ui-icon-button):disabled { opacity: 1; }
 .ui-button:disabled { border-color: transparent; background: var(--ui-off); color: var(--ui-on-off); cursor: not-allowed; }
 .ui-button[data-kind="quiet"]:disabled { background: transparent; color: var(--ui-muted); }
 .ui-icon-button:disabled { background: var(--ui-off); color: var(--ui-on-off); cursor: not-allowed; }

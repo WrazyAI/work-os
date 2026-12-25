@@ -12,6 +12,7 @@
 - Changing row layout, selection, status, or completion: [Task rows, status, and selection](../patterns/task-rows.md).
 - Changing the task drawer or attachments: [Task drawers and completion evidence](../patterns/task-details.md).
 - Changing the focus strip or plan disclosure: [Planning, focus, and suggested goals](planning-and-focus.md).
+- Changing the header, tabs, buttons, or type sizes: [Shared look](../patterns/shared-look.md).
 - Changing finder focus, menus, or keyboard interactions: [Actions, forms, menus, and keyboard behavior](../patterns/controls.md).
 
 **Implementation starting points:** [TaskFinder.tsx](../../../desktop/work-os-companion/src/TaskFinder.tsx), [taskWorkspace.ts](../../../desktop/work-os-companion/src/taskWorkspace.ts), [EmployeeTasks.tsx](../../../src/modules/work-os/employee/EmployeeTasks.tsx).
@@ -21,21 +22,19 @@ workspace than a list of cards.
 
 ## Page order
 
-1. Masthead title and date navigator. The navigator states the date, so the
-   title does not repeat it.
+1. Page header: title, date navigator, Add task, Ask Otto, refresh, avatar. The
+   navigator states the date, so the title does not repeat it. Add task is left
+   out on a past day, which is read only.
 2. One compact agenda strip on the page surface, with no box, gradient, or
    meter: a sentence-case label, the focus statement, a truthful plan read in
    words (`N of M planned tasks done`), one open-focus control, and the
    unfinished-work action only when there is some. A saved focus says nothing;
    the strip mentions saving only while it runs or when it needs a retry.
-3. One flat task-list panel whose header borrows the dashboard queue's outline:
-   the four views (My day, Unfinished, Completed, All tasks) are the panel title,
-   and two icon-only controls — Search and Add task — ride the trailing
-   edge. Search holds the date filters, so there is no second button for them.
-   They wrap below the views only when the header runs out of width.
+3. One flat task-list panel led by the shared tabs (My Day, Unfinished, Overdue,
+   Completed, All tasks) with the Search button at the end of their row. Search
+   holds the date filters, so there is no second button for them.
 4. The list's own header row — the quiet sortable column row for Name, Date
-   Due, and Status — carries labels only; Add task belongs beside the finder
-   controls above it. The date and status tracks keep the width the rows use.
+   Due, and Status — carries labels only. The date and status tracks keep the width the rows use.
    The column labels are written as words, not
    shouted labels, so the row reads as a quiet table header.
 5. Shared anchored composer with reserved bottom clearance.
@@ -46,9 +45,7 @@ editing belongs to the shared composer/editor.
 ## Toolbar and task finder
 
 The Tasks page has one date navigator in the masthead, one task-list panel, and
-one task list. The panel header carries the views and compact icon-only Search
-and Add task controls on one row while width permits; controls ride the
-right edge and wrap beneath the views rather than compressing them. Do not repeat a Task queue heading or
+one task list. The panel header carries the views and Search on one row. Do not repeat a Task queue heading or
 status section headers. The list begins with one quiet sortable column row for
 Name, Date Due, and Status; the row aligns to the task, due, and status tracks
 and carries no action. Keep the canonical default order visible through the row
@@ -80,7 +77,7 @@ Tasks, or Evidence view is mounted and, on any other employee page, only while a
 task is open, being created, or being edited. Portalled task dialogs, menus and calendars then inherit the
 material without changing Settings, Insights, or Administration.
 
-- **Composition.** A clean masthead with the date navigator; the task ledger on
+- **Composition.** The shared page frame and header; the task ledger on
   the left and, at stage widths of 810px and above, a right-hand rail with the
   Up next ticket above today's focus card. Below 810px the focus card, then the
   ticket, then the task list stack in that order so the work stays reachable.

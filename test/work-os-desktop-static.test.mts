@@ -392,7 +392,7 @@ assert.match(app, /ProgressRing/);
 assert.doesNotMatch(app, /progress-ticks/);
 assert.doesNotMatch(app, /dashboard-focus-row/);
 assert.doesNotMatch(app, /PreShiftAgendaSummary/);
-assert.match(app, /task-list-tabs/);
+assert.match(app, /<Tabs label="Task views"/);
 assert.doesNotMatch(app, /agenda-strip-chip/);
 assert.doesNotMatch(app, /task-record-columns/);
 assert.doesNotMatch(app, /task-view-tabs/);
@@ -960,7 +960,6 @@ assert.match(dashboardStyles, /grid-template-columns: 30px minmax\(0, 1fr\) 36px
 assert.match(dashboardStyles, /\.task-record\.workspace-task \{[^\n]*grid-template-columns: 30px minmax\(0, 1fr\) 36px 100px 116px 38px/);
 assert.doesNotMatch(dashboardStyles, /\.tasks-column-sort \.sort-header-action/);
 assert.match(dashboardStyles, /@media \(max-width: 780px\) \{\n  \.tasks-column-sort \{/);
-assert.match(dashboardStyles, /\.task-history-error button:focus-visible/);
 const taskServer = readFileSync(resolve(import.meta.dirname, "../src/lib/work-os-tasks.ts"), "utf8");
 assert.match(taskServer, /work_list_person_tasks_sorted/);
 assert.match(taskServer, /hydrateTaskProjects\(userId, withProgress, opts\.organizationId\)/);

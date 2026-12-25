@@ -343,7 +343,6 @@ describe("operational visualizations", () => {
     expect(dashboardStyles).toContain("task-focus-backdrop-out");
     expect(dashboardStyles).toContain("@media (min-width: 721px) and (max-width: 1080px)");
     expect(dashboardStyles).toContain(".band-window-range");
-    expect(app).toContain('className={`task-list-tab ${taskView === id ? "active" : ""}`}');
     expect(app).toContain("Review unfinished work");
     expect(app).toContain("function DashboardTaskCard");
     expect(app).toContain('className={`task-check card-check');
@@ -519,27 +518,18 @@ describe("operational visualizations", () => {
     expect(styles).not.toContain(".tasks-page");
     expect(styles).not.toContain(".task-view-tabs");
     expect(styles).not.toContain(".tasks-workspace .page-intro");
-    // The list panel borrows the dashboard queue's header: views on the left,
-    // compact search/date/Add task on the right, and the sort row below.
+    // Shared tabs lead the list and Search sits at the end of their row; the
+    // sort row follows. Add task is the page's action, in the page header.
     expect(app).toContain('className="task-list-header"');
-    expect(app).toContain('className="task-list-tabs"');
-    expect(dashboardStyles).toMatch(/\.task-list-header \{[\s\S]*?display: flex;/);
-    expect(dashboardStyles).toMatch(/\.task-list-header \{[\s\S]*?flex-wrap: wrap;/);
-    expect(dashboardStyles).toMatch(/\.task-list-tabs \{[\s\S]*?flex-wrap: nowrap/);
-    expect(dashboardStyles).toContain(".task-list-tabs { width: 100%; flex-wrap: wrap; }");
-    expect(dashboardStyles).toMatch(/\.task-list-controls \{[\s\S]*?justify-content: flex-end;/);
+    expect(app).toContain('<Tabs label="Task views" panelId="task-list-panel"');
+    expect(app).toContain('<IconButton icon={Search} label="Search tasks"');
     const finderStyles = readText(resolve(root, "src/task-finder.css"));
-    expect(finderStyles).toContain(".task-list-controls .task-toolbar-icon");
-    expect(finderStyles).toContain(".task-toolbar-icon.is-primary");
     expect(finderStyles).toContain(".task-finder-dialog[open]::backdrop");
     expect(finderStyles).toContain("task-finder-backdrop-out");
     expect(dashboardStyles).not.toContain(".tasks-column-sort .sort-header-action");
     // The list's column labels read as words, not shouted labels.
     expect(dashboardStyles).toMatch(/\.tasks-column-sort \.sort-header-cell button \{[^}]*text-transform: none;/);
     expect(dashboardStyles).toContain(".task-list-panel { padding: 0;");
-    // The peer-view tablist delegates its index math to the tested helper.
-    expect(app).toContain("taskViewTabIndex(index, event.key, chipCounts.length)");
-    expect(app).toContain("requestAnimationFrame(() => taskTabRefs.current[next]?.focus())");
     // Status labels center inside their pill instead of hugging the top edge.
     expect(dashboardStyles).toContain(".task-state { display: inline-flex; align-items: center; justify-content: center;");
     expect(dashboardStyles).toMatch(/\.task-agenda-strip \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) auto auto;/);

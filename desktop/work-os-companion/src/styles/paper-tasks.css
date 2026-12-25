@@ -252,11 +252,11 @@ body.paper-tasks-open .paper-ticket::before {
 }
 body.paper-tasks-open .paper-ticket :is(header, footer),
 body.paper-tasks-open .paper-ticket footer > div,
-body.paper-tasks-open .paper-ticket button:not(.ui-button) {
+body.paper-tasks-open .paper-ticket button:where(:not(.ui-button)) {
   display: flex;
   align-items: center;
 }
-body.paper-tasks-open .paper-ticket button {
+body.paper-tasks-open .paper-ticket button:where(:not(.ui-button)) {
   border: 0;
   background: none;
   padding: 0;
@@ -264,7 +264,7 @@ body.paper-tasks-open .paper-ticket button {
   font: inherit;
   cursor: pointer;
 }
-body.paper-tasks-open .paper-ticket button:not(.ui-button):focus-visible {
+body.paper-tasks-open .paper-ticket button:where(:not(.ui-button)):focus-visible {
   outline: 2px solid var(--pt-focus);
   outline-offset: 3px;
   border-radius: 4px;

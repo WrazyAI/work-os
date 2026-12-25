@@ -109,6 +109,10 @@ state or danger state, but never use it as a decorative selection rail.
 Use the existing self-hosted/local font strategy:
 Manrope, Inter, Segoe UI Variable Text, Segoe UI, sans-serif.
 
+Employee Tasks uses the companion's nine sizes and four weights in
+[Shared look](patterns/shared-look.md#type). This table still covers every
+surface that has not moved to them.
+
 | Role | Size | Weight | Notes |
 |---|---:|---:|---|
 | Display outcome | 32–52px | 700–780 | one per hero, tight leading |

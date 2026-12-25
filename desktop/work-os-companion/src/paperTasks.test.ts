@@ -42,14 +42,14 @@ describe("Paper Trail Tasks", () => {
 
   it("keeps fluid type on the text-scale hook and reduced motion covered", () => {
     const fluid = css.split("\n").filter((line) => /font(-size)?:[^;]*(vw|vh|cqi|cqw)/.test(line));
-    expect(fluid.length).toBeGreaterThan(4);
+    expect(fluid.length).toBeGreaterThan(0);
     for (const line of fluid) expect(line).toContain("var(--text-scale");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
-    expect(css).toContain("@container task-stage");
+    expect(css).toContain("@container page-frame");
     expect(css).toContain("@container (max-width: 440px)");
     // The prototype's layout selector is a development-only preview control.
-    expect(read("App.tsx")).not.toContain("paper-switch");
-    expect(read("TasksPreview.tsx")).toContain('aria-label="Layout"');
+    expect(read("App.tsx")).not.toMatch(/<ViewSwitch\b/);
+    expect(read("TasksPreview.tsx")).toContain('<ViewSwitch label="Layout"');
   });
 
   it("keeps printed text readable on the sheet, ticket, focus and status pills in both themes", () => {

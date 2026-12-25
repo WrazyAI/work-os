@@ -86,6 +86,10 @@ describe("Button", () => {
     expect(block(".ui-icon-button")).toMatch(/width: 40px;[\s\S]*height: 40px;[\s\S]*border-radius: 50%/);
   });
 
+  it("undoes the app-wide fade on disabled buttons, which made the label unreadable", () => {
+    expect(css).toContain(":is(.ui-button, .ui-icon-button):disabled { opacity: 1; }");
+  });
+
   it("keeps every label readable in both themes and on both sheets", () => {
     const light = block(":root");
     const dark = block(':root[data-theme="dark"]');
@@ -128,6 +132,21 @@ describe("PageHeader", () => {
   });
 });
 
+describe("Tasks in the shell", () => {
+  const app = read("App.tsx");
+  const header = app.slice(app.indexOf('<PageHeader\n'), app.indexOf("</PageHeader>"));
+
+  it("offers Add task whatever the list holds, and not on a read-only past day", () => {
+    expect(header).toContain('action={!viewingHistorical || taskView === "overdue" ? <Button kind="primary" icon={Plus}');
+  });
+
+  it("opens Otto on the chat as it stands, leaving New chat as the only way to clear it", () => {
+    const askOtto = app.slice(app.indexOf("const askOtto"), app.indexOf("const startNewChat"));
+    expect(askOtto).toContain("setProgressComposerOpen(true)");
+    expect(askOtto).not.toContain("clearComposerChat");
+  });
+});
+
 describe("PageFrame", () => {
   it("has two widths and leaves pages that have not moved yet alone", () => {
     expect(renderToStaticMarkup(<PageFrame width="standard" />)).toContain('class="stage page-frame" data-width="standard"');
@@ -141,6 +160,8 @@ describe("PageFrame", () => {
     expect(page).not.toMatch(/\.masthead|\.mast-actions/);
     expect(page).not.toMatch(/\.paper-tasks \.stage \{[^}]*padding/);
     expect(read("task-studio.css")).not.toContain(".masthead");
+    // A ticket rule that also caught shared buttons once took their padding and weight.
+    expect(page).not.toMatch(/\.paper-ticket button(?!:where\(:not\(\.ui-button\)\))/);
   });
 });
 
