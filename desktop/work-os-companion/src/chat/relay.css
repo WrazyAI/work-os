@@ -8,8 +8,8 @@
 
 :is(.conversation-surface, .avatar-shell, .otto-view-menu, .admin-recap-filter-menu, .chat-glide-menu, .a2-launch, .shot-viewer) {
   --relay-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  --relay-shadow: 0 28px 70px rgba(25, 27, 18, 0.2), 0 4px 14px rgba(25, 27, 18, 0.07);
-  --relay-lift: 0 10px 28px rgba(25, 27, 18, 0.1);
+  --relay-shadow: 0 28px 70px color-mix(in srgb, var(--ui-ink) 20%, transparent), 0 4px 14px color-mix(in srgb, var(--ui-ink) 7%, transparent);
+  --relay-lift: 0 10px 28px var(--ui-hover);
   --relay-ease: cubic-bezier(0.2, 0.75, 0.2, 1);
   --conversation-shadow: var(--relay-shadow);
   --conversation-radius: 26px;
@@ -19,8 +19,8 @@
 }
 
 :root[data-theme="dark"] :is(.conversation-surface, .avatar-shell, .otto-view-menu, .admin-recap-filter-menu, .chat-glide-menu, .a2-launch, .shot-viewer) {
-  --relay-shadow: 0 28px 70px rgba(0, 0, 0, 0.5), 0 4px 14px rgba(0, 0, 0, 0.24);
-  --relay-lift: 0 10px 28px rgba(0, 0, 0, 0.3);
+  --relay-shadow: 0 28px 70px color-mix(in srgb, var(--ui-ink) 50%, transparent), 0 4px 14px color-mix(in srgb, var(--ui-ink) 24%, transparent);
+  --relay-lift: 0 10px 28px color-mix(in oklab, var(--ui-ink) 125%, var(--ui-white));
 }
 
 .conversation-surface {
@@ -104,11 +104,11 @@
   margin-right: 5px;
   vertical-align: 1px;
   border-radius: 50%;
-  background: #2d7a22;
+  background: currentColor;
   content: "";
 }
 .otto-bar-context[data-tone="off"]::before { background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
-.otto-bar-context[data-tone="due"]::before { background: #c23f17; }
+.otto-bar-context[data-tone="due"]::before { background: var(--ui-late); }
 
 .otto-bar .chat-tabs {
   display: flex;
@@ -142,14 +142,14 @@
 }
 /* The pill is 34px tall; the press area reaches the 40px touch floor. */
 .otto-bar .chat-tab::before { position: absolute; inset: -4px 0; content: ""; }
-.otto-bar .chat-tab:hover { background: #17191214; }
-.otto-bar .chat-tab[aria-selected="true"] { background: var(--ui-on-lime); color: #fffef8; }
+.otto-bar .chat-tab:hover { background: color-mix(in srgb, var(--ui-ink) 7.8%, transparent); }
+.otto-bar .chat-tab[aria-selected="true"] { background: var(--ui-on-lime); color: var(--ui-paper); }
 .otto-bar .chat-tab-count {
   min-width: 18px;
   padding: 3px 5px;
   border-radius: 999px;
   background: var(--ui-on-lime);
-  color: #fffef8;
+  color: var(--ui-paper);
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
@@ -181,8 +181,8 @@
   cursor: pointer;
   transition: background-color 100ms ease;
 }
-.otto-bar .otto-bar-actions button:hover:not(:disabled) { background: #1719121c; }
-.otto-bar .otto-bar-actions button:active:not(:disabled) { background: #1719122e; }
+.otto-bar .otto-bar-actions button:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-ink) 11%, transparent); }
+.otto-bar .otto-bar-actions button:active:not(:disabled) { background: color-mix(in srgb, var(--ui-ink) 18%, transparent); }
 .otto-bar .otto-bar-actions button:disabled { opacity: 0.55; cursor: default; }
 .otto-bar .otto-bar-actions .recap-filter-button.is-active { background: var(--ui-on-lime); color: var(--ui-lime); }
 .otto-bar .otto-bar-actions svg { width: 17px; height: 17px; stroke-width: 1.9; }
@@ -208,7 +208,7 @@
   box-shadow: none;
   color: var(--ui-on-lime);
 }
-.otto-bar .otto-view-switch:hover { background: #17191214; }
+.otto-bar .otto-view-switch:hover { background: color-mix(in srgb, var(--ui-ink) 7.8%, transparent); }
 .otto-bar :is(.otto-view-switch-mark, .otto-bar-mark .chat-mascot-mark, .otto-view-switch-static .chat-mascot-mark) {
   display: grid;
   width: 42px;
@@ -304,7 +304,7 @@
   border-radius: 50%;
   background: var(--ui-sheet);
   color: var(--ui-text);
-  box-shadow: 0 4px 12px rgba(25, 27, 18, 0.14);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--ui-ink) 14%, transparent);
   cursor: pointer;
   transform: translateX(-50%);
   animation: otto-jump-in 140ms ease-out;

@@ -44,7 +44,7 @@
   bottom: 47px;
   width: 100px;
   height: 85px;
-  background: #151713;
+  background: var(--ui-ink);
   opacity: 0.08;
   clip-path: polygon(0 48%, 13% 34%, 40% 61%, 85% 2%, 100% 17%, 42% 95%);
   pointer-events: none;
@@ -95,7 +95,7 @@
   flex: none;
   width: 52px;
   height: 14px;
-  background: repeating-linear-gradient(90deg, #202315 0 1px, transparent 1px 3px, #202315 3px 6px, transparent 6px 7px, #202315 7px 9px, transparent 9px 12px);
+  background: repeating-linear-gradient(90deg, var(--ui-ink) 0 1px, transparent 1px 3px, var(--ui-ink) 3px 6px, transparent 6px 7px, var(--ui-ink) 7px 9px, transparent 9px 12px);
 }
 
 /* Working time. Only a confirmed state earns the sunburst; paused, stale and
@@ -135,7 +135,7 @@
   border: 0;
   border-radius: 14px;
   background: var(--ui-cobalt);
-  color: #ffffff;
+  color: var(--ui-white);
 }
 .my-day .day-focus-strip::after {
   content: "";

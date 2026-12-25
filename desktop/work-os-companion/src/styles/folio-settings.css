@@ -214,8 +214,8 @@ body.folio-settings-open .settings-profile-row .profile-avatar {
   height: 37px;
   flex: none;
   border-radius: 50%;
-  background: #ffc298;
-  color: #181913;
+  background: var(--ui-peach);
+  color: var(--ui-ink);
   font: var(--weight-semibold) var(--type-small)/1 var(--fs-face);
 }
 body.folio-settings-open .settings-profile-copy strong { font: var(--weight-semibold) var(--type-body)/1.3 var(--fs-face); letter-spacing: -.025em; }
@@ -300,7 +300,7 @@ body.folio-settings-open .settings-content-body {
   border: 1px solid var(--ui-rule);
   border-radius: 20px;
   background: var(--ui-sheet);
-  box-shadow: 0 4px 0 -1px var(--ui-inset), 0 4px 0 var(--ui-rule), 0 14px 34px rgba(40, 26, 9, .024);
+  box-shadow: 0 4px 0 -1px var(--ui-inset), 0 4px 0 var(--ui-rule), 0 14px 34px color-mix(in srgb, var(--ui-ink) 2.4%, transparent);
 }
 body.folio-settings-open :is(.settings-content-body .settings-group, .profile-editor-page .profile-editor-section, .admin-settings-body .admin-card) {
   display: grid;
@@ -439,14 +439,14 @@ body.folio-settings-open .settings-content-body .admin-toggle > span::after {
 }
 body.folio-settings-open .settings-content-body :is(.settings-switch.on .settings-switch-track, .admin-toggle input:checked + span) {
   background: var(--ui-ink);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-white) 40%, transparent);
 }
 body.folio-settings-open .settings-content-body .settings-switch.on .settings-switch-knob,
 body.folio-settings-open .settings-content-body .admin-toggle input:checked + span::after {
   background: var(--ui-lime);
   transform: translateX(20px);
 }
-body.folio-settings-open .settings-content-body :is(.settings-switch:not(:disabled):hover .settings-switch-track, .admin-toggle:hover input:not(:disabled) + span) { outline: 3px solid var(--ui-rule); }
+body.folio-settings-open .settings-content-body :is(.settings-switch:not(:disabled):hover .settings-switch-track, .admin-toggle:hover input:not(:disabled) + span) { outline: 3px solid var(--ui-text); }
 body.folio-settings-open .settings-content-body .admin-toggle input:focus-visible + span { outline: 3px solid var(--ui-text); outline-offset: 2px; }
 body.folio-settings-open .settings-content-body .admin-toggle:has(input:disabled) { opacity: .55; cursor: default; }
 
@@ -593,7 +593,7 @@ body.folio-settings-open .settings-section-picker select option { background: va
     border: 1px solid var(--ui-rule);
     border-radius: 14px;
     background: var(--ui-sheet);
-    box-shadow: 0 4px 0 -1px var(--ui-inset), 0 4px 0 var(--ui-rule), 0 18px 40px rgba(20, 18, 12, .16);
+    box-shadow: 0 4px 0 -1px var(--ui-inset), 0 4px 0 var(--ui-rule), 0 18px 40px color-mix(in srgb, var(--ui-ink) 16%, transparent);
     color: var(--ui-text);
     font: var(--weight-medium) var(--type-body)/1.3 var(--fs-face);
     scrollbar-width: thin;
@@ -656,19 +656,19 @@ body.folio-settings-open .settings-choice-name svg:last-child:not(:first-child) 
   display: block;
   padding: 15px;
   border-radius: 8px;
-  background: #f3f1e9;
+  background: var(--ui-paper);
 }
-.theme-preview[data-theme-preview="dark"] { background: #232422; }
-.theme-preview[data-theme-preview="system"] { background: linear-gradient(120deg, #f3f1e9 50%, #232422 50%); }
-.theme-preview i { display: block; width: 80%; height: 6px; margin: 7px; border-radius: 10px; background: #9c9e96; }
-.theme-preview i:first-child { width: 30%; height: 18px; background: #94b336; }
+.theme-preview[data-theme-preview="dark"] { background: var(--ui-ink); }
+.theme-preview[data-theme-preview="system"] { background: linear-gradient(120deg, var(--ui-paper) 50%, var(--ui-ink) 50%); }
+.theme-preview i { display: block; width: 80%; height: 6px; margin: 7px; border-radius: 10px; background: var(--ui-rule); }
+.theme-preview i:first-child { width: 30%; height: 18px; background: var(--ui-chart-1); }
 .theme-preview i:last-child { width: 60%; }
 
 /* ── Voice ──────────────────────────────────────────────────────────── */
 body.folio-settings-open .settings-voice { gap: 0; padding: 18px 0; }
 body.folio-settings-open .voice-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 body.folio-settings-open .voice-picker-row {
-  --voice: #d5fc69;
+  --voice: var(--ui-lime);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -677,15 +677,15 @@ body.folio-settings-open .voice-picker-row {
   border: 0;
   border-radius: 14px;
   background: var(--voice);
-  color: #1a1c17;
+  color: var(--ui-ink);
   box-shadow: none;
 }
-body.folio-settings-open .voice-picker-row:nth-child(2) { --voice: #c6c6ff; }
-body.folio-settings-open .voice-picker-row:nth-child(3) { --voice: #ffc298; }
-body.folio-settings-open .voice-picker-row:nth-child(4) { --voice: #afe5ef; }
-body.folio-settings-open .voice-picker-row button { border: 0; border-radius: 10px; background: transparent; color: #1a1c17; }
-body.folio-settings-open .voice-picker-choose:not([aria-pressed="true"]):hover { background: rgba(28, 29, 24, .14); }
-body.folio-settings-open .settings-content-body .voice-picker-row button:focus-visible { outline-color: #1a1c17; outline-offset: 2px; border-radius: 10px; }
+body.folio-settings-open .voice-picker-row:nth-child(2) { --voice: var(--ui-lilac); }
+body.folio-settings-open .voice-picker-row:nth-child(3) { --voice: var(--ui-peach); }
+body.folio-settings-open .voice-picker-row:nth-child(4) { --voice: var(--ui-sky); }
+body.folio-settings-open .voice-picker-row button { border: 0; border-radius: 10px; background: transparent; color: var(--ui-ink); }
+body.folio-settings-open .voice-picker-choose:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--ui-ink) 14%, transparent); }
+body.folio-settings-open .settings-content-body .voice-picker-row button:focus-visible { outline-color: var(--ui-ink); outline-offset: 2px; border-radius: 10px; }
 body.folio-settings-open .voice-picker-wave {
   display: flex;
   height: 68px;
@@ -696,7 +696,7 @@ body.folio-settings-open .voice-picker-wave {
 body.folio-settings-open .voice-picker-wave i { width: 2px; max-height: 44px; border-radius: 2px; background: currentColor; opacity: .62; }
 body.folio-settings-open [data-playing] .voice-picker-wave i { opacity: 1; }
 body.folio-settings-open .voice-picker-choose { min-height: 58px; align-content: center; gap: 2px; padding: 7px 8px; text-align: center; }
-body.folio-settings-open .voice-picker-choose[aria-pressed="true"] { background: #191b16; color: #fffef9; }
+body.folio-settings-open .voice-picker-choose[aria-pressed="true"] { background: var(--ui-ink); color: var(--ui-paper); }
 body.folio-settings-open .voice-picker-choose strong { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: var(--weight-semibold) var(--type-body)/1.3 var(--fs-face); letter-spacing: -.025em; }
 body.folio-settings-open .voice-picker-choose small { color: inherit; font: var(--weight-medium) var(--type-note)/1.35 var(--fs-face); letter-spacing: -.01em; text-wrap: balance; }
 .voice-picker-error { margin: 0; color: var(--ui-danger); font-size: var(--type-small); line-height: 1.5; }
@@ -714,8 +714,8 @@ body.folio-settings-open .profile-photo-preview {
   height: 64px;
   border: 0;
   border-radius: 50%;
-  background: #ffc298;
-  color: #181913;
+  background: var(--ui-peach);
+  color: var(--ui-ink);
   box-shadow: none;
   font: var(--weight-semibold) var(--type-section)/1 var(--fs-face);
 }
@@ -785,7 +785,7 @@ body.folio-settings-open .profile-editor-page > .profile-editor-actions.is-page 
   border: 1px solid var(--ui-rule-strong);
   border-radius: 30px;
   background: var(--ui-sheet);
-  box-shadow: 0 14px 34px rgba(20, 18, 12, .16);
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--ui-ink) 16%, transparent);
   backdrop-filter: none;
 }
 body.folio-settings-open .profile-save-state { color: var(--ui-text-soft); font: var(--weight-semibold) var(--type-small)/1.4 var(--fs-face); }
@@ -815,7 +815,7 @@ body.folio-settings-open :is(dialog.settings-finder, dialog.settings-confirm, di
   border-radius: 16px;
   background: var(--ui-sheet);
   color: var(--ui-text);
-  box-shadow: 0 24px 60px rgba(20, 18, 12, .24);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--ui-ink) 24%, transparent);
   overscroll-behavior: contain;
 }
 body.folio-settings-open :is(dialog.settings-finder, dialog.settings-confirm, dialog.profile-leave-dialog, dialog.admin-confirm-dialog)::backdrop {
@@ -918,7 +918,7 @@ body.folio-settings-open .settings-result-group {
   text-transform: none;
 }
 body.folio-settings-open .settings-result-group[data-scope="workspace"] { background: var(--ui-peach); }
-body.folio-settings-open .settings-result[aria-current] .settings-result-group { box-shadow: inset 0 0 0 1px rgba(23, 25, 18, .4); }
+body.folio-settings-open .settings-result[aria-current] .settings-result-group { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-ink) 40%, transparent); }
 body.folio-settings-open .settings-result kbd { flex: none; color: inherit; font: var(--weight-semibold) var(--type-note)/1 var(--fs-face); opacity: .8; }
 body.folio-settings-open .settings-finder-empty { display: grid; justify-items: start; gap: 6px; padding: 22px 16px 20px; overflow-wrap: anywhere; }
 body.folio-settings-open .settings-finder-empty strong { font: var(--weight-semibold) var(--type-lead)/1.3 var(--fs-face); letter-spacing: -.035em; }
@@ -1033,14 +1033,14 @@ body.folio-settings-open .settings-follow-success { color: var(--ui-ok); font: v
   flex: none;
   place-items: center;
   border-radius: 50%;
-  background: #d5fc69;
-  color: #1a1c17;
+  background: var(--ui-lime);
+  color: var(--ui-ink);
   font: var(--weight-semibold) var(--type-note)/1 var(--fs-face, inherit);
   letter-spacing: -.01em;
 }
-.person-ink[data-ink="1"] { background: #c6c6ff; }
-.person-ink[data-ink="2"] { background: #ffc298; }
-.person-ink[data-ink="3"] { background: #afe5ef; }
+.person-ink[data-ink="1"] { background: var(--ui-lilac); }
+.person-ink[data-ink="2"] { background: var(--ui-peach); }
+.person-ink[data-ink="3"] { background: var(--ui-sky); }
 body:not(.folio-settings-open) .person-ink { display: none !important; }
 
 /* ── Workspace cards ────────────────────────────────────────────────── */

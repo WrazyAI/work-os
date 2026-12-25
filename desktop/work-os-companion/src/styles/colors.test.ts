@@ -1,0 +1,62 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const src = fileURLToPath(new URL("..", import.meta.url));
+const files = (dir: string, kind: RegExp): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  const path = join(dir, entry.name);
+  return entry.isDirectory() ? files(path, kind) : kind.test(entry.name) ? [path] : [];
+});
+const name = (path: string) => relative(src, path).replaceAll("\\", "/");
+const plain = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+const styles = files(src, /\.css$/).map((path) => [name(path), plain(readFileSync(path, "utf8"))] as const);
+
+const WRITTEN = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab)\(|(?<![\w-])(?:white|black)(?![\w-])/i;
+/** Otto's own paint. Only the named parts of the drawing may hold a colour. */
+const DRAWINGS = new Set(["otto.css", "studio-otto.css", "signal-spirit.css"]);
+
+/** Every declaration that writes a colour instead of using one from colors.css. */
+export function writtenColours(file: string, css: string) {
+  return [...css.matchAll(/([\w-]+)\s*:\s*([^;{}]+)(?=[;}])/g)].filter(([, property, value]) => {
+    if (/mask/.test(property)) return false; // black in a mask is a shape, not a colour
+    if (DRAWINGS.has(file) && /^--(otto|studio|spirit)-/.test(property)) return false;
+    return WRITTEN.test(value.replace(/url\([^)]*\)/g, ""));
+  }).map(([line]) => `${file}: ${line.replace(/\s+/g, " ")}`);
+}
+
+describe("one set of colours", () => {
+  it("notices a colour written into a page rule", () => {
+    expect(writtenColours("page.css", ".a { color: #123456; }")).toHaveLength(1);
+    expect(writtenColours("page.css", ".a { box-shadow: 0 1px 2px rgba(0, 0, 0, .2) }")).toHaveLength(1);
+    expect(writtenColours("page.css", ".a { color: var(--ui-text); mask-image: linear-gradient(#000, transparent); }")).toHaveLength(0);
+  });
+
+  it("keeps every colour in colors.css", () => {
+    const found = styles.filter(([file]) => file !== "styles/colors.css").flatMap(([file, css]) => writtenColours(file, css));
+    expect(found, "Use a --ui-* colour from src/styles/colors.css").toEqual([]);
+  });
+
+  it("only asks for shared colours that exist", () => {
+    const known = new Set(styles.flatMap(([, css]) => [...css.matchAll(/(--ui-[\w-]+)\s*:/g)].map((match) => match[1])));
+    const code = files(src, /\.tsx?$/).filter((path) => !/\.test\./.test(path)).map((path) => [name(path), readFileSync(path, "utf8")] as const);
+    const missing = [...styles, ...code].flatMap(([file, text]) => [...text.matchAll(/var\((--ui-[\w-]+)(?=\s*[,)])/g)]
+      .filter((match) => !known.has(match[1])).map((match) => `${file}: ${match[1]}`));
+    expect(missing).toEqual([]);
+  });
+
+  it("keeps the old names for the same colours gone", () => {
+    const old = /--(?:pt|dash|press|pe|pd|dk|relay|conversation|tool|fs|nc|avatar)-(?:ink|paper|sheet|line|rule|muted|ground|surface|lime|cobalt|card|raised|soft|faint|inset)[\w-]*/g;
+    // The guide window's own sheet is the one place left; paper-sheets.css maps its names.
+    const found = styles.filter(([file]) => !["styles/guides.css", "styles/paper-sheets.css"].includes(file))
+      .flatMap(([file, css]) => [...css.matchAll(old)].map((match) => `${file}: ${match[0]}`));
+    expect(found).toEqual([]);
+  });
+
+  it("gives every colour that changes in the dark a light value too", () => {
+    const css = plain(readFileSync(join(src, "styles/colors.css"), "utf8"));
+    const names = (block: string) => [...block.matchAll(/(--ui-[\w-]+)\s*:/g)].map((match) => match[1]);
+    const [light, dark] = [css.split('[data-theme="dark"]')[0], css.split('[data-theme="dark"]')[1].split("}")[0]];
+    expect(names(dark).filter((entry) => !names(light).includes(entry))).toEqual([]);
+  });
+});

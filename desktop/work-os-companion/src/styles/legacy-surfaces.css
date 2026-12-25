@@ -1,7 +1,6 @@
 :root {
-  --surface-muted: #efeee7;
-  --shadow-soft: 0 10px 34px rgba(26, 29, 23, 0.055);
-  --shadow-raised: 0 18px 54px rgba(23, 25, 20, 0.09);
+  --shadow-soft: 0 10px 34px color-mix(in srgb, var(--ui-ink) 5.5%, transparent);
+  --shadow-raised: 0 18px 54px color-mix(in srgb, var(--ui-ink) 9%, transparent);
   --ease-product: cubic-bezier(0.22, 1, 0.36, 1);
 }button,
 a,
@@ -22,7 +21,7 @@ summary {
 .ellipsis-button:not(:disabled):hover {
   border-color: var(--ui-rule-strong);
   background: var(--ui-raised);
-  box-shadow: 0 6px 16px rgba(23, 25, 20, 0.08);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--ui-ink) 8%, transparent);
   transform: translateY(-1px);
 }.rail nav {
   flex: 1;
@@ -43,7 +42,7 @@ summary {
   transition: border-color 0.22s var(--ease-product), box-shadow 0.22s var(--ease-product), transform 0.22s var(--ease-product);
 }.day-grid > section:hover,
 .metric:hover {
-  border-color: #cdcec3;
+  border-color: var(--ui-rule);
   box-shadow: var(--shadow-raised);
   transform: translateY(-2px);
 }.day-grid > section:nth-child(1) { animation: cardEnter 0.42s 0.03s var(--ease-product) both; }.day-grid > section:nth-child(2) { animation: cardEnter 0.42s 0.08s var(--ease-product) both; }.day-grid > section:nth-child(3) { animation: cardEnter 0.42s 0.13s var(--ease-product) both; }.day-grid > section:nth-child(4) { animation: cardEnter 0.42s 0.18s var(--ease-product) both; }.task-modal input:focus,
@@ -51,7 +50,7 @@ summary {
   outline: none;
   border-color: var(--ui-text);
   background: var(--ui-raised);
-  box-shadow: 0 0 0 4px rgba(129, 180, 70, 0.11);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ui-lime) 11%, transparent);
 }.page-intro { margin-top: 24px; margin-bottom: 34px; }.page-intro h2 { max-width: 760px; }.workspace-task {
   min-height: 56px;
   padding: 10px 8px !important;
@@ -84,7 +83,7 @@ summary {
   font-size: var(--type-note);
   font-style: normal;
   letter-spacing: .02em;
-}.workspace-task > svg { color: #9a9d94; }.workspace-task:hover > svg { color: var(--ui-text); transform: translateX(2px); }.subtask-menu,
+}.workspace-task > svg { color: color-mix(in oklab, var(--ui-ink) 39%, var(--ui-white)); }.workspace-task:hover > svg { color: var(--ui-text); transform: translateX(2px); }.subtask-menu,
 .move-target-menu {
   transform-origin: top right;
   animation: menuEnter 0.16s var(--ease-product) both;
@@ -100,8 +99,8 @@ summary {
   .task-modal-backdrop.is-closing .task-modal { animation: none; }
 }.task-modal-body { scrollbar-gutter: stable; }.metric {
   align-content: space-between;
-  border-color: #d8d9cf;
-}.metric svg { color: #676b61; }.evidence-list {
+  border-color: var(--ui-rule);
+}.metric svg { color: var(--ui-muted); }.evidence-list {
   position: relative;
   padding: 14px 24px;
   overflow: hidden;
@@ -112,7 +111,7 @@ summary {
   bottom: 38px;
   left: 37px;
   width: 1px;
-  background: #d2d3ca;
+  background: var(--ui-rule);
 }.evidence-list article {
   position: relative;
   grid-template-columns: 118px minmax(0, 1fr) auto;
@@ -127,8 +126,8 @@ summary {
   height: 11px;
   border: 3px solid var(--ui-sheet);
   border-radius: 50%;
-  background: #92ca4d;
-  box-shadow: 0 0 0 1px #b8b9af;
+  background: var(--ui-chart-1);
+  box-shadow: 0 0 0 1px var(--ui-rule-strong);
 }.evidence-list h3 { font-size: var(--type-body); }.evidence-list p,
 .evidence-list time { font-size: var(--type-note); line-height: 1.55; }/* Settings use an editorial definition-list layout: one quiet section label
    column, one aligned preference column, and only the separators needed to
@@ -221,12 +220,12 @@ summary {
   font-weight: var(--weight-semibold);
   white-space: nowrap;
 }.status-chip.attention {
-  background: #fff3d6;
-  color: #7a5312;
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
 }/* Destructive settings remain a distinct final section, but use the same
    geometry so danger does not become visual noise. */.settings-group.danger {
-  border-top-color: #ecd4ce;
-}.settings-group.danger .settings-group-head h3 { color: #8e3a2f; }/* Otto's voice: the group's own note leads its choices, and the four voices
+  border-top-color: var(--ui-inset);
+}.settings-group.danger .settings-group-head h3 { color: var(--ui-on-late-soft); }/* Otto's voice: the group's own note leads its choices, and the four voices
    read across the content column as one set of peers instead of a stack of
    cards in the label rail. Every other group keeps the same two-part shape —
    the heading in the label column, the choices in the content column — so the
@@ -261,7 +260,7 @@ summary {
   border: 1px solid var(--ui-rule);
   border-radius: 10px;
   background: var(--ui-sheet);
-}.voice-picker-row:hover { border-color: #b8b9af; }.voice-picker-choose {
+}.voice-picker-row:hover { border-color: var(--ui-rule); }.voice-picker-choose {
   display: grid;
   gap: 1px;
   min-width: 0;
@@ -273,8 +272,8 @@ summary {
   cursor: pointer;
 }.voice-picker-choose strong { font-size: var(--type-small); font-weight: var(--weight-semibold); }.voice-picker-choose small { color: var(--ui-muted); font-size: var(--type-note); line-height: 1.4; }.voice-picker-choose:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 3px; border-radius: 6px; }/* The chosen voice carries the current-state outline the rest of the product
    uses for a selected row; the other three stay quiet. */.voice-picker-row.is-selected {
-  border-color: #9fc24d;
-  box-shadow: inset 0 0 0 1px rgba(159, 194, 77, 0.4);
+  border-color: var(--ui-lime);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-lime) 40%, transparent);
 }/* Four voices read across the content column while the group keeps its
    two-part shape; two when the content column narrows, one on a phone. The
    breakpoints follow the page's own settings breakpoints (850px collapses
@@ -302,7 +301,7 @@ summary {
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--ui-rule) 76%, transparent);
   border-radius: 9px;
-  background: color-mix(in srgb, var(--ui-sheet) 60%, #fff 40%);
+  background: color-mix(in srgb, var(--ui-sheet) 60%, var(--ui-white) 40%);
   color: var(--ui-muted);
   font-size: var(--type-note);
   line-height: 1.5;
@@ -314,11 +313,11 @@ summary {
   padding: 0 10px;
   border: 1px solid var(--ui-rule);
   border-radius: 9px;
-  background: color-mix(in srgb, var(--ui-sheet) 88%, #fff 12%);
+  background: color-mix(in srgb, var(--ui-sheet) 88%, var(--ui-white) 12%);
   color: var(--ui-muted);
 }.settings-follow-search:focus-within {
-  border-color: #9fc24d;
-  box-shadow: 0 0 0 2px color-mix(in srgb, #9fc24d 30%, transparent);
+  border-color: var(--ui-lime);
+  box-shadow: 0 0 0 2px var(--ui-rule);
 }.settings-follow-search input {
   min-width: 0;
   width: 100%;
@@ -352,7 +351,7 @@ summary {
   height: 16px;
   margin: 0;
   flex: none;
-  accent-color: #6f8f2b;
+  accent-color: var(--ui-ok);
 }.settings-follow-person span {
   display: grid;
   gap: 2px;
@@ -389,15 +388,15 @@ summary {
   justify-items: start;
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid #e3bdb5;
+  border: 1px solid var(--ui-rule);
   border-radius: 9px;
-  background: #fff3ef;
-  color: #8e3a2f;
+  background: var(--ui-paper);
+  color: var(--ui-on-late-soft);
   font-size: var(--type-note);
   line-height: 1.5;
-}.settings-follow-error p { margin: 0; }.settings-follow-error .settings-follow-quiet { color: #7c564f; }.settings-follow-success {
+}.settings-follow-error p { margin: 0; }.settings-follow-error .settings-follow-quiet { color: var(--ui-muted); }.settings-follow-success {
   margin: 0;
-  color: #4f6b1f;
+  color: var(--ui-ok);
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
 }.settings-follow-status { margin: 0; color: var(--ui-muted); font-size: var(--type-note); }@media (max-width: 850px) {
@@ -460,11 +459,11 @@ summary {
   display: grid;
   place-items: center;
   overflow: hidden;
-  border: 1px solid #cbd0c4;
+  border: 1px solid var(--ui-rule);
   border-radius: 20px;
-  background: #1b211b;
+  background: var(--ui-ink);
   color: var(--ui-lime);
-  box-shadow: 0 6px 18px rgba(22, 27, 21, 0.08);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--ui-ink) 8%, transparent);
   font: var(--weight-semibold) var(--type-section) Manrope, Inter, sans-serif;
   letter-spacing: -0.04em;
 }.profile-photo-preview img,
@@ -621,8 +620,8 @@ summary {
   font-size: var(--type-note);
   line-height: 1.45;
 }.profile-readonly-row .status-chip.is-positive {
-  background: #e8f4da;
-  color: #477527;
+  background: var(--ui-ok-soft);
+  color: var(--ui-ok);
 }.profile-specialties {
   min-width: 0;
   margin: 0;
@@ -642,15 +641,15 @@ summary {
   padding: 0 9px;
   border: 1px solid var(--ui-rule);
   border-radius: 999px;
-  background: #f4f3ed;
-  color: #61685e;
+  background: var(--ui-paper);
+  color: var(--ui-muted);
   font-size: var(--type-note);
 }.profile-specialties label:has(input:checked) {
-  border-color: #a3d966;
-  background: #edf7df;
-  color: #31531d;
+  border-color: var(--ui-lime);
+  background: var(--ui-ok-soft);
+  color: var(--ui-ok);
 }.profile-specialties input {
-  accent-color: #83bc45;
+  accent-color: var(--ui-ok);
 }/* Work-profile signal groups. A signal is either picked (a solid green pill
    with its own remove control) or offered (a dashed add chip built from the
    selected scope's suggestions), so the modal never presents catalog picks as
@@ -727,14 +726,14 @@ summary {
   min-width: 190px;
   min-height: 30px;
   padding: 0 12px;
-  border: 1px solid #d2d4ca;
+  border: 1px solid var(--ui-rule);
   border-radius: 999px;
-  background: #fffef9;
+  background: var(--ui-paper);
   color: var(--ui-text);
   font: var(--weight-regular) var(--type-note) Inter, sans-serif;
 }.profile-pill-custom-form input:focus {
   border-color: var(--ui-text);
-  outline: 3px solid rgba(184, 255, 90, 0.18);
+  outline: 3px solid var(--ui-text);
 }.profile-pill-empty {
   margin: 0;
   color: var(--ui-muted);
@@ -769,7 +768,7 @@ summary {
   place-items: center;
   color: var(--ui-text-soft);
 }.profile-account-pill.is-worktivity .profile-account-mark {
-  color: #2e617d;
+  color: var(--ui-observed);
 }.profile-account-id {
   max-width: 240px;
   overflow: hidden;
@@ -778,8 +777,8 @@ summary {
 }.profile-account-state {
   padding: 1px 7px;
   border-radius: 999px;
-  background: #fff5dc;
-  color: #8a6212;
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
   font-size: var(--type-note);
   font-style: normal;
   font-weight: var(--weight-semibold);
@@ -822,7 +821,7 @@ summary {
   border-radius: 14px;
   background: var(--ui-sheet);
   background: color-mix(in srgb, var(--ui-sheet) 92%, transparent);
-  box-shadow: 0 12px 30px -14px rgba(18, 20, 16, 0.38), 0 2px 6px rgba(18, 20, 16, 0.08);
+  box-shadow: 0 12px 30px -14px color-mix(in srgb, var(--ui-ink) 38%, transparent), 0 2px 6px color-mix(in srgb, var(--ui-ink) 8%, transparent);
   backdrop-filter: blur(12px);
   animation: profileSaveBarRise 160ms var(--ease-product) both;
 }.profile-editor-actions.is-page .profile-save-state {
@@ -882,7 +881,7 @@ summary {
   border-radius: 16px;
   background: var(--ui-sheet);
   color: var(--ui-text);
-  box-shadow: 0 30px 90px rgba(18, 20, 16, 0.4);
+  box-shadow: 0 30px 90px color-mix(in srgb, var(--ui-ink) 40%, transparent);
 }.profile-leave-dialog::backdrop {
   background: var(--scrim);
 }.profile-leave-panel {
@@ -978,7 +977,7 @@ summary {
   height: 14px;
   border-radius: 50%;
   background: var(--ui-raised);
-  box-shadow: 0 1px 2px rgba(18, 27, 17, 0.22);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ui-ink) 22%, transparent);
   transition: transform 160ms var(--ease-product);
 }.settings-switch.on .settings-switch-track { background: var(--ui-ok); }.settings-switch.on .settings-switch-knob { transform: translateX(16px); }.settings-switch-state {
   font-size: var(--type-note);
@@ -1007,8 +1006,8 @@ summary {
 }.settings-choice button:hover { color: var(--ui-text); }.settings-choice button:disabled { cursor: default; opacity: 0.55; }.settings-choice button[aria-checked="true"] {
   background: var(--ui-text);
   color: var(--ui-on-fill);
-  box-shadow: 0 1px 3px rgba(23, 25, 20, 0.18);
-}.settings-switch.on .settings-switch-state { color: color-mix(in srgb, var(--ui-ok) 70%, var(--ui-text)); }.settings-switch:focus-visible { outline: 2px solid var(--ui-lime); outline-offset: 2px; }@media (prefers-reduced-motion: reduce) {
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ui-ink) 18%, transparent);
+}.settings-switch.on .settings-switch-state { color: color-mix(in srgb, var(--ui-ok) 70%, var(--ui-text)); }.settings-switch:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }@media (prefers-reduced-motion: reduce) {
   .settings-switch-track,
   .settings-switch-knob { transition: none; }
 }@keyframes pageEnter {
@@ -1063,7 +1062,7 @@ summary {
   .evidence-list article:before { left: 0; }
 }.preview-workspace .stage {
   grid-column: 2;
-}/* Unified Tasks daily workspace */.goal-suggestion { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; border: 1px solid #cfdabf; border-radius: 10px; background: rgba(184,255,90,.08); }.goal-suggestion svg { color: #668c38; }.goal-suggestion div { display: grid; gap: 3px; }.goal-suggestion strong { font-size: var(--type-note); }.goal-suggestion p { margin: 0; font-size: var(--type-note); color: var(--ui-muted); }.goal-suggestion button { border: 1px solid var(--ui-rule); border-radius: 7px; background: var(--ui-sheet); padding: 6px 8px; font-size: var(--type-note); }.workspace-task { grid-template-columns: 24px minmax(0, 1fr) 56px max-content auto 30px !important; overflow: visible; }.workspace-task-menu { position: relative; z-index: 2; }.workspace-task-menu.open { z-index: 64; }.workspace-task-menu.open .subtask-menu { z-index: 65; }.task-records:has(.workspace-task-menu.open) .workspace-task-menu:not(.open) .ellipsis-button {
+}/* Unified Tasks daily workspace */.goal-suggestion { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; border: 1px solid var(--ui-rule); border-radius: 10px; background: color-mix(in srgb, var(--ui-lime) 8%, transparent); }.goal-suggestion svg { color: var(--ui-ok); }.goal-suggestion div { display: grid; gap: 3px; }.goal-suggestion strong { font-size: var(--type-note); }.goal-suggestion p { margin: 0; font-size: var(--type-note); color: var(--ui-muted); }.goal-suggestion button { border: 1px solid var(--ui-rule); border-radius: 7px; background: var(--ui-sheet); padding: 6px 8px; font-size: var(--type-note); }.workspace-task { grid-template-columns: 24px minmax(0, 1fr) 56px max-content auto 30px !important; overflow: visible; }.workspace-task-menu { position: relative; z-index: 2; }.workspace-task-menu.open { z-index: 64; }.workspace-task-menu.open .subtask-menu { z-index: 65; }.task-records:has(.workspace-task-menu.open) .workspace-task-menu:not(.open) .ellipsis-button {
   opacity: 0;
   pointer-events: none;
 }.workspace-task:has(.ellipsis-button[aria-expanded="true"]) { position: relative; z-index: 10; }/* Functional sort row (design §27.3): real column headers with aria-sort, not
@@ -1105,21 +1104,21 @@ summary {
   text-transform: uppercase;
   cursor: pointer;
 }.sort-header-cell button:hover {
-  background: #eef1ea;
+  background: var(--ui-paper);
   color: var(--ui-text);
 }.sort-header-cell.is-active button {
   color: var(--ui-text);
 }.sort-header-idle {
   opacity: .45;
 }.sort-header-cell button:focus-visible {
-  outline: 2px solid var(--ui-lime);
+  outline: 2px solid var(--ui-text);
   outline-offset: 1px;
 }.task-backlog-warning {
   margin: 0 8px 8px;
   padding: 8px 10px;
-  border: 1px solid color-mix(in srgb, var(--status-warn) 35%, var(--ui-rule));
+  border: 1px solid color-mix(in srgb, var(--ui-warning) 35%, var(--ui-rule));
   border-radius: 8px;
-  background: color-mix(in srgb, var(--status-warn) 8%, var(--ui-sheet));
+  background: color-mix(in srgb, var(--ui-warning) 8%, var(--ui-sheet));
   color: var(--ui-text);
   font-size: var(--type-note);
 }.carry-flyout-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; justify-content: flex-end; }.carry-flyout { width: min(520px,94vw); height: 100%; overflow: auto; }.carry-flyout > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 18px; }.carry-flyout h2 { margin: 5px 0 0; font: var(--weight-semibold) var(--type-section) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }.carry-flyout > div > section { border-bottom: 1px solid var(--ui-rule); }.carry-flyout article { margin-top: 7px; }.carry-flyout article > div:first-child { display: grid; gap: 3px; }.carry-flyout article strong { font-size: var(--type-note); }.carry-flyout article small { font-size: var(--type-note); color: var(--ui-muted); }.carry-flyout article > div:last-child { display: flex; gap: 5px; flex-wrap: wrap; }@media (max-width: 780px) {
@@ -1137,7 +1136,7 @@ summary {
   color: var(--ui-muted);
 }/* Operational visualizations */.pulse-card {
   background:
-    radial-gradient(circle at 12% 8%, rgba(184, 255, 90, 0.1), transparent 33%),
+    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--ui-lime) 10%, transparent), transparent 33%),
     var(--ui-sheet);
 }.pulse-title small {
   display: inline-flex;
@@ -1147,14 +1146,14 @@ summary {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #a7aaa1;
-  box-shadow: 0 0 0 4px rgba(167, 170, 161, 0.12);
+  background: var(--ui-rule);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ui-warning) 12%, transparent);
 }.pulse-title small i.live {
-  background: #7fbd34;
-  box-shadow: 0 0 0 4px rgba(127, 189, 52, 0.14);
+  background: var(--ui-chart-1);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ui-lime) 14%, transparent);
 }.pulse-title small i.observed {
-  background: #3f79aa;
-  box-shadow: 0 0 0 4px rgba(63, 121, 170, 0.14);
+  background: var(--ui-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ui-cobalt) 14%, transparent);
 }.pulse-provider-facts > span { display: grid; gap: 2px; min-width: 0; font-size: var(--type-note); color: var(--ui-muted); }.pulse-provider-facts > span strong { overflow: hidden; color: var(--ui-text); font: var(--weight-semibold) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }.task-record {
   cursor: pointer;
   transition:
@@ -1163,8 +1162,8 @@ summary {
     transform 0.16s ease;
 }.task-record:hover,
 .task-record:focus-visible {
-  border-color: #acafa4;
-  background: #f6f4ec;
+  border-color: var(--ui-rule-strong);
+  background: var(--ui-paper);
   transform: translateY(-1px);
   outline: none;
 }.task-modal-backdrop {
@@ -1184,7 +1183,7 @@ summary {
   border: 1px solid var(--ui-rule);
   border-radius: 20px;
   background: var(--ui-sheet);
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 30px 90px color-mix(in srgb, var(--ui-ink) 38%, transparent);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   animation: modalRise 0.24s ease both;
@@ -1256,7 +1255,7 @@ summary {
 }.task-description {
   border: 1px solid var(--ui-rule);
   border-radius: 14px;
-  background: #eeece5;
+  background: var(--ui-soft);
   padding: 16px;
   display: grid;
   gap: 10px;
@@ -1271,11 +1270,11 @@ summary {
   gap: 7px;
   flex-wrap: wrap;
 }.task-description small {
-  border: 1px solid #d6d5cc;
+  border: 1px solid var(--ui-rule);
   border-radius: 999px;
-  background: #f9f7ef;
+  background: var(--ui-paper);
   padding: 5px 8px;
-  color: #696d64;
+  color: var(--ui-muted);
 }.subtask-section {
   display: grid;
   gap: 12px;
@@ -1294,8 +1293,8 @@ summary {
   min-width: 21px;
   height: 21px;
   border-radius: 999px;
-  background: #242720;
-  color: #fff;
+  background: var(--ui-ink);
+  color: var(--ui-white);
   display: grid;
   place-items: center;
   font-size: var(--type-note);
@@ -1303,10 +1302,10 @@ summary {
   display: grid;
   gap: 7px;
 }.subtask-sync-warning {
-  border: 1px solid #e2ca95;
+  border: 1px solid var(--ui-rule);
   border-radius: 10px;
-  background: #fff8e5;
-  color: #725723;
+  background: var(--ui-paper);
+  color: var(--ui-warning);
   padding: 9px 11px;
   display: flex;
   align-items: center;
@@ -1358,7 +1357,7 @@ summary {
   border-radius: 11px;
   background: var(--ui-sheet);
   padding: 5px;
-  box-shadow: 0 14px 34px rgba(22, 24, 20, 0.18);
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--ui-ink) 18%, transparent);
   display: grid;
   gap: 2px;
 }.subtask-menu {
@@ -1402,11 +1401,11 @@ summary {
   font-size: var(--type-note);
   line-height: 1.35;
 }.move-target-menu > button:hover {
-  background: #e7f5d4;
+  background: var(--ui-ok-soft);
 }.move-target-menu > p {
   margin: 0;
 }.empty-subtasks {
-  border: 1px dashed #cfcec4;
+  border: 1px dashed var(--ui-rule);
   border-radius: 12px;
   padding: 17px;
   text-align: center;
@@ -1422,7 +1421,7 @@ summary {
 }.inline-subtask .primary {
   justify-self: end;
   min-height: 38px;
-  border: 1px solid #a6e852;
+  border: 1px solid var(--ui-lime);
   border-radius: 9px;
   background: var(--ui-lime);
   padding: 0 13px;
@@ -1443,7 +1442,7 @@ summary {
 }.delete-confirmation {
   max-height: 100%;
   overflow-y: auto;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid color-mix(in srgb, var(--ui-white) 22%, transparent);
   animation: modalRise 0.2s ease both;
 }@keyframes modal-fade-out { to { opacity: 0; } }
 @keyframes modal-rise-out { to { opacity: 0; transform: translateY(10px) scale(0.985); } }
@@ -1520,11 +1519,11 @@ summary {
 body.modal-open {
   overflow: hidden;
   overscroll-behavior: none;
-}::selection { background: rgba(184, 255, 90, 0.55); color: var(--ui-text); }:where(button, a, input, textarea, select, summary, [role="button"], [role="menuitem"]):focus-visible {
-  outline: 3px solid rgba(132, 190, 59, 0.42);
+}::selection { background: color-mix(in srgb, var(--ui-lime) 55%, transparent); color: var(--ui-text); }:where(button, a, input, textarea, select, summary, [role="button"], [role="menuitem"]):focus-visible {
+  outline: 3px solid var(--ui-text);
   outline-offset: 3px;
-  box-shadow: 0 0 0 1px #4e7b1a;
-}.rail nav button:focus-visible { outline-color: rgba(184, 255, 90, 0.72); outline-offset: 1px; }.task-modal-backdrop {
+  box-shadow: 0 0 0 1px var(--ui-ground);
+}.rail nav button:focus-visible { outline-color: var(--ui-text); outline-offset: 1px; }.task-modal-backdrop {
   overscroll-behavior: none;
   touch-action: pan-y;
 }.task-modal-backdrop > .task-modal,

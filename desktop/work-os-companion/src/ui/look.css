@@ -110,7 +110,7 @@
   transition: background-color 140ms ease-out, border-color 140ms ease-out;
 }
 .ui-icon-button[data-quiet] { border-color: transparent; color: var(--ui-muted); }
-.ui-icon-button.is-avatar { overflow: hidden; border: 0; background: #ff643a; color: #181912; font: var(--weight-bold) var(--type-small)/1 var(--ui-face); }
+.ui-icon-button.is-avatar { overflow: hidden; border: 0; background: var(--ui-orange); color: var(--ui-ink); font: var(--weight-bold) var(--type-small)/1 var(--ui-face); }
 @media (hover: hover) {
   .ui-button[data-kind="primary"]:hover { background: color-mix(in srgb, var(--ui-fill) 84%, var(--ui-on-fill)); }
   .ui-button[data-kind="confirm"]:hover { background: color-mix(in srgb, var(--ui-confirm) 86%, var(--ui-on-confirm)); }
@@ -118,7 +118,7 @@
   .ui-icon-button[data-quiet]:hover { border-color: transparent; color: var(--ui-text); }
   .ui-button[data-kind="danger"]:hover { background: color-mix(in srgb, var(--ui-danger) 9%, transparent); }
   .ui-button[data-kind="quiet"]:hover { background: color-mix(in srgb, var(--ui-text) 9%, transparent); }
-  .ui-icon-button.is-avatar:hover { background: #ff7c58; }
+  .ui-icon-button.is-avatar:hover { background: var(--ui-orange); }
 }
 .ui-button[data-kind="secondary"][aria-pressed="true"] { border-color: var(--ui-fill); background: var(--ui-fill); color: var(--ui-on-fill); }
 .ui-button[data-kind="quiet"][aria-pressed="true"] { background: color-mix(in srgb, var(--ui-text) 12%, transparent); }
@@ -150,8 +150,8 @@
   letter-spacing: -.01em;
 }
 .ui-notice > p { flex: 1; min-width: 0; margin: 0; text-wrap: pretty; }
-.ui-notice-mark { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #344fe4; color: #fff; }
-.ui-notice[data-tone="warning"] > .ui-notice-mark { background: #ffc65c; color: #191b16; }
+.ui-notice-mark { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ui-cobalt); color: var(--ui-white); }
+.ui-notice[data-tone="warning"] > .ui-notice-mark { background: var(--ui-mac-minimize); color: var(--ui-ink); }
 
 /* ── Tabs, filters, switch ── */
 .ui-tabs, .ui-filters, .ui-switch { display: flex; align-items: center; min-width: 0; }

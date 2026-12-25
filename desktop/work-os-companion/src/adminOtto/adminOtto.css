@@ -154,8 +154,8 @@
 .admin-otto-arrival-actions,
 .admin-otto-attention-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 :is(.admin-otto-arrival-actions, .admin-otto-attention-actions) button { color: var(--ui-on-lime); }
-:is(.admin-otto-arrival-actions, .admin-otto-attention-actions) button:first-child { background: var(--ui-on-lime); color: #fffef8; padding: 0 16px; }
-:is(.admin-otto-arrival-actions, .admin-otto-attention-actions) button:first-child:hover:not(:disabled) { background: #2d3023; }
+:is(.admin-otto-arrival-actions, .admin-otto-attention-actions) button:first-child { background: var(--ui-on-lime); color: var(--ui-paper); padding: 0 16px; }
+:is(.admin-otto-arrival-actions, .admin-otto-attention-actions) button:first-child:hover:not(:disabled) { background: var(--ui-on-lime-muted); }
 :is(.admin-otto-arrival-actions, .admin-otto-attention-actions) button:not(:first-child):hover { background: color-mix(in srgb, var(--ui-on-lime) 9%, transparent); }
 .admin-otto-attention-dismiss { min-height: 40px; padding: 0 13px; border: 0; border-radius: 999px; background: transparent; font: inherit; font-size: var(--type-small); font-weight: var(--weight-semibold); cursor: pointer; }
 :is(.admin-otto-arrival, .admin-otto-attention) button:focus-visible { outline: 2px solid var(--ui-on-lime); outline-offset: 2px; }
@@ -294,7 +294,7 @@
 /* Playback: Otto's voice, so Otto's lime. */
 .admin-otto-reading { display: grid; gap: 8px; padding: 10px 10px 12px 14px; border-radius: 18px 18px 18px 5px; background: var(--ui-lime); color: var(--ui-on-lime); }
 .admin-otto-reading-head { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: 10px; font-size: var(--type-small); font-weight: var(--weight-semibold); letter-spacing: -0.014em; }
-.admin-otto-reading .admin-otto-listen.is-listening { background: var(--ui-on-lime); color: #fffef8; }
+.admin-otto-reading .admin-otto-listen.is-listening { background: var(--ui-on-lime); color: var(--ui-paper); }
 .admin-otto-reading .recap-prompter { max-height: 132px; }
 .admin-otto-inbox-reading { margin: 0; }
 

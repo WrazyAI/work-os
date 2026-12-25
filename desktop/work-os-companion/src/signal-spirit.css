@@ -174,7 +174,7 @@
 }
 
 .signal-spirit-late circle {
-  fill: #1a120f;
+  fill: var(--spirit-face);
   stroke: var(--spirit-signal);
   stroke-width: 1.5;
 }

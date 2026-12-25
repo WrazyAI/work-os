@@ -373,7 +373,7 @@
   text-underline-offset: 3px;
 }
 .eod-letter-ticket-label {
-  color: #191b16;
+  color: var(--ui-ink);
   font: var(--weight-semibold) var(--type-note)/1.2 var(--pe-face);
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -386,15 +386,15 @@
   flex: 1;
   height: 5px;
   border-radius: 5px;
-  background: rgba(25, 27, 22, .22);
+  background: color-mix(in srgb, var(--ui-ink) 22%, transparent);
   transition: background-color 180ms var(--pe-ease);
 }
 .eod-letter-progress i[data-filled="true"] {
-  background: #191b16;
+  background: var(--ui-ink);
 }
 .eod-letter-ticket-count {
   margin-top: 7px !important;
-  color: #191b16;
+  color: var(--ui-ink);
   font: var(--weight-semibold) var(--type-small)/1.35 var(--pe-face);
   letter-spacing: -.012em;
 }
@@ -457,7 +457,7 @@
   border-radius: 16px;
   background: var(--ui-sheet);
   color: var(--ui-text);
-  box-shadow: 0 24px 70px rgba(10, 13, 12, .28), 0 2px 8px rgba(10, 13, 12, .12);
+  box-shadow: 0 24px 70px color-mix(in srgb, var(--ui-ink) 28%, transparent), 0 2px 8px color-mix(in srgb, var(--ui-ink) 12%, transparent);
   overflow: auto;
   overscroll-behavior: contain;
   font-family: var(--pe-face);

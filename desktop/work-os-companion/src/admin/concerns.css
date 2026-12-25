@@ -23,9 +23,9 @@
 
 .pc-standing { display: inline-flex; flex: none; align-items: center; gap: 6px; font-size: var(--type-small); font-weight: var(--weight-semibold); letter-spacing: -0.012em; }
 .pc-standing::before { content: ""; box-sizing: border-box; flex: none; width: 9px; height: 9px; border: 1.5px solid currentColor; border-radius: 50%; }
-.pc-standing[data-tone="watch"]::before { border-color: #ab5a12; background: #ffb12a; }
-.pc-standing[data-tone="alert"]::before { border-color: #a8300c; background: #f4633a; }
-.pc-queue button[aria-pressed="true"] .pc-standing::before { border-color: #fff; }
+.pc-standing[data-tone="watch"]::before { border-color: var(--ui-warning); background: var(--ui-amber); }
+.pc-standing[data-tone="alert"]::before { border-color: var(--ui-danger); background: var(--ui-orange); }
+.pc-queue button[aria-pressed="true"] .pc-standing::before { border-color: var(--ui-white); }
 
 /* Open concern ------------------------------------------------------------ */
 .pc-kind { display: inline-flex; align-items: center; gap: 6px; font-size: var(--type-small); font-weight: var(--weight-semibold); }
@@ -42,7 +42,7 @@
 .pc-track .is-worked,
 .pc-shift li[data-mark="worked"]::before { background: var(--ui-cobalt); }
 .pc-track .is-gap,
-.pc-shift li[data-mark="gap"]::before { background: repeating-linear-gradient(-45deg, #f4633a 0 4px, #ffb59b 4px 8px); }
+.pc-shift li[data-mark="gap"]::before { background: repeating-linear-gradient(-45deg, var(--ui-orange) 0 4px, var(--ui-peach) 4px 8px); }
 .pc-shift ul { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 11px; }
 .pc-shift li { display: inline-flex; align-items: center; gap: 7px; color: var(--ui-muted); font-size: var(--type-small); }
 .pc-shift li::before { content: ""; box-sizing: border-box; flex: none; width: 13px; height: 13px; border-radius: 4px; }

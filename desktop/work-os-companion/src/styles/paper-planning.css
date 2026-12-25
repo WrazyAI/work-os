@@ -12,7 +12,7 @@
 @keyframes planning-review-enter { from { opacity: 0; transform: translateX(7px); } }
 
 /* The day's focus is cobalt here, on My Day and in the focus dialog. */
-.planning-focus { border-radius: 14px; background: var(--ui-cobalt); color: #ffffff; }
+.planning-focus { border-radius: 14px; background: var(--ui-cobalt); color: var(--ui-white); }
 .planning-brief-prompt { display: block; padding: 18px 20px 0; font: var(--weight-semibold) var(--type-section)/1.2 var(--pt-face); letter-spacing: -.035em; }
 .planning-focus textarea {
   display: block;
@@ -28,7 +28,7 @@
   resize: none;
   field-sizing: content;
 }
-.planning-focus textarea::placeholder { color: #e6eaff; opacity: 1; }
+.planning-focus textarea::placeholder { color: var(--ui-on-cobalt-muted); opacity: 1; }
 .planning-focus textarea:focus { outline: none; box-shadow: none; }
 .planning-focus:has(textarea:focus-visible) { outline: 2px solid var(--ui-text); outline-offset: 2px; }
 
@@ -124,7 +124,7 @@
 .planning-session .planning-annotation-mark { border-radius: 3px; background: var(--ui-lime); box-shadow: none; color: var(--ui-on-lime); }
 :is(.planning-annotation-bubble, .planning-refine-count) { display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 6px; background: var(--ui-text); color: var(--ui-on-fill); font: var(--weight-semibold) var(--type-note)/1 var(--pt-face); font-variant-numeric: tabular-nums; }
 .planning-refine-count { margin-left: 7px; }
-.planning-focus .planning-annotation-bubble { background: #ffffff; color: #1d2f9f; }
+.planning-focus .planning-annotation-bubble { background: var(--ui-white); color: var(--ui-on-accent-soft); }
 .planning-annotation-pill { display: inline-flex; align-items: center; gap: 8px; color: var(--ui-text-soft); font: var(--weight-semibold) var(--type-small)/1 var(--pt-face); white-space: nowrap; }
 .planning-clarifications { display: grid; gap: 14px; margin-top: 30px; }
 .planning-clarifications > strong { font: var(--weight-semibold) var(--type-item)/1.3 var(--pt-face); letter-spacing: -.02em; }

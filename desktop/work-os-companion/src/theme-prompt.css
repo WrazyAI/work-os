@@ -9,7 +9,7 @@
   grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 24px;
-  background: rgba(8, 9, 10, 0.32);
+  background: color-mix(in srgb, var(--ui-ink) 32%, transparent);
 }
 
 .theme-prompt {
@@ -21,7 +21,7 @@
   border-radius: 18px;
   background: var(--ui-raised);
   color: var(--ui-text);
-  box-shadow: var(--shadow-raised, 0 16px 48px rgba(20, 30, 18, 0.08));
+  box-shadow: var(--shadow-raised, 0 16px 48px color-mix(in srgb, var(--ui-ink) 8%, transparent));
   animation: theme-prompt-in 220ms var(--ease-product, cubic-bezier(0.2, 0.8, 0.2, 1)) both;
 }
 
@@ -38,7 +38,7 @@
   height: 32px;
   border: 1px solid var(--ui-rule);
   border-radius: 50%;
-  background: linear-gradient(90deg, #e9ede5 50%, #191a1c 50%);
+  background: linear-gradient(90deg, var(--ui-soft) 50%, var(--ui-ink) 50%);
 }
 
 .theme-prompt h2 {
@@ -135,7 +135,7 @@
   margin-bottom: 12px;
   padding: 6px;
   overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--ui-rule);
   border-radius: 6px;
 }
 
@@ -162,51 +162,51 @@
 }
 
 .theme-prompt-mini.is-light {
-  background: #e9ede5;
+  background: var(--ui-soft);
 }
 
 .theme-prompt-mini.is-light .theme-prompt-mini-rail {
-  background: #d4dacd;
+  background: var(--ui-off);
 }
 
 .theme-prompt-mini.is-light .theme-prompt-mini-page {
-  background: #ffffff;
+  background: var(--ui-white);
 }
 
 .theme-prompt-mini.is-light .theme-prompt-mini-page i {
-  background: #d4dacd;
+  background: var(--ui-off);
 }
 
 .theme-prompt-mini.is-dark {
-  background: #191a1c;
+  background: var(--ui-ink);
 }
 
 .theme-prompt-mini.is-dark .theme-prompt-mini-rail {
-  background: #303234;
+  background: var(--ui-ink);
 }
 
 .theme-prompt-mini.is-dark .theme-prompt-mini-page {
-  background: #2c2d30;
+  background: var(--ui-ink);
 }
 
 .theme-prompt-mini.is-dark .theme-prompt-mini-page i {
-  background: #55585e;
+  background: var(--ui-muted);
 }
 
 .theme-prompt-mini.is-system {
-  background: linear-gradient(90deg, #e9ede5 50%, #191a1c 50%);
+  background: linear-gradient(90deg, var(--ui-soft) 50%, var(--ui-ink) 50%);
 }
 
 .theme-prompt-mini.is-system .theme-prompt-mini-rail {
-  background: linear-gradient(90deg, #d4dacd 50%, #303234 50%);
+  background: linear-gradient(90deg, var(--ui-off) 50%, var(--ui-ink) 50%);
 }
 
 .theme-prompt-mini.is-system .theme-prompt-mini-page {
-  background: linear-gradient(90deg, #ffffff 44%, #2c2d30 44%);
+  background: linear-gradient(90deg, var(--ui-white) 44%, var(--ui-ink) 44%);
 }
 
 .theme-prompt-mini.is-system .theme-prompt-mini-page i {
-  background: linear-gradient(90deg, #d4dacd 44%, #55585e 44%);
+  background: linear-gradient(90deg, var(--ui-off) 44%, var(--ui-muted) 44%);
 }
 
 .theme-prompt-status {

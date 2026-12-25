@@ -56,8 +56,8 @@
   height: 44px;
   overflow: hidden;
   border-radius: 50%;
-  background: #ffc298;
-  color: #181913;
+  background: var(--ui-peach);
+  color: var(--ui-ink);
   font: var(--weight-semibold) var(--type-body)/1 var(--fs-face, Inter, sans-serif);
 }
 .profile-picture-face img { display: block; width: 100%; height: 100%; object-fit: cover; }

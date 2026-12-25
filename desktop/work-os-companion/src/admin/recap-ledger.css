@@ -53,10 +53,10 @@ section + section > .admin-recap-day { border-top: 1px solid var(--ui-rule); }
 .admin-recap-status.tone-auto { background: var(--ui-inset); }
 
 /* The open recap is filled, like the selected row on People and Evidence. */
-.admin-recap-row[aria-current="true"] { background: var(--ui-cobalt); color: #fff; }
-.admin-recap-row[aria-current="true"] :is(.admin-recap-row-time, .admin-recap-row-detail, .admin-recap-evidence-line, .admin-recap-row-chevron) { color: #f2f4ff; }
-.admin-recap-row[aria-current="true"] .admin-recap-status { background: #fffef7; box-shadow: none; color: #191b15; }
-.dk .admin-recap-row[aria-current="true"]:focus-visible { outline-color: #fff; outline-offset: -4px; }
+.admin-recap-row[aria-current="true"] { background: var(--ui-cobalt); color: var(--ui-white); }
+.admin-recap-row[aria-current="true"] :is(.admin-recap-row-time, .admin-recap-row-detail, .admin-recap-evidence-line, .admin-recap-row-chevron) { color: var(--ui-on-cobalt-muted); }
+.admin-recap-row[aria-current="true"] .admin-recap-status { background: var(--ui-paper); box-shadow: none; color: var(--ui-ink); }
+.dk .admin-recap-row[aria-current="true"]:focus-visible { outline-color: var(--ui-white); outline-offset: -4px; }
 
 .admin-recap-loading { display: grid; gap: 12px; padding: 20px; }
 .admin-recap-loading i { height: 58px; border-radius: 12px; background: var(--ui-inset); }
@@ -91,7 +91,7 @@ section + section > .admin-recap-day { border-top: 1px solid var(--ui-rule); }
   font-weight: var(--weight-semibold);
 }
 .dk[data-layout="calendar"] .admin-recap-folio-head,
-.dk-folio-layer[data-layout="calendar"] .admin-recap-folio-head { background: #324ce0; color: #fff; }
+.dk-folio-layer[data-layout="calendar"] .admin-recap-folio-head { background: var(--ui-cobalt); color: var(--ui-white); }
 .admin-recap-folio-head > div { display: flex; }
 .admin-recap-folio-body { padding: 20px 24px 14px; }
 .admin-recap-folio-person { display: flex; align-items: center; gap: 11px; }
@@ -147,7 +147,7 @@ section + section > .admin-recap-day { border-top: 1px solid var(--ui-rule); }
 
 /* Below this width the panel opens over the ledger, in its own layer. */
 .dk-folio-layer { position: fixed; inset: var(--app-frame-top, 0px) 0 0; z-index: 60; display: flex; justify-content: flex-end; }
-.dk-folio-layer .admin-recap-folio { position: static; box-sizing: border-box; width: min(480px, 100%); height: 100%; max-height: none; box-shadow: 0 24px 70px #12160e3d; }
+.dk-folio-layer .admin-recap-folio { position: static; box-sizing: border-box; width: min(480px, 100%); height: 100%; max-height: none; box-shadow: 0 24px 70px color-mix(in srgb, var(--ui-ink) 24%, transparent); }
 
 @media (hover: hover) {
   .admin-recap-row:not([aria-current="true"]):hover { background: var(--ui-hover); }

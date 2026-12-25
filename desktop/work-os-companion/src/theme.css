@@ -1,52 +1,25 @@
-/* Soft ash dark material and theme-aware chart hues.
- *
- * Loaded after every surface stylesheet so the dark block can override the
- * existing variable groups without renaming them. Roles follow design.md §3.1;
- * the light material is unchanged.
- */
-
-:root {
-  /* An empty checkbox's edge: quiet, and at least 3:1 on paper in both themes. */
-
-  /* New semantic aliases the light surfaces can read when they need them. */
-
-  /* Shared surface aliases. The chat, guide, and tool styles read these
-     names; each one resolves against the material's own ink and surface
-     steps, so nothing keeps a light-only fallback. */
-}
+/* Dark shadows, and the few pieces that change shape in the dark. The colours
+   themselves are in styles/colors.css. */
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   color: var(--ui-text);
 
-  /* The chat surfaces use their own --color-* namespace. */
+  --shadow-card: 0 1px 2px color-mix(in srgb, var(--ui-ink) 28%, transparent), 0 7px 24px color-mix(in srgb, var(--ui-ink) 22%, transparent);
+  --shadow-raised: 0 16px 48px color-mix(in srgb, var(--ui-ink) 40%, transparent);
+  --shadow-soft: 0 8px 30px color-mix(in srgb, var(--ui-ink) 32%, transparent);
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 7px 24px rgba(0, 0, 0, 0.22);
-  --shadow-raised: 0 16px 48px rgba(0, 0, 0, 0.4);
-  --shadow-soft: 0 8px 30px rgba(0, 0, 0, 0.32);
-
-  /* Dashboard */
-  --dash-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 10px 28px rgba(0, 0, 0, 0.24);
-  --dash-shadow-raised: 0 16px 48px rgba(0, 0, 0, 0.4);
-
-  /* Sidebar */
-
-  /* Conversation */
-  --conversation-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  --dash-shadow-raised: 0 16px 48px color-mix(in srgb, var(--ui-ink) 40%, transparent);
 
   /* Tool cards */
   /* Card geometry is material-independent; without it the dark theme's
      `var(--tool-radius)` computes to 0 and every tool card squares off. */
   --tool-radius: 16px;
-  --tool-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 12px 28px rgba(0, 0, 0, 0.24);
-  --tool-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.3), 0 16px 32px rgba(0, 0, 0, 0.28);
-
-  /* Onboarding */
-
-  /* Floating companion */
+  --tool-shadow: 0 1px 2px color-mix(in srgb, var(--ui-ink) 28%, transparent), 0 12px 28px color-mix(in srgb, var(--ui-ink) 24%, transparent);
+  --tool-shadow-hover: 0 2px 4px color-mix(in srgb, var(--ui-ink) 30%, transparent), 0 16px 32px color-mix(in srgb, var(--ui-ink) 28%, transparent);
 
   /* Title bar (used by window-chrome.css) */
-  --wc-shadow: 0 0 0 1px #fcfff11f, 0 18px 50px #00000080;
+  --wc-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-white) 12%, transparent), 0 18px 50px color-mix(in srgb, var(--ui-ink) 50%, transparent);
 
   /* The "View in app" action is an ink pill in light; an ink fill would read
      as a white block in dark, so it becomes a raised chip on the material. */
@@ -59,5 +32,4 @@
     background: var(--ui-inset);
   }
 
-  /* Chart series tuned for #303133 */
 }

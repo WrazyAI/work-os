@@ -1,10 +1,9 @@
 /* Dev-only page at ?preview-look. */
-body:has(.look-preview) { overflow: auto; background: #f4f1ea; }
-:root[data-theme="dark"] body:has(.look-preview) { background: #232422; }
+body:has(.look-preview) { overflow: auto; background: var(--ui-ground); }
 .look-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); gap: 24px; padding-bottom: 48px; }
 .look-sheet { padding: 20px; border: 1px solid var(--ui-rule); border-radius: 16px; color: var(--ui-text); font: var(--weight-regular) var(--type-body)/1.4 var(--ui-face); }
-.look-sheet[data-sheet="lime"] { background: #d2fc64; }
-.look-sheet[data-sheet="cobalt"] { background: #344fe4; }
+.look-sheet[data-sheet="lime"] { background: var(--ui-lime); }
+.look-sheet[data-sheet="cobalt"] { background: var(--ui-cobalt); }
 .look-sheet h2 { margin: 0 0 16px; font: var(--weight-semibold) var(--type-section)/1.2 var(--ui-face); letter-spacing: -.04em; }
 .look-sheet :is(p, b) { margin: 0; }
 .look-sheet small { color: var(--ui-muted); font-size: var(--type-small); }

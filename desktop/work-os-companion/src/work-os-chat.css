@@ -48,7 +48,7 @@
   border: 1px solid var(--ui-rule);
   border-radius: 10px;
   background: var(--ui-raised);
-  box-shadow: 0 18px 60px rgba(18, 27, 17, 0.14);
+  box-shadow: 0 18px 60px color-mix(in srgb, var(--ui-ink) 14%, transparent);
   transform-origin: bottom center;
   animation: workos-pop-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }

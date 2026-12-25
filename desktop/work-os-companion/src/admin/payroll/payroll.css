@@ -29,7 +29,7 @@
   min-height: 202px;
   border-radius: 22px;
   background: var(--ui-lime);
-  color: #191b15;
+  color: var(--ui-ink);
 }
 .pr-ticket > div { display: grid; justify-items: start; gap: 5px; min-width: 0; padding: 20px clamp(16px, 3cqw, 38px); }
 .pr-ticket h2 { font-size: var(--type-lead); font-weight: var(--weight-semibold); letter-spacing: -0.045em; }
@@ -106,13 +106,13 @@
 
 /* Timecard: cover ---------------------------------------------------------- */
 .pr-card { padding: 16px clamp(14px, 2vw, 24px) 24px; border: 1px solid var(--ui-rule); border-radius: 21px; background: var(--ui-sheet); }
-.pr-cover { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 184px; padding: 22px clamp(18px, 2.6cqw, 32px); overflow: hidden; border-radius: 15px; background: var(--ui-orange); color: #191b15; }
-.pr-cover::before { content: ""; position: absolute; z-index: -1; inset: -100% -52% -90% 55%; background: repeating-radial-gradient(ellipse, #191b15 0 1px, transparent 1.5px 6px); }
+.pr-cover { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 184px; padding: 22px clamp(18px, 2.6cqw, 32px); overflow: hidden; border-radius: 15px; background: var(--ui-orange); color: var(--ui-ink); }
+.pr-cover::before { content: ""; position: absolute; z-index: -1; inset: -100% -52% -90% 55%; background: repeating-radial-gradient(ellipse, var(--ui-ink) 0 1px, transparent 1.5px 6px); }
 .pr-cover > div { width: 58%; min-width: 0; }
 .pr .pr-cover h2 { margin: 11px 0 9px; font-size: var(--type-title); font-weight: var(--weight-bold); letter-spacing: -0.065em; line-height: 1; overflow-wrap: anywhere; text-wrap: balance; }
 .pr-cover p { font-size: var(--type-body); font-weight: var(--weight-semibold); letter-spacing: -0.015em; }
 .pr-cover .pr-cover-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; font-size: var(--type-body); font-weight: var(--weight-semibold); }
-.pr-cover-state span { padding-left: 9px; border-left: 1px solid #191b1580; font-weight: var(--weight-medium); }
+.pr-cover-state span { padding-left: 9px; border-left: 1px solid color-mix(in srgb, var(--ui-ink) 50%, transparent); font-weight: var(--weight-medium); }
 .pr-cover-art { position: absolute; z-index: -1; right: 4%; bottom: 0; width: min(36%, 196px) !important; }
 .pr-cover-print { position: absolute; right: 6%; top: 50%; width: clamp(84px, 14cqw, 136px); transform: translateY(-50%); }
 .pr-cover-print .dp-person { width: 100%; font-size: var(--type-title); box-shadow: 0 0 0 5px var(--ui-orange); }
@@ -357,24 +357,24 @@ a.pr-source-link { display: inline-flex; align-items: center; }
 /* Calendar ------------------------------------------------------------------------ */
 
 /* Evidence frames: a dark table for screenshots in both themes ---------------------- */
-.pr-frame-stage { position: relative; display: grid; place-items: center; height: clamp(170px, 30vh, 320px); overflow: hidden; border-radius: 14px; background: #191b15; }
+.pr-frame-stage { position: relative; display: grid; place-items: center; height: clamp(170px, 30vh, 320px); overflow: hidden; border-radius: 14px; background: var(--ui-ink); }
 .pr-frame-open { display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .pr-frame-open img { display: block; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
-.pr-panel .pr-frame-open:focus-visible { outline-offset: -3px; outline-color: #a3b0ff; }
-.pr-frame-stage .pr-frame-state { padding: 20px; color: #dcdccf; font-size: var(--type-body); text-align: center; }
+.pr-panel .pr-frame-open:focus-visible { outline-offset: -3px; outline-color: var(--ui-white); }
+.pr-frame-stage .pr-frame-state { padding: 20px; color: var(--ui-on-cobalt-muted); font-size: var(--type-body); text-align: center; }
 .pr-frame-nav,
-.pr-frame-close { position: absolute; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid #ffffff55; border-radius: 50%; background: #191b15d9; color: #fffef7; cursor: pointer; }
+.pr-frame-close { position: absolute; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid color-mix(in srgb, var(--ui-white) 33%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--ui-ink) 85%, transparent); color: var(--ui-paper); cursor: pointer; }
 .pr-frame-nav { top: calc(50% - 21px); }
 .pr-frame-nav.prev { left: 12px; }
 .pr-frame-nav.next { right: 12px; }
-.pr-frame-counter { position: absolute; right: 12px; bottom: 12px; padding: 3px 10px; border-radius: 20px; background: #191b15d9; color: #fffef7; font-size: var(--type-small); font-variant-numeric: tabular-nums; }
+.pr-frame-counter { position: absolute; right: 12px; bottom: 12px; padding: 3px 10px; border-radius: 20px; background: color-mix(in srgb, var(--ui-ink) 85%, transparent); color: var(--ui-paper); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
 .pr-frame-thumbs { display: flex; gap: 8px; padding: 3px; overflow-x: auto; scrollbar-width: thin; }
-.pr-frame-thumb { flex: none; width: 78px; height: 50px; padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: 9px; background: #191b15; opacity: 0.65; cursor: pointer; }
+.pr-frame-thumb { flex: none; width: 78px; height: 50px; padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: 9px; background: var(--ui-ink); opacity: 0.65; cursor: pointer; }
 .pr-frame-thumb.is-current { border-color: var(--ui-accent); opacity: 1; }
 .pr-frame-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.pr-frame-fullscreen { position: fixed; z-index: 1800; inset: var(--app-frame-top, 0px) 0 0; box-sizing: border-box; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; padding: 20px; background: #10120ef5; cursor: zoom-out; }
+.pr-frame-fullscreen { position: fixed; z-index: 1800; inset: var(--app-frame-top, 0px) 0 0; box-sizing: border-box; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; padding: 20px; background: color-mix(in srgb, var(--ui-ink) 96%, transparent); cursor: zoom-out; }
 .pr-frame-fullscreen img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; cursor: default; }
-.pr-frame-fullscreen button:focus-visible { outline: 2px solid #a3b0ff; outline-offset: 2px; }
+.pr-frame-fullscreen button:focus-visible { outline: 2px solid var(--ui-white); outline-offset: 2px; }
 .pr-frame-close { top: 16px; right: 16px; }
 
 /* Pointer and motion ------------------------------------------------------------------ */

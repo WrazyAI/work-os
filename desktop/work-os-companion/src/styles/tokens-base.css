@@ -22,7 +22,7 @@
 
 :root {
   font-family: Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  color: #1a1c18;
+  color: var(--ui-ink);
   background: var(--ui-ground);
   font-synthesis: none;
   /* Text-safe danger: the blueprint's #c94e43 measures 4.3:1 on paper and
@@ -40,7 +40,7 @@
    ::backdrop too: older WebKit does not inherit custom properties there. */
 :root,
 ::backdrop {
-  --scrim: rgba(20, 22, 16, .58);
+  --scrim: color-mix(in srgb, var(--ui-ink) 58%, transparent);
 }* {
   box-sizing: border-box;
 }.skip-link {
@@ -58,7 +58,7 @@
   transform: translateY(-180%);
 }.skip-link:focus-visible {
   transform: none;
-  outline: 2px solid var(--ui-lime);
+  outline: 2px solid var(--ui-text);
   outline-offset: 2px;
 }.skip-target {
   scroll-margin-top: 16px;
@@ -98,7 +98,7 @@ select {
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 3px solid rgba(133, 192, 53, 0.35);
+  outline: 3px solid var(--ui-text);
   outline-offset: 2px;
 }.workspace {
   display: grid;
@@ -142,7 +142,7 @@ select:focus-visible {
   min-width: 15px;
   height: 15px;
   background: var(--ui-lime);
-  color: #171914;
+  color: var(--ui-ink);
   border-radius: 9px;
   padding: 0 4px;
   display: grid;
@@ -158,7 +158,7 @@ select:focus-visible {
   top: 50%;
   transform: translateY(-50%) translateX(-4px);
   background: var(--ui-text);
-  color: #f3f1e8;
+  color: var(--ui-paper);
   font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, "Segoe UI", sans-serif;
   padding: 7px 11px;
   border-radius: 8px;
@@ -166,7 +166,7 @@ select:focus-visible {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.14s ease, transform 0.14s ease;
-  box-shadow: 0 6px 18px rgba(13, 15, 12, 0.3);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--ui-ink) 30%, transparent);
 }.rail nav button:hover::after,
 .rail nav button:focus-visible::after {
   opacity: 1;
@@ -174,14 +174,14 @@ select:focus-visible {
 }.presence {
   width: 8px;
   height: 8px;
-  background: #666b61;
+  background: var(--ui-muted);
   border-radius: 50%;
-  box-shadow: 0 0 0 4px #262821;
+  box-shadow: 0 0 0 4px var(--ui-ink);
 }.presence.live {
   background: var(--ui-lime);
 }.presence.observed {
-  background: #c99519;
-  box-shadow: 0 0 0 4px #4a4025;
+  background: var(--ui-amber);
+  box-shadow: 0 0 0 4px var(--ui-ink);
 }.provider {
   display: flex;
   align-items: center;
@@ -237,10 +237,10 @@ select:focus-visible {
   gap: 8px;
 }.hero-actions button,
 .primary {
-  border: 1px solid #3b3e35;
+  border: 1px solid var(--ui-on-lime-muted);
   border-radius: 9px;
-  background: #262822;
-  color: #fff;
+  background: var(--ui-ink);
+  color: var(--ui-white);
   min-height: 38px;
   padding: 0 14px;
   display: inline-flex;
@@ -249,10 +249,10 @@ select:focus-visible {
   gap: 7px;
 }.primary {
   background: var(--ui-lime);
-  color: #141611;
-  border-color: #a6e852;
+  color: var(--ui-ink);
+  border-color: var(--ui-lime);
   font-weight: var(--weight-semibold);
-  box-shadow: 0 5px 14px rgba(143, 203, 64, 0.15);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--ui-lime) 15%, transparent);
 }button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -273,7 +273,7 @@ select:focus-visible {
   font-size: var(--type-note);
 }.meter {
   height: 5px;
-  background: #dddcd3;
+  background: var(--ui-off);
   border-radius: 8px;
   overflow: hidden;
 }.meter i {
@@ -285,7 +285,7 @@ select:focus-visible {
   width: 100%;
   resize: vertical;
   border: 0;
-  background: #e9e8e0;
+  background: var(--ui-hover);
   border-radius: 10px;
   padding: 14px;
   min-height: 98px;
@@ -314,7 +314,7 @@ select:focus-visible {
   opacity: 0.46;
 }.plan-list article > b {
   font-size: var(--type-note);
-  color: #8a8d84;
+  color: var(--ui-muted);
 }.plan-list article div:nth-child(2) {
   display: grid;
   gap: 3px;
@@ -411,7 +411,7 @@ select:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }.setting input {
-  accent-color: #78ad33;
+  accent-color: var(--ui-ok);
 }.danger {
   color: var(--ui-danger) !important;
 }.empty {
@@ -474,7 +474,7 @@ select:focus-visible {
     top: 50%;
     transform: translateY(-50%) translateX(-4px);
     background: var(--ui-text);
-    color: #f3f1e8;
+    color: var(--ui-paper);
     font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, "Segoe UI", sans-serif;
     padding: 7px 11px;
     border-radius: 8px;
@@ -482,7 +482,7 @@ select:focus-visible {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.14s ease, transform 0.14s ease;
-    box-shadow: 0 6px 18px rgba(13, 15, 12, 0.3);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--ui-ink) 30%, transparent);
   }
   .rail nav button:hover::after,
   .rail nav button:focus-visible::after {
@@ -517,7 +517,7 @@ select:focus-visible {
     flex-direction: row;
     z-index: 10;
     padding: 7px;
-    background: #171914;
+    background: var(--ui-ink);
   }
   .rail > .wordmark {
     display: none;

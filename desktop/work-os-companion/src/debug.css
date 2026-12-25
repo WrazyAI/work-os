@@ -23,7 +23,7 @@
 .debug-shell :is(button, input, select) { margin: 0; color: inherit; font: inherit; letter-spacing: inherit; }
 .debug-shell :is(button, select, input[type="checkbox"]):enabled { cursor: pointer; }
 .debug-shell svg { flex: none; }
-.debug-shell :is(button, input, select):focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; box-shadow: none; }
+.debug-shell :is(button, input, select):focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; box-shadow: none; }
 .debug-shell code { font-family: var(--d-mono); font-size: 12px; letter-spacing: 0; }
 
 .debug-visually-hidden,
@@ -57,9 +57,9 @@
 /* Browser rehearsal only: where the native lights sit (debug_window.rs). */
 .debug-traffic { position: absolute; top: 14px; left: 19px; display: flex; gap: 8px; pointer-events: none; }
 .debug-traffic i { width: 12px; height: 12px; border-radius: 50%; }
-.debug-traffic-close { background: #ff5f57; }
-.debug-traffic-min { background: #febc2e; }
-.debug-traffic-zoom { background: #28c840; }
+.debug-traffic-close { background: var(--ui-mac-close); }
+.debug-traffic-min { background: var(--ui-mac-minimize); }
+.debug-traffic-zoom { background: var(--ui-mac-zoom); }
 
 .debug-title { display: flex; min-width: 0; align-items: center; gap: 9px; }
 .debug-title strong { overflow: hidden; font-weight: 640; text-overflow: ellipsis; white-space: nowrap; }
@@ -76,7 +76,7 @@
 }
 
 .debug-status.off { background: var(--ui-hover); color: var(--ui-muted); }
-.debug-status.on { background: var(--ui-lime); color: #171912; }
+.debug-status.on { background: var(--ui-lime); color: var(--ui-ink); }
 .debug-status.play { background: var(--ui-text); color: var(--ui-on-fill); }
 .debug-status.warn { background: var(--ui-warning-soft); color: var(--ui-warning); }
 /* The app's `.danger` utility sets a lighter red with !important. */
@@ -86,7 +86,7 @@
 .debug-window-controls button { display: grid; width: 46px; place-items: center; padding: 0; border: 0; background: transparent; cursor: default; }
 .debug-window-controls button:hover { background: var(--ui-hover); }
 .debug-window-controls button:focus-visible { outline-offset: -3px; }
-.debug-window-controls .debug-window-close:hover { background: #c42b1c; color: #fff; }
+.debug-window-controls .debug-window-close:hover { background: var(--ui-late); color: var(--ui-white); }
 
 /* Rail ------------------------------------------------------------------- */
 
@@ -111,7 +111,7 @@
 }
 
 .debug-rail-item:hover { background: var(--ui-hover); }
-.debug-rail-item[aria-current="page"] { background: var(--ui-lime); color: #171912; font-weight: 640; }
+.debug-rail-item[aria-current="page"] { background: var(--ui-lime); color: var(--ui-ink); font-weight: 640; }
 .debug-rail-live { width: 6px; height: 6px; margin-left: auto; border-radius: 50%; background: var(--ui-ok); }
 .debug-rail-item[aria-current="page"] .debug-rail-live { background: currentColor; }
 .debug-rail-badge { margin-left: auto; color: var(--ui-muted); font-size: 12px; }
@@ -126,7 +126,7 @@
 .debug-page-head { display: flex; flex: none; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 22px 28px 16px; }
 .debug-shell .debug-page-head h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.045em; line-height: 1.1; }
 .debug-page-head h1:focus { outline: 0; }
-.debug-page-head h1:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; border-radius: 4px; }
+.debug-page-head h1:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 4px; border-radius: 4px; }
 .debug-shell .debug-page-head p { margin-top: 6px; color: var(--ui-muted); text-wrap: pretty; }
 
 .debug-page-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 2px 28px 28px; scrollbar-width: thin; scrollbar-color: var(--ui-rule) transparent; }
@@ -186,7 +186,7 @@
 .debug-shell .settings-switch { flex: none; flex-direction: row-reverse; gap: 9px; min-height: 34px; padding: 0; border: 0; border-radius: 999px; background: transparent; }
 .debug-shell .settings-switch-track { width: 42px; height: 24px; background: var(--ui-inset); box-shadow: inset 0 0 0 1px var(--ui-rule); }
 .debug-shell .settings-switch-knob { top: 4px; left: 4px; width: 16px; height: 16px; background: var(--ui-muted); box-shadow: none; }
-.debug-shell .settings-switch.on .settings-switch-track { background: #1a1c17; }
+.debug-shell .settings-switch.on .settings-switch-track { background: var(--ui-ink); }
 .debug-shell .settings-switch.on .settings-switch-knob { background: var(--ui-lime); transform: translateX(18px); }
 .debug-shell .settings-switch .settings-switch-state { color: var(--ui-muted); font-size: 12px; font-weight: 550; letter-spacing: 0; text-transform: none; }
 
@@ -211,8 +211,8 @@
 .debug-shell :is(.debug-mascot-actions button, .trace-toolbar button)[aria-pressed="true"] { border-color: var(--ui-text); background: var(--ui-text); color: var(--ui-on-fill); }
 .debug-shell .debug-button.primary { border-color: var(--ui-text); background: var(--ui-text); color: var(--ui-on-fill); }
 .debug-shell .debug-button.primary:enabled:hover { background: color-mix(in srgb, var(--ui-text) 86%, var(--ui-ground)); }
-.debug-shell .debug-button.debug-proceed { border-color: #a5352a; background: #a5352a; color: #fff; }
-.debug-shell .debug-button.debug-proceed:enabled:hover { background: #8e2c22; }
+.debug-shell .debug-button.debug-proceed { border-color: var(--ui-danger); background: var(--ui-danger); color: var(--ui-white); }
+.debug-shell .debug-button.debug-proceed:enabled:hover { background: var(--ui-danger); }
 .debug-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .debug-group > .debug-actions { padding: 12px 0 14px; }
 .debug-link { padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; font-weight: 640; text-decoration: underline; text-underline-offset: 3px; }
@@ -247,7 +247,7 @@
 .debug-presets button[aria-pressed="true"] { background: var(--ui-hover); }
 .debug-presets strong { font-weight: 590; }
 .debug-presets small { color: var(--ui-muted); font-size: 12px; text-wrap: pretty; }
-.debug-preset-current { padding: 1px 8px; border-radius: 999px; background: var(--ui-lime); color: #171912; font-size: 12px; font-weight: 620; }
+.debug-preset-current { padding: 1px 8px; border-radius: 999px; background: var(--ui-lime); color: var(--ui-ink); font-size: 12px; font-weight: 620; }
 .debug-preset-again { font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Live writes ------------------------------------------------------------ */
@@ -289,7 +289,7 @@
 .trace-stage { position: relative; display: flex; min-height: 0; flex-direction: column; }
 .trace-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px; scrollbar-width: thin; scrollbar-color: var(--ui-rule) transparent; }
 .trace-scroll .debug-empty { padding: 24px 10px; }
-.trace-jump { position: absolute; top: 10px; left: 50%; z-index: 2; min-height: 34px; padding: 0 15px; transform: translateX(-50%); border: 0; border-radius: 999px; background: var(--ui-text); color: var(--ui-on-fill); font-weight: 600; box-shadow: 0 8px 22px #171a132e; }
+.trace-jump { position: absolute; top: 10px; left: 50%; z-index: 2; min-height: 34px; padding: 0 15px; transform: translateX(-50%); border: 0; border-radius: 999px; background: var(--ui-text); color: var(--ui-on-fill); font-weight: 600; box-shadow: 0 8px 22px color-mix(in srgb, var(--ui-ink) 18%, transparent); }
 .trace-sentinel { height: 1px; }
 .debug-shell .trace-load { display: flex; margin: 8px auto; }
 .debug-shell .trace-list { display: grid; padding: 0; list-style: none; }

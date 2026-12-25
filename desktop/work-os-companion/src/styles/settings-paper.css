@@ -19,7 +19,7 @@
   color-scheme: dark;
 }
 .sp[data-workspace="true"] {
-  --stamp: #ffc89c;
+  --stamp: var(--ui-peach);
 }
 .sp :is(h1, h2, h3, p, strong, small) {
   font-family: inherit;
@@ -59,7 +59,7 @@
   background-color: var(--ui-rule);
 }
 .sp :is(button, input, select):focus-visible {
-  outline: 3px solid #7982ff;
+  outline: 3px solid var(--ui-text);
   outline-offset: 1px;
 }
 .sp h1:focus {
@@ -162,7 +162,7 @@
 }
 .sp .sp-link[aria-current] {
   background: var(--ui-lime);
-  color: #171912;
+  color: var(--ui-ink);
   font-weight: 665;
 }
 .sp .sp-link i {
@@ -182,8 +182,8 @@
 .sp-profile b {
   display: grid;
   place-items: center;
-  background: #ffc298;
-  color: #181913;
+  background: var(--ui-peach);
+  color: var(--ui-ink);
   width: 37px;
   aspect-ratio: 1;
   border-radius: 100%;
@@ -245,8 +245,8 @@
   white-space: nowrap;
 }
 .sp .sp-action:enabled:hover {
-  background: #3949eb;
-  color: white;
+  background: var(--ui-cobalt);
+  color: var(--ui-white);
 }
 .sp .sp-mobile {
   display: none;
@@ -299,7 +299,7 @@
   position: relative;
   width: 23%;
   height: 23%;
-  color: #171912;
+  color: var(--ui-ink);
 }
 .sp-content {
   border-radius: 20px;
@@ -308,7 +308,7 @@
   box-shadow:
     0 4px 0 -1px var(--ui-inset),
     0 4px 0 var(--ui-rule),
-    0 14px 34px #281a0906;
+    0 14px 34px color-mix(in srgb, var(--ui-ink) 2.4%, transparent);
 }
 .sp section {
   display: grid;
@@ -387,8 +387,8 @@
   transition: transform 165ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .sp .sp-switch[aria-checked="true"]:before {
-  background: #1a1c17;
-  box-shadow: inset 0 0 0 1px #ffffff65;
+  background: var(--ui-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-white) 40%, transparent);
 }
 .sp-switch[aria-checked="true"] span {
   background: var(--ui-lime);
@@ -480,27 +480,27 @@
   margin-left: auto;
 }
 .sp [data-theme-card] {
-  background: #efece1;
+  background: var(--ui-soft);
   border-radius: 8px;
   padding: 15px;
 }
 .sp [data-theme-card="1"] {
-  background: #232422;
+  background: var(--ui-ink);
 }
 .sp [data-theme-card="2"] {
-  background: linear-gradient(120deg, #efece1 50%, #232422 50%);
+  background: linear-gradient(120deg, var(--ui-soft) 50%, var(--ui-ink) 50%);
 }
 .sp-themes i {
   display: block;
   width: 80%;
   height: 6px;
   border-radius: 10px;
-  background: #9c9e96;
+  background: var(--ui-rule);
   margin: 7px;
 }
 .sp-themes i:first-child {
   width: 30%;
-  background: #94b336;
+  background: var(--ui-chart-1);
   height: 18px;
 }
 .sp-themes i:last-child {
@@ -510,17 +510,17 @@
   grid-template-columns: repeat(4, 1fr);
 }
 .sp [data-ink] {
-  background: #d5fc69;
-  color: #1a1c17;
+  background: var(--ui-lime);
+  color: var(--ui-ink);
 }
 .sp [data-ink="1"] {
-  background: #c6c6ff;
+  background: var(--ui-lilac);
 }
 .sp [data-ink="2"] {
-  background: #ffc298;
+  background: var(--ui-peach);
 }
 .sp [data-ink="3"] {
-  background: #afe5ef;
+  background: var(--ui-sky);
 }
 .sp-symbol span {
   font-size: 12px;
@@ -539,8 +539,8 @@
   width: 100%;
 }
 .sp-voices button[aria-pressed="true"] {
-  background: #191b16;
-  color: white;
+  background: var(--ui-ink);
+  color: var(--ui-white);
 }
 .sp-wave {
   display: flex;
@@ -879,7 +879,7 @@
   cursor: default;
 }
 .sp .sp-switch:not(:disabled):hover:before {
-  outline: 3px solid var(--ui-rule);
+  outline: 3px solid var(--ui-text);
 }
 .sp footer button {
   padding: 0 4px;

@@ -10,7 +10,7 @@
   /* One focus color for the chat surfaces: a deep signal green that reaches
    * 4.5:1 on paper, so keyboard focus is always visible. The bright signal
    * lime stays reserved for actions, progress, and confirmed states. */
-  --conversation-shadow: 0 24px 70px rgba(18, 21, 18, 0.18);
+  --conversation-shadow: 0 24px 70px color-mix(in srgb, var(--ui-ink) 18%, transparent);
   --conversation-radius: 18px;
   /* The closed launcher's height and its distance from the window's corner. A
      page under it ends --dock-clearance early, so its last row scrolls clear. */
@@ -57,13 +57,13 @@
   border-radius: 31px;
   background: var(--ui-lime);
   color: var(--ui-on-lime);
-  box-shadow: 0 16px 38px rgba(25, 27, 18, 0.2), 0 2px 7px rgba(25, 27, 18, 0.08);
+  box-shadow: 0 16px 38px color-mix(in srgb, var(--ui-ink) 20%, transparent), 0 2px 7px color-mix(in srgb, var(--ui-ink) 8%, transparent);
   cursor: pointer;
   pointer-events: auto;
   text-align: left;
   transition: transform 120ms var(--relay-ease), box-shadow 120ms ease;
 }
-.conversation-launcher:hover { box-shadow: 0 20px 44px rgba(25, 27, 18, 0.25), 0 3px 8px rgba(25, 27, 18, 0.09); transform: translateY(-1px); }
+.conversation-launcher:hover { box-shadow: 0 20px 44px color-mix(in srgb, var(--ui-ink) 25%, transparent), 0 3px 8px color-mix(in srgb, var(--ui-ink) 9%, transparent); transform: translateY(-1px); }
 .conversation-launcher:active { transform: translateY(0) scale(0.99); }
 .conversation-launcher:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 3px; }
 .conversation-launcher-mark { display: grid; width: 48px; height: 44px; flex: 0 0 auto; place-items: center; }
@@ -71,8 +71,8 @@
 .conversation-launcher-copy { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 1px; }
 .conversation-launcher-copy strong { overflow: hidden; font-size: var(--type-body); font-weight: var(--weight-semibold); line-height: 1.25; letter-spacing: -0.035em; text-overflow: ellipsis; white-space: nowrap; }
 .conversation-launcher-copy small { overflow: hidden; color: var(--ui-on-lime-muted); font-size: var(--type-note); font-weight: var(--weight-medium); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
-.conversation-launcher-action { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--ui-on-lime); color: #fffef8; }
-.conversation-launcher.is-required .conversation-launcher-action { background: #c23f17; }
+.conversation-launcher-action { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--ui-on-lime); color: var(--ui-paper); }
+.conversation-launcher.is-required .conversation-launcher-action { background: var(--ui-late); }
 
 .conversation-surface {
   min-width: 0;
@@ -503,8 +503,8 @@
   padding: 13px 14px;
   border: 0;
   border-radius: 13px;
-  background: #1c1d19;
-  color: #f5f1e8;
+  background: var(--ui-ink);
+  color: var(--ui-paper);
   font: var(--type-note)/1.6 ui-monospace, "Cascadia Code", Consolas, monospace;
   scrollbar-width: thin;
 }
@@ -711,7 +711,7 @@
     height: 13px;
     border: 2px solid var(--ui-lime);
     border-radius: 50%;
-    background: #c23f17;
+    background: var(--ui-late);
   }
 }
 

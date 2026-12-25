@@ -73,8 +73,8 @@
 .stop-screen button:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-text) 8%, transparent); }
 .stop-screen button:active:not(:disabled) { transform: scale(0.985); }
 .stop-screen button:disabled { opacity: 0.5; cursor: default; }
-.stop-screen button.stop-primary { border-color: #161915; background: #d2fc64; color: #161915; font-weight: 690; }
-.stop-screen button.stop-primary:hover:not(:disabled) { background: #dcfd84; }
+.stop-screen button.stop-primary { border-color: var(--ui-ink); background: var(--ui-lime); color: var(--ui-ink); font-weight: 690; }
+.stop-screen button.stop-primary:hover:not(:disabled) { background: var(--ui-lime); }
 .stop-screen button.stop-danger { border-color: currentColor; color: color-mix(in srgb, var(--ui-danger) 76%, var(--ui-text)); }
 .stop-screen button.stop-quiet { border-color: transparent; color: var(--ui-muted); }
 .stop-screen :is(button, summary, pre):focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
@@ -103,8 +103,8 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.stop-check [data-state="ok"] svg { background: #d2fc64; color: #161915; }
-.stop-check :is([data-state="stopped"], [data-state="waiting"]) svg { background: #ff643a; color: #161915; }
+.stop-check [data-state="ok"] svg { background: var(--ui-lime); color: var(--ui-ink); }
+.stop-check :is([data-state="stopped"], [data-state="waiting"]) svg { background: var(--ui-orange); color: var(--ui-ink); }
 .stop-check dt { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 .stop-check dd { margin: 0; color: var(--ui-muted); font-size: 14px; text-align: right; }
 .stop-check :is([data-state="stopped"], [data-state="waiting"]) dd { color: var(--ui-text); font-weight: 600; }

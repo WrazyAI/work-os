@@ -134,7 +134,7 @@ body:has(.insights-page) { min-width: 0; }
 }
 
 .insight-kpi.is-action:focus-visible {
-  outline: 2px solid var(--ui-lime);
+  outline: 2px solid var(--ui-text);
   outline-offset: 2px;
 }
 

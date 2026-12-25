@@ -3,7 +3,7 @@
    and action. theme.css carries the dark values. */
 :root {
   --window-chrome-height: 0px;
-  --wc-shadow: 0 0 0 1px #15170f1a, 0 18px 50px #171a1333;
+  --wc-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-ink) 10%, transparent), 0 18px 50px color-mix(in srgb, var(--ui-ink) 20%, transparent);
 }
 
 html.window-chrome-active {
@@ -251,8 +251,8 @@ html.modal-open .window-chrome-content {
   height: 26px;
   padding: 0 10px 0 8px;
   border-radius: 8px;
-  background: #d2fc64;
-  color: #191b16;
+  background: var(--ui-lime);
+  color: var(--ui-ink);
   font-weight: 640;
   cursor: pointer;
 }
@@ -264,7 +264,7 @@ html.modal-open .window-chrome-content {
 }
 
 .wc-bar .wc-update-tab:hover {
-  background: #c4f04e;
+  background: var(--ui-lime);
 }
 
 .wc-bar .wc-update-tab:focus-visible {
@@ -291,8 +291,8 @@ html.modal-open .window-chrome-content {
 }
 
 .wc-bar .wc-controls .wc-close:hover {
-  background: #c42b1c;
-  color: #fff;
+  background: var(--ui-late);
+  color: var(--ui-white);
 }
 
 /* One sheet: the places on the left, what you can do on a tinted leaf beside
@@ -467,12 +467,12 @@ html.modal-open .window-chrome-content {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--ui-ink) 16%, transparent);
 }
 
-.wc-traffic-close { background: #ff5f57; }
-.wc-traffic-min { background: #febc2e; }
-.wc-traffic-zoom { background: #28c840; }
+.wc-traffic-close { background: var(--ui-mac-close); }
+.wc-traffic-min { background: var(--ui-mac-minimize); }
+.wc-traffic-zoom { background: var(--ui-mac-zoom); }
 
 @media (max-width: 580px) {
   .wc-page {

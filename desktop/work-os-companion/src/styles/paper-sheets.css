@@ -1,7 +1,19 @@
 /* Paper sheets: the general-information dialogs that can open over any page
  * (docs/design/patterns/paper-sheets.md). They wear the same stationery as the
- * employee pages wherever they appear, administration included. The --pt-*
- * tokens come from the `.paper-sheet` scope in paper-tasks.css. */
+ * employee pages wherever they appear, administration included. */
+
+/* guides.css still asks for its colours by their old names. */
+.guide-sheet {
+  --pt-face: var(--ui-face);
+  --pt-ink: var(--ui-text);
+  --pt-ink-soft: var(--ui-text-soft);
+  --pt-inset: var(--ui-inset);
+  --pt-muted: var(--ui-muted);
+  --pt-rule: var(--ui-rule);
+  --pt-sheet: var(--ui-sheet);
+  --pt-ticket: var(--ui-lime);
+  --pt-ticket-ink: var(--ui-on-lime);
+}
 
 /* The frame starts below the caption bar and update strip, so a tall sheet
    scrolls inside itself instead of sliding under them. */
@@ -25,7 +37,7 @@
   overflow: hidden;
   border: 1px solid var(--ui-rule);
   border-radius: 16px;
-  box-shadow: 0 26px 70px rgba(12, 14, 9, .3);
+  box-shadow: 0 26px 70px color-mix(in srgb, var(--ui-ink) 30%, transparent);
   animation: paper-modal-in 200ms var(--motion-ease-out) both;
 }
 .paper-sheet > header {
@@ -96,7 +108,7 @@
 }
 .guide-actions > button:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-text) 7%, transparent); }
 .guide-actions > button.primary { border-color: var(--ui-lime); background: var(--ui-lime); color: var(--ui-on-lime); box-shadow: none; font-weight: var(--weight-semibold); }
-.guide-actions > button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-lime) 88%, #ffffff); box-shadow: none; }
+.guide-actions > button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-lime) 88%, var(--ui-white)); box-shadow: none; }
 .guide-actions > button:disabled { opacity: .45; cursor: not-allowed; }
 .guide-actions > button[aria-busy="true"]:disabled { opacity: 1; cursor: progress; }
 .paper-sheet .guide-actions > button:focus-visible { outline-color: var(--ui-text); }
@@ -279,7 +291,7 @@
 .workday-details-work dt { color: var(--ui-on-lime-muted); font: var(--weight-medium) var(--type-note)/1.4 var(--pt-face); }
 .workday-details-work dd { margin: 0; font: var(--weight-semibold) var(--type-section)/1.2 var(--pt-face); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 /* The ticket stays lime in both themes, so its alert red does too. */
-.workday-details-work .is-overdue :is(dt, dd) { color: #962117; }
+.workday-details-work .is-overdue :is(dt, dd) { color: var(--ui-danger); }
 .workday-details-focus {
   position: relative;
   isolation: isolate;
@@ -287,7 +299,7 @@
   flex-direction: column;
   overflow: hidden;
   background: var(--ui-cobalt);
-  color: #fff;
+  color: var(--ui-white);
 }
 .workday-details-focus::after {
   content: "";
@@ -302,7 +314,7 @@
 }
 .workday-details-focus h3 { padding-right: 60px; }
 .workday-details-focus p { margin: 42px 0 14px; font: var(--weight-semibold) var(--type-item)/1.4 var(--pt-face); letter-spacing: -.02em; overflow-wrap: anywhere; }
-.workday-details-focus small { margin-top: auto; color: #f1f4ff; font: var(--weight-medium) var(--type-note)/1.4 var(--pt-face); }
+.workday-details-focus small { margin-top: auto; color: var(--ui-on-cobalt-muted); font: var(--weight-medium) var(--type-note)/1.4 var(--pt-face); }
 
 @media (max-width: 560px) {
   .paper-sheet-backdrop { padding: 12px; }

@@ -79,7 +79,7 @@
   gap: 6px;
 }
 .plan-list article.outcome {
-  background: rgba(184, 255, 90, 0.08);
+  background: color-mix(in srgb, var(--ui-lime) 8%, transparent);
   margin: 0 -10px;
   padding-left: 10px;
   padding-right: 10px;
@@ -88,7 +88,7 @@
 .plan-list article input {
   width: 100%;
   border: 0;
-  border-bottom: 1px solid #cfd0c5;
+  border-bottom: 1px solid var(--ui-rule);
   background: transparent;
   padding: 5px 2px;
   font-weight: var(--weight-semibold);

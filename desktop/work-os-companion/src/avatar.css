@@ -11,11 +11,6 @@ body.avatar-window #root {
   overflow: hidden;
 }
 
-:root {
-  --avatar-console: #1b241b;
-  --avatar-console-edge: #77966c;
-}
-
 * { box-sizing: border-box; }
 
 /* Scoped to the avatar window only — a bare body rule here leaked into the
@@ -50,24 +45,24 @@ body.avatar-window {
   width: 112px;
   height: 112px;
   margin: 56px 26px 12px;
-  border: 1px solid #677c62;
-  outline: 1px solid rgba(214, 244, 184, 0.22);
+  border: 1px solid var(--ui-muted);
+  outline: 1px solid var(--ui-text);
   outline-offset: -6px;
   border-radius: 28px 28px 34px 34px;
   background:
-    linear-gradient(rgba(214, 244, 184, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(214, 244, 184, 0.05) 1px, transparent 1px),
-    radial-gradient(circle at 50% 42%, #303d2f, var(--avatar-console) 64%);
+    linear-gradient(var(--ui-hover) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ui-hover) 1px, transparent 1px),
+    radial-gradient(circle at 50% 42%, var(--ui-on-lime-muted), var(--ui-ink) 64%);
   background-size: 6px 6px, 6px 6px, auto;
-  color: #e7f7ca;
+  color: var(--ui-paper);
   cursor: grab;
   display: grid;
   place-items: center;
-  box-shadow: 0 5px 12px rgba(13, 15, 12, 0.34);
+  box-shadow: 0 5px 12px color-mix(in srgb, var(--ui-ink) 34%, transparent);
   transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
-.avatar-orb:hover { transform: translateY(-1px); box-shadow: 0 7px 16px rgba(13, 15, 12, 0.38); }
-.avatar-orb:active { transform: translateY(1px) scale(0.985); box-shadow: 0 3px 8px rgba(13, 15, 12, 0.3); }
+.avatar-orb:hover { transform: translateY(-1px); box-shadow: 0 7px 16px color-mix(in srgb, var(--ui-ink) 38%, transparent); }
+.avatar-orb:active { transform: translateY(1px) scale(0.985); box-shadow: 0 3px 8px color-mix(in srgb, var(--ui-ink) 30%, transparent); }
 /* Keep the familiar quick hop moving during each five-second attention window;
  * the runtime inserts the one-second still cooldown between three windows. */
 .avatar-orb:has(.mascot-pet[data-attention-playing="true"]) {
@@ -103,10 +98,10 @@ body.avatar-window {
   padding: 4px 10px;
   overflow: hidden;
   transform: translateX(50%);
-  border: 2px solid #191b16;
+  border: 2px solid var(--ui-ink);
   border-radius: 999px;
-  background: #fffef8;
-  color: #191b16;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
   font: 800 11px/1 Manrope, Inter, sans-serif;
   font-variant-numeric: tabular-nums;
   letter-spacing: .015em;
@@ -119,8 +114,8 @@ body.avatar-window {
   width: 100%;
   height: 100%;
 }
-.avatar-day-time-juice-back { fill: #a9e04a; }
-.avatar-day-time-juice-front { fill: #d4fb65; }
+.avatar-day-time-juice-back { fill: var(--ui-lime); }
+.avatar-day-time-juice-front { fill: var(--ui-lime); }
 .avatar-day-time-label {
   position: relative;
   z-index: 1;
@@ -134,7 +129,7 @@ body.avatar-window {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #ff9d5c;
+  background: var(--ui-amber);
   border: 2px solid var(--ui-text);
 }
 /* ── Expanded panel ────────────────────────────────────────────── */
@@ -166,8 +161,8 @@ body.avatar-window {
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: rgba(23, 25, 20, 0.82);
-  color: #f6f4ee;
+  background: color-mix(in srgb, var(--ui-ink) 82%, transparent);
+  color: var(--ui-paper);
   font-size: 13px;
   line-height: 1;
   cursor: pointer;
@@ -214,7 +209,7 @@ body.avatar-window {
   margin: 0;
   max-width: 84%;
   background: var(--ui-text);
-  color: #f3f1e8;
+  color: var(--ui-paper);
   padding: 8px 12px;
   border-radius: 14px 14px 4px 14px;
   font-size: 13px;
@@ -223,8 +218,8 @@ body.avatar-window {
 .chat-entry.assistant > .chat-markdown {
   margin: 0;
   max-width: 88%;
-  background: #eef3e4;
-  border: 1px solid #dbe7c9;
+  background: var(--ui-ground);
+  border: 1px solid var(--ui-inset);
   padding: 8px 12px;
   border-radius: 14px 14px 14px 4px;
   font-size: 13px;
@@ -246,14 +241,14 @@ body.avatar-window {
 .chat-markdown ul { margin: 6px 0 0; padding-left: 18px; }
 .chat-markdown li + li { margin-top: 3px; }
 .chat-markdown strong { font-weight: 700; }
-.chat-markdown code { padding: 1px 3px; border-radius: 4px; background: rgba(24, 32, 24, .08); font: 600 .9em/1.2 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.chat-markdown code { padding: 1px 3px; border-radius: 4px; background: color-mix(in srgb, var(--ui-ink) 8%, transparent); font: 600 .9em/1.2 ui-monospace, SFMono-Regular, Consolas, monospace; }
 .chat-receipt p {
   margin: 0;
   font-size: 12px;
   font-weight: 600;
-  color: #3f7d20;
-  background: #eef7e6;
-  border: 1px solid #d3ecc0;
+  color: var(--ui-ok);
+  background: var(--ui-ok-soft);
+  border: 1px solid var(--ui-inset);
   border-radius: 10px;
   padding: 8px 11px;
 }
@@ -261,7 +256,7 @@ body.avatar-window {
 .chat-error { display: grid; gap: 5px; margin: 6px 0; padding: 10px 12px; border: 1px solid var(--ui-danger); border-radius: 10px; background: var(--ui-danger-soft); color: var(--ui-danger); font-size: 11px; line-height: 1.45; }
 .chat-error strong { font-size: 12px; }
 .chat-error p { margin: 0; }
-.chat-error button { justify-self: start; border: 0; border-radius: 8px; background: #7c2d26; color: #fff; font-size: 10px; font-weight: 700; padding: 6px 12px; cursor: pointer; }
+.chat-error button { justify-self: start; border: 0; border-radius: 8px; background: var(--ui-danger); color: var(--ui-white); font-size: 10px; font-weight: 700; padding: 6px 12px; cursor: pointer; }
 .chat-error button:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
 
 /* ── Thinking trace ─────────────────────────────────────────────── */
@@ -294,7 +289,7 @@ body.avatar-window {
   outline: none;
   user-select: text;
 }
-.agenda-review-question input:focus { border-color: var(--ui-text); box-shadow: 0 0 0 3px rgba(74, 125, 34, 0.18); }
+.agenda-review-question input:focus { border-color: var(--ui-text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-ok) 18%, transparent); }
 .agenda-review-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .agenda-review-send {
   border: 0;
@@ -329,7 +324,7 @@ body.avatar-window {
 /* ── Task context card ──────────────────────────────────────────── */
 
 .avatar-task-context { margin: 10px 14px 0; }
-.avatar-task-context .task-selection-card { border-color: #c9d8b6; }
+.avatar-task-context .task-selection-card { border-color: var(--ui-rule); }
 
 .chat-operations {
   margin-top: 6px;
@@ -346,11 +341,11 @@ body.avatar-window {
 
 /* Expanded Work OS companion. It shares the in-app conversation primitives but
  * keeps a denser, task-forward shell for the 400px always-on-top window. */
-.avatar-live-dot { display: inline-block; width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: #8d958a; font-style: normal; box-shadow: 0 0 0 3px rgba(141, 149, 138, .12); }
-.avatar-live-dot.is-live { background: #67aa31; box-shadow: 0 0 0 3px rgba(103, 170, 49, .13); }
-.avatar-live-dot.is-paused { background: #d99216; box-shadow: 0 0 0 3px rgba(217, 146, 22, .13); }
-.avatar-live-dot.is-due { background: #d65a4c; box-shadow: 0 0 0 3px rgba(214, 90, 76, .12); }
-.avatar-live-dot.is-late { background: #d4493f; box-shadow: 0 0 0 3px rgba(212, 73, 63, .16); }
+.avatar-live-dot { display: inline-block; width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: color-mix(in oklab, var(--ui-ink) 42%, var(--ui-white)); font-style: normal; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-warning) 12%, transparent); }
+.avatar-live-dot.is-live { background: var(--ui-live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-ok) 13%, transparent); }
+.avatar-live-dot.is-paused { background: var(--ui-amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-orange) 13%, transparent); }
+.avatar-live-dot.is-due { background: var(--ui-late); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-orange) 12%, transparent); }
+.avatar-live-dot.is-late { background: var(--ui-late); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-danger) 16%, transparent); }
 
 .avatar-chat { min-height: 0; gap: var(--chat-space-4, 16px); padding: var(--chat-space-4, 16px); }
 /* The Recaps tab is a reading list, not a thread: it starts under the header
@@ -395,14 +390,14 @@ body.avatar-window {
   height: 100%;
 }
 .avatar-pet .signal-spirit {
-  --spirit-signal: #8fd648;
+  --spirit-signal: var(--ui-mac-zoom);
   --spirit-signal-rgb: 143, 214, 72;
 }
-.avatar-pet .signal-spirit-shadow { fill: rgba(24, 32, 24, .14); }
-.avatar-badge { top: 7px; right: 7px; z-index: 3; width: 20px; height: 20px; border: 2px solid #1b241b; background: #ff8a55; box-shadow: 0 0 0 2px rgba(255, 138, 85, .24); }
+.avatar-pet .signal-spirit-shadow { fill: color-mix(in srgb, var(--ui-ink) 14%, transparent); }
+.avatar-badge { top: 7px; right: 7px; z-index: 3; width: 20px; height: 20px; border: 2px solid var(--ui-ink); background: var(--ui-orange); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-orange) 24%, transparent); }
 /* Beside his head, clear of the badge, and in the same place with or without a
  * bubble, so it never jumps as one opens. */
-.avatar-hide { top: 73px; right: 12px; width: 21px; height: 21px; background: rgba(24, 32, 24, .88); box-shadow: 0 4px 10px rgba(13, 18, 12, .18); }
+.avatar-hide { top: 73px; right: 12px; width: 21px; height: 21px; background: color-mix(in srgb, var(--ui-ink) 88%, transparent); box-shadow: 0 4px 10px color-mix(in srgb, var(--ui-ink) 18%, transparent); }
 
 @media (prefers-reduced-motion: reduce) {
   .avatar-orb, .avatar-panel,
@@ -466,10 +461,10 @@ body.avatar-window {
   min-height: 20px;
   margin: 0 auto 2px;
   padding: 2px 8px;
-  border: 1px solid #b08a42;
+  border: 1px solid var(--ui-warning);
   border-radius: 999px;
-  background: rgba(250, 248, 239, .92);
-  color: #5f4a22;
+  background: color-mix(in srgb, var(--ui-paper) 92%, transparent);
+  color: var(--ui-warning);
   font-size: 9px;
   font-weight: 750;
   letter-spacing: .08em;

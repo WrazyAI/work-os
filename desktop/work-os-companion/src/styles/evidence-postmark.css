@@ -16,11 +16,11 @@
 }
 
 /* Printed stocks. They stay the same paper in both themes. */
-:is(.paper-evidence, .paper-evidence-layer) [data-stock] { --ev-stock: #f2e2ae; --ev-print: #533c08; }
-:is(.paper-evidence, .paper-evidence-layer) [data-stock="github"] { --ev-stock: #d4fa68; --ev-print: #1a2410; }
-:is(.paper-evidence, .paper-evidence-layer) [data-stock="loom"] { --ev-stock: #d1cbff; --ev-print: #3725ad; }
-:is(.paper-evidence, .paper-evidence-layer) [data-stock="worktivity"] { --ev-stock: #bfe2fa; --ev-print: #123b60; }
-:is(.paper-evidence, .paper-evidence-layer) [data-stock="tasks"] { --ev-stock: #ffc69c; --ev-print: #7e300b; }
+:is(.paper-evidence, .paper-evidence-layer) [data-stock] { --ev-stock: var(--ui-butter); --ev-print: var(--ui-on-butter); }
+:is(.paper-evidence, .paper-evidence-layer) [data-stock="github"] { --ev-stock: var(--ui-lime); --ev-print: var(--ui-ink); }
+:is(.paper-evidence, .paper-evidence-layer) [data-stock="loom"] { --ev-stock: var(--ui-lilac); --ev-print: var(--ui-on-lilac); }
+:is(.paper-evidence, .paper-evidence-layer) [data-stock="worktivity"] { --ev-stock: var(--ui-sky); --ev-print: var(--ui-on-sky); }
+:is(.paper-evidence, .paper-evidence-layer) [data-stock="tasks"] { --ev-stock: var(--ui-peach); --ev-print: var(--ui-on-peach); }
 
 /* ---------- Page ---------- */
 
@@ -189,14 +189,14 @@
   border: 1px solid var(--ui-rule);
   border-radius: 17px;
   background: var(--ui-sheet);
-  box-shadow: 0 1px 2px #28200912, 0 10px 25px #322d1710;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ui-ink) 7.1%, transparent), 0 10px 25px color-mix(in srgb, var(--ui-ink) 6.3%, transparent);
 }
 .evidence-ticket[data-settle] { animation: evidence-settle 160ms var(--ev-ease); }
 @keyframes evidence-settle { from { opacity: .55; transform: translateY(3px); } }
 .evidence-art { position: relative; flex: none; background: var(--ev-stock); color: var(--ev-print); }
 .evidence-print { display: block; width: 100%; aspect-ratio: 400 / 160; }
 /* Printed on its own patch of stock, clear of the line work. */
-.evidence-number { position: absolute; top: 14px; left: 15px; padding: 3px 6px; border-radius: 3px; background: var(--ev-stock); color: #171b11; font: var(--weight-semibold) var(--type-note)/1.3 var(--ev-mono); }
+.evidence-number { position: absolute; top: 14px; left: 15px; padding: 3px 6px; border-radius: 3px; background: var(--ev-stock); color: var(--ui-ink); font: var(--weight-semibold) var(--type-note)/1.3 var(--ev-mono); }
 .evidence-postmark {
   position: absolute;
   top: 14px;
@@ -208,9 +208,9 @@
   box-sizing: border-box;
   border: 2px solid;
   border-radius: 50%;
-  background: #fffef8;
-  box-shadow: inset 0 0 0 3px #fffef8, inset 0 0 0 4px currentColor;
-  color: #3444f3;
+  background: var(--ui-paper);
+  box-shadow: inset 0 0 0 3px var(--ui-white), inset 0 0 0 4px currentColor;
+  color: var(--ui-accent);
   /* A print, not reading text: it keeps its size when text is enlarged. */
   font-family: var(--ev-mono);
   font-size: var(--type-note);
@@ -293,7 +293,7 @@
   outline: 0;
   background: var(--ui-sheet);
   color: var(--ui-text);
-  box-shadow: 0 26px 70px #1214104d;
+  box-shadow: 0 26px 70px color-mix(in srgb, var(--ui-ink) 30%, transparent);
 }
 .evidence-record-head,
 .evidence-record-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 24px; }

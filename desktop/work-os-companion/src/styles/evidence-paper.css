@@ -71,7 +71,7 @@
 }
 .ev button:focus-visible,
 .ev label:focus-within {
-  outline: 3px solid #6477ff;
+  outline: 3px solid var(--ui-text);
   outline-offset: 2px;
 }
 .ev button > svg:not(.ev-print),
@@ -195,7 +195,7 @@
 }
 .ev-0 .ev-row[aria-pressed="true"] {
   background: var(--ui-sheet);
-  box-shadow: inset 4px 0 #97bc2d;
+  box-shadow: inset 4px 0 var(--ui-ok);
 }
 .ev .ev-row > svg:last-child {
   opacity: 0.5;
@@ -211,20 +211,20 @@
   color: var(--print);
 }
 .ev-c0 {
-  --stock: #d4fa68;
-  --print: #1a2410;
+  --stock: var(--ui-lime);
+  --print: var(--ui-ink);
 }
 .ev-c1 {
-  --stock: #d1cbff;
-  --print: #3725ad;
+  --stock: var(--ui-lilac);
+  --print: var(--ui-on-lilac);
 }
 .ev-c2 {
-  --stock: #bfe2fa;
-  --print: #123b60;
+  --stock: var(--ui-sky);
+  --print: var(--ui-on-sky);
 }
 .ev-c3 {
-  --stock: #ffc69c;
-  --print: #7e300b;
+  --stock: var(--ui-peach);
+  --print: var(--ui-on-peach);
 }
 .ev-slip {
   width: 38%;
@@ -235,8 +235,8 @@
   background: var(--ui-sheet);
   border-radius: 17px;
   box-shadow:
-    0 1px 2px #28200912,
-    0 10px 25px #322d1710;
+    0 1px 2px color-mix(in srgb, var(--ui-ink) 7.1%, transparent),
+    0 10px 25px color-mix(in srgb, var(--ui-ink) 6.3%, transparent);
   overflow: hidden;
   border: 1px solid var(--ui-rule);
 }
@@ -255,7 +255,7 @@
   top: 18px;
   font: bold 12px monospace;
   left: 20px;
-  color: #171b11;
+  color: var(--ui-ink);
 }
 .ev-post {
   left: auto;
@@ -270,12 +270,12 @@
   border-radius: 50%;
   width: 78px;
   height: 78px;
-  color: #3444f3;
+  color: var(--ui-accent);
   border: 2px solid;
   box-shadow:
     inset 0 0 0 3px var(--ui-sheet),
     inset 0 0 0 4px currentColor;
-  background: #fffef8;
+  background: var(--ui-paper);
 }
 .ev-post strong {
   font-size: 13px;
@@ -297,8 +297,8 @@
   margin-top: 22px;
 }
 .ev :is(.ev-copy, .ev-blank, .ev-feature) > button:hover {
-  background: #3545ef;
-  color: white;
+  background: var(--ui-cobalt);
+  color: var(--ui-white);
 }
 .ev-tear {
   border-top: 1px dashed var(--ui-rule);
@@ -349,8 +349,8 @@
   margin-top: 20px;
 }
 .ev-reel {
-  background: #191b16;
-  color: #fffef8;
+  background: var(--ui-ink);
+  color: var(--ui-paper);
   border-radius: 20px;
   padding: 20px 24px 26px;
   margin-bottom: 24px;
@@ -364,10 +364,10 @@
   font: 14px monospace;
 }
 .ev-reel .ev-flex button {
-  border: 1px solid #ffffff59;
+  border: 1px solid color-mix(in srgb, var(--ui-white) 35%, transparent);
 }
 .ev-reel .ev-flex button:hover {
-  background: #ffffff21;
+  background: color-mix(in srgb, var(--ui-white) 13%, transparent);
 }
 .ev-frames {
   margin: 18px 0 24px;
@@ -377,9 +377,9 @@
   padding: 18px 4px;
   scrollbar-width: thin;
   background:
-    repeating-linear-gradient(90deg, #ffffff55 0 9px, transparent 9px 18px) top
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--ui-white) 33%, transparent) 0 9px, transparent 9px 18px) top
       left/100% 6px no-repeat,
-    repeating-linear-gradient(90deg, #ffffff55 0 9px, transparent 9px 18px)
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--ui-white) 33%, transparent) 0 9px, transparent 9px 18px)
       bottom left/100% 6px no-repeat;
 }
 .ev-frames button {
@@ -391,12 +391,12 @@
   position: relative;
 }
 .ev-frames button[aria-pressed="true"] {
-  outline: 2px solid var(--ui-lime);
+  outline: 2px solid var(--ui-text);
   outline-offset: 2px;
   flex: 1.65;
 }
 .ev-frames button:focus-visible {
-  outline-color: #809cff;
+  outline-color: var(--ui-white);
 }
 .ev-frames .ev-print {
   height: 115px;
@@ -409,8 +409,8 @@
   position: absolute;
   left: 6px;
   bottom: 6px;
-  color: white;
-  background: #161812;
+  color: var(--ui-white);
+  background: var(--ui-ink);
   padding: 3px 6px;
   border-radius: 5px;
 }
@@ -423,12 +423,12 @@
   margin: 6px 0;
 }
 .ev-feature :is(.ev-meta, p) {
-  color: #dadccf;
+  color: var(--ui-on-cobalt-muted);
 }
 .ev .ev-feature > button {
   flex: none;
   background: var(--ui-lime);
-  color: #191b16;
+  color: var(--ui-ink);
   margin: 0 0 0 auto;
 }
 .ev-1 .ev-row[aria-pressed="true"] {
@@ -448,8 +448,8 @@
 }
 .ev-2 .ev-filters button[aria-pressed="true"],
 .ev-2 .ev-rows {
-  background: #dfd5af;
-  color: #191b16;
+  background: var(--ui-off);
+  color: var(--ui-ink);
 }
 .ev-2 .ev-rows {
   display: grid;
@@ -457,21 +457,21 @@
   gap: 18px;
   padding: 24px;
   border-radius: 0 20px 20px 20px;
-  border: 1px solid #191b1620;
+  border: 1px solid color-mix(in srgb, var(--ui-ink) 13%, transparent);
 }
 .ev-2 .ev-row {
-  background: #fffef8;
+  background: var(--ui-paper);
   display: grid;
   grid-template-columns: 1fr auto;
   align-content: start;
   border-radius: 10px;
   padding: 10px 10px 20px;
   gap: 12px;
-  box-shadow: 0 3px 4px #453b241a;
+  box-shadow: 0 3px 4px color-mix(in srgb, var(--ui-ink) 10%, transparent);
   transition: transform 170ms ease-out;
 }
 .ev-2 .ev-row:hover {
-  background: #fffef8;
+  background: var(--ui-paper);
   transform: translateY(-3px);
 }
 .ev-2 .ev-row .ev-print {
@@ -487,7 +487,7 @@
   padding-left: 6px;
 }
 .ev-2 .ev-row :is(time, .ev-meta) {
-  color: #55584e;
+  color: var(--ui-muted);
 }
 .ev-2 .ev-row time {
   align-self: start;
@@ -661,7 +661,7 @@
   text-align: right;
 }
 .ev-frames button:focus-visible {
-  outline: 2px solid #809cff;
+  outline: 2px solid var(--ui-white);
   outline-offset: -3px;
 }
 @media (max-width: 390px) {

@@ -33,7 +33,7 @@
   position: fixed;
   z-index: 5099;
   inset: var(--window-chrome-height, 0px) 0 0 var(--rail-edge, 0px);
-  background: #14181432;
+  background: color-mix(in srgb, var(--ui-ink) 20%, transparent);
 }
 
 .notifications-card {
@@ -52,7 +52,7 @@
   color: var(--ui-text);
   font: var(--weight-medium) var(--type-body)/1.35 var(--sidebar-face);
   letter-spacing: -0.014em;
-  box-shadow: 0 16px 50px #171a132b;
+  box-shadow: 0 16px 50px color-mix(in srgb, var(--ui-ink) 17%, transparent);
 }
 
 .notifications-card:focus {

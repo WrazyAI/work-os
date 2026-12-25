@@ -18,7 +18,7 @@
 :is(.db, .cf, .dk-filters) .admin-range-button { position: relative; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--ui-rule); border-radius: 50%; background: var(--ui-sheet); color: var(--ui-text); cursor: pointer; }
 :is(.db, .cf, .dk-filters) .admin-range-button[aria-expanded="true"] { border-color: var(--ui-text); }
 :is(.db, .cf, .dk-filters) .admin-range-button.is-active { border-color: var(--ui-text); }
-:is(.db, .cf, .dk-filters) .admin-range-button.is-active::after { top: 1px; right: 1px; width: 9px; height: 9px; border: 2px solid var(--ui-ground); border-radius: 50%; background: #ff7143; box-sizing: content-box; }
+:is(.db, .cf, .dk-filters) .admin-range-button.is-active::after { top: 1px; right: 1px; width: 9px; height: 9px; border: 2px solid var(--ui-ground); border-radius: 50%; background: var(--ui-orange); box-sizing: content-box; }
 
 /* Days ------------------------------------------------------------------- */
 .db-days { position: relative; margin-bottom: 14px; }
@@ -30,8 +30,8 @@
 .db-days-strip button { position: relative; display: flex; flex: none; align-items: center; gap: 9px; min-height: 42px; padding: 0 14px; border: 1px solid var(--ui-rule); border-radius: 11px; background: var(--ui-sheet); color: var(--ui-text); font-size: var(--type-small); font-weight: var(--weight-semibold); white-space: nowrap; cursor: pointer; }
 .db .db-days-strip button:focus-visible { outline-offset: -3px; }
 .db-days-strip b { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
-.db-days-strip button[aria-pressed="true"] { border-color: #191b15; background: var(--ui-lime); color: var(--ui-on-lime); }
-.db .db-days-strip button[aria-pressed="true"]:focus-visible { outline-color: #191b15; }
+.db-days-strip button[aria-pressed="true"] { border-color: var(--ui-ink); background: var(--ui-lime); color: var(--ui-on-lime); }
+.db .db-days-strip button[aria-pressed="true"]:focus-visible { outline-color: var(--ui-ink); }
 .db-days-strip button[data-open]:not([aria-pressed="true"])::after { content: ""; position: absolute; right: 14px; bottom: 5px; left: 14px; height: 2px; border-radius: 2px; background: var(--ui-text); }
 .db-days-more { position: absolute; top: 1px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--ui-rule-strong); border-radius: 50%; background: var(--ui-sheet); color: var(--ui-text); cursor: pointer; }
 .db-days-more.is-start { left: 0; }
@@ -50,12 +50,12 @@
   height: clamp(540px, calc(100dvh - var(--app-frame-top, 0px) - var(--db-above, 278px)), 980px);
   padding: 10px;
   border-radius: 24px;
-  background: #324ce0;
+  background: var(--ui-cobalt);
 }
 .db-queue,
 .db-reader { min-width: 0; min-height: 0; }
 .db-queue { display: flex; flex-direction: column; padding: 14px 26px 0 14px; border-radius: 15px 0 0 15px; background: var(--ui-inset); }
-.db-reader { border-radius: 0 15px 15px 0; background: var(--ui-sheet); box-shadow: -5px 0 14px #16181214; }
+.db-reader { border-radius: 0 15px 15px 0; background: var(--ui-sheet); box-shadow: -5px 0 14px color-mix(in srgb, var(--ui-ink) 7.8%, transparent); }
 /* The rings sit on the seam. Both pages keep their content outside this strip,
  * and whole rings only: the last one is never cut in half. */
 .db-rings {

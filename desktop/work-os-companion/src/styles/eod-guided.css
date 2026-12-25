@@ -10,7 +10,7 @@
   --eod-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --eod-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --eod-face: var(--pe-face, TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif);
-  --eod-shadow: var(--pe-shadow, 0 0 0 1px var(--ui-rule), 0 6px 0 -2px #fffef8, 0 6px 0 -1px var(--ui-rule), 0 14px 26px -12px rgba(20, 23, 22, .12));
+  --eod-shadow: var(--pe-shadow, 0 0 0 1px var(--ui-rule), 0 6px 0 -2px var(--ui-white), 0 6px 0 -1px var(--ui-rule), 0 14px 26px -12px color-mix(in srgb, var(--ui-ink) 12%, transparent));
   container-type: inline-size;
   max-width: 1040px;
   color: var(--ui-text);
@@ -131,7 +131,7 @@
   top: calc(100% + 5px);
   border-radius: 999px;
   background: var(--ui-sheet);
-  box-shadow: 0 10px 26px -14px rgba(18, 21, 18, .34);
+  box-shadow: 0 10px 26px -14px color-mix(in srgb, var(--ui-ink) 34%, transparent);
 }
 
 /* ---------- Shared states above the desk ---------- */
@@ -243,7 +243,7 @@
   box-shadow:
     0 0 0 1px var(--ui-rule),
     0 2px 0 -1px var(--ui-rule),
-    0 5px 14px -10px rgba(20, 23, 22, .28);
+    0 5px 14px -10px color-mix(in srgb, var(--ui-ink) 28%, transparent);
 }
 .eod-guided .eod-guided-steps button:not([aria-current]):hover:not(:disabled) {
   background: color-mix(in srgb, var(--ui-text) 5%, transparent);
@@ -714,7 +714,7 @@
   border-radius: 16px;
   background: var(--ui-sheet);
   color: var(--ui-text);
-  box-shadow: 0 24px 72px rgba(15, 18, 15, .28), 0 0 0 1px var(--ui-rule);
+  box-shadow: 0 24px 72px color-mix(in srgb, var(--ui-ink) 28%, transparent), 0 0 0 1px var(--ui-rule);
   font-family: var(--eod-face);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -820,7 +820,7 @@
   animation: eod-evidence-in 220ms var(--eod-ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
 }
 .eod-evidence-drawer:not([open]), .eod-evidence-body [hidden] { display: none; }
-.eod-evidence-drawer::backdrop { background: rgba(18, 24, 18, .28); }
+.eod-evidence-drawer::backdrop { background: color-mix(in srgb, var(--ui-ink) 28%, transparent); }
 .eod-evidence-drawer[open]::backdrop { animation: eod-evidence-fade-in 160ms var(--eod-ease-out, ease-out); }
 @keyframes eod-evidence-in { from { opacity: .75; transform: translateX(24px); } }
 @keyframes eod-evidence-fade-in { from { opacity: 0; } }

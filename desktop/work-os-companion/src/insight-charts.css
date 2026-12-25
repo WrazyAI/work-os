@@ -74,7 +74,7 @@
 }
 
 .sparkline-area {
-  fill: rgba(23, 25, 20, 0.07);
+  fill: color-mix(in srgb, var(--ui-ink) 7%, transparent);
   stroke: none;
 }
 
@@ -191,7 +191,7 @@
   left: 0;
   right: 0;
   height: 1px;
-  background: repeating-linear-gradient(90deg, #d8d8cf 0 3px, transparent 3px 7px);
+  background: repeating-linear-gradient(90deg, var(--ui-off) 0 3px, transparent 3px 7px);
 }
 
 .trend-days {
@@ -235,8 +235,8 @@
 .trend-day-hit:hover .trend-bar,
 .trend-day-hit:focus-visible .trend-bar,
 .trend-day-hit.active .trend-bar {
-  background: linear-gradient(180deg, #4b5145, #2a2d26);
-  box-shadow: 0 0 0 2px rgba(130, 189, 57, 0.3);
+  background: linear-gradient(180deg, var(--ui-muted), var(--ui-ink));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-lime) 30%, transparent);
 }
 
 .trend-day-hit:focus-visible {
@@ -246,7 +246,7 @@
 .trend-bar.empty {
   height: 3px;
   border-radius: 3px;
-  background: rgba(23, 25, 20, 0.1);
+  background: color-mix(in srgb, var(--ui-ink) 10%, transparent);
   animation: none;
 }
 
@@ -392,7 +392,7 @@
   border-radius: 10px;
   padding: 9px 11px;
   background: var(--ui-raised);
-  box-shadow: 0 18px 60px rgba(18, 27, 17, 0.14);
+  box-shadow: 0 18px 60px color-mix(in srgb, var(--ui-ink) 14%, transparent);
   color: var(--ui-muted);
   font-size: var(--type-note);
   line-height: 1.35;
@@ -481,7 +481,7 @@
 
 .donut-track {
   fill: none;
-  stroke: rgba(23, 25, 20, 0.07);
+  stroke: color-mix(in srgb, var(--ui-ink) 7%, transparent);
   stroke-width: 18;
 }
 
@@ -566,7 +566,7 @@
 .donut-legend i.slice-completed { background: var(--ui-text); }
 .donut-legend i.slice-progressed { background: var(--ui-chart-1); }
 .donut-legend i.slice-deferred { background: var(--ui-chart-3); }
-.donut-legend i.slice-unplanned { background: #a9ada2; }
+.donut-legend i.slice-unplanned { background: var(--ui-rule); }
 
 .donut-legend b {
   font-variant-numeric: tabular-nums;
@@ -644,7 +644,7 @@
   height: 8px;
   overflow: hidden;
   border-radius: 6px;
-  background: rgba(23, 25, 20, 0.06);
+  background: color-mix(in srgb, var(--ui-ink) 6%, transparent);
 }
 
 .bar-track i {
@@ -681,7 +681,7 @@
   height: 12px;
   overflow: hidden;
   border-radius: 8px;
-  background: rgba(23, 25, 20, 0.06);
+  background: color-mix(in srgb, var(--ui-ink) 6%, transparent);
 }
 
 .on-time-fill {
@@ -787,7 +787,7 @@
   border: 1px solid transparent;
   border-radius: 4px;
   padding: 0;
-  background: rgba(23, 25, 20, 0.06);
+  background: color-mix(in srgb, var(--ui-ink) 6%, transparent);
   transition: box-shadow 120ms var(--ease-product);
   animation: cell-in 240ms var(--ease-product) both;
 }
@@ -797,14 +797,14 @@
   cursor: default;
 }
 
-.heatmap-cell.bucket-1 { background: rgba(130, 189, 57, 0.28); }
-.heatmap-cell.bucket-2 { background: rgba(130, 189, 57, 0.5); }
-.heatmap-cell.bucket-3 { background: rgba(130, 189, 57, 0.72); }
-.heatmap-cell.bucket-4 { background: #6ea32c; }
+.heatmap-cell.bucket-1 { background: var(--ui-hover); }
+.heatmap-cell.bucket-2 { background: color-mix(in srgb, var(--ui-chart-1) 50%, transparent); }
+.heatmap-cell.bucket-3 { background: color-mix(in srgb, var(--ui-chart-1) 72%, transparent); }
+.heatmap-cell.bucket-4 { background: var(--ui-live); }
 
 .heatmap-cell:hover,
 .heatmap-cell.active {
-  box-shadow: inset 0 0 0 1.5px rgba(23, 25, 20, 0.55);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ui-ink) 55%, transparent);
 }
 
 .heatmap-cell:focus-visible {
@@ -841,10 +841,10 @@
   border-radius: 3px;
 }
 
-.heatmap-scale i.bucket-1 { background: rgba(130, 189, 57, 0.28); }
-.heatmap-scale i.bucket-2 { background: rgba(130, 189, 57, 0.5); }
-.heatmap-scale i.bucket-3 { background: rgba(130, 189, 57, 0.72); }
-.heatmap-scale i.bucket-4 { background: #6ea32c; }
+.heatmap-scale i.bucket-1 { background: var(--ui-hover); }
+.heatmap-scale i.bucket-2 { background: color-mix(in srgb, var(--ui-chart-1) 50%, transparent); }
+.heatmap-scale i.bucket-3 { background: color-mix(in srgb, var(--ui-chart-1) 72%, transparent); }
+.heatmap-scale i.bucket-4 { background: var(--ui-live); }
 
 .heatmap-empty {
   margin: 0;
@@ -906,7 +906,7 @@
   display: block;
   width: min(26px, 72%);
   border-radius: 5px 5px 2px 2px;
-  background: rgba(23, 25, 20, 0.24);
+  background: color-mix(in srgb, var(--ui-ink) 24%, transparent);
   animation: bar-grow 320ms var(--ease-product) both;
 }
 
@@ -1057,7 +1057,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 2px 3px rgba(94, 157, 39, 0.12));
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--ui-ok) 12%, transparent));
   animation: line-in 360ms var(--ease-product) both;
 }
 
@@ -1093,12 +1093,12 @@
 .daily-rhythm-hit:hover,
 .daily-rhythm-hit:focus-visible,
 .daily-rhythm-hit.active {
-  background: linear-gradient(180deg, transparent 8%, rgba(23, 25, 20, 0.035));
+  background: linear-gradient(180deg, transparent 8%, color-mix(in srgb, var(--ui-ink) 3.5%, transparent));
   outline: none;
 }
 
 .daily-rhythm-hit:focus-visible {
-  box-shadow: inset 0 0 0 2px rgba(94, 157, 39, 0.34);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ui-ok) 34%, transparent);
 }
 
 .daily-rhythm-dot {
@@ -1111,7 +1111,7 @@
   border: 2px solid var(--ui-sheet);
   border-radius: 50%;
   background: var(--ui-chart-1);
-  box-shadow: 0 0 0 1px rgba(94, 157, 39, 0.28);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-ok) 28%, transparent);
   pointer-events: none;
 }
 
@@ -1147,7 +1147,7 @@
 
 .activity-donut-track {
   fill: none;
-  stroke: rgba(23, 25, 20, 0.065);
+  stroke: color-mix(in srgb, var(--ui-ink) 6.5%, transparent);
   stroke-width: 18;
 }
 
@@ -1162,7 +1162,7 @@
 }
 
 .activity-donut-slice:focus-visible {
-  filter: drop-shadow(0 0 3px rgba(94, 157, 39, 0.5));
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ui-ok) 50%, transparent));
 }
 
 .activity-donut-slice.dimmed {
@@ -1173,8 +1173,8 @@
 .activity-tone-1 { stroke: var(--ui-chart-1); background: var(--ui-chart-1); }
 .activity-tone-2 { stroke: var(--ui-chart-5); background: var(--ui-chart-5); }
 .activity-tone-3 { stroke: var(--ui-chart-2); background: var(--ui-chart-2); }
-.activity-tone-4 { stroke: #9a8fbd; background: #9a8fbd; }
-.activity-tone-5 { stroke: #a9ada2; background: #a9ada2; }
+.activity-tone-4 { stroke: var(--ui-accent); background: var(--ui-accent); }
+.activity-tone-5 { stroke: color-mix(in oklab, var(--ui-ink) 32%, var(--ui-white)); background: var(--ui-rule); }
 
 .activity-donut-center {
   position: absolute;
@@ -1235,7 +1235,7 @@
 .activity-donut-legend button:hover,
 .activity-donut-legend button:focus-visible,
 .activity-donut-legend li.active button {
-  background: rgba(23, 25, 20, 0.045);
+  background: color-mix(in srgb, var(--ui-ink) 4.5%, transparent);
   color: var(--ui-text);
   outline: none;
 }
@@ -1436,7 +1436,7 @@
 
 .insights-page .panel {
   border-color: color-mix(in srgb, var(--ui-rule) 88%, transparent);
-  box-shadow: 0 1px 2px rgba(20, 30, 18, 0.025), 0 12px 30px rgba(20, 30, 18, 0.035);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ui-ink) 2.5%, transparent), 0 12px 30px color-mix(in srgb, var(--ui-ink) 3.5%, transparent);
 }
 
 .insight-synthesis {
@@ -1551,7 +1551,7 @@
   border: 2px solid var(--ui-sheet);
   border-radius: 50%;
   background: var(--ui-lime);
-  box-shadow: 0 0 0 1px rgba(94, 157, 39, 0.25);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-ok) 25%, transparent);
 }
 
 .daily-rhythm-day > strong {

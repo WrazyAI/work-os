@@ -40,7 +40,7 @@ html[data-mascot-size="small"] .avatar-compact[data-bubble] { --bubble-headroom:
   color: var(--ui-on-lime);
   font-family: var(--relay-face);
   text-align: left;
-  filter: drop-shadow(0 1px 1px rgba(25, 27, 18, 0.16)) drop-shadow(0 3px 5px rgba(25, 27, 18, 0.14));
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ui-ink) 16%, transparent)) drop-shadow(0 3px 5px color-mix(in srgb, var(--ui-ink) 14%, transparent));
   transform-origin: calc(50% + var(--figure-shift, 0px)) 100%;
 }
 .avatar-bubble-slot[data-ready] > * { animation: otto-speaks 200ms var(--relay-ease) backwards; }
@@ -183,10 +183,10 @@ html[data-mascot-size="small"] .avatar-compact[data-bubble] { --bubble-headroom:
 .avatar-next-steps-actions button.primary {
   padding: 0 18px;
   background: var(--ui-on-lime);
-  color: #fffef8;
+  color: var(--ui-paper);
 }
 .avatar-bubble-actions :is(.avatar-prompt-action, .avatar-bubble-more, .avatar-bubble-confirm):hover:not(:disabled),
-.avatar-next-steps-actions button.primary:hover:not(:disabled) { background: #33362a; }
+.avatar-next-steps-actions button.primary:hover:not(:disabled) { background: var(--ui-on-lime-muted); }
 :is(.avatar-prompt-bubble, .avatar-next-steps) :is(button, input):focus-visible { outline: 2px solid var(--ui-on-lime); outline-offset: 2px; }
 
 /* ── Reading a recap aloud ── */
@@ -268,7 +268,7 @@ html[data-mascot-size="small"] .avatar-compact[data-bubble] { --bubble-headroom:
   overscroll-behavior: contain;
   list-style: none;
   scrollbar-width: thin;
-  scrollbar-color: #1719124d transparent;
+  scrollbar-color: color-mix(in srgb, var(--ui-ink) 30%, transparent) transparent;
 }
 .avatar-next-steps-list li { position: relative; padding: 12px 0 10px; border-top: 1px solid var(--ui-on-lime-rule); }
 .avatar-next-steps-list li:first-child { border-top: 0; }
@@ -290,7 +290,7 @@ html[data-mascot-size="small"] .avatar-compact[data-bubble] { --bubble-headroom:
 .avatar-next-steps-list .is-speaking { color: var(--ui-on-lime); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .avatar-next-steps-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 2px; margin-top: 9px; }
 .avatar-next-steps-state { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 6px; font-size: var(--type-small); font-weight: var(--weight-semibold); line-height: 1.4; }
-.avatar-next-steps-state small { flex-basis: 100%; color: #842319; font-weight: var(--weight-medium); }
+.avatar-next-steps-state small { flex-basis: 100%; color: var(--ui-on-late-soft); font-weight: var(--weight-medium); }
 .avatar-next-steps-state button { margin-left: -13px; }
 .avatar-next-steps-edit input {
   width: 100%;
@@ -299,7 +299,7 @@ html[data-mascot-size="small"] .avatar-compact[data-bubble] { --bubble-headroom:
   padding: 8px 12px;
   border: 1px solid var(--ui-on-lime);
   border-radius: 12px;
-  background: #fffef8;
+  background: var(--ui-paper);
   color: var(--ui-on-lime);
   font: var(--weight-medium) var(--type-body)/1.4 var(--relay-face);
 }
@@ -327,8 +327,8 @@ html[data-mascot-size="small"] .avatar-compact[data-bubble] { --bubble-headroom:
   transition: background-color 100ms ease;
 }
 .avatar-reminder-actions button:hover { background: var(--ui-lime-well); }
-.avatar-reminder-actions .avatar-prompt-action { padding: 0 18px; background: var(--ui-on-lime); color: #fffef8; }
-.avatar-reminder-actions .avatar-prompt-action:hover { background: #33362a; }
+.avatar-reminder-actions .avatar-prompt-action { padding: 0 18px; background: var(--ui-on-lime); color: var(--ui-paper); }
+.avatar-reminder-actions .avatar-prompt-action:hover { background: var(--ui-on-lime-muted); }
 .avatar-reminder-actions button:focus-visible { outline: 2px solid var(--ui-on-lime); outline-offset: 2px; }
 
 @keyframes otto-speaks {

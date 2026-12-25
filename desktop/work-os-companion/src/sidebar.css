@@ -493,8 +493,8 @@
   height: 19px;
   padding: 0 3px;
   border: 2px solid var(--ui-sheet);
-  background: #f6daa7;
-  color: #272118;
+  background: var(--ui-butter);
+  color: var(--ui-ink);
   font-size: var(--type-note);
 }
 
@@ -554,7 +554,7 @@
   color: var(--ui-text);
   font: var(--weight-medium) var(--type-body)/1.35 var(--sidebar-face);
   letter-spacing: -0.014em;
-  box-shadow: 0 16px 50px #171a132b;
+  box-shadow: 0 16px 50px color-mix(in srgb, var(--ui-ink) 17%, transparent);
 }
 
 .sidebar-menu-heading {
@@ -781,8 +781,8 @@
     height: 19px;
     padding: 0 3px;
     border: 2px solid var(--ui-sheet);
-    background: #f6daa7;
-    color: #272118;
+    background: var(--ui-butter);
+    color: var(--ui-ink);
     font-size: var(--type-note);
   }
 

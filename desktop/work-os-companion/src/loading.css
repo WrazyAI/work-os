@@ -68,7 +68,7 @@
   display: block;
   border-radius: 7px;
   background:
-    linear-gradient(90deg, var(--skeleton-base, rgba(226, 231, 222, 0.55)) 25%, var(--skeleton-beam, rgba(244, 247, 241, 0.95)) 45%, var(--skeleton-base, rgba(226, 231, 222, 0.55)) 65%);
+    linear-gradient(90deg, var(--skeleton-base, color-mix(in srgb, var(--ui-paper) 55%, transparent)) 25%, var(--skeleton-beam, color-mix(in srgb, var(--ui-paper) 95%, transparent)) 45%, var(--skeleton-base, color-mix(in srgb, var(--ui-paper) 55%, transparent)) 65%);
   background-size: 220% 100%;
   animation: loading-ui-shimmer 1.4s ease-in-out infinite;
 }
@@ -267,7 +267,7 @@
   height: 132px;
   margin: 12px auto 0;
   border-radius: 50%;
-  background: rgba(23, 25, 20, 0.06);
+  background: color-mix(in srgb, var(--ui-ink) 6%, transparent);
 }
 
 .skeleton-lines-card .skeleton-row {
@@ -349,12 +349,12 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #898d83;
+  color: var(--ui-muted);
   cursor: pointer;
 }
 
 .quiet:hover {
-  color: #cfd3c8;
+  color: var(--ui-on-cobalt-muted);
 }
 
 /* Seamless transition: the app content fades in over the loading surface. */
@@ -391,6 +391,6 @@
   }
 
   .skeleton {
-    background: var(--skeleton-base, rgba(226, 231, 222, 0.6));
+    background: var(--skeleton-base, color-mix(in srgb, var(--ui-paper) 60%, transparent));
   }
 }
