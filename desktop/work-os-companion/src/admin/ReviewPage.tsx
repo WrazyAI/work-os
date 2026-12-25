@@ -18,6 +18,7 @@ import {
 import { DayPrint } from "./DaybookArt";
 import { PersonPrint } from "./DispatchArt";
 import { formatDay } from "./docketDates";
+import { FilterField, FilterSheet, useCompactAdmin } from "./FilterSheet";
 import { Picker } from "./Picker";
 import { ReportDays } from "./ReportDays";
 import { ReportRangeControl } from "./ReportRange";
@@ -41,6 +42,7 @@ import {
   type Decision,
   type StatusFilter,
 } from "./reviewModel";
+import { useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { ReportsResponse, WorkOsReportRow } from "./types";
 import { AdminButton, Notice } from "./ui";
 import "./dispatch.css";
@@ -63,7 +65,9 @@ type DecisionRequest = { report: WorkOsReportRow; decision: Decision; body: Retu
 
 /** EOD review: a daybook. The left page is the queue for a day, the right page
  * is the open report with its evidence, recaps, history and decision. */
-export default function ReviewPage({ initialReportId, initialPersonId, initialFrom, initialTo, notes: keptNotes, onOpenEvidence, onOpenRecaps, onOpenConcerns }: {
+const newDay = (values: SectionMemory["values"]) => { values.delete("range"); values.delete("day"); };
+
+export default function ReviewPage({ initialReportId, initialPersonId, initialFrom, initialTo, notes: keptNotes, memory, onOpenEvidence, onOpenRecaps, onOpenConcerns }: {
   initialReportId?: string;
   initialPersonId?: string;
   initialFrom?: string;
@@ -71,6 +75,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
   /** Unsent decision notes, held by the workspace so they survive a visit to
    * another section. */
   notes?: DecisionNotes;
+  memory?: SectionMemory;
   onOpenEvidence?: (personId: string) => void;
   onOpenRecaps?: () => void;
   onOpenConcerns?: (personId: string, personName?: string | null) => void;
@@ -82,16 +87,18 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
   // keeps its awaiting-review default otherwise. A closed period does the same:
   // it is opened from a count that includes approved and returned reports.
   const deepLinked = Boolean(initialReportId || initialPersonId);
-  const [status, setStatus] = useState<StatusFilter>(deepLinked || initialTo ? "all" : "pending_review");
-  const [personId, setPersonId] = useState(initialPersonId ?? "");
+  const { slot, returning } = useSection(memory, newDay);
+  const [status, setStatus] = useKept<StatusFilter>(slot, "status", deepLinked || initialTo ? "all" : "pending_review");
+  const [personId, setPersonId] = useKept(slot, "personId", initialPersonId ?? "");
   // A person's "View all reports" action reaches past the queue's default
   // thirty-day window so it can show every report the drawer listed.
-  const [range, setRange] = useState(() => ({ from: initialFrom ?? isoDaysAgo(deepLinked ? 365 : 30), to: initialTo ?? todayIso() }));
-  const [day, setDay] = useState<string | null>(null);
+  const [range, setRange] = useKept(slot, "range", () => ({ from: initialFrom ?? isoDaysAgo(deepLinked ? 365 : 30), to: initialTo ?? todayIso() }));
+  const [day, setDay] = useKept<string | null>(slot, "day", null);
   // A pinned report was asked for by name. If it leaves the view the page says
   // so instead of quietly showing someone else's.
-  const [selection, setSelection] = useState<{ id: string | null; pinned: boolean }>({ id: initialReportId ?? null, pinned: Boolean(initialReportId) });
-  const [reading, setReading] = useState(Boolean(initialReportId));
+  const [selection, setSelection] = useKept<{ id: string | null; pinned: boolean }>(slot, "selection", { id: initialReportId ?? null, pinned: Boolean(initialReportId) });
+  const [left] = useState(returning ? selection : null);
+  const [reading, setReading] = useKept(slot, "reading", Boolean(initialReportId));
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [ownNotes] = useState<DecisionNotes>(() => new Map());
   const notes = keptNotes ?? ownNotes;
@@ -126,10 +133,12 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
   const activeDay = day !== null && days.some((entry) => entry.day === day) ? day : null;
   const visible = useMemo(() => activeDay === null ? list : list.filter((report) => (reportDay(report) ?? NO_DAY) === activeDay), [activeDay, list]);
   const found = visible.find((report) => report.id === selection.id) ?? null;
-  const current = found ?? (selection.pinned ? null : visible[0] ?? null);
+  // The report left open last time was not asked for on this visit.
+  const pinned = selection.pinned && !(selection === left && reports.isSuccess && !reports.isFetching);
+  const current = found ?? (pinned ? null : visible[0] ?? null);
   const currentId = current?.id ?? null;
-  const missing = selection.pinned && !found && reports.isSuccess && !reports.isFetching;
-  const loading = reports.isPending || (selection.pinned && !found && reports.isFetching);
+  const missing = pinned && !found && reports.isSuccess && !reports.isFetching;
+  const loading = reports.isPending || (pinned && !found && reports.isFetching);
   const counts = reports.data?.counts ?? cachedScope(queryClient, filters)?.counts;
   const total = status === "all" ? counts?.total : counts?.[status];
   live.current = { dialog, currentId, status, visible };
@@ -173,6 +182,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
     if (next) setSelection({ id: next.id, pinned: true });
   };
   const standardRange = range.from === isoDaysAgo(30) && range.to === todayIso();
+  const compact = useCompactAdmin();
   const narrowed = Boolean(personId) || activeDay !== null || !standardRange;
   const clearFilters = () => {
     setPersonId("");
@@ -291,8 +301,10 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
           ))}
         </div>
         <div className="db-filters">
-          <ReportRangeControl from={range.from} to={range.to} onChange={(next) => { setRange(next); unpin(); }} />
-          <Picker ariaLabel="Filter by person" value={personId} align="right" placeholder="All people" searchLabel="Search people" options={[{ value: "", label: "All people" }, ...personOptions]} onChange={(next) => { setPersonId(next); unpin(); }} />
+          <FilterSheet compact={compact} count={[!standardRange, personId].filter(Boolean).length} onClear={clearFilters}>
+          <FilterField label="Dates"><ReportRangeControl named={compact} from={range.from} to={range.to} onChange={(next) => { setRange(next); unpin(); }} /></FilterField>
+          <FilterField label="Person"><Picker ariaLabel="Filter by person" value={personId} align="right" placeholder="All people" searchLabel="Search people" options={[{ value: "", label: "All people" }, ...personOptions]} onChange={(next) => { setPersonId(next); unpin(); }} /></FilterField>
+          </FilterSheet>
           <button type="button" className="dk-add" aria-label="Draft report" onClick={() => { if (!draft.isPending) draft.reset(); setDialog({ kind: "draft" }); }}><FilePlus2 size={16} aria-hidden /><b>Draft<span> report</span></b></button>
         </div>
       </div>
@@ -338,6 +350,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
           {current ? (
             <ReportReader
               report={current}
+              memory={slot}
               position={visible.indexOf(current) + 1}
               total={visible.length}
               drafts={(["approved", "rejected"] as const).filter((decision) => hasNote(current, notes.get(noteKey(current.id, decision))))}

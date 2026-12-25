@@ -38,7 +38,7 @@ describe("overhauled tasks preview with Tasks & Recaps", () => {
     expect(markup).toContain("Search recaps");
     expect(markup).toContain("Worked through the webhook retry test suite and left review comments.");
     expect(markup).toContain("Screenshots");
-    expect(markup).toContain("Provenance");
+    expect(markup).toContain("How this recap was made");
     expect(markup).not.toContain('aria-label="Task views"');
   });
 });

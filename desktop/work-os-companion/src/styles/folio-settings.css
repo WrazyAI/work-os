@@ -809,6 +809,7 @@ body.folio-settings-open .settings-section-picker select option { background: va
   body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select,
   body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select::picker(select) { appearance: base-select; }
   body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select { align-items: center; }
+  body.folio-settings-open .settings-section-picker select { white-space: nowrap; }
   body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select::picker-icon { display: none; }
   body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select::picker(select) {
     max-height: min(320px, 60vh);
@@ -1531,7 +1532,7 @@ body.folio-settings-open .admin-settings-body .holiday-row-actions { flex: none;
   }
   body.folio-settings-open .settings-find { width: auto; min-width: 0; min-height: 40px; flex: 1 1 140px; }
   body.folio-settings-open .settings-scope { width: auto; flex: 1 1 180px; margin: 0; }
-  body.folio-settings-open .settings-section-picker { display: block; flex: 1 1 130px; }
+  body.folio-settings-open .settings-section-picker { display: block; flex: 1 1 176px; }
   body.folio-settings-open .workspace:has(> .settings-sidebar) > .stage { padding: 12px clamp(18px, 4.3vw, 39px) 56px; }
 }
 @media (min-width: 901px) {

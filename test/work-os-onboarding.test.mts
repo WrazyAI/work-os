@@ -5,7 +5,7 @@ import { CUSTOM_ARCHETYPE, inferArchetype, normalizeProfileItems, specialtySelec
 import { projectWorktivityAttendance, projectWorktivityAttendanceWithActivity } from "../src/modules/work-os/attendance";
 import { deriveWorktivityBreakSeconds, deriveWorktivityLastActivityAt, deriveWorktivitySessionStart, deriveWorktivitySessionWindow, normalizeWorktivityActivityLogs, worktivityLocalDayBounds } from "../src/lib/work-os-attendance";
 import { FALLBACK_TIMEZONES, supportedTimezones, timezoneLabel } from "../src/modules/work-os/timezones";
-import { createCoalescedDraftQueue, onboardingHydrationKey, shouldHydrateOnboardingForm } from "../desktop/work-os-companion/src/onboardingDraftState";
+import { createCoalescedDraftQueue } from "../desktop/work-os-companion/src/onboardingDraftState";
 import { schedulePromotionPlan, shouldPromoteSubmittedSchedule } from "../src/lib/work-os-onboarding";
 
 test("only admin onboarding submissions promote the official schedule", () => {
@@ -206,17 +206,6 @@ test("Worktivity requests use DST-aware employee-local day bounds", () => {
   assert.equal(bounds.date, "2026-03-08");
   assert.equal(bounds.start, "2026-03-08T05:00:00.000Z");
   assert.equal(bounds.end, "2026-03-09T04:00:00.000Z");
-});
-
-test("an onboarding draft response advances metadata without resetting later typing", () => {
-  const identity = onboardingHydrationKey({ email: "employee@example.test" });
-  assert.equal(shouldHydrateOnboardingForm(null, identity), true);
-  assert.equal(shouldHydrateOnboardingForm(identity, identity), false);
-  // A response with the same signed-in identity must preserve the locally
-  // typed next value; the caller only updates revision/updatedAt metadata.
-  const typedAfterSave = "Still typing after the first save";
-  assert.equal(shouldHydrateOnboardingForm(identity, onboardingHydrationKey({ email: "employee@example.test" })), false);
-  assert.equal(typedAfterSave, "Still typing after the first save");
 });
 
 test("one edit converges to a serialized coalesced draft save without server-response reset", async () => {

@@ -7,7 +7,7 @@
  * behind it.
  */
 import type { BootSurface } from "../bootSurface";
-import type { GuideState, WelcomeKey } from "../guideState";
+import { ADMIN_GUIDE_VIEWS, type GuideState, type WelcomeKey } from "../guideState";
 
 export type Welcome = "employee" | "admin";
 /** A refresh returns to the page someone was on, and a reminder opens a record.
@@ -34,6 +34,12 @@ export function knewTheOldOne(evidence: { submittedAt: string | null; guides: Gu
   return at >= 0 && parts[at]! < REDESIGNED.version[at]!;
 }
 
+/** An account that has never had an Administration page open, so nothing there
+ *  has been set up by it. Finishing the setup, or leaving it, is recorded as
+ *  having been welcomed to Overview. */
+export const newToAdministration = (account: GuideState, submittedAt: string | null, lastVersion: string | null) =>
+  !account.guides.welcome_overview && !ADMIN_GUIDE_VIEWS.some((view) => account.guides[view]) && !knewTheOldOne({ submittedAt, guides: account.guides, lastVersion });
+
 /* This computer's own note, so an account that has seen it never waits to ask. */
 const NOTE = "work-os.welcome.seen.v1";
 type Shelf = Pick<Storage, "getItem" | "setItem">;
@@ -53,7 +59,7 @@ export function readLaunch(shelf: Shelf | null): "open" | "refresh" {
   try { if (shelf.getItem(RUNNING)) return "refresh"; shelf.setItem(RUNNING, "1"); return "open"; } catch { return "refresh"; }
 }
 
-export type Decision = "wait" | "none" | Welcome;
+export type Decision = "wait" | "none" | "setup" | Welcome;
 /** The answer will be the same every time: they have seen it, or never knew the
  *  old one. Worth a note, so later starts don't wait to hear it again. An
  *  administrator's own setup isn't read here, so its absence proves nothing. */
@@ -73,10 +79,20 @@ export function decideWelcome(input: {
   account: GuideState | null;
   submittedAt: string | null;
   lastVersion: string | null;
+  /** An administrator's setup can be shown here. It needs no title bar. */
+  canSetUp?: boolean;
+  /** Someone left it halfway on this computer, so a refresh goes back to it. */
+  halfway?: boolean;
 }): Decision {
   if (input.surface === "onboarding" || input.surface === "connect" || input.surface === "vault_failed") return "none";
-  if (input.launch !== "open" || !input.available) return "none";
+  const settingUp = input.canSetUp === true && (input.launch === "open" || input.halfway === true);
+  if ((input.launch !== "open" || !input.available) && !settingUp) return "none";
   if (input.surface !== "admin" && input.surface !== "workspace") return "wait";
+  if (settingUp && input.surface === "admin" && !input.noted("admin")) {
+    if (!input.account) return "wait";
+    if (newToAdministration(input.account, input.submittedAt, input.lastVersion)) return "setup";
+  }
+  if (input.launch !== "open" || !input.available) return "none";
   const which = welcomeFor(input.surface, input.home ? "open" : "link");
   if (!which || input.noted(which)) return "none";
   if (!input.account) return "wait";

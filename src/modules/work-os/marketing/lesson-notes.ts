@@ -10,38 +10,38 @@ export const LESSON_NOTES: Readonly<Record<string, readonly LessonNote[]>> = {
   "getting-set-up": [
     {
       "start": 3.967,
-      "title": "Start your setup",
-      "detail": "You see this once, after you connect your workspace."
+      "title": "Connect your workspace",
+      "detail": "Your browser opens so you can sign in. The film skips that part."
     },
     {
-      "start": 7.483,
+      "start": 12.683,
       "title": "Check that it’s you",
-      "detail": "Your name and work email come from your workspace."
+      "detail": "Your name, email and role come from your workspace."
     },
     {
-      "start": 13.6,
+      "start": 18.8,
       "title": "Say what you work on",
-      "detail": "This gives Otto context. It doesn’t change your official role."
+      "detail": "Choose what you mostly do. Your official role stays the same."
     },
     {
-      "start": 22.117,
-      "title": "Review what Otto listens for",
-      "detail": "Keep or remove responsibilities, outputs and signals."
-    },
-    {
-      "start": 28.633,
+      "start": 26.017,
       "title": "Check your working hours",
-      "detail": "Look over your days, hours and timezone."
+      "detail": "They go to an administrator as a proposal."
     },
     {
-      "start": 35.15,
+      "start": 32.533,
       "title": "Read how your screen is used",
-      "detail": "What is analyzed, how long it is kept and what is left out."
+      "detail": "What is collected, how long it is kept and what is left out."
     },
     {
-      "start": 41.867,
-      "title": "Accept when you’re ready",
-      "detail": "Nothing connects until you tick the box yourself."
+      "start": 38.25,
+      "title": "Agree when you’re ready",
+      "detail": "Nothing is accepted until you tick the box yourself."
+    },
+    {
+      "start": 46.367,
+      "title": "Open My Day",
+      "detail": "What you put together becomes the real page."
     }
   ],
   "settings": [

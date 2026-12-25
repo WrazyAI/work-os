@@ -1,21 +1,6 @@
 /* Profile settings: the picture Work OS shows, and the choice of a portrait, a
-   photo, or initials. Settings pages supply the --fs tokens; the profile
-   dialog outside them falls back to the shared ones. */
+   photo, or initials. Settings pages supply the --fs tokens. */
 .profile-photo-preview.has-portrait { background: none; }
-
-/* The dialog's fixed photo column is too narrow for the choices, so it stacks
-   like the Settings page. */
-.profile-modal .profile-identity { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-.profile-modal .profile-photo-stack { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 14px; }
-.profile-modal .profile-photo-actions { display: flex; flex-flow: row wrap; gap: 8px; width: auto; }
-
-.profile-picture-note,
-.profile-picture-pick p {
-  margin: 0;
-  color: var(--fs-low, var(--muted));
-  font: 480 13px/1.5 var(--fs-face, Inter, sans-serif);
-}
-.profile-picture-note { flex-basis: 100%; }
 
 .profile-photo-stack .profile-picture-pick.profile-picture-pick {
   display: grid;

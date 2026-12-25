@@ -27,8 +27,7 @@ import { openDebuggerWindow } from "./openDebugger";
 import { FEATURES } from "./features";
 import { formatWorkOsDate, formatWorkOsDateTime, formatWorkOsTime as formatTime } from "./dateFormat";
 import { useNotifications, type NotificationAction } from "./NotificationFlyouts";
-import Onboarding from "./Onboarding";
-import { applyDayScenario, DEFAULT_DEBUG_SCENARIO, insightsFixture, scenarioAttendance } from "./scenarios";
+import { applyDayScenario, DEBUG_PRESETS, DEFAULT_DEBUG_SCENARIO, insightsFixture, scenarioAttendance } from "./scenarios";
 import { alignOfflineClock } from "./offlineClock";
 import { sessionGate } from "./sessionGate";
 import { shiftPulse } from "./shiftPulse";
@@ -63,7 +62,7 @@ import { fireCompanionToast } from "./scheduler";
 import { submittedEodStatus } from "./EodSubmittedReport";
 import { BootOverlay } from "./BootHandoff";
 import { mainWindowRevealed } from "./bootReveal";
-import { DashboardSkeleton, FadeArc, InsightsSkeleton, TaskListSkeleton } from "./LoadingUi";
+import { DashboardSkeleton, EodSkeleton, FadeArc, InsightsSkeleton, TaskListSkeleton } from "./LoadingUi";
 import { PlanningSession, type PlanningInterpretation } from "./PlanningSession";
 import { classifyPlanSaveFailure, type PlanningConfirmResult } from "./planningSave";
 import { applyMemoryReviewToCaches, requestMemoryFactPage, useMemoryFactsQuery } from "./workOsQueries";
@@ -96,9 +95,12 @@ import { portraitFixtureTransport } from "./portraitFixtures";
 import ErrorBoundary from "./ErrorBoundary";
 import type { SetupPatch } from "./welcome/useSetupCheck";
 import { useWelcome } from "./welcome/useWelcome";
+import { RedesignWelcome } from "./welcome/welcomeCode";
 import { useRehearsal } from "./welcome/useRehearsal";
 import { authFailure, type AuthFailure } from "./welcome/authFailure";
-import { firstRunScene, useFirstRunGate } from "./welcome/useFirstRunGate";
+import FirstRun from "./welcome/FirstRun";
+import { liveStore } from "./welcome/desk/store";
+import { useFirstRunGate } from "./welcome/useFirstRunGate";
 import type { FirstRunHost } from "./welcome/useFirstRun";
 import { ProfileAvatar, ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
 // Secondary views load when first opened (and are warmed once the workspace
@@ -115,9 +117,6 @@ import { acknowledgeAdminConcerns, adminKeys, fetchAdminConcernSummary, fetchAdm
 import type { AdminConcernSummary, AdminOverview, AdminSection, AdminSectionFocus, SessionResponse } from "./admin/types";
 import type { AdminArrivalView } from "./adminOtto/AdminOttoChat";
 import { CompanionViewSwitch } from "./adminOtto/CompanionViewSwitch";
-// Loaded ahead by useWelcome, for the one launch that needs it.
-const RedesignWelcome = lazy(() => import("./welcome/RedesignWelcome"));
-const FirstRun = lazy(firstRunScene);
 const AdminOttoChat = lazy(() => import("./adminOtto/AdminOttoChat").then((module) => ({ default: module.AdminOttoChat })));
 const AdminOttoSettings = lazy(() => import("./adminOtto/AdminOttoSettings").then((module) => ({ default: module.AdminOttoSettings })));
 import { adminOttoFollowChangedAppliesTo, listenAdminOttoFollowChanged } from "./adminOtto/followSignal";
@@ -202,7 +201,6 @@ import { UpdateStrip } from "./UpdateStrip";
 import { updateFixtureFor } from "./updateNoticeFixture";
 import { useVisibleNow } from "./app/hooks/visibleTicker";
 import { ActiveDayWorkspace, DashboardTaskCard, KpiStrip } from "./app/views/ActiveDayWorkspace";
-import { ConnectScreen } from "./app/views/ConnectScreen";
 import { eodStructuredFromReport, shouldPrepareStructuredEod, type EodCompositionInput } from "./eodStructured";
 import { markEodReportsStale, refreshStaleEodReports } from "./eodReportsFreshness";
 import { prepareStructuredEod, saveStructuredEod, streamEodSummary, submitStructuredEod, type EodStructuredWriteResult } from "./eodStructuredApi";
@@ -214,7 +212,6 @@ import { TasksWorkspace } from "./app/views/TasksWorkspace";
 
 export {
   ActiveDayWorkspace,
-  ConnectScreen,
   DashboardTaskCard,
   KpiStrip,
   LoadingScreen,
@@ -570,7 +567,6 @@ export default function App() {
   const confirmedThemeRef = useRef<ThemePreference>(APPEARANCE_DEFAULTS.theme);
   const appearanceRef = useRef({ textSize, mascotSize, theme });
   const [recapVoice, setRecapVoice] = useState<string>(DEFAULT_RECAP_VOICE);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [debugPageGuide, setDebugPageGuide] = useState<GuideView | null>(null);
   /** The whole-workspace walk-through: which workspace's pages it walks, so
    * its step list and navigation follow. Null while closed. */
@@ -585,7 +581,7 @@ export default function App() {
    *  the employee starts over. The connect screen keeps asking for the browser
    *  approval instead of reverting to the idle first frame. */
   const [awaitingApproval, setAwaitingApproval] = useState(false);
-  /** Why the last sign-in stopped. The first-run scene says it; the plain screen uses a notice. */
+  /** Why the last sign-in stopped. Setup says it. */
   const [signInFailure, setSignInFailure] = useState<AuthFailure | null>(null);
   const authResolutionHandledRef = useRef(false);
   /** The Evidence page's day; empty follows the current shift day. */
@@ -594,7 +590,7 @@ export default function App() {
   const [taskHistory, setTaskHistory] = useState<Array<Record<string, any>>>([]);
   const [taskComposerOpen, setTaskComposerOpen] = useState(false);
   const [taskComposerClosing, setTaskComposerClosing] = useState(false);
-  const [pendingTasks, setPendingTasks] = useState<Array<{ id: string; title: string; description: string; assignees: string[]; status: "syncing" | "failed"; error?: string }>>([]);
+  const [pendingTasks, setPendingTasks] = useState<Array<{ id: string; title: string; description: string; dueDate: string; assignees: string[]; status: "syncing" | "failed"; error?: string }>>([]);
   // Per-task completion flight: the clicked checkbox spins until the server
   // confirms, then the row exits before the caches drop it. Checkboxes no
   // longer honor the global busy flag, so one completion never freezes the
@@ -603,6 +599,7 @@ export default function App() {
   const [leavingTaskIds, setLeavingTaskIds] = useState<Set<string>>(() => new Set());
   const [taskComposerTitle, setTaskComposerTitle] = useState("");
   const [taskComposerDescription, setTaskComposerDescription] = useState("");
+  const [taskComposerDueDate, setTaskComposerDueDate] = useState("");
   const [taskComposerAssignees, setTaskComposerAssignees] = useState<string[]>([]);
   const [taskAssigneeOptions, setTaskAssigneeOptions] = useState<TaskAssigneeOption[]>([]);
   const [taskOptionsLoading, setTaskOptionsLoading] = useState(false);
@@ -633,9 +630,12 @@ export default function App() {
     // of the real shell (see adminShell.ts). The fixture scenario keeps the
     // global overlays supplied with profile and day data without a live
     // backend, while syncBypass stays off so the branch gate matches prod.
+    // `&scenario=<preset>` plays one of the debugger's presets on it.
+    const asked = import.meta.env.DEV ? DEBUG_PRESETS.find((preset) => preset.id === new URLSearchParams(window.location.search).get("scenario"))?.scenario : undefined;
     if (ADMIN_SHELL_BOOT) {
-      return { ...DEFAULT_DEBUG_SCENARIO, enabled: true, liveWrites: false, authState: "real", onboardingState: "complete", dayState: "clocked_in" };
+      return { ...DEFAULT_DEBUG_SCENARIO, enabled: true, liveWrites: false, authState: "real", onboardingState: "complete", dayState: "clocked_in", ...asked };
     }
+    if (asked) return { ...DEFAULT_DEBUG_SCENARIO, ...asked };
     // Dev-only bootstrap: /?offline boots straight into the offline playground
     // (same scenario the debugger's "Offline playground" preset applies).
     const devParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null;
@@ -682,7 +682,6 @@ export default function App() {
   /** Signing in and setting up while a scenario is on: simulated from here down. */
   const rehearsal = useRehearsal(debugScenario, onboarding);
   const visibleOnboarding = ADMIN_SHELL_UNMAPPED ? null : rehearsal.data;
-  const settingsNav = useSettingsNavigation(!!visibleOnboarding);
   /* The profile page is the one settings destination with a local draft. Its
    * dirty flag fences every route out of the page until the person saves or
    * explicitly discards; each blocked attempt gets a fresh token so the page
@@ -738,6 +737,10 @@ export default function App() {
     enabled: (signedIn || ADMIN_SHELL_BOOT) && !syncBypass,
     staleTime: 5 * 60_000,
   });
+  // Diagnostics is a support tool: administrators see it, and so does anyone
+  // testing a Nightly. Ctrl+Shift+D still opens it for a guided support call.
+  const showDiagnostics = updateChannel === "nightly" || workSessionQuery.data?.role === "admin";
+  const settingsNav = useSettingsNavigation(!!visibleOnboarding, showDiagnostics);
   // Portraits follow the connected workspace. A session read still answering
   // for another one gives no scope, so no avatar can show the wrong person.
   const portraitUserId = workSessionQuery.data?.userId;
@@ -1182,26 +1185,24 @@ export default function App() {
    * Employee-only flags are ignored, not closed, so a half-finished draft or
    * confirmation survives a visit to administration (design §9). */
   const employeeOnlyOverlaysOpen = taskFinderOpen || taskComposerOpen || !!taskDetails || !!taskEvidenceRequest || !!deleteRequest || !!editRequest || !!clockInConfirmation || !!lateClockIn || !!missedClockOut || !!clockOutConfirmation || !!eodDeleteConfirmation || carryOverOpen || planningSessionOpen || tourScope === "employee";
-  /** The profile modal needs the onboarding record it edits; without it the
-   * flag renders nothing and must therefore count for nothing. */
-  const profileModalOpen = profileOpen && !!visibleOnboarding;
   /** Any overlay but the page guide itself; the guide's auto-open waits for a
    * free screen, so counting an open guide here would be circular. The admin
    * tour renders only in the administration branch, so it blocks the admin
    * guide's auto-open without counting against the employee one. */
-  const baseModalOpen = !!whatsNew || profileModalOpen || !!debugPageGuide || memoryOpen || employeeOnlyOverlaysOpen || tourScope === "admin";
+  const baseModalOpen = !!whatsNew || !!debugPageGuide || memoryOpen || employeeOnlyOverlaysOpen || tourScope === "admin";
   /** Only the overlays the active branch actually renders may block the prompt,
    * the guide, or the lock. */
   const activeOverlaysOpen = adminWorkspaceBranch
-    ? !!whatsNew || profileModalOpen || !!debugPageGuide || memoryOpen || tourScope === "admin"
+    ? !!whatsNew || !!debugPageGuide || memoryOpen || tourScope === "admin"
     : baseModalOpen;
   /** The guide that answers for the page on screen: the administration
    * sections have their own guides, keyed and worded for that surface. */
   const pageGuideView = adminWorkspaceBranch ? guideViewForAdminSection(adminSection) : guideViewForSidebar(view);
-  const welcomeBusyRef = useRef(true);
+  /** Setup or a welcome is up. It is worked out further down, from what the guides know. */
+  const [scenePlaying, setScenePlaying] = useState(true);
   const pageGuideLabel = views.find((item) => item.id === view)?.label ?? "this page";
   const {
-    open: openPageGuide,
+    open: pageGuide,
     autoOpen: pageGuideAutoOpen,
     firstVisit: pageGuideFirstVisit,
     openGuide,
@@ -1216,15 +1217,12 @@ export default function App() {
     enabled: (!!session || ADMIN_SHELL_BOOT) && !syncBypass,
     organizationId: session?.organizationId ?? (ADMIN_SHELL_BOOT ? ADMIN_SHELL_SESSION.organizationId : null),
     activeView: pageGuideView,
-    blocked: activeOverlaysOpen || themePromptOpen || !themeSettingsLoaded || welcomeBusyRef.current,
+    blocked: activeOverlaysOpen || themePromptOpen || !themeSettingsLoaded || scenePlaying,
     fixture: ADMIN_SHELL_GUIDE_STATE ?? undefined,
   });
   /** Someone who knew the old look is shown the new one, once, over the page
    * this launch opened. A reminder or a refresh is never interrupted. */
   const surfaceNow = landing === "admin" && !adminWorkspaceReady ? "data_loading" : landing;
-  /** Signing in and setting up, drawn as one scene that ends on the page itself. */
-  const firstRun = useFirstRunGate({ surface: surfaceNow, available: customWindowChrome && !ADMIN_SHELL_BOOT && !(debugScenario.enabled && debugScenario.plainSetup), take: rehearsal.take });
-  const firstRunRef = useRef(firstRun.up); firstRunRef.current = firstRun.up;
   const welcome = useWelcome({
     surface: surfaceNow,
     home: (adminWorkspaceBranch ? adminSection === "overview" : view === "day") && !activeOverlaysOpen,
@@ -1233,11 +1231,19 @@ export default function App() {
     account: accountSeen,
     submittedAt: visibleOnboarding?.submittedAt ?? null,
     record: markSeen,
-    staged: debugScenario.enabled && debugScenario.welcome && customWindowChrome ? { which: debugScenario.welcome, take: rehearsal.take } : null,
+    staged: debugScenario.enabled && debugScenario.welcome && (customWindowChrome || debugScenario.welcome === "setup") ? { which: debugScenario.welcome, take: rehearsal.take } : null,
+    canSetUp: !syncBypass && !debugScenario.enabled && !ADMIN_SHELL_BOOT,
   });
+  /** Signing in and setting up, drawn as one scene that ends on the page itself. */
+  const firstRun = useFirstRunGate({ surface: surfaceNow, available: !ADMIN_SHELL_BOOT || debugScenario.welcome === "setup" || debugScenario.authState === "unauthenticated" || debugScenario.onboardingState === "missing", desk: welcome.setup, take: rehearsal.take });
+  const firstRunRef = useRef(firstRun.up); firstRunRef.current = firstRun.up;
+  // An administrator's setup ends on Overview, so that is what loads behind it.
+  useEffect(() => { if (welcome.setup) setAdminSection("overview"); }, [welcome.setup]);
   /** A scene is over the page, so nothing else opens by itself. */
   const sceneBusy = welcome.busy || firstRun.up;
-  welcomeBusyRef.current = sceneBusy;
+  if (scenePlaying !== sceneBusy) setScenePlaying(sceneBusy);
+  /** A guide due during the scene waits, and shows once the page is theirs. */
+  const openPageGuide = sceneBusy ? null : pageGuide;
   const pageRef = useRef<HTMLDivElement>(null);
   const navigateAdmin = useCallback((next: AdminSection, focus?: AdminSectionFocus) => {
     setAdminSection(next);
@@ -1332,11 +1338,13 @@ export default function App() {
   const navigateAdminGuide = useCallback((guide: GuideView) => {
     const section = adminSectionForGuideView(guide);
     if (section) navigateAdmin(section);
-  }, [navigateAdmin]);
+    markSeen(guide);
+  }, [markSeen, navigateAdmin]);
   /** The employee tour lands on sidebar pages and leaves admin views alone. */
   const navigateEmployeeGuide = useCallback((guide: GuideView) => {
     if (!isAdminGuideView(guide)) setView(guide);
-  }, []);
+    markSeen(guide);
+  }, [markSeen]);
   const chooseTheme = useCallback(async (next: ThemePreference, options: { markSeen?: boolean } = {}) => {
     const request = ++themeRequestRef.current;
     setTheme(next);
@@ -1472,9 +1480,8 @@ export default function App() {
     if (taskComposerOpen) { closeTaskComposer(); return; }
     if (planningSessionOpen) { setPlanningSessionOpen(false); return; }
     if (carryOverOpen) { setCarryOverOpen(false); return; }
-    if (profileOpen) { setProfileOpen(false); return; }
     if (whatsNew) setWhatsNew(null);
-  }, [busy, carryOverOpen, clockInConfirmation, clockOutConfirmation, closeGuide, debugPageGuide, deleteRequest, dismissThemePrompt, editRequest, eodDeleteConfirmation, lateClockIn, missedClockOut, moveMenuId, openPageGuide, planningSessionOpen, profileOpen, subtaskMenuId, taskComposerOpen, taskDetails, taskEvidenceRequest, themePromptOpen, themePromptSaving, tourScope, whatsNew]);
+  }, [busy, carryOverOpen, clockInConfirmation, clockOutConfirmation, closeGuide, debugPageGuide, deleteRequest, dismissThemePrompt, editRequest, eodDeleteConfirmation, lateClockIn, missedClockOut, moveMenuId, openPageGuide, planningSessionOpen, subtaskMenuId, taskComposerOpen, taskDetails, taskEvidenceRequest, themePromptOpen, themePromptSaving, tourScope, whatsNew]);
 
   // A compact refresh returns empty history/evidence/proposals arrays; the
   // details payload owns those records. Merge so a cheap poll never wipes
@@ -1542,7 +1549,6 @@ export default function App() {
   useEffect(() => {
     if (!ADMIN_SHELL_BOOT || !ADMIN_SHELL_OVERLAY) return;
     if (ADMIN_SHELL_OVERLAY === "whats-new") setWhatsNew({ version: changelogHistory(CHANGELOG_RAW)[0]?.version ?? "0.0.0" });
-    else if (ADMIN_SHELL_OVERLAY === "profile") setProfileOpen(true);
     else if (ADMIN_SHELL_OVERLAY === "guide") setDebugPageGuide(guideViewForSidebar("day"));
     else if (ADMIN_SHELL_OVERLAY === "memory") setMemoryOpen(true);
     else setTaskComposerOpen(true);
@@ -1708,7 +1714,7 @@ export default function App() {
   const detailsDayQuery = useDayQuery({ enabled: employeePageEnabled && detailsViews, variant: "details" });
   // Share the scoped options cache between the drawer and the composer.
   const drawerAssigneeQuery = useTaskOptionsQuery({ enabled: employeePageEnabled && !!taskDetails && !taskDetailsReadOnly });
-  const onboardingQuery = useOnboardingQuery({ enabled: bootstrapEnabled.personal && (!adminShellActive || adminSection === "settings" || profileOpen) });
+  const onboardingQuery = useOnboardingQuery({ enabled: bootstrapEnabled.personal && (!adminShellActive || adminSection === "settings") });
   if (!workspaceOwnerRef.current) {
     workspaceOwnerRef.current = createWorkspaceOwner({
       read: () => {
@@ -1860,7 +1866,7 @@ export default function App() {
         void emit(OTTO_ADMIN_ATTENTION_DISMISS_EVENT, parsed).catch(() => undefined);
         if (item.kind === "recap_reviewed") openAdminOttoSurface({ tab: "recaps" });
         else if (item.kind === "concerns") navigateAdmin("people", { peopleView: "concerns" });
-        else navigateAdmin("review", item.personId ? { personId: item.personId } : undefined);
+        else navigateAdmin("review", item.personId ? { personId: item.personId } : { fresh: true });
       });
     }).then((cleanup) => {
       if (cancelled) cleanup(); else off = cleanup;
@@ -1925,15 +1931,15 @@ export default function App() {
   stageScene.current = () => {
     const { enabled, authState, onboardingState, welcome: which } = debugScenario;
     if (!enabled) return;
-    if (which === "admin") { if (surfaceNow === "admin") navigateAdmin("overview"); else void setWorkspaceMode("admin"); }
+    if (which === "admin" || which === "setup") { if (surfaceNow === "admin") navigateAdmin("overview"); else void setWorkspaceMode("admin"); }
     else if (which || authState === "unauthenticated" || onboardingState === "missing") setView("day");
   };
   useEffect(() => { stageScene.current(); }, [rehearsal.take]);
   /** What the debugger needs to know before it offers a scene. */
   const debugStage = useMemo(() => ({
     admin: ADMIN_SHELL_BOOT || workSessionQuery.data?.role === "admin", scenes: customWindowChrome,
-    playing: firstRun.playing ? "setup" : welcome.playing,
-  }), [customWindowChrome, firstRun.playing, welcome.playing, workSessionQuery.data?.role]);
+    playing: firstRun.up ? "setup" : welcome.playing,
+  }), [customWindowChrome, firstRun.up, welcome.playing, workSessionQuery.data?.role]);
   const debugStageRef = useRef(debugStage); debugStageRef.current = debugStage;
   useEffect(() => { void emit("work-os://debug-stage", debugStage).catch(() => undefined); }, [debugStage]);
 
@@ -1964,7 +1970,7 @@ export default function App() {
         dismiss();
         if (item.kind === "recap_reviewed") openAdminOttoSurface({ tab: "recaps", recap: options.recap ?? null });
         else if (item.kind === "concerns") navigateAdmin("people", { peopleView: "concerns" });
-        else navigateAdmin("review", item.personId ? { personId: item.personId } : undefined);
+        else navigateAdmin("review", item.personId ? { personId: item.personId } : { fresh: true });
       });
     };
     const listen: NotificationAction[] = item.kind === "recap_reviewed" && item.count === 1 && options.recap
@@ -2762,7 +2768,7 @@ export default function App() {
   useEffect(() => {
     if (insightsQuery.data) {
       setInsights(insightsQuery.data);
-      if (insightsQuery.data.freshness.stale) notifications.info(`Showing retained insight data${insightsQuery.data.freshness.staleAt ? ` from ${formatWorkOsDateTime(insightsQuery.data.freshness.staleAt)}` : ""}.`, "Insights refresh delayed");
+      if (insightsQuery.data.freshness.stale) notifications.info(`Showing saved Insights${insightsQuery.data.freshness.staleAt ? ` from ${formatWorkOsDateTime(insightsQuery.data.freshness.staleAt)}` : ""}.`, "Insights refresh delayed");
     }
     setInsightsLoading(insightsQuery.isFetching && insightsQuery.data === undefined);
   }, [insightsQuery.data, insightsQuery.isFetching, notifications]);
@@ -3070,6 +3076,7 @@ export default function App() {
       void adminOttoDeliveryRef.current?.stop();
       setLateClockIn(null);
       setSession(null);
+      setAdminSection("overview"); setAdminFocus({});
       setConnectNotice(sessionNotice("invalid"));
       notifications.error("This device's connection is no longer accepted. Connect it again to keep working.", "Connect this device");
     });
@@ -3354,7 +3361,7 @@ export default function App() {
     }
   };
 
-  // "Set today's goal" on the floating agenda bubble lands on the SOD planning
+  // "Set today's focus" on the floating agenda bubble lands on the SOD planning
   // modal, ready for the day's focus.
   useEffect(() => {
     if (!isTauri()) return;
@@ -3794,7 +3801,7 @@ export default function App() {
         if (response.queued) {
           if (planEditVersion.current === version) setPlanDirty(false);
           setPlanSaveState("offline");
-          notifications.info("Your goal is queued and will sync when the connection recovers.", "Saved offline");
+          notifications.info("Your focus is queued and will sync when the connection recovers.", "Saved offline");
           return;
         }
         setDay((current) => current ? { ...current, plan: response } : current);
@@ -3803,17 +3810,17 @@ export default function App() {
           setPlanItems([...response.items].sort((a, b) => a.rank - b.rank));
           setPlanDirty(false);
           setPlanSaveState("saved");
-          notifications.success("Your daily goal was saved.", "Goal updated");
+          notifications.success("Today’s focus was saved.", "Focus updated");
         }
       }).catch((value) => {
-        const message = errorMessage(value, "Your daily goal could not be saved.");
+        const message = errorMessage(value, "Today’s focus could not be saved.");
         if (/changed on another device/i.test(message)) {
           resyncPlanFromServer();
           notifications.info("Showing the saved plan from your workspace. Reopen the focus editor to change it.", "Plan refreshed");
           return;
         }
         setPlanSaveState("offline");
-        showError(message, message, "Goal not saved");
+        showError(message, message, "Focus not saved");
       });
     }, 700);
     return () => window.clearTimeout(timer);
@@ -4054,7 +4061,7 @@ export default function App() {
       requestOttoAudioStop();
       void adminOttoDeliveryRef.current?.stop();
       await clearWorkOsAccountCache(queryClient, session?.token ?? null);
-      setSession(null); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setLateClockIn(null); setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setProfileOpen(false); setEvidenceDate(""); setEvidenceFocusId(null);
+      setSession(null); setAdminSection("overview"); setAdminFocus({}); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setLateClockIn(null); setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setEvidenceDate(""); setEvidenceFocusId(null);
       setScenario(DEFAULT_DEBUG_SCENARIO); setBusy(false);
     }
   }
@@ -4828,7 +4835,7 @@ export default function App() {
   }
 
   async function openTaskComposer() {
-    setTaskComposerTitle(""); setTaskComposerDescription("");
+    setTaskComposerTitle(""); setTaskComposerDescription(""); setTaskComposerDueDate("");
     setTaskComposerAssignees(visibleDay?.access?.personId ? [visibleDay.access.personId] : []);
     setTaskComposerOpen(true);
     if (syncBypassRef.current) {
@@ -4880,8 +4887,8 @@ export default function App() {
   }
 
   /** Sends one optimistic task; resolves on success and rejects on failure. */
-  async function sendPendingTask(pending: { id: string; title: string; description: string; assignees: string[] }) {
-    const result = await apiRequest<{ task: Record<string, any>; providerStatus: string; mirrorStatus: string }>("/api/work-os/me/tasks", { method: "POST", body: JSON.stringify({ name: pending.title, description: pending.description || undefined, assignee_person_ids: pending.assignees }) });
+  async function sendPendingTask(pending: { id: string; title: string; description: string; dueDate: string; assignees: string[] }) {
+    const result = await apiRequest<{ task: Record<string, any>; providerStatus: string; mirrorStatus: string }>("/api/work-os/me/tasks", { method: "POST", body: JSON.stringify({ name: pending.title, description: pending.description || undefined, due_date: pending.dueDate || undefined, assignee_person_ids: pending.assignees }) });
     // The server row takes the pending row's slot; the list never loses or
     // gains a row, so nothing slides around a task that never moved.
     if (result.task) replaceTaskInCaches(pending.id, result.task);
@@ -4905,22 +4912,23 @@ export default function App() {
     const title = taskComposerTitle.trim();
     if (!title) return;
     const description = taskComposerDescription.trim();
+    const dueDate = taskComposerDueDate;
     const assignees = taskComposerAssignees;
-    setTaskComposerTitle(""); setTaskComposerDescription(""); setTaskComposerAssignees([]);
+    setTaskComposerTitle(""); setTaskComposerDescription(""); setTaskComposerDueDate(""); setTaskComposerAssignees([]);
     closeTaskComposer();
     if (syncBypassRef.current) {
       const id = `debug-task-${Date.now()}`;
       setDay((current) => {
         const base = current ?? (applyDayScenario(null, debugScenario) as DayData);
-        return { ...base, tasks: [...base.tasks, { id, title, completed: false, due_date: base.shiftDate }] };
+        return { ...base, tasks: [...base.tasks, { id, title, completed: false, due_date: dueDate || null, created_at: base.shiftDate }] };
       });
       notifications.success(actionSuccessMessages["task.create"]);
       return;
     }
-    const pending = { id: `pending-${crypto.randomUUID()}`, title, description, assignees, status: "syncing" as const };
+    const pending = { id: `pending-${crypto.randomUUID()}`, title, description, dueDate, assignees, status: "syncing" as const };
     setPendingTasks((current) => [pending, ...current]);
     void queryClient.cancelQueries({ queryKey: workOsKeys.taskHistory() }).then(() => {
-      insertPendingTaskIntoCaches({ id: pending.id, title, description, dueDate: visibleDay?.shiftDate ?? null });
+      insertPendingTaskIntoCaches({ id: pending.id, title, description, dueDate: dueDate || null, createdOn: visibleDay?.shiftDate ?? null });
       return sendPendingTask(pending);
     }).catch((value) => failPendingTask(pending.id, value));
   }
@@ -5993,7 +6001,6 @@ export default function App() {
       onForget={(id) => void forgetMemory(id)}
       onClose={() => { setMemoryOpen(false); setMemoryError(null); }}
     />}
-    {profileModalOpen && visibleOnboarding && <div className="task-modal-backdrop profile-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) setProfileOpen(false); }}><section className="task-modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-settings-title" aria-describedby="profile-settings-description"><header><div><span>Workspace settings</span><h2 id="profile-settings-title">Profile settings</h2><p id="profile-settings-description">Identity, schedule, privacy, notifications, and work context.</p></div><button type="button" aria-label="Close profile settings" onClick={() => setProfileOpen(false)}><X size={18} /></button></header><ProfileSettings data={visibleOnboarding} mode="modal" busy={busy} onSave={saveProfileSettings} onNotify={notifications.notify} /></section></div>}
   </>;
 
   /* The administration masthead and its workspace menu reach the same global
@@ -6015,10 +6022,9 @@ export default function App() {
 
   /* The account's own settings, rendered by one shared component on both
    * surfaces: the employee Settings page and the administration shell's
-   * Settings section. Only the surface-specific openers differ — whose profile
-   * modal the row opens, whose tour the replay launches, and whether the
-   * changelog action goes through the administration menu's fallback-aware
-   * opener. */
+   * Settings section. Only the surface-specific openers differ — whose tour the
+   * replay launches, and whether the changelog action goes through the
+   * administration menu's fallback-aware opener. */
   const settingsPropsFor = (surface: "employee" | "admin") => {
     const settingsProps = {
       hasPersonalRecord: !!visibleOnboarding,
@@ -6032,7 +6038,6 @@ export default function App() {
       profileSettings: visibleOnboarding
         ? <ProfileSettings
             data={visibleOnboarding}
-            mode="page"
             busy={busy}
             onSave={saveProfileSettings}
             onNotify={notifications.notify}
@@ -6043,7 +6048,6 @@ export default function App() {
         : undefined,
       tourScope: surface,
       onReplayTour: () => setTourScope(surface),
-      onOpenProfile: surface === "admin" ? openProfileFromAdmin : () => setProfileOpen(true),
       autoStart,
       onAutoStart: (value: boolean) => void toggleAutoStart(value),
       soundFeedbackEnabled,
@@ -6151,7 +6155,6 @@ export default function App() {
     },
     suggest: suggestForRole,
   };
-  /** The same writes the plain setup screens make. */
   const saveOnboardingDraft = async (body: Record<string, unknown>): Promise<OnboardingData | { queued: true } | undefined> => {
     if (debugScenario.enabled) return rehearsal.saveDraft(body);
     const next = await sendOrQueue("/api/work-os/me/onboarding", "PUT", body);
@@ -6187,6 +6190,8 @@ export default function App() {
     },
     refresh: () => refresh({ refreshAttendance: true, source: "sign_in" }),
     suggest: suggestForRole,
+    desk: { fresh: debugScenario.enabled ? debugScenario.welcome === "setup" : welcome.newAdmin, account: session && workSessionQuery.data ? `${session.organizationId}:${workSessionQuery.data.userId}` : null,
+      workspaceName: workSessionQuery.data?.organizationName || "your workspace", simulated: debugScenario.enabled, store: debugScenario.enabled ? rehearsal.desk : liveStore, finish: welcome.setUp },
     // Nothing a scenario does may open a browser, end a session or change a setting.
     ...(debugScenario.enabled && {
       auth: { ...rehearsal.auth, notice: null, address: apiBase },
@@ -6196,6 +6201,17 @@ export default function App() {
     }),
   };
 
+  /** The page, and what plays over it. Without the app's own title bar the page
+   * keeps the browser's scrolling, and fills the window only while something plays. */
+  const stage = (content: ReactNode) => {
+    const over = welcome.playing ?? (firstRun.up ? "setup" : undefined), framed = customWindowChrome || !!over;
+    return <div className={framed ? "window-chrome-stage" : undefined} data-bare={customWindowChrome ? undefined : ""} data-welcome={over}>
+      <div className={framed ? "window-chrome-page" : undefined} ref={pageRef}><div className={framed ? "window-chrome-content" : undefined}>{content}</div></div>
+      {/* If it can't be drawn, the page is simply there. */}
+      {welcome.playing && <ErrorBoundary fallback={() => <WelcomeGone end={welcome.end} />}><Suspense fallback={null}><RedesignWelcome key={rehearsal.take} which={welcome.playing} page={pageRef} employee={setupCheck} onDrawn={welcome.drawn} onSeen={welcome.seen} onEnd={welcome.end} /></Suspense></ErrorBoundary>}
+      {firstRun.up && <FirstRun key={rehearsal.take} host={firstRunHost} page={pageRef} onEnd={firstRun.end} />}
+    </div>;
+  };
   const frameWindow = (content: ReactNode, groups: AppMenuGroup[], page: string, status: string | null = null) => customWindowChrome
     ? <div className="window-chrome-frame">
       <AppMenuBar
@@ -6213,15 +6229,9 @@ export default function App() {
       />
       <NativeAppMenu groups={groups} />
       {updateStrip}
-      <div className="window-chrome-stage" data-welcome={welcome.playing ?? (firstRun.playing ? "setup" : undefined)}>
-        <div className="window-chrome-page" ref={pageRef}><div className="window-chrome-content">{content}</div></div>
-        {/* If it can't be drawn, the page is simply there. */}
-        {welcome.playing && <ErrorBoundary fallback={() => <WelcomeGone end={welcome.end} />}><Suspense fallback={null}><RedesignWelcome key={rehearsal.take} which={welcome.playing} page={pageRef} employee={setupCheck} onSeen={welcome.seen} onEnd={welcome.end} /></Suspense></ErrorBoundary>}
-        {/* If this can't be drawn, the plain screens below take over with the same saved answers. */}
-        {firstRun.playing && <ErrorBoundary fallback={() => <WelcomeGone end={firstRun.fail} />}><Suspense fallback={null}><FirstRun key={rehearsal.take} host={firstRunHost} page={pageRef} onEnd={firstRun.end} /></Suspense></ErrorBoundary>}
-      </div>
+      {stage(content)}
     </div>
-    : <>{updateStrip}{content}</>;
+    : <>{updateStrip}{stage(content)}</>;
 
   if (landing === "vault_failed") {
     // The seam decides the surface; the gate's own state carries the failure.
@@ -6235,15 +6245,6 @@ export default function App() {
       onDebug={() => void openDebugger()}
     />, [], "Recovery");
   }
-  const renderConnect = () => debugScenario.enabled ? <ConnectScreen
-    notice={rehearsal.auth.failure && `Scenario: sign-in stopped (${rehearsal.auth.failure}). Try again.`}
-    apiBase={apiBase} setApiBase={() => undefined}
-    connecting={rehearsal.auth.opening} awaiting={rehearsal.auth.awaiting}
-    onConnect={rehearsal.auth.awaiting ? rehearsal.reopen : rehearsal.connect}
-    onSave={async () => { notifications.info("This is a scenario, so the address stays as it was.", "Not saved"); }}
-  /> : <ConnectScreen notice={connectNotice} apiBase={apiBase} setApiBase={setApiBase} connecting={connecting} awaiting={awaitingApproval} onConnect={() => void connectWorkspace(awaitingApproval)} onSave={async () => { try { await saveServerAddress(apiBase); notifications.success("The server address was saved.", "Settings saved"); } catch (value) { showError(value, "The server address could not be saved.", "Settings not saved"); } }} />;
-  const renderOnboarding = () => visibleOnboarding ? <Onboarding key={rehearsal.take} data={visibleOnboarding} simulated={debugScenario.enabled} busy={busy} onNotify={notifications.notify} onOpenDebug={() => void openDebugger()} onLogout={() => { if (debugScenario.enabled) rehearsal.signOut(); else void logout(); }} onComplete={async () => { notifications.success("Your workspace setup is complete.", "Welcome to Work OS"); await refresh(); }} onSaveDraft={saveOnboardingDraft} onSubmit={async (body) => { await sendOnboarding(body); return readAttendance(); }} /> : null;
-
   /*
    * Administration sits below setup, and that order is the contract: see
    * bootSurface. Until this moved, an administrator on a fresh device landed
@@ -6714,7 +6715,7 @@ export default function App() {
         onDismissPendingTask={dismissPendingTask}
         onRetryGoalSave={() => setPlanDirty(true)}
       />}
-      {view === "review" && <Suspense fallback={<TaskListSkeleton />}><EodReviewView
+      {view === "review" && <Suspense fallback={<EodSkeleton />}><EodReviewView
         eodDate={eodDate}
         submission={eodSubmission}
         eodLanding={eodLanding}
@@ -6850,7 +6851,7 @@ export default function App() {
         onRetryGoalSave={() => setPlanDirty(true)}
       />}
     </div>
-    {taskComposerOpen && <TaskComposerModal closing={taskComposerClosing} busy={busy} title={taskComposerTitle} description={taskComposerDescription} assignees={taskComposerAssignees} options={taskAssigneeOptions} optionsLoading={taskOptionsLoading} onTitle={setTaskComposerTitle} onDescription={setTaskComposerDescription} onToggleAssignee={(id) => setTaskComposerAssignees((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} onClose={closeTaskComposer} onSubmit={submitTaskFromDesktop} />}
+    {taskComposerOpen && <TaskComposerModal closing={taskComposerClosing} busy={busy} title={taskComposerTitle} description={taskComposerDescription} dueDate={taskComposerDueDate} today={visibleDay?.shiftDate} onDueDate={setTaskComposerDueDate} assignees={taskComposerAssignees} options={taskAssigneeOptions} optionsLoading={taskOptionsLoading} onTitle={setTaskComposerTitle} onDescription={setTaskComposerDescription} onToggleAssignee={(id) => setTaskComposerAssignees((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} onClose={closeTaskComposer} onSubmit={submitTaskFromDesktop} />}
         {taskDetails && <TaskDetailsModal details={taskDetails} loading={taskDetailsLoading} readOnly={taskDetailsReadOnly} currentDate={visibleDay?.shiftDate ?? ""} busy={busy} subtaskTitle={subtaskTitle} subtaskDescription={subtaskDescription} subtaskMenuId={subtaskMenuId} moveMenuId={moveMenuId} onSubtaskTitle={setSubtaskTitle} onSubtaskDescription={setSubtaskDescription} onSubtaskMenu={setSubtaskMenuId} onMoveMenu={setMoveMenuId} onSubtaskCreate={submitInlineSubtask} onEditTask={editTask} onCompleteTask={(completed) => requestTaskCompletion(taskDetails.task as TaskRow, completed, true)} onAttachEvidence={() => requestTaskEvidence(taskDetails.task as TaskRow)} onDownloadEvidence={(evidence) => void downloadTaskEvidence(evidence)} completionEvidence={taskDetails.completionEvidence ?? []} loadEvidence={loadTaskEvidence} onMoveSubtask={moveSubtask} onToggleSubtask={(subtask) => setTaskCompletion(subtask, !subtask.completed, true)} onArchiveSubtask={(subtask) => requestTaskRemoval(subtask, false, "archive")} onDeleteSubtask={(subtask) => requestTaskRemoval(subtask, false, "delete")} currentPersonId={visibleDay?.access?.personId ?? null} assignablePeople={drawerAssigneeQuery.data?.people ?? taskAssigneeOptions} onStatus={(status) => setTaskStatus(taskDetails.task as TaskRow, status)} onAssign={(personIds) => assignTask(taskDetails.task as TaskRow, personIds)} onArchive={() => requestTaskRemoval(taskDetails.task, true, "archive")} onDelete={() => requestTaskRemoval(taskDetails.task, true, "delete")} onClose={() => setTaskDetails(null)} />}
         {taskEvidenceRequest && <TaskEvidenceDialog
           task={taskEvidenceRequest.task}
@@ -6901,10 +6902,8 @@ export default function App() {
   };
 
   let bootContent: ReactNode = null;
-  if (firstRun.up ? surfaceNow === "admin" || surfaceNow === "workspace" : landing === "connect" || landing === "onboarding" || landing === "admin" || landing === "workspace") {
+  if (!firstRun.up || surfaceNow === landing) {
     switch (landing) {
-      case "connect": bootContent = renderConnect(); break;
-      case "onboarding": bootContent = renderOnboarding(); break;
       case "admin": bootContent = renderAdmin(); break;
       case "workspace": bootContent = renderWorkspace(); break;
     }
@@ -6932,10 +6931,10 @@ export default function App() {
     otto: isTauri() ? { visible: avatarWindowVisible, onToggle: () => void toggleOtto() } : undefined,
     onGuide: pageGuideView ? () => openGuide(pageGuideView) : undefined,
     onWhatsNew: openChangelogFromAdmin,
-    onDiagnostics: isTauri() ? () => void openDebugger() : undefined,
+    onDiagnostics: isTauri() && showDiagnostics ? () => void openDebugger() : undefined,
   }) : [];
   return <WorkOsPortraits scope={portraitScope} transport={ADMIN_SHELL_BOOT ? portraitFixtureTransport : undefined}>
-    {frameWindow(<BootOverlay hold={welcome.holding || firstRun.holding} surface={firstRun.up ? surfaceNow === "admin" || surfaceNow === "workspace" ? surfaceNow : "onboarding" : landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, firstRun.up && !visibleOnboarding ? "Connect" : pageLabel, firstRun.up && landing !== "workspace" ? null : statusLabel)}
+    {frameWindow(<BootOverlay hold={welcome.holding} surface={firstRun.up ? surfaceNow === "admin" || surfaceNow === "workspace" ? surfaceNow : "onboarding" : landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, firstRun.up && !visibleOnboarding && surfaceNow !== "admin" ? "Connect" : pageLabel, firstRun.up && landing !== "workspace" ? null : statusLabel)}
   </WorkOsPortraits>;
 }
 

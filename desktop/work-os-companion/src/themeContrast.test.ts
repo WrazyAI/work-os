@@ -60,27 +60,9 @@ describe("soft ash theme tokens", () => {
   });
 
   it("overrides every surface group so no group keeps a light-only palette", () => {
-    for (const token of ["dash-ink", "sidebar-ink", "conversation-ink", "tool-ink", "ob-line", "avatar-ink", "wc-bar"]) {
+    for (const token of ["dash-ink", "sidebar-ink", "conversation-ink", "tool-ink", "avatar-ink", "wc-bar"]) {
       expect(darkNames.has(token), `--${token} missing from the dark block`).toBe(true);
     }
-  });
-
-  it("re-materializes every onboarding surface that carries a light literal", () => {
-    for (const selector of [
-      ".guided-onboarding",
-      ".onboarding-workspace > header",
-      ".profile-board section > header",
-      ".phase-actions",
-      ".day-selector button[aria-pressed=\"true\"]",
-      ".archetype-grid button[aria-pressed=\"true\"]",
-      ".provider-line .ok",
-      ".suggestion-note",
-      ".consent-box",
-      ".consent-box small",
-    ]) {
-      expect(darkBlock).toContain(selector);
-    }
-    expect(darkBlock).toContain("background: var(--canvas)");
   });
 
   it("defines all eight chart hues in both materials", () => {
@@ -223,5 +205,22 @@ describe("screenshots panel and suggestion review", () => {
       .filter((rule) => rule.selectors.some((selector) => owned.test(selector)))
       .flatMap((rule) => [...rule.body.matchAll(/(?:^|;)\s*((?:background|color|border)[\w-]*:[^;]*(?:#[0-9a-f]{3,8}\b|rgba?\()[^;]*)/gi)].map((match) => `${rule.selectors.join(", ")} { ${match[1]!.trim()} }`));
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("administration status labels", () => {
+  const admin = readFileSync(resolve(root, "admin/admin.css"), "utf8").replace(/\r\n/g, "\n");
+  const rule = (selector: string) => admin.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
+  const light = tokens(block(":root"));
+
+  it.each([".admin-pill.info", ".admin-pill.observed"])("%s follows the theme and stays readable", (selector) => {
+    expect(rule(selector)).toContain("color: var(--observed);");
+    expect(rule(selector)).toContain("background: var(--observed-soft);");
+    for (const theme of [light, dark]) expect(contrast(theme.get("observed")!, theme.get("observed-soft")!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("prints the clear Concerns button in ink and keeps green for its icon", () => {
+    expect(rule(".admin-concerns-button.is-clear")).toMatch(/\n\s*color: var\(--ink\);/);
+    expect(rule(".admin-concerns-button.is-clear svg")).toContain("color: var(--signal-deep);");
   });
 });

@@ -18,16 +18,37 @@ const across = (width: number, points: Point[]) => {
   const [a, from] = points[next - 1]!, [b, to] = points[next]!;
   return Math.round(from + ((to - from) * (width - a)) / (b - a));
 };
-/** My Day's real layout, which scales with the window. Measured from the page
- *  between 900 and 1920 wide. The board is always drawn at the size of the
+/** The Medium text size (accessibility.css), which My Day's type follows. */
+const MEDIUM = 1.15;
+export const mediumText = () => Number(getComputedStyle(document.documentElement).getPropertyValue("--text-scale")) > 1;
+/** Where the focus card starts below the top of its column, and how tall it is.
+ *  The steps are where the text above it wraps. */
+const FOCUS: Record<"small" | "medium", { on: Point[]; off: Point[]; h: Point[] }> = {
+  small: {
+    on: [[1000, 229], [1200, 232], [1440, 237], [1600, 238]],
+    off: [[919, 337], [920, 319], [1029, 319], [1030, 300], [1169, 302], [1170, 284], [1280, 286], [1440, 289], [1600, 291]],
+    h: [[1200, 178], [1280, 174], [1366, 174], [1440, 190], [1600, 193]],
+  },
+  medium: {
+    on: [[1000, 234], [1100, 235], [1200, 238], [1280, 240], [1440, 244], [1600, 246]],
+    off: [[934, 407], [935, 364], [989, 364], [990, 343], [1104, 344], [1105, 322], [1195, 325], [1280, 327], [1440, 331], [1600, 332]],
+    h: [[1004, 207], [1005, 182], [1204, 182], [1205, 174], [1280, 174], [1366, 191], [1440, 196], [1600, 199]],
+  },
+};
+/** My Day's real layout, which scales with the window and the text size.
+ *  Measured from the page between 900 and 1920 wide. The board is always drawn at the size of the
  *  window, so it becomes the page unchanged. */
-export function layout(width: number, height: number, onShift: boolean) {
-  const page = width - RAIL.w, type = clamp(width * 0.032, 32, 50), line = type * 1.1, head = Math.max(43, line);
+export function layout(width: number, height: number, onShift: boolean, medium = false) {
+  const page = width - RAIL.w, type = clamp(width * 0.032, 32, 50) * (medium ? MEDIUM : 1), line = type * 1.1, head = Math.max(43, line);
   const edge = Math.round(Math.max(Math.min(width * 0.04, height * 0.07, 56), (page - 1260) / 2));
   const top = Math.round(52 + head), mainX = RAIL.w + edge, rightW = Math.round(Math.min(width * 0.25, 316));
   const rightX = width - edge - rightW, mainW = rightX - Math.round(Math.min(width * 0.023, 36)) - mainX;
-  const focus = { x: rightX, y: top + across(width, onShift ? [[1000, 229], [1200, 232], [1440, 237], [1600, 238]] : [[919, 337], [920, 319], [1029, 319], [1030, 300], [1169, 302], [1170, 284], [1280, 286], [1440, 289], [1600, 291]]), w: rightW, h: across(width, [[1200, 178], [1280, 174], [1366, 174], [1440, 190], [1600, 193]]) };
-  const corner = width > 1024 ? 24 : 12;
+  const at = FOCUS[medium ? "medium" : "small"];
+  const focus = { x: rightX, y: top + across(width, at[onShift ? "on" : "off"]), w: rightW, h: across(width, at.h) };
+  // --launcher-inset, and the window sizes that change it, in chat/conversation.css.
+  const corner = width < 900 || height < 760 ? 12 : 24;
+  // The last sheet starts under the focus card, or in a short window over it: it always covers its own part.
+  const foot = Math.min(focus.y + focus.h + 20, height - 74 - corner);
   return {
     width, height, top, mainX, mainW, rightX, rightW, focus, onShift, rail: height <= 785 ? TIGHT : ROOMY,
     title: { x: mainX, y: 26 + (head - line) * 0.4, size: type },
@@ -45,8 +66,8 @@ export function layout(width: number, height: number, onShift: boolean) {
     sheets: {
       you: { x: RAIL.w, y: 0, w: page, h: top - 14 },
       work: { x: RAIL.w, y: top - 14, w: rightX - 11 - RAIL.w, h: height - top + 14 },
-      week: { x: rightX - 11, y: top - 14, w: width - rightX + 11, h: focus.y + focus.h + 20 - top + 14 },
-      privacy: { x: rightX - 11, y: focus.y + focus.h + 20, w: width - rightX + 11, h: height - focus.y - focus.h - 20 },
+      week: { x: rightX - 11, y: top - 14, w: width - rightX + 11, h: foot - top + 14 },
+      privacy: { x: rightX - 11, y: foot, w: width - rightX + 11, h: height - foot },
     } as Record<PartId, Rect>,
   };
 }
@@ -87,10 +108,10 @@ export const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v)
 /** Every position the director needs for one step at one window size. */
 export interface Plan { w: number; h: number; mat: number; matH: number; narrow: boolean; rects: Layout; view: View; otto: Record<PartId | "connect" | "ready", { x: number; y: number; size: number }>; face: Record<PartId, number>; pile: Record<PartId, { x: number; y: number; r: number; s: number }>; upright: View }
 
-export function plan(step: string, w: number, h: number, sheet: number, onShift: boolean): Plan {
+export function plan(step: string, w: number, h: number, sheet: number, onShift: boolean, medium = false): Plan {
   const narrow = w < 760, setup = PART_IDS.includes(step as PartId) || step === "review";
   const mat = setup && !narrow ? w - sheet : w, matH = setup && narrow ? Math.round(clamp(h * 0.4, 190, 330)) : h;
-  const rects = layout(Math.max(w, 900), clamp(h, 640, 1100), onShift);
+  const rects = layout(Math.max(w, 900), clamp(h, 640, 1100), onShift, medium);
   const span = (rects.width + rects.height) * Math.SQRT1_2;
   const flat = (width: number, cx: number, cy: number, tall = h): View => ({ cx, cy, k: Math.min(width / span, tall / (span * 0.588)), tilt: 54, spin: 45 });
   // The finished board leaves room under its near corner for the whole Lift tab.

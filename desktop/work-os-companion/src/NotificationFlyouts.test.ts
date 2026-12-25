@@ -79,7 +79,7 @@ describe("application notification flyouts", () => {
 
   it("removes page-level error outcomes from the app and onboarding surfaces", () => {
     const app = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
-    const onboarding = readFileSync(new URL("./Onboarding.tsx", import.meta.url), "utf8");
+    const onboarding = readFileSync(new URL("./welcome/fields.tsx", import.meta.url), "utf8");
     const debuggerWindow = readFileSync(new URL("./DebugWindow.tsx", import.meta.url), "utf8");
     expect(`${app}\n${onboarding}\n${debuggerWindow}`).not.toContain('className="notice error"');
     expect(onboarding).not.toContain("onboarding-error");

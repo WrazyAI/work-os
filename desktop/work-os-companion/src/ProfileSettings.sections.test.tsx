@@ -16,7 +16,7 @@ beforeEach(async () => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => root.render(<ProfileSettings data={profileSettingsFixture} mode="page" onSave={onSave} onNotify={onNotify} onDirtyChange={onDirtyChange} />));
+  await act(async () => root.render(<ProfileSettings data={profileSettingsFixture} onSave={onSave} onNotify={onNotify} onDirtyChange={onDirtyChange} />));
 });
 afterEach(() => {
   act(() => root.unmount());

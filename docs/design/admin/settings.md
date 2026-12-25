@@ -23,7 +23,9 @@ exclusions, holidays, members, teams, provider connections, and blueprints a
 page each.
 A workspace page says **Workspace settings** above its title and notes that its
 changes apply to everyone. Feature and membership states are switches, not
-native checkboxes. Agent access opens from Session as its own view with a way
+native checkboxes. A connection shows how many accounts are mapped, never a raw
+workspace id, and database status says whether it is up to date, needs an update, or
+could not be checked. Agent access opens from Session as its own view with a way
 back, the same pattern as the employee surface. Pages that need an employee
 record appear only for accounts that have one.
 
@@ -88,13 +90,13 @@ portrait or photo that someone set aside. Portraits are optional: while they loa
 fail, or are unsupported by the server, photos and initials stand in without an
 error on the page.
 
-## Insights exclusions
+## People
 
-**Insights exclusions.** A workspace settings page lists the active people with
-one switch per person. An excluded person stays in the roster and can still
+**People.** This page decides who counts in Insights. A workspace settings page lists the active people with
+one switch per person. On means the person counts. Someone left out stays in the roster and can still
 sign in, but is omitted from the Insights person list, matrix, and every total
 and denominator. Use it for test accounts, shared inboxes, and service
-identities; the default is included. Each switch saves immediately with a
+identities; the default is on. Each switch saves immediately with a
 receipt naming the person and the new state, and a failed save stays visible
 until retried. The page never deactivates, unmaps, or removes the person.
 

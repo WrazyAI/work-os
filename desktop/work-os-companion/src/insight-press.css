@@ -70,7 +70,7 @@
   margin: 0;
   color: var(--press-ink);
   font-family: var(--press-face);
-  font-size: clamp(34px, 3.4vw, 48px);
+  font-size: calc(clamp(34px, 3.4vw, 48px) * var(--text-scale, 1));
   font-weight: 735;
   line-height: 1.1;
   letter-spacing: -0.066em;
@@ -2038,23 +2038,27 @@
   font-size: 13px;
 }
 
+/* The same page state administration prints (.cf-empty in admin/evidence.css):
+   a picture, what happened, and one action. */
 .press-insights .ip-state-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px 22px;
-  padding: 26px 24px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 16px;
+  min-height: min(440px, calc(100dvh - 260px));
+  padding: 36px 24px;
   border: 1px solid var(--press-edge);
   border-radius: 15px;
   background: var(--press-stock);
+  text-align: center;
 }
-
+.press-insights .ip-state-print {
+  width: 190px;
+  height: auto;
+}
 .press-insights .ip-state-card > div {
-  flex: 1 1 300px;
   min-width: 0;
 }
-
 .press-insights .ip-state-card h2 {
   font-size: 22px;
   font-weight: 670;
@@ -2062,8 +2066,9 @@
 }
 
 .press-insights .ip-state-card p {
-  max-width: 60ch;
-  margin-top: 6px;
+  max-width: 52ch;
+  margin: 6px auto 0;
+  text-wrap: balance;
   color: var(--press-soft);
   font-size: 13px;
   line-height: 1.55;

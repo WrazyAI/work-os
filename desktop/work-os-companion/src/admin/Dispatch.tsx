@@ -1,5 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight, RefreshCw, ShieldAlert, TriangleAlert, Users } from "lucide-react";
 import type { AdminReadiness } from "@wrazy/work-os-shared/admin-readiness";
 import { formatWorkOsTime } from "../dateFormat";
@@ -14,6 +13,7 @@ import {
   resolveSelection, sourceRows, teamNow, waitingFor, workday, workdayTrends,
   type Decision, type Selection,
 } from "./dispatchModel";
+import { useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { AdminConcernSummary, AdminOverview, AdminOverviewActivity, AdminSection, AdminSectionFocus } from "./types";
 import "./dispatch.css";
 
@@ -35,6 +35,7 @@ export interface DispatchProps {
   refreshing: boolean;
   onRefresh: () => void;
   viewer?: { personId: string | null; avatarUrl: string | null };
+  memory?: SectionMemory;
   onOpenSection: (section: AdminSection, focus?: AdminSectionFocus) => void;
   onOpenPerson: (personId: string) => void;
   onOpenRecaps: () => void;
@@ -42,17 +43,6 @@ export interface DispatchProps {
 
 const ACTIVITY_PREVIEW = 4;
 const FACES = 5;
-
-/** Where the operator left the desk. Opening a record unmounts this page, so
- * its place waits with the session's query cache and goes when that goes. */
-const PLACE = new WeakMap<QueryClient, { selection: Selection; scroll: number }>();
-
-function scrollerOf(node: HTMLElement | null): Element | null {
-  for (let current = node?.parentElement; current; current = current.parentElement) {
-    if (current.scrollHeight > current.clientHeight && /auto|scroll/.test(getComputedStyle(current).overflowY)) return current;
-  }
-  return document.scrollingElement;
-}
 
 function SnapshotAge({ at }: { at: string }) {
   const now = useNow();
@@ -128,33 +118,25 @@ function Activity({ items, preview, onOpen }: {
   );
 }
 
+const HOVER_REST_MS = 90;
+
 export default function Dispatch(props: DispatchProps) {
   const { data, attention, readiness, concerns, failed, refreshing, onRefresh } = props;
-  const client = useQueryClient();
-  const [selection, setSelection] = useState<Selection>(() => PLACE.get(client)?.selection ?? { code: null, index: 0 });
+  const { slot } = useSection(props.memory);
+  const [selection, setSelection] = useKept<Selection>(slot, "selection", { code: null, index: 0 });
   // The issue the operator last moved to. The inbox animates and announces that
   // one, and stays still when a refresh puts another in its place.
   const [moved, setMoved] = useState<{ code: string; text: string } | null>(null);
   const [panel, setPanel] = useState<DispatchPanel | null>(null);
   const lead = useRef<HTMLElement>(null);
   const photo = useProfileAvatar(useOwnPhotoAllowed() ? props.viewer?.avatarUrl : null);
-  const latest = useRef(selection);
-  latest.current = selection;
-  useLayoutEffect(() => {
-    const saved = PLACE.get(client)?.scroll;
-    const scroller = scrollerOf(lead.current);
-    if (saved && scroller) scroller.scrollTop = saved;
-    return () => {
-      const leaving = scrollerOf(lead.current);
-      PLACE.set(client, { selection: latest.current, scroll: leaving?.scrollTop ?? 0 });
-      // The record being opened starts at its own top, not at this page's place.
-      if (leaving) leaving.scrollTop = 0;
-    };
-  }, [client]);
   // The dialog hands focus back to its trigger. Paging inside it can replace
   // that trigger with another issue's, so focus lands on the inbox instead.
   const wasOpen = useRef(false);
   const pending = useRef<(() => void) | null>(null);
+  // A pointer on its way across the queue does not flip through every issue.
+  const resting = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(resting.current), []);
   useEffect(() => {
     if (!panel && pending.current) {
       const go = pending.current;
@@ -191,9 +173,19 @@ export default function Dispatch(props: DispatchProps) {
   const coverage = queueCoverage(readiness, failed, concerns);
 
   const choose = (next: number) => {
+    window.clearTimeout(resting.current);
     const issue = decisions[next]!;
     setSelection({ code: issue.code, index: next });
     setMoved({ code: issue.code, text: `Issue ${next + 1} of ${decisions.length}: ${issue.title}, ${issue.countLabel}.` });
+  };
+  /** Shows a queue row's issue in the inbox. The row itself is what a screen
+   * reader reads, so this move is not announced a second time. */
+  const preview = (next: number) => {
+    window.clearTimeout(resting.current);
+    const issue = decisions[next];
+    if (!issue || next === index) return;
+    setSelection({ code: issue.code, index: next });
+    setMoved({ code: issue.code, text: "" });
   };
   const step = (by: 1 | -1) => choose((index + by + decisions.length) % decisions.length);
   const act = (decision: Decision) => {
@@ -220,7 +212,7 @@ export default function Dispatch(props: DispatchProps) {
       {failed ? (
         <div className="dp-alert" role="status">
           <TriangleAlert aria-hidden />
-          <span>The overview didn’t refresh. You’re seeing the snapshot from {formatWorkOsTime(data.generatedAt)}.</span>
+          <span>The overview didn’t refresh. You’re seeing the numbers from {formatWorkOsTime(data.generatedAt)}.</span>
           <button type="button" className="dp-link" disabled={refreshing} onClick={onRefresh}><RefreshCw aria-hidden />{refreshing ? "Trying again" : "Try again"}</button>
         </div>
       ) : null}
@@ -268,7 +260,7 @@ export default function Dispatch(props: DispatchProps) {
           {team.total ? <>
             <button type="button" className="dp-count" onClick={() => setPanel({ kind: "team", filter: "on_shift" })}>
               <strong>{team.counts.on_shift}</strong>
-              <span>/ {team.total} on shift{team.counts.paused ? <small>{team.counts.paused} of them paused</small> : null}</span>
+              <span>/ {team.total} on shift{team.counts.paused ? <><i className="dp-sr">, </i><small>{team.counts.paused} paused</small></> : null}</span>
             </button>
             {team.onShift.length ? (
               <div className="dp-faces">
@@ -314,10 +306,19 @@ export default function Dispatch(props: DispatchProps) {
                       className="dp-row dp-queue-row"
                       data-severity={decision.severity}
                       aria-current={position === index ? "true" : undefined}
-                      aria-label={`${decision.title}, ${decision.countLabel}`}
+                      aria-label={`${decision.title}, ${decision.countLabel}. ${decision.action}`}
+                      onFocus={() => preview(position)}
+                      onPointerMove={(event) => {
+                        // Only a real move counts: the inbox can change height
+                        // and slide another row under a pointer that is still.
+                        if (event.pointerType !== "mouse" || !(event.movementX || event.movementY)) return;
+                        window.clearTimeout(resting.current);
+                        resting.current = window.setTimeout(() => preview(position), HOVER_REST_MS);
+                      }}
+                      onPointerLeave={() => window.clearTimeout(resting.current)}
                       onClick={() => {
-                        choose(position);
-                        lead.current?.scrollIntoView({ block: "nearest" });
+                        preview(position);
+                        act(decision);
                       }}
                     >
                       <Icon aria-hidden /><span className="dp-row-main">{decision.title}</span><b>{decision.count.toLocaleString("en-US")}</b><ChevronRight aria-hidden />

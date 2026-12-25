@@ -19,12 +19,25 @@ const knock = (t: number, at: number, size: number) => (t < at ? 0 : size * Math
 
 /** The folder's print, in its own units. */
 export const PRINT = { w: 308, h: 237 };
+/** Where Otto looks out from behind it, eyes clear of the paper. */
+export const PEEK = { x: 64, y: 100 };
 /** The front of the folder. Whatever is dropped in goes behind this. */
 export const FLAP = [[44, 77], [113, 77], [126, 89], [246, 89], [247, 99], [283, 99], [291, 108], [290, 118], [259, 207], [52, 209]] as const;
 
-export function desk(w: number, h: number): Desk {
-  const narrow = w < 780, width = narrow ? Math.min(w * 0.76, h * 0.46) : Math.min(w * 0.47, h * 0.84, 680), high = (width * PRINT.h) / PRINT.w;
-  const x = (narrow ? w * 0.5 : w * 0.705) - width / 2, y = narrow ? h - high - Math.max(56, h * 0.09) : Math.min(h * 0.62 - high / 2, h - high - 24);
+/** How wide a page lying on the desk is, and how much is left above it when it lies at the foot. */
+export const pageWidth = (w: number) => Math.round(clamp(w * 0.46, 420, 620));
+export const above = (h: number) => Math.round(clamp(h * 0.3, 130, 280));
+
+export function desk(w: number, h: number, page = false): Desk {
+  const narrow = w < 780;
+  if (page) {
+    // The folder has what the page leaves it.
+    const room = narrow ? { w, h: above(h) } : { w: w - pageWidth(w), h }, width = narrow ? Math.min(w * 0.46, room.h * 1.06) : Math.min(room.w * 0.86, h * 0.74, 640), high = (width * PRINT.h) / PRINT.w;
+    return { w, h, narrow, folder: { x: (room.w - width) / 2, y: narrow ? room.h - high - 8 : h * 0.54 - high / 2, w: width, h: high }, unit: width / PRINT.w, otto: width * 0.33 };
+  }
+  const width = narrow ? Math.min(w * 0.48, h * 0.62) : Math.min(w * 0.47, h * 0.84, 680), high = (width * PRINT.h) / PRINT.w;
+  // A narrow window has room for the folder beside the foot of the words, not under them.
+  const x = narrow ? w - width - 12 : w * 0.705 - width / 2, y = narrow ? h - high - Math.max(40, h * 0.07) : Math.min(h * 0.62 - high / 2, h - high - 24);
   return { w, h, narrow, folder: { x, y, w: width, h: high }, unit: width / PRINT.w, otto: width * 0.33 };
 }
 
@@ -52,10 +65,24 @@ export function filing(t: number, d: Desk) {
   const size = d.otto, tall = (size * 173) / 160, top = centre.y - pieceH / 2;
   const fall = drop(span(t, 1500, BEATS.land)), under = smooth(span(t, 2230, 2420)), peek = over(span(t, BEATS.seal, 3230), 1.9), behind = t >= 2420;
   const ride = t < BEATS.filed ? lerp(-20, top + 5 * u, fall) : lerp(top + 5 * u, f.y + 203 * u + tall * 0.02, under);
-  const otto = { behind, x: behind ? f.x + 71 * u : f.x + 152 * u, feet: behind ? lerp(f.y + 200 * u + tall * 0.1, f.y + 118 * u, peek) : ride, size, shown: t > 1480 };
+  const otto = { behind, x: behind ? f.x + PEEK.x * u : f.x + 152 * u, feet: behind ? lerp(f.y + 200 * u + tall * 0.1, f.y + PEEK.y * u, peek) : ride, size, shown: t > 1480 };
 
   const sheet = 150 * (1 - over(span(t, BEATS.sheet - 200, BEATS.sheet + 140))), stamp = span(t, BEATS.seal - 170, BEATS.seal);
   return { page, folder, otto, sheet: t < BEATS.sheet - 200 ? 150 : sheet, seal: { size: lerp(2.3, 1, out(stamp)), ink: clamp(stamp * 2.5) } };
+}
+
+/** A new desk is laid down, and an empty folder on it. */
+export const ARRIVING = { floor: 460, choose: 760, end: 1300 };
+export function arriving(t: number, d: Desk) {
+  const top = lerp(d.h, 0, out(span(t, 0, ARRIVING.floor))), enter = over(span(t, 300, 820)), peek = over(span(t, 900, ARRIVING.end - 80), 1.9);
+  return { floor: { x: 0, y: top, w: d.w, h: d.h - top }, folder: { ...d.folder, y: lerp(d.h + 40, d.folder.y, enter) }, squash: 1 - knock(t, 720, 0.07), under: 1 - peek };
+}
+/** Between two pages: the folder goes to its new place, and its paper comes up by what was done. */
+export const TURNING = { end: 720 };
+export const paper = (done: number) => (done <= 0 ? 150 : 96 * (1 - clamp(done)));
+export function turning(t: number, d: Desk, from: Box, was: number, now: number) {
+  const up = over(span(t, 260, 620), now > was ? 1.5 : 0);
+  return { folder: mix(from, d.folder, smooth(span(t, 0, 460))), squash: 1 - (now > was ? knock(t, 560, 0.05) : 0), sheet: Math.max(0, paper(lerp(was, now, up))), seal: now >= 1 ? out(span(t, 540, 660)) : 0 };
 }
 
 /** The desk draws in until it is the card at the top of Overview. */

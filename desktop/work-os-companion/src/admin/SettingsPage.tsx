@@ -25,6 +25,7 @@ import {
   statusLabel,
   updateAdminPerson,
 } from "./data";
+import { evidenceSourceLabel } from "./evidenceModel";
 import type { OrganizationMembershipRow } from "./types";
 import { portraitSubjectKey } from "@wrazy/work-os-shared/portrait";
 import { usePortraitEditor } from "../portraits";
@@ -34,10 +35,10 @@ import { AdminButton, AdminCard, AdminRowsSkeleton, Notice, Pill, SelectField, T
 const FEATURES: Array<{ key: string; label: string; detail: string }> = [
   { key: "employee_companion", label: "Employee workspace", detail: "Plans, updates, EOD reports, and the employee companion login." },
   { key: "desktop_companion", label: "Desktop companion", detail: "The installed app, device sessions, and update delivery." },
-  { key: "screenshot_summaries", label: "Screenshot summaries", detail: "Worktivity frame summaries and retained frames behind the flagged/disputed rule." },
-  { key: "github_evidence", label: "GitHub evidence", detail: "Commits, pull requests, reviews, and workflow runs become output evidence." },
-  { key: "ghl_evidence", label: "GoHighLevel evidence", detail: "Opportunity and appointment activity becomes output evidence." },
-  { key: "seo_mission_control", label: "SEO mission control", detail: "The SEO operations surfaces inside the console." },
+  { key: "screenshot_summaries", label: "Screenshot summaries", detail: "Short descriptions of Worktivity screenshots. The pictures open only for flagged or disputed records." },
+  { key: "github_evidence", label: "GitHub evidence", detail: "Commits, pull requests, reviews, and workflow runs are added as evidence." },
+  { key: "ghl_evidence", label: "GoHighLevel evidence", detail: "Opportunity and appointment activity is added as evidence." },
+  { key: "seo_mission_control", label: "SEO mission control", detail: "The SEO pages in the web console." },
   { key: "voice_input", label: "Voice input & output", detail: "Record → transcribe → review in the composers, and hear recaps read back." },
 ];
 
@@ -149,8 +150,8 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
     onSuccess: (_result, variables) => {
       invalidate();
       notifications.success(
-        `${variables.name} is ${variables.excluded ? "hidden from" : "included in"} Insights.`,
-        variables.excluded ? "Insights exclusion saved" : "Insights exclusion cleared",
+        `${variables.name} is ${variables.excluded ? "left out of" : "counted in"} Insights.`,
+        "Insights updated",
       );
     },
   });
@@ -283,20 +284,20 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
         className="admin-card-status"
         icon={ShieldCheck}
         title={own ? "System health" : "Workspace status"}
-        detail={own ? undefined : "Schema readiness and the workspace database"}
+        detail={own ? undefined : "Whether the workspace database is up to date"}
       >
         {status.isLoading || organization.isLoading ? (
           <AdminRowsSkeleton label="Loading workspace status" rows={1} />
         ) : (
           <div className="admin-chips">
-            <Pill tone={status.data?.schema?.ready ? "ok" : "warn"}>{status.data?.schema?.ready ? "Work OS schema ready" : "Migration required"}</Pill>
+            <Pill tone={status.data?.schema?.ready ? "ok" : "warn"}>{!status.data ? "Database not checked" : status.data.schema?.ready ? "Database up to date" : "Database update needed"}</Pill>
             <Pill>{organization.data?.organization?.name ?? "Workspace"}</Pill>
-            <Pill>slug {organization.data?.organization?.slug || "—"}</Pill>
+            {organization.data?.organization?.slug ? <Pill>Short name: {organization.data.organization.slug}</Pill> : null}
           </div>
         )}
       </AdminCard>
 
-      <AdminCard className="admin-card-features" icon={PlugZap} title={own ? "All members" : "Features"} detail={own ? undefined : "One switch per workspace capability; changes apply to every member"}>
+      <AdminCard className="admin-card-features" icon={PlugZap} title={own ? "All members" : "Features"} detail={own ? undefined : "Turn parts of Work OS on or off for every member"}>
         {organization.isLoading ? <AdminRowsSkeleton label="Loading workspace features" /> : <ul className="admin-feature-list">
           {FEATURES.map((feature) => (
             <li key={feature.key}>
@@ -316,10 +317,10 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
         </ul>}
       </AdminCard>
 
-      <AdminCard className="admin-card-insights" icon={Gauge} title={own ? "Excluded from totals" : "Insights exclusions"} detail={own ? "People left out stay in the roster and can still sign in" : "People left out of Insights and its totals; they stay in the roster and can still sign in"}>
-        <p className="admin-quiet">Use this for test accounts, shared inboxes, or owners who should not be counted in team analytics. Excluded people are omitted from the Insights person list, its matrix, and its totals.</p>
+      <AdminCard className="admin-card-insights" icon={Gauge} title={own ? "Who counts" : "People"} detail={own ? "People left out stay in the roster and can still sign in" : "People left out of Insights and its totals; they stay in the roster and can still sign in"}>
+        <p className="admin-quiet">Turn someone off if they should not count in team analytics, such as a test account, a shared inbox, or an owner. They leave the Insights person list, its matrix, and its totals.</p>
         {people.isLoading ? (
-          <AdminRowsSkeleton label="Loading Insights exclusions" rows={3} leading />
+          <AdminRowsSkeleton label="Loading people in Insights" rows={3} leading />
         ) : people.data?.people?.length ? (
           <ul className="admin-feature-list admin-exclusion-list">
             {people.data.people.map((person) => {
@@ -336,13 +337,13 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
                   <label className="admin-toggle">
                     <input
                       type="checkbox"
-                      checked={excluded}
+                      checked={!excluded}
                       disabled={exclusion.isPending}
-                      onChange={(event) => exclusion.mutate({ id, name, excluded: event.target.checked })}
-                      aria-label={`Exclude ${name} from Insights`}
+                      onChange={(event) => exclusion.mutate({ id, name, excluded: !event.target.checked })}
+                      aria-label={`Count ${name} in Insights`}
                     />
                     <span aria-hidden />
-                    <em>{excluded ? "Excluded" : "Included"}</em>
+                    <em>{excluded ? "Left out" : "Counted"}</em>
                   </label>
                 </li>
               );
@@ -581,29 +582,29 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
         <SettingsErrorNotices errors={[actionCard === "teams" ? action.error : null]} />
       </AdminCard>
 
-      <AdminCard className="admin-card-connections" icon={Cable} title={own ? "Evidence providers" : "Provider connections"} detail="Account mapping is in Evidence → Connections; tokens and webhooks stay in the web console">
+      <AdminCard className="admin-card-connections" icon={Cable} title={own ? "Evidence providers" : "Provider connections"} detail="Match accounts to people in Evidence → Connections. Connect a service in the web console.">
         {connections.isLoading ? (
           <AdminRowsSkeleton label="Loading provider connections" rows={2} />
         ) : (connections.data?.connections ?? []).length ? (
           <ul className="admin-rows spaced">
             {(connections.data?.connections ?? []).map((connection) => (
               <li key={String(connection.id)}>
-                <span>{statusLabel(String(connection.provider ?? "provider"))}<small>{connection.external_workspace_id ? `workspace ${String(connection.external_workspace_id)}` : "no workspace id"}</small></span>
+                <span>{evidenceSourceLabel(String(connection.provider ?? "service"))}</span>
                 <Pill tone={connection.active === false ? "neutral" : "ok"}>{connection.active === false ? "Inactive" : "Active"}</Pill>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="admin-empty-note">No provider connections yet. Connect your evidence providers in the web console.</p>
+          <p className="admin-empty-note">No services connected yet. Connect them in the web console.</p>
         )}
-        <p className="admin-quiet">{(connections.data?.accounts ?? []).length} mapped provider account{(connections.data?.accounts ?? []).length === 1 ? "" : "s"}.</p>
+        <p className="admin-quiet">{(connections.data?.accounts ?? []).length} mapped account{(connections.data?.accounts ?? []).length === 1 ? "" : "s"}.</p>
       </AdminCard>
 
       <AdminCard
         className="admin-card-blueprints"
         icon={PlugZap}
         title={own ? "Starter templates" : "Blueprints"}
-        detail={own ? "One seeded starter is included" : "Reusable task templates. One seeded starter is included."}
+        detail={own ? "One starter is included" : "Reusable task templates. One starter is included."}
         padded={false}
         action={<button
           type="button"

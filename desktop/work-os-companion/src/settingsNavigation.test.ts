@@ -41,7 +41,7 @@ describe("finding a setting", () => {
 describe("settings scope", () => {
   it("files recap follows under Personal and every workspace-wide page under Workspace", () => {
     const pages = adminSettingsPages(true, true);
-    expect(pages).toHaveLength(20);
+    expect(pages).toHaveLength(19);
     const workspace = pages.filter((page) => settingsScope(page) === "workspace").map((page) => page.id);
     expect(workspace).toEqual(["workspace-status", "features", "insights", "holidays", "members", "teams", "connections", "blueprints"]);
     expect(settingsScope(pages.find((page) => page.id === "recap-follows")!)).toBe("personal");

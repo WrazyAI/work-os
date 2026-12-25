@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUp } from "lucide-react";
 import { isReduced, type Behind } from "../behind";
-import { AdvancedConnection, ConnectActions, SignInSteps, useDeparting, useSize, useStepFocus } from "../fields";
+import { useDeparting, useSize, useStepFocus } from "../fields";
 import "./assembly2.css";
-import { FAILURE_COPY, firstName, minutes, type Journey, type SetupStep } from "../setup";
+import { minutes, type Journey } from "../setup";
 import type { MascotMoment, MascotPose } from "../../mascotTypes";
 import { Otto } from "../otto";
-import { PART_IDS, clamp, hole, plan, type PartId, type Rect } from "./geometry";
+import { PART_IDS, clamp, hole, mediumText, plan, type PartId, type Rect } from "./geometry";
 import { Drawing, PART_NAME, PartFace, Printed, Rail } from "./parts";
+import { Built, Start } from "./pages";
 import { Sheet } from "./sheets";
-import { Stage, type Nodes } from "./stage";
+import { Stage, guarded, type Nodes } from "./stage";
 import { InHand } from "./tools";
 import { useSuggestions } from "./useSuggestions";
 import { setSound, sound } from "./sound";
@@ -38,7 +39,7 @@ function markAt(behind: Behind): Rect | null {
 const isPart = (step: string): step is PartId => PART_IDS.includes(step as PartId);
 
 /** My Day is `behind` it, between two layers: the table, and Otto with what he throws. */
-export default function Assembly2({ j, behind, page: myDay, returning = false, leaving: going = false, onSeen, onEnd }: { j: Journey; behind: Behind; page?: (seen: boolean) => ReactNode; returning?: boolean; /** Someone who needed only to sign in: their page is ready, so this goes. */ leaving?: boolean; onSeen?: () => void; onEnd?: () => void }) {
+export default function Assembly2({ j, behind, returning = false, leaving: going = false, onDrawn, onSeen, onEnd }: { j: Journey; behind: Behind; returning?: boolean; /** Someone who needed only to sign in: their page is ready, so this goes. */ leaving?: boolean; /** The old page is up, or won't be. */ onDrawn?: () => void; onSeen?: () => void; onEnd?: () => void }) {
   const [root, { width: w, height: h }] = useSize<HTMLDivElement>();
   useStepFocus(j, root);
   const reduced = isReduced();
@@ -48,7 +49,8 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
   // Leaving for My Day keeps the camera of the screen it was left from.
   const sceneRef = useRef<string>("connect"); if (j.step !== "myday") sceneRef.current = returning && ready ? "review" : j.step;
   const scene = returning ? sceneRef.current : j.step;
-  const p = useMemo(() => plan(scene, w, h, sheet, onShift), [scene, w, h, sheet, onShift]);
+  const medium = mediumText();
+  const p = useMemo(() => plan(scene, w, h, sheet, onShift, medium), [scene, w, h, sheet, onShift, medium]);
   const { rects } = p;
 
   const [landed, setLanded] = useState<PartId[]>([]);
@@ -61,6 +63,8 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
   const [noisy, setNoisy] = useState(false);
   // The reveal: the old page is up, then they choose, then the board builds itself.
   const [up, setUp] = useState<"" | "on" | "fading">(returning && j.step === "connect" ? "on" : "");
+  const [hung, setHung] = useState<HTMLImageElement | null>(null), uncovered = hung !== null || up !== "on";
+  useEffect(() => { if (uncovered) onDrawn?.(); }, [uncovered, onDrawn]);
   const [goal, setGoal] = useState<Goal>("");
   const [said, setSaid] = useState<PartId | null>(null);
   const sheetRef = useRef<HTMLCanvasElement>(null);
@@ -72,7 +76,10 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
   // Otto's place in the corner is empty until he jumps into it.
   const seat = (taken: boolean) => { const art = behind.find<SVGElement>(".conversation-launcher .chat-mascot-art"); if (taken) art?.style.removeProperty("opacity"); else art?.style.setProperty("opacity", "0.14"); };
   const finish = useRef(() => {}), built = useRef(() => {});
-  const [stage] = useState(() => new Stage({
+  // The motion runs outside React. If it stops, the pages carry on without it.
+  const [broken, setBroken] = useState<{ error: unknown } | null>(null);
+  if (broken) throw broken.error;
+  const [stage] = useState(() => guarded(new Stage({
     land: (id) => setLanded((now) => (now.includes(id) ? now : [...now, id])),
     near: setNear,
     mood: (pose, ms = 700) => { window.clearTimeout(moodTimer.current); setMood(pose); moodTimer.current = window.setTimeout(() => setMood(null), ms); },
@@ -84,7 +91,8 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
       if (at === "built") built.current();
     },
     say: setSaid,
-  }, reduced, returning));
+    broken: (error) => setBroken({ error }),
+  }, reduced, returning)));
   stage.reduced = reduced;
 
   /* Everything the director moves */
@@ -103,7 +111,7 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
     void art.decode().then(() => {
       const node = sheetRef.current; if (gone || !node) return;
       const poster = new Poster(node, art, document.documentElement.dataset.theme === "dark");
-      poster.size(node.clientWidth, node.clientHeight);
+      poster.size(node.clientWidth, node.clientHeight); setHung(art);
       if (reduced) { timer = window.setTimeout(() => setUp("fading"), 1100); return; }
       if (loaded) timer = window.setTimeout(() => stage.unveil(poster), 350);
     }, () => { if (!gone) setUp(""); });
@@ -157,7 +165,9 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
     setEnding("raise");
     const box = (query: string): Rect | null => behind.box(query);
     const band = box(".workday-band"), focus = box(".day-focus-strip"), corner = box(".conversation-launcher"), head = markAt(behind), next = box(".up-next");
-    const zones = { you: box(".mast-actions") ?? hole(rects, "you"), work: next ? { ...next, h: next.h + 160 } : hole(rects, "work"), week: band && focus ? { ...band, h: focus.y + focus.h - band.y } : hole(rects, "week"), privacy: corner ?? hole(rects, "privacy") };
+    const zones = { you: box(".mast-actions") ?? hole(rects, "you"), work: next ? { ...next, h: next.h + 160 } : hole(rects, "work"), week: band && focus ? { ...band, h: focus.y + focus.h - band.y } : hole(rects, "week"), privacy: hole(rects, "privacy") };
+    // Otto's corner keeps the size of the card it replaces: in a small window the
+    // launcher under it is only a 48px button, and the card must not show around it.
     // The board is the page only when both were laid out at this window's size.
     const match = Boolean(band && focus && corner) && rects.width === w && rects.height === h;
     seat(false);
@@ -269,7 +279,7 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
       <div className="a2-tab" aria-hidden="true" ref={keep("tab")} hidden={!ready || playing || returning || waits}><i onPointerDown={holdTab}><ArrowUp size={20} strokeWidth={3} />Lift</i></div>
       <div className="a2-otto-shadow" aria-hidden="true" ref={keep("ottoShadow")} />
       {!playing && actor}
-      {up && <PosterSheet canvas={sheetRef} fading={up === "fading"} onPointerDown={holdPage} />}
+      {up && <PosterSheet canvas={sheetRef} art={hung} fading={up === "fading"} onPointerDown={holdPage} />}
       {returning && j.step === "connect" && !goal && !playing && <Choice j={j} up={up !== ""} go={choose} />}
       {goal && said && !playing && <p className="rv-say" key={said} aria-hidden="true">{LANDS[said]}</p>}
       {j.step === "connect" && !returning && <Start j={j} />}
@@ -277,7 +287,6 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
       {(active || (returning && ready && !playing)) && <div className="a2-sheet" key={active ?? "review"} data-part={active ?? "review"} data-left={returning ? 0 : 4 - j.done.length}>{page}</div>}
       {ready && !returning && <Built j={j} open={open} asked={asked} away={ending !== ""} />}
     </>}</div>
-    {myDay?.(over)}
     <div className="a2 wl-top" {...layer}>{!over && <>
       <svg className="a2-ribbon" aria-hidden="true" ref={keep("ribbon")}><path stroke="#ff643a" /><path stroke="#ffc94d" /><path stroke="#344fe4" /></svg>
       {playing && actor}
@@ -287,30 +296,3 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
     </>}</div>
   </div>;
 }
-
-function Start({ j }: { j: Journey }) {
-  const { phase, failure } = j.auth, waiting = phase === "waiting" || phase === "finishing", who = firstName(j.form.name);
-  const copy = phase === "failed" ? FAILURE_COPY[failure!]
-    : phase === "connected" ? { title: `All here${who ? `, ${who}` : ""}.`, body: "This computer is connected. Your parts are on the table." }
-    : waiting ? { title: "Fetching your parts.", body: "Sign in and approve this computer in your browser." }
-    : j.notice ? { title: "Came loose.", body: j.notice }
-    : j.known ? { title: "Welcome back.", body: "Connect this computer to your workspace to pick up where you left off." }
-    : { title: "", body: "Your workday is still a drawing. Connect your workspace, and Otto will help you build it in four parts. Most of them arrive filled in." };
-  return <main className="a2-start">
-    <h1 data-step-heading tabIndex={-1} key={copy.title}>{copy.title || <>Some <em>assembly</em> required.</>}</h1>
-    <p role={phase === "idle" ? undefined : "status"}>{copy.body}</p>
-    {waiting && <SignInSteps j={j} />}
-    <ConnectActions j={j} />
-    {(phase === "idle" || phase === "failed") && <AdvancedConnection j={j} />}
-  </main>;
-}
-
-function Built({ j, open, asked, away }: { j: Journey; open: () => void; asked: boolean; away: boolean }) {
-  return <main className="a2-built" inert={away} data-away={away || undefined}>
-    <h1 data-step-heading tabIndex={-1}>That’s your day, built.</h1>
-    <div role="status"><b>{j.attendance.title}</b><p>{j.attendance.body}</p></div>
-    {j.submitError && <p role="alert">{j.submitError}</p>}
-    <button type="button" className="b-main" disabled={j.entering || asked} onClick={open}>{(j.entering || asked) && <i className="f-busy" aria-hidden="true" />}{j.entering || asked ? "Opening your workspace" : "Open My Day"}</button>
-  </main>;
-}
-export type { SetupStep };

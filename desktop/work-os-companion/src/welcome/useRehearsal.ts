@@ -4,12 +4,14 @@ import type { DebugScenario, OnboardingData } from "../types";
 import type { Details, SuggestRequest } from "@wrazy/work-os-shared/role-suggestions";
 import type { AuthFailure, Journey } from "./setup";
 import type { SetupPatch, SetupStore } from "./useSetupCheck";
+import type { DeskStore } from "./desk/setup";
+import { simulatedStore } from "./desk/store";
 
 /**
- * Signing in and setting up, as a debugger scenario plays them. The scenes and
- * the plain screens get this in place of the app's own actions, so a scenario
- * can go all the way through without a browser opening, a request being made or
- * anything being stored. What happens is kept here until the scenario restarts.
+ * Signing in and setting up, as a debugger scenario plays them. The scenes get
+ * this in place of the app's own actions, so a scenario can go all the way
+ * through without a browser opening, a request being made or anything being
+ * stored. What happens is kept here until the scenario restarts.
  *
  * A trouble happens once, so trying again shows the way out of it. Two last
  * until something is done: being offline, and a browser that never answers.
@@ -30,6 +32,8 @@ export interface Rehearsal {
   submit: (body: Record<string, unknown>) => Promise<void>;
   suggest: Journey["suggest"];
   store: SetupStore;
+  /** A sample workspace for an administrator to set up. */
+  desk: DeskStore;
 }
 
 const OPENING = 600, APPROVING = 2400, SAVING = 350, SENDING = 900, THINKING = 900, THINKING_SLOWLY = 6000;
@@ -41,7 +45,7 @@ const wait = (ms: number, signal?: AbortSignal) => new Promise<void>((done, stop
 const failed = (message: string, status: number | null) => Object.assign(new Error(message), { status });
 
 /** What starts it over. Troubles don't: they can be changed while it plays. */
-const startsWith = (s: DebugScenario) => (s.enabled ? JSON.stringify([s.run, s.authState, s.onboardingState, s.invalidateOnboardingData, s.missingDetails, s.setupLeftAt, s.plainSetup, s.welcome]) : "");
+const startsWith = (s: DebugScenario) => (s.enabled ? JSON.stringify([s.run, s.authState, s.onboardingState, s.invalidateOnboardingData, s.missingDetails, s.setupLeftAt, s.welcome]) : "");
 
 /** A record with these answers in it, as the server would answer. */
 export function withAnswers(data: OnboardingData, answers: SetupPatch & { preferredName?: string; step?: string }): OnboardingData {
@@ -103,6 +107,7 @@ export function useRehearsal(scenario: DebugScenario, onboarding: OnboardingData
   const spent = useRef({ take: 0, on: new Set<string>() }), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), [take]);
 
+  const desk = useMemo(() => simulatedStore(() => latest.current.scenario.setupTrouble), [take]); // eslint-disable-line react-hooks/exhaustive-deps
   const actions = useMemo(() => {
     /** True the first time this trouble is met in this take. */
     const once = (trouble: string) => {
@@ -182,5 +187,5 @@ export function useRehearsal(scenario: DebugScenario, onboarding: OnboardingData
     };
   }, []);
 
-  return { ...actions, take, scenario: now, data, auth, suggest: on && scenario.suggestions === "none" ? undefined : actions.suggest };
+  return { ...actions, desk, take, scenario: now, data, auth, suggest: on && scenario.suggestions === "none" ? undefined : actions.suggest };
 }

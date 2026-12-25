@@ -27,7 +27,9 @@ per-device and are remembered locally rather than synced to the workspace:
   which scales text 15% through one root custom property (`--text-scale`).
   Every px `font-size`, `font` shorthand size, and fixed `line-height` is
   compiled to `calc(px * var(--text-scale))` by the companion's build seam, so
-  text scales without moving layout, icons, or spacing.
+  text scales without moving layout, icons, or spacing. The seam cannot scale a
+  `vw` value, so write a fluid size as
+  `calc(clamp(…) * var(--text-scale, 1))`; it is then left alone and scales once.
 - **Mascot size** — `Large` (default) or `Small`
   (62% of current). One scale rule over the shared art class follows
   `--mascot-scale`, so every surface — chat marks, the thinking trace, hero

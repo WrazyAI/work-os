@@ -23,10 +23,15 @@ backend with invented records (`evidencePreview.ts`). `&state=` takes `sparse`,
 ## Four sections, one set of filters
 
 **Records**, **Coverage**, **Recaps** and **Connections**. Inside Records a quieter
-switch chooses **Records** (the Casefile, the default) or **Employees** (the Cabinet).
+switch chooses **List** (the Casefile, the default) or **By person** (the Cabinet).
 There is no third browsing mode. Search, employee, source, dates and disputed-only
 are shared by every section that can answer them; a section leaves out a filter its
 record cannot use instead of showing one that does nothing.
+
+Below 900px the page keeps search, an icon button for Activity, and one
+[Filters button](../patterns/controls.md#narrow-filters); person, source, dates, kind and
+disputed-only are in its sheet. Below 820px the list has no scroll area of its own: the
+page scrolls, so the header and filters move out of the way of the records.
 
 Records opened from a folder, a coverage count or a recap are scoped *over* the
 page's filters. Back lifts the scope, returns focus to the folder, cell or recap it
@@ -65,7 +70,7 @@ chosen range is longer.
 ## Screenshots
 
 - Queue rows, folders and the reading pane never show or request a frame.
-- A person's own frame loads only after **View frame**.
+- A person's own frame loads only after **View screenshot**.
 - Someone else's frame is offered only when the record is disputed or flagged for
   review, and only after a written reason. The server checks again and logs each view.
 - A frame, a reason or an error never carries over to the next record.
@@ -76,14 +81,14 @@ chosen range is longer.
 GitHub and GoHighLevel each have a sheet with their state, workspace, mapped accounts
 and last event or sync. Other providers are one quiet "Coming soon" line, never a
 blurred mock. Unmapped accounts wait in a queue: account, event count, last activity,
-a person picker, and one **Map & backfill** action that verifies the account and
+a person picker, and one **Map account** action that verifies the account and
 attributes its earlier events. Accounts whose login ends in `[bot]`, or that name a
 known automation actor, are summarised on one line with their event count and never
 offered a person, because mapping one would credit machine work to a teammate.
 
 **Manage repositories** lists the organization's repositories with their webhook
 state; without a repository-management token it shows the manual setup instead.
-Removing a webhook asks a second time. Provider tokens and webhook secrets never reach
+**Disconnect** asks a second time. Provider tokens and webhook secrets never reach
 the client. Ingested GitHub events are default-branch pushes, pull-request open and
 close, submitted reviews, completed workflow runs, deployment status changes, and
 issue open and close; every event carries its repository and actor.

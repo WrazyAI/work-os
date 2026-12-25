@@ -392,11 +392,11 @@ describe("Tasks workspace ordering contract", () => {
 
     expect(markup).toContain('role="toolbar"');
     expect(markup).toContain("Name");
-    expect(markup).toContain("Date Due");
+    expect(markup).toContain("Due date");
     expect(markup).toContain("Status");
     expect(markup).not.toContain("Task queue");
     expect(markup).not.toContain("Scheduled today");
-    expect(markup).toContain("Date Due, sorted descending.");
+    expect(markup).toContain("Due date, sorted descending.");
     expect(markup).toContain("Add task");
 
     const latestDueIndex = markup.indexOf("Soon work");
@@ -685,7 +685,7 @@ describe("Tasks workspace quiet defaults", () => {
     for (const [saveState, note] of [["offline", "Focus queued offline"], ["conflict", "Focus not saved"]]) {
       const markup = workspace({ saveState });
       expect(markup).toContain(note);
-      expect(markup).toContain('aria-label="Retry saving the goal"');
+      expect(markup).toContain('aria-label="Retry saving today’s focus"');
     }
   });
 

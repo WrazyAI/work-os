@@ -247,10 +247,12 @@ export function taskSourceLabel(task: AnyTask): string {
 /** New task: the title and notes are written straight onto the lime card the
  *  task becomes in its panel. Assignees read as names; the full list of people
  *  opens only when someone wants to change them. */
-export function TaskComposerModal({ busy, closing = false, title, description, assignees, options, optionsLoading, onTitle, onDescription, onToggleAssignee, onClose, onSubmit }: {
+export function TaskComposerModal({ busy, closing = false, title, description, dueDate, today, assignees, options, optionsLoading, onTitle, onDescription, onDueDate, onToggleAssignee, onClose, onSubmit }: {
   busy: boolean; closing?: boolean; title: string; description: string; assignees: string[];
+  /** YYYY-MM-DD, or "" for no due date. Saved exactly as shown. */
+  dueDate: string; today?: string;
   options: Array<{ id: string; displayName: string; email: string | null }>; optionsLoading: boolean;
-  onTitle: (value: string) => void; onDescription: (value: string) => void; onToggleAssignee: (id: string) => void;
+  onTitle: (value: string) => void; onDescription: (value: string) => void; onDueDate: (value: string) => void; onToggleAssignee: (id: string) => void;
   onClose: () => void; onSubmit: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -260,8 +262,8 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
   const peopleButtonRef = useRef<HTMLButtonElement | null>(null);
   const peopleId = useId();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const initial = useRef({ title, description, assignees: assignees.join("\u0000") });
-  const dirty = title !== initial.current.title || description !== initial.current.description || assignees.join("\u0000") !== initial.current.assignees;
+  const initial = useRef({ title, description, dueDate, assignees: assignees.join("\u0000") });
+  const dirty = title !== initial.current.title || description !== initial.current.description || dueDate !== initial.current.dueDate || assignees.join("\u0000") !== initial.current.assignees;
   const canSubmit = !busy && title.trim().length > 0;
   const requestClose = useCallback(() => {
     if (busy) return;
@@ -275,10 +277,10 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
   }, []);
   useEffect(() => {
     if (!dirty && !peopleOpen) return;
-    // Escape steps back one layer at a time: the discard question, then the
-    // people list, then the draft itself.
+    // Escape steps back one layer at a time: the calendar, the
+    // discard question, the people list, then the draft itself.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || document.querySelector(".paper-datepicker")) return;
       event.preventDefault();
       event.stopPropagation();
       if (confirmDiscard) setConfirmDiscard(false);
@@ -322,6 +324,11 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
         <div className="task-draft-card">
           <textarea ref={titleRef} className="task-draft-title" autoFocus rows={1} maxLength={240} aria-label="Task title" placeholder="What needs to get done?" value={title} onChange={(event) => onTitle(event.target.value.replace(/\s*\n\s*/g, " "))} />
           <textarea className="task-draft-notes" rows={3} maxLength={20000} aria-label="Notes (optional)" placeholder="Add notes, links, or what done looks like" value={description} onChange={(event) => onDescription(event.target.value)} />
+        </div>
+        <div className="task-draft-due">
+          <span className="task-draft-label" aria-hidden="true">Due date</span>
+          <PaperDatePicker value={dueDate} onChange={onDueDate} label="Due date" placeholder="No due date" today={today} clearable clearLabel="No due date" showIcon disabled={busy} triggerClassName="task-draft-date" />
+          {!dueDate && <p className="task-draft-hint">With no date, it counts as due the day after you create it.</p>}
         </div>
         <fieldset className="task-draft-people">
           <legend>Assigned to</legend>

@@ -5,10 +5,13 @@ import { MascotMark } from "./MascotMark";
 
 export type ConversationLauncherMode = "progress" | "agenda";
 
+const launcherTitle = (mode: ConversationLauncherMode, required: boolean) =>
+  required ? "Update due" : mode === "agenda" ? "Add a task" : "Share an update";
+
 /** What the launcher says and shows. The first-run and redesign scenes draw it
  * too, so it is one component and they cannot fall behind it. */
 export function LauncherFace({ mode, required = false }: { mode: ConversationLauncherMode; required?: boolean }) {
-  const title = required ? "Update due" : mode === "agenda" ? "Add a task" : "Share an update";
+  const title = launcherTitle(mode, required);
   const detail = required
     ? `Tell ${MASCOT.name} what changed`
     : mode === "agenda"
@@ -46,7 +49,9 @@ export const ConversationLauncher = forwardRef<HTMLButtonElement, {
       ref={ref}
       type="button"
       className={`conversation-launcher${mode === "agenda" ? " is-agenda" : ""}${required ? " is-required" : ""}`}
-      aria-label={`Open ${MASCOT.name} ${mode === "agenda" ? "task planner" : "update composer"}`}
+      // A small window shows the face alone, so the words live here too.
+      title={launcherTitle(mode, required)}
+      aria-label={`${required ? "Update due. " : ""}Open ${MASCOT.name} ${mode === "agenda" ? "task planner" : "update composer"}`}
       aria-expanded="false"
       aria-controls="conversation-panel"
       data-conversation-launcher

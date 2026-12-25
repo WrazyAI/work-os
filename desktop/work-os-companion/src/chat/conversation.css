@@ -21,13 +21,18 @@
   --conversation-danger: #b94343;
   --conversation-shadow: 0 24px 70px rgba(18, 21, 18, 0.18);
   --conversation-radius: 18px;
+  /* The closed launcher's height and its distance from the window's corner. A
+     page under it ends --dock-clearance early, so its last row scrolls clear. */
+  --launcher-size: 62px;
+  --launcher-inset: 24px;
+  --dock-clearance: calc(var(--launcher-size) + var(--launcher-inset) + 16px);
 }
 
 [data-conversation-surface="in-app"].progress-dock {
   position: fixed;
   z-index: 90;
-  right: 24px;
-  bottom: 24px;
+  right: var(--launcher-inset);
+  bottom: var(--launcher-inset);
   width: min(328px, calc(100vw - 48px));
   margin: 0 !important;
   filter: none;
@@ -47,13 +52,13 @@
  * task-list rhythm; the assistant only occupies a small, intentional corner
  * until the employee asks for the conversation. */
 .stage.has-dock { padding-bottom: 24px; }
-.stage.has-dock > main { margin-bottom: 0; }
+.stage.has-dock > main { margin-bottom: 0; padding-bottom: var(--dock-clearance); }
 
 /* The closed launcher is Otto's own ticket: the face, one line, one way in. */
 .conversation-launcher {
   display: flex;
   width: 100%;
-  min-height: 62px;
+  min-height: var(--launcher-size);
   align-items: center;
   gap: 9px;
   padding: 8px 9px 8px 10px;
@@ -640,11 +645,6 @@
 }
 
 @media (max-width: 1024px) {
-  [data-conversation-surface="in-app"].progress-dock {
-    right: 12px;
-    bottom: 12px;
-  }
-
   [data-conversation-surface="in-app"].progress-dock.open {
     top: auto;
     right: 12px;
@@ -662,12 +662,6 @@
      screen. This rule used to hand the closed dock the sheet's full viewport
      width, so the launcher stretched across the window as a wide bottom bar over
      the task list and ran into the base of the window. */
-  [data-conversation-surface="in-app"].progress-dock {
-    right: 12px;
-    bottom: 12px;
-    width: min(328px, calc(100vw - 24px));
-  }
-
   [data-conversation-surface="in-app"].progress-dock.open {
     top: auto;
     right: 10px;
@@ -704,9 +698,42 @@
   }
 }
 
+/* A small window has no spare corner for a ticket, so the closed launcher is
+   Otto's face alone: 48px, round, with an orange dot when an update is due. */
+@media (max-width: 899px), (max-height: 759px) {
+  :root {
+    --launcher-size: 48px;
+    --launcher-inset: 12px;
+  }
+  [data-conversation-surface="in-app"].progress-dock:not(.open) { width: var(--launcher-size); }
+  /* The first-run scene draws the same launcher at full size (.a2-launch). */
+  .conversation-launcher:not(.a2-launch) {
+    position: relative;
+    height: var(--launcher-size);
+    justify-content: center;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .conversation-launcher:not(.a2-launch) :is(.conversation-launcher-copy, .conversation-launcher-action) { display: none; }
+  .conversation-launcher:not(.a2-launch) .conversation-launcher-mark { width: 38px; height: 36px; }
+  .conversation-launcher.is-required::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 13px;
+    height: 13px;
+    border: 2px solid var(--relay-lime);
+    border-radius: 50%;
+    background: #c23f17;
+  }
+}
+
 /* The small class moves navigation to a fixed bottom bar; the composer and
    its open sheet rest above it instead of covering the destinations. */
 @media (max-width: 560px) {
+  :root { --dock-clearance: calc(var(--launcher-size) + 72px + env(safe-area-inset-bottom) + 16px); }
+
   [data-conversation-surface="in-app"].progress-dock,
   [data-conversation-surface="in-app"].progress-dock.open {
     bottom: calc(72px + env(safe-area-inset-bottom));

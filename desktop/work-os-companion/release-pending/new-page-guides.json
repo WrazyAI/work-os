@@ -1,0 +1,11 @@
+{
+  "id": "new-page-guides",
+  "type": "feature",
+  "summary": "Page guides and the workspace tour have a new window and short new films of the current app for every page, Payroll included.",
+  "verification": "Ledger 7baba2d8-72c2-4cf6-9b0f-d7d7b8be037b. Guide, tour, settings and registry tests; every clip watched and counted at 60fps; opened in Chromium at 1440x900, 1280x720 and 720x600 in light, dark and reduced motion. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "Page guides are new: short films of today's app that open the first time you visit a page. Reopen one from the ? beside its title.",
+    "Admins: Payroll now has a guide too."
+  ]
+}

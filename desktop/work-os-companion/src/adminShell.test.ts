@@ -5,7 +5,7 @@ import { GUIDE_VIEWS } from "./guideState";
 describe("administration shell dev boot", () => {
   it("activates only in dev", () => {
     expect(isAdminShellBoot("?admin-shell", true)).toBe(true);
-    expect(isAdminShellBoot("?admin-shell&overlay=profile", true)).toBe(true);
+    expect(isAdminShellBoot("?admin-shell&overlay=memory", true)).toBe(true);
     expect(isAdminShellBoot("?admin-shell", false)).toBe(false);
     expect(isAdminShellBoot("?preview-admin", true)).toBe(false);
   });

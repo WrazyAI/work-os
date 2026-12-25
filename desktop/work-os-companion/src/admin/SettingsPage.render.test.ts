@@ -34,6 +34,22 @@ describe("administration settings personal half", () => {
     expect(markup).toContain("Members");
   });
 
+  it("switches a person on when they count in Insights, and off when they are left out", () => {
+    const markup = render(createElement(SettingsPage, { activeCard: "insights" }), (client) => {
+      const current = client.getQueryData<{ people: Array<Record<string, unknown>> }>(adminKeys.people())!;
+      client.setQueryData(adminKeys.people(), { ...current, people: [
+        { ...current.people[0], id: "p-in", display_name: "Counted Person", excluded_from_insights: false },
+        { ...current.people[0], id: "p-out", display_name: "Shared Inbox", excluded_from_insights: true },
+      ] });
+    });
+    const row = (name: string) => /<input[^>]*>.*?<em>(.*?)<\/em>/.exec(markup.slice(markup.indexOf(`<b>${name}</b>`)))!;
+    expect(row("Counted Person")[0]).toContain('aria-label="Count Counted Person in Insights"');
+    expect(row("Counted Person")[0]).toContain("checked");
+    expect(row("Counted Person")[1]).toBe("Counted");
+    expect(row("Shared Inbox")[0]).not.toContain("checked");
+    expect(row("Shared Inbox")[1]).toBe("Left out");
+  });
+
   it("renders per-row password reset controls for active members and disables inactive members", () => {
     const markup = render(createElement(SettingsPage, { activeCard: "members" }), (client) => {
       const current = client.getQueryData<Record<string, any>>(adminKeys.organization());

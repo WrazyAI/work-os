@@ -62,7 +62,7 @@ describe("desktop recap ledger", () => {
     expect(markup).toContain("Reconciliation sheet with three highlighted rows.");
     expect(markup).toContain("GitHub");
     expect(markup).toContain("GoHighLevel");
-    expect(markup).toContain("Provenance");
+    expect(markup).toContain("How this recap was made");
     expect(markup).toContain("4 of 7 frames analyzed");
     expect(markup).not.toMatch(/>\s*(Recap folio|Recap detail|Details &amp; evidence|Work record|Source &amp; provenance)/);
   });
@@ -89,6 +89,6 @@ describe("desktop recap ledger", () => {
   it("keeps the detail panel empty until a recap is picked", () => {
     const markup = renderToStaticMarkup(createElement(RecapLedgerView, { ...props, selected: null, selectedId: null }));
     expect(markup).toContain("Select a recap");
-    expect(markup).not.toContain("Provenance");
+    expect(markup).not.toContain("How this recap was made");
   });
 });

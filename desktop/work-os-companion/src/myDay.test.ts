@@ -23,6 +23,15 @@ const contrast = (first: string, second: string) => {
 };
 
 describe("Paper Trail My Day", () => {
+  it("scales its window-sized type with the text size setting, once", () => {
+    // The build seam only scales px bounds, so a vw size between them ignored it.
+    const fluid = [...css.matchAll(/font(?:-size)?:[^;]*clamp\([^;]*;/g)].map(([rule]) => rule);
+    expect(fluid.length).toBeGreaterThan(3);
+    for (const rule of fluid) expect(rule).toMatch(/calc\(clamp\([^)]*\) \* var\(--text-scale, 1\)\)/);
+    expect(block(".my-day .masthead h1")).toContain("calc(clamp(32px, 3.2vw, 50px) * var(--text-scale, 1))");
+    expect(read("insight-press.css")).toContain("font-size: calc(clamp(34px, 3.4vw, 48px) * var(--text-scale, 1));");
+  });
+
   it("scopes every rule to My Day so other pages keep their look", () => {
     const selectors = css.replace(/@media[^{]*\{/g, "").match(/[^{}]+(?=\{)/g)!.map((entry) => entry.trim()).filter(Boolean);
     expect(selectors.length).toBeGreaterThan(30);

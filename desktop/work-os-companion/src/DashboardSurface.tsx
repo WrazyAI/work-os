@@ -230,7 +230,7 @@ function UpNextRow({ actions, currentDate, busy, taskFlight, onOpenTask, onToggl
   if (next.status === "loading") return <div className="day-hint" role="status">Loading Up next…</div>;
   if (!next.task) return hasTasks ? <p className="day-hint"><Pin size={14} /> Pin a task to put it up next.</p> : null;
   return <section className="up-next" aria-label="Up next">
-    <header><strong>Up next</strong><span>{next.source === "pin" ? "Pinned by you" : `Suggested by ${MASCOT.name}`}</span></header>
+    <header><h2 className="day-heading"><strong>Up next</strong></h2><span>{next.source === "pin" ? "Pinned by you" : `Suggested by ${MASCOT.name}`}</span></header>
     <DashboardTaskRow task={next.task} {...{ actions, currentDate, busy, taskFlight, onOpenTask, onToggleTask }} />
     {next.source === "otto" && <footer>{next.reason}<button type="button" onClick={event => {
       const shell = event.currentTarget.closest("main");
@@ -435,7 +435,7 @@ function WorkdayBand({ model, currentDate, observedOnly = false, children }: { m
                   : phase === "unavailable" ? [] : [["Schedule", "Ready"], ["Remaining", remaining]]} />
           </section>}
           <div className="workday-details-cards">
-            <section className="workday-details-work" aria-labelledby="workday-details-work-title"><h3 id="workday-details-work-title">Work on your plate</h3><dl><div><dt>Completed</dt><dd>{model.metrics.completed}</dd></div><div><dt>Open today</dt><dd>{model.metrics.open}</dd></div><div className={model.metrics.overdue > 0 ? "is-overdue" : undefined}><dt>Overdue</dt><dd>{model.metrics.overdue}</dd></div><div><dt>Carried over</dt><dd>{model.metrics.carryover}</dd></div></dl></section>
+            <section className="workday-details-work" aria-labelledby="workday-details-work-title"><h3 id="workday-details-work-title">Work on your plate</h3><dl><div><dt>Completed</dt><dd>{model.metrics.completed}</dd></div><div><dt>Open</dt><dd>{model.metrics.open}</dd></div><div className={model.metrics.overdue > 0 ? "is-overdue" : undefined}><dt>Overdue</dt><dd>{model.metrics.overdue}</dd></div><div><dt>Carried over</dt><dd>{model.metrics.carryover}</dd></div></dl></section>
             <section className="workday-details-focus" aria-labelledby="workday-details-focus-title"><h3 id="workday-details-focus-title">Today’s focus</h3><p>{model.focus.text}</p><small>{model.focus.source}</small></section>
           </div>
         </div>
@@ -498,7 +498,7 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
         <BandFact value={model.metrics.completed} label="completed" detail="tasks today" review="Review completed tasks" onClick={() => onOpenTasks("completed")} />
       </div></details>
       <section className="day-focus-strip" aria-label="Today’s focus">
-        <span className="day-focus-kicker"><Target size={12} aria-hidden="true" /> Today’s focus</span>
+        <h2 className="day-heading day-focus-kicker"><Target size={12} aria-hidden="true" /> Today’s focus</h2>
         <button type="button" className="day-focus-copy" onClick={onOpenFocus} title="Edit today’s focus">
           <span>{model.focus.text}</span>
           <Pencil size={12} aria-hidden="true" />
@@ -519,7 +519,7 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
       <UpNextRow {...{ actions, currentDate, busy, taskFlight, onOpenTask, onToggleTask }} hasTasks={tasks.some(t => !t.completed)} />
       <section className="dashboard-panel work-queue-panel" aria-label="Work queue">
         <header className="work-queue-header is-static">
-          <h3>First moves</h3>
+          <h2>First moves</h2>
           <div className="work-queue-actions">
             <button className="dashboard-inline-link" onClick={() => onOpenTasks("today")}>View all tasks <ChevronRight size={14} aria-hidden="true" /></button>
           </div>
@@ -600,7 +600,7 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
         <BandFact value={model.metrics.carryover} label="carried over" detail="older open work" review="Review tasks carried over from earlier workdays" onClick={onOpenCarryover} />
       </div></details>
       <section className="day-focus-strip" aria-label="Today’s focus">
-        <span className="day-focus-kicker"><Target size={12} aria-hidden="true" /> Today’s focus</span>
+        <h2 className="day-heading day-focus-kicker"><Target size={12} aria-hidden="true" /> Today’s focus</h2>
         <button type="button" className="day-focus-copy" onClick={onOpenFocus} title="Edit today’s focus">
           <span>{model.focus.text}</span>
           <Pencil size={12} aria-hidden="true" />
@@ -620,6 +620,7 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
     <div className="dashboard-body">
       <UpNextRow {...{ actions, currentDate, busy, taskFlight, onOpenTask, onToggleTask }} hasTasks={tasks.some(t => !t.completed)} />
       <section className="dashboard-panel work-queue-panel" aria-label="Work queue">
+        <h2 className="sr-only">Workday tasks</h2>
         <header className="work-queue-header">
           <div className="work-queue-tabs" role="tablist" aria-label="Workday tasks">
             {tabs.map((item, index) => <button key={item.id} ref={(node) => { tabRefs.current[index] = node; }} type="button" role="tab" id={`work-queue-tab-${item.id}`} aria-controls="work-queue-list" aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1} className={tab === item.id ? "active" : ""} onClick={() => setTab(item.id)} onKeyDown={onTabKeyDown}>{item.label} <em>{item.count}{item.id !== "today" && !carryOverTotals && backlogPaging?.hasMore ? " loaded" : ""}</em></button>)}

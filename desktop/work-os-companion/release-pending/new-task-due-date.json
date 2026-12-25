@@ -1,0 +1,10 @@
+{
+  "id": "new-task-due-date",
+  "type": "fix",
+  "summary": "The New task dialog has a due date, and a new task shows exactly the date it is saved with.",
+  "verification": "Ledger 0cecf9e8-a38c-40f4-8916-73c341444310. taskDocket.interaction.test.tsx; checked in Chromium light, dark and 720x600. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "You can now set a due date when you add a task, and the task shows the date it is saved with."
+  ]
+}

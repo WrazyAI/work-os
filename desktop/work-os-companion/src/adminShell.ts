@@ -24,7 +24,7 @@ import { EMPTY_GUIDE_STATE, GUIDE_VIEWS, type GuideState } from "./guideState";
  */
 export const ADMIN_SHELL_PARAM = "admin-shell";
 
-export const ADMIN_SHELL_OVERLAYS = ["whats-new", "profile", "guide", "memory", "task-composer"] as const;
+export const ADMIN_SHELL_OVERLAYS = ["whats-new", "guide", "memory", "task-composer"] as const;
 export type AdminShellOverlay = (typeof ADMIN_SHELL_OVERLAYS)[number];
 
 export const ADMIN_SHELL_NOTIFICATION_STATES = ["populated", "empty", "loading", "error"] as const;

@@ -1,5 +1,6 @@
 import { workProfileCatalog } from "@wrazy/work-os-shared/onboarding";
 import type { DayData, DebugOnboardingDetail, DebugScenario, OnboardingData } from "./types";
+import { POLICY } from "./welcome/setup";
 
 export const ALL_ONBOARDING_DETAILS: Array<{ key: DebugOnboardingDetail; label: string; owner: "employee" | "manager" }> = [
   { key: "consentProvided", label: "Consent not accepted", owner: "employee" },
@@ -39,7 +40,6 @@ export const DEFAULT_DEBUG_SCENARIO: DebugScenario = {
   setupTrouble: "none",
   suggestions: "works",
   returning: false,
-  plainSetup: false,
   welcome: null,
   run: 0,
 };
@@ -92,8 +92,8 @@ export const DEBUG_PRESETS: DebugPreset[] = [
   { id: "first_launch", group: "First run", label: "First launch", description: "Someone new: sign in, set up, and arrive in My Day.", scenario: signedOut },
   { id: "setup_resumed", group: "First run", label: "Back halfway through setup", description: "They left at their week. Earlier answers are still in place.", scenario: { ...settingUp, setupLeftAt: "week" } },
   { id: "profile_missing", group: "First run", label: "Incomplete onboarding", description: "Signed in, with every answer blank and nothing filled in for them.", scenario: { ...settingUp, invalidateOnboardingData: true } },
+  { id: "admin_setup", group: "First run", label: "New administrator", description: "Administration for the first time: people, teams, what is recorded, then Overview. Nothing is changed.", scenario: { ...settledIn, returning: false, welcome: "setup" } },
   { id: "signing_back_in", group: "First run", label: "Signing back in", description: "Setup is finished, so signing in goes straight to My Day.", scenario: { ...settledIn, syncBypass: true, authState: "unauthenticated" } },
-  { id: "setup_plain", group: "First run", label: "Plain screens", description: "The same setup, as shown when the scene can't be drawn.", scenario: { ...signedOut, plainSetup: true } },
   { id: "signin_no_answer", group: "Sign-in trouble", label: "No answer from the browser", description: "After 20 seconds it offers other ways in. Reopening the browser signs in.", scenario: { ...signedOut, signIn: "no_answer" } },
   { id: "signin_browser", group: "Sign-in trouble", label: "Browser didn't open", description: "The first try fails. The second works.", scenario: { ...signedOut, signIn: "browser" } },
   { id: "signin_expired", group: "Sign-in trouble", label: "Approval expired", description: "Approved too late. The second try works.", scenario: { ...signedOut, signIn: "expired" } },
@@ -106,6 +106,8 @@ export const DEBUG_PRESETS: DebugPreset[] = [
   { id: "setup_submit_fails", group: "Setup trouble", label: "Setup can't be finished", description: "The last step fails once, with every answer kept.", scenario: { ...lastPage, setupTrouble: "submit_fails" } },
   { id: "setup_lost_reply", group: "Setup trouble", label: "The answer was lost", description: "Setup was finished but the reply never came. It checks, then carries on.", scenario: { ...lastPage, setupTrouble: "lost_reply" } },
   { id: "setup_wrong_email", group: "Setup trouble", label: "Wrong work email", description: "The workspace has another address, so it goes back to ask for it.", scenario: { ...lastPage, setupTrouble: "wrong_email" } },
+  { id: "admin_setup_fails", group: "Setup trouble", label: "New administrator: a change isn't saved", description: "The first change fails and says so. Trying again works.", scenario: { ...settledIn, returning: false, welcome: "setup", setupTrouble: "save_fails" } },
+  { id: "admin_setup_offline", group: "Setup trouble", label: "New administrator: offline", description: "Nothing can be changed, and they can still go on to Overview.", scenario: { ...settledIn, returning: false, welcome: "setup", setupTrouble: "offline" } },
   { id: "setup_ideas_down", group: "Setup trouble", label: "Suggestions unavailable", description: "Choose Something else and describe a role: Otto can't help, and setup still finishes.", scenario: { ...settingUp, setupLeftAt: "work", suggestions: "down" } },
   { id: "welcome_employee", group: "Welcomes", label: "Redesign welcome: My Day", description: "What an employee who knew the old look sees once.", scenario: { ...settledIn, syncBypass: true, welcome: "employee" } },
   { id: "welcome_admin", group: "Welcomes", label: "Redesign welcome: Administration", description: "What an administrator sees once. Opens Administration in the main window.", scenario: { ...settledIn, welcome: "admin" } },
@@ -127,7 +129,7 @@ export const DEBUG_PRESETS: DebugPreset[] = [
 
 function onboardingFixture(): OnboardingData {
   return {
-    policy: { version: "debug-v1", purpose: "Local scenario preview", assurance: "No server data is changed.", dataCategories: [] },
+    policy: { version: "debug-v1", purpose: POLICY.purpose, assurance: POLICY.assurance, dataCategories: [] },
     onboardingRequired: false,
     employeeComplete: true,
     employeeRequirements: {
@@ -176,7 +178,7 @@ function onboardingFixture(): OnboardingData {
     status: "complete", submittedAt: new Date().toISOString(),
     draft: { step: "connected", updatedAt: new Date().toISOString(), revision: 1 },
     breakPolicy: { worktivityAuthoritative: false },
-    screenshotPolicy: { retention: "30 day encrypted retention", limitation: "Not a productivity signal", sensitiveCapture: "Sensitive captures are deleted" },
+    screenshotPolicy: { retention: POLICY.retention, limitation: POLICY.limitation, sensitiveCapture: POLICY.sensitive },
     catalog: workProfileCatalog(),
   };
 }

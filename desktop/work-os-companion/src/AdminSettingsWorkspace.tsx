@@ -9,14 +9,14 @@ import type { PersonalSettingsProps } from "./PersonalSettings";
 export type AdminSettingsPageId = SettingsPageId | "workspace-status" | "features" | "insights" | "holidays" | "members" | "teams" | "connections" | "blueprints" | "recap-follows";
 
 const ADMIN_PAGES: SettingsNavPage<AdminSettingsPageId>[] = [
-  { id: "workspace-status", label: "Workspace status", group: "Workspace", icon: ShieldCheck, description: "Schema readiness and the workspace database.", keywords: ["status", "schema", "database", "workspace"] },
-  { id: "features", label: "Features", group: "Workspace", icon: SlidersHorizontal, description: "One switch per workspace capability; changes apply to every member.", keywords: ["features", "capabilities", "switches"] },
-  { id: "insights", label: "Insights exclusions", group: "Workspace", icon: Gauge, description: "Choose who is left out of Insights and its totals while staying in the roster.", keywords: ["insights", "exclude", "hidden", "test accounts", "analytics", "people"] },
+  { id: "workspace-status", label: "Workspace status", group: "Workspace", icon: ShieldCheck, description: "Whether the workspace database is up to date.", keywords: ["status", "schema", "database", "workspace"] },
+  { id: "features", label: "Features", group: "Workspace", icon: SlidersHorizontal, description: "Turn parts of Work OS on or off for every member.", keywords: ["features", "capabilities", "switches"] },
+  { id: "insights", label: "People", group: "Workspace", icon: Gauge, description: "Choose who counts in Insights and its totals. Everyone stays in the roster.", keywords: ["insights", "exclude", "exclusions", "hidden", "test accounts", "analytics", "people"] },
   { id: "holidays", label: "Holidays", group: "Workspace", icon: CalendarOff, description: "Days off for everyone. Reminders and flags rest, and anyone can still clock in.", keywords: ["holidays", "days off", "closure", "calendar", "reminders", "flags", "late"] },
   { id: "members", label: "Members", group: "Workspace", icon: Users, description: "Who belongs to the workspace and the role each person can open.", keywords: ["members", "roles", "access", "people"] },
-  { id: "teams", label: "Teams", group: "Workspace", icon: UsersRound, description: "Teams scope what managers can review and what planning groups.", keywords: ["teams", "managers", "groups"] },
-  { id: "connections", label: "Connections", group: "Integrations", icon: Cable, description: "Provider connections and mapped evidence accounts.", keywords: ["connections", "providers", "github", "worktivity", "nifty"] },
-  { id: "blueprints", label: "Blueprints", group: "Integrations", icon: PlugZap, description: "Reusable task templates the workspace can generate from.", keywords: ["blueprints", "templates", "tasks"] },
+  { id: "teams", label: "Teams", group: "Workspace", icon: UsersRound, description: "Teams decide what managers can review and how planning is grouped.", keywords: ["teams", "managers", "groups"] },
+  { id: "connections", label: "Connections", group: "Integrations", icon: Cable, description: "The services that send evidence to Work OS.", keywords: ["connections", "providers", "github", "worktivity", "nifty"] },
+  { id: "blueprints", label: "Blueprints", group: "Integrations", icon: PlugZap, description: "Reusable task templates for the workspace.", keywords: ["blueprints", "templates", "tasks"] },
 ];
 
 const ADMIN_CARD_BY_PAGE: Partial<Record<AdminSettingsPageId, AdminSettingsCardId>> = {

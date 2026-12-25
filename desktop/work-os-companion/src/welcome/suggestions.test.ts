@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { validateArchetypeSelection } from "@wrazy/work-os-shared/onboarding";
-import { issuesFor, PERSONAS, type Form } from "../onboarding-studio/journey";
+import { SAMPLE_FORM } from "./sampleForm";
+import { issuesFor, type Form } from "./setup";
 import { addSpecialty, detailsKey, draft, draftFromAnswers, drafting, offer, picksOf, promptFor, readDetails, readRequest, readSpecialties, recalled } from "./suggestions";
 
-const base: Form = { ...PERSONAS.new.form, archetypeId: "custom", customRole: "Event production", specialtyIds: [], items: [], removed: [] };
+const base: Form = { ...SAMPLE_FORM, archetypeId: "custom", customRole: "Event production", specialtyIds: [], items: [], removed: [] };
 const week = { responsibility: ["Run the door", "Book crew"], deliverable: ["Run sheets"], evidence: ["Shared calendars"] };
 const labels = (form: Form) => form.items.map((item) => item.label);
 const pick = (form: Form, name: string): Form => ({ ...form, specialtyIds: [...form.specialtyIds, form.offered.find((entry) => entry.name === name)!.id] });

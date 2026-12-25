@@ -90,11 +90,19 @@ The closed in-app state is a compact Otto launcher fixed to the lower-right
 viewport corner and outside page flow. It never leaves an empty input shell
 behind or consumes task-list space.
 
+In a window under 900px wide or 760px tall the launcher is a 48px round button
+showing Otto alone. Its wording moves to the accessible name and tooltip, and an
+orange dot (with "Update due" in the name) replaces the written cue. Every page
+with a launcher ends with `--dock-clearance` of padding, the launcher's height
+and inset plus 16px, so the last row always scrolls clear of it. Size the
+launcher through `--launcher-size` and `--launcher-inset`; notifications read
+the same values to stay above it.
+
 The open state is a bounded paper sheet, approximately 480px wide and 680px
 tall at desktop, with safe insets on narrow screens. Header, thread, and
 auto-growing composer are one coherent surface. The composer row carries only
-the add menu, the field, and the send/record control; the day's goal lives in
-the Focus tab rather than as a third control in the row, and the placeholder
+the add menu, the field, and the send/record control; today's focus has its own
+editor rather than a third control in the row, and the placeholder
 fits on one line at the sheet's width. The thread is the only scrolling
 region on the chat tab. The sheet closes on Escape and returns focus to the
 launcher; the floating window does the same and returns focus to Otto.

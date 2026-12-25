@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ConnectScreen, LoadingScreen } from "./App";
+import { LoadingScreen } from "./App";
 import { BootOverlay, BOOT_STAGE_COPY } from "./BootHandoff";
 import { PaperTrail } from "./PaperTrail";
 import { vaultFailureFrom } from "./vaultGate";
@@ -41,7 +41,7 @@ function Crash({ message }: { message: string }): never {
   throw new Error(message);
 }
 
-/** Visual review states for the pre-app surfaces: loader, connect, failed, and
+/** Visual review states for the pre-app surfaces: loader, failed, and
  * the two local-vault recovery screens. The vault screens are the ones an
  * in-place macOS update can land on — the Keychain item no longer matches the
  * new build — so they are reviewable without a packaged app. */
@@ -53,21 +53,6 @@ export default function LoadingPreview() {
   }
   if (state === "admin-switch") return <HandoffPreview from="admin_loading" />;
   if (state === "admin") return <PaperTrail deck="admin" stage={BOOT_STAGE_COPY.admin_loading} />;
-  if (state === "connect" || state === "connecting") {
-    return <ConnectScreen apiBase="https://app.wrazyhq.com" setApiBase={() => undefined} connecting={state === "connecting"} onConnect={() => undefined} onSave={async () => undefined} />;
-  }
-  if (state === "connect-signed-out") {
-    // A stored device session that expired or was rejected: the connect screen
-    // has to say so, because the workspace is no longer available on it.
-    return <ConnectScreen
-      apiBase="https://app.wrazyhq.com"
-      setApiBase={() => undefined}
-      connecting={false}
-      onConnect={() => undefined}
-      onSave={async () => undefined}
-      notice="This device's connection expired, so I signed it out. Connect it again to keep working — nothing you filed is lost."
-    />;
-  }
   if (state === "vault-confirm") {
     return <LoadingScreen
       failed

@@ -49,6 +49,12 @@ html.window-chrome-active body {
   isolation: isolate;
 }
 
+/* Without the app's own title bar there is no frame to fill, so it covers the window. */
+.window-chrome-stage[data-bare] {
+  position: fixed;
+  inset: 0;
+}
+
 .window-chrome-stage[data-welcome] .task-modal-backdrop {
   visibility: hidden;
 }
@@ -91,10 +97,6 @@ html.window-chrome-active body {
   min-height: calc(100vh - var(--app-frame-top));
 }
 
-.window-chrome-content .guided-onboarding {
-  height: calc(100vh - var(--app-frame-top));
-}
-
 @media (min-width: 561px) {
   .window-chrome-content :is(.sidebar-nav, .settings-sidebar) {
     height: calc(100vh - var(--app-frame-top));
@@ -105,6 +107,11 @@ html.window-chrome-active body {
 /* Preserve the caption's layout slot while Paper Trail covers the entire
    window. Visibility also removes the hidden controls from the tab order. */
 .window-chrome-frame:has(.boot-overlay) > :is(.wc-bar, .update-strip-slot) {
+  visibility: hidden;
+}
+
+/* With the caption hidden there is nothing for the unfocused link to wait behind. */
+.window-chrome-frame:has(.boot-overlay) .skip-link:not(:focus-visible) {
   visibility: hidden;
 }
 

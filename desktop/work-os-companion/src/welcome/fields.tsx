@@ -6,10 +6,6 @@ import { isReduced } from "./behind";
 import type { Journey } from "./setup";
 import { FAILURE_COPY, firstName } from "./setup";
 
-export function useReduced() {
-  return isReduced();
-}
-
 /** Tracks an element's box so artwork can be laid out in real pixels. */
 export function useSize<T extends HTMLElement>(): [RefObject<T | null>, { width: number; height: number }] {
   const ref = useRef<T>(null);
@@ -30,9 +26,11 @@ export function useSize<T extends HTMLElement>(): [RefObject<T | null>, { width:
 const live = (root: HTMLElement | null, selector: string) => [...(root?.querySelectorAll<HTMLElement>(selector) ?? [])].find((node) => !node.closest("[inert]"));
 
 /** Moves the reading position when the step changes, and to a field that needs
- *  an answer. Never on first paint, which would steal the window's focus. */
-export function useStepFocus(j: Pick<Journey, "step" | "problem">, root: RefObject<HTMLElement | null>) {
-  const first = useRef(true);
+ *  an answer. Never on first paint, which would steal the window's focus, unless
+ *  this took over from a page that had it (`taking`) and that page is gone. */
+export function useStepFocus(j: Pick<Journey, "problem"> & { step: string }, root: RefObject<HTMLElement | null>, taking = false) {
+  // Asked while drawing, when the page being replaced is still there.
+  const [had] = useState(() => taking && !!document.activeElement?.closest(".wl")), first = useRef(!had);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     const frame = requestAnimationFrame(() => live(root.current, "[data-step-heading]")?.focus({ preventScroll: true }));
@@ -72,14 +70,14 @@ export function rove(event: KeyboardEvent<HTMLElement>) {
   if (next) { event.preventDefault(); next.focus(); }
 }
 
-export function Problem({ j, field }: { j: Journey; field: string }) {
+export function Problem({ j, field }: { j: Pick<Journey, "problem">; field: string }) {
   if (j.problem?.field !== field) return null;
   return <p className="f-problem" id={`problem-${field}`} role="alert"><CircleAlert size={15} aria-hidden="true" />{j.problem.message}</p>;
 }
-export const invalid = (j: Journey, field: string) => (j.problem?.field === field ? { "aria-invalid": true, "aria-describedby": `problem-${field}` } as const : {});
+export const invalid = (j: Pick<Journey, "problem">, field: string) => (j.problem?.field === field ? { "aria-invalid": true, "aria-describedby": `problem-${field}` } as const : {});
 
 /** Two frames of status: what is saved and, when it is not, what that means. */
-export function SaveNote({ j }: { j: Journey }) {
+export function SaveNote({ j }: { j: Pick<Journey, "save"> & Partial<Pick<Journey, "resolveConflict" | "retrySave">> }) {
   const text = { saved: "Saved", saving: "Saving", offline: "Offline. Saved on this computer and sent when you’re back.", conflict: "Changed on another device.", failed: "Not saved. Your change is still here." }[j.save];
   return <span className="f-save" data-state={j.save} role="status"><i aria-hidden="true" /><span>{text}</span>{j.save === "conflict" && <button type="button" onClick={j.resolveConflict}>Load latest</button>}{j.save === "failed" && j.retrySave && <button type="button" onClick={j.retrySave}>Try again</button>}</span>;
 }
@@ -118,32 +116,6 @@ export function TimezonePicker({ value, onChange, j, label = "Timezone", inline 
     </ul>}
     <Problem j={j} field="timezone" />
   </div>;
-}
-
-/** A disclosure that opens over the page and gives focus back when it closes. */
-export function Slip({ label, trigger, children, className = "", wide = false, ...rest }: { label: string; trigger: ReactNode; children: (close: () => void) => ReactNode; className?: string; wide?: boolean } & Record<string, unknown>) {
-  const [open, setOpen] = useState(false);
-  const [shift, setShift] = useState(0);
-  const root = useRef<HTMLSpanElement>(null);
-  const button = useRef<HTMLSpanElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const close = () => { setOpen(false); button.current?.focus(); };
-  useEffect(() => {
-    if (!open) return;
-    const box = panel.current!.getBoundingClientRect();
-    const over = box.right - (document.documentElement.clientWidth - 16);
-    setShift(over > 0 ? -over : box.left < 16 ? 16 - box.left : 0);
-    (panel.current!.querySelector<HTMLElement>('[aria-checked="true"], [aria-pressed="true"]') ?? panel.current!.querySelector<HTMLElement>("button, input"))?.focus();
-    const away = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
-    document.addEventListener("pointerdown", away);
-    return () => { document.removeEventListener("pointerdown", away); setShift(0); };
-  }, [open]);
-  return <span className={`slip ${className}`} ref={root} onKeyDown={(event) => { if (event.key === "Escape" && open) { event.stopPropagation(); close(); } }}
-    onBlur={(event) => { if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
-    {/* A real button cannot wrap across lines, and these sit inside a sentence. */}
-    <span role="button" tabIndex={0} ref={button} className="slip-trigger" aria-expanded={open} aria-haspopup="dialog" aria-label={label} onClick={() => setOpen(!open)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setOpen(!open); } }} {...rest}>{trigger}</span>
-    {open && <div ref={panel} className="slip-panel" data-wide={wide || undefined} role="dialog" aria-label={label} style={{ marginLeft: shift }}>{children(close)}</div>}
-  </span>;
 }
 
 /** Says it copied only once it has. */

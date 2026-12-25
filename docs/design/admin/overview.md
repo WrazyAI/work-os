@@ -44,15 +44,20 @@ employee concern, and the details panel says so.
 
 **After a refresh.** Selection follows the issue's code. When the selected issue
 has been handled, the desk moves to whatever now holds its place. It does not
-animate, announce, or move focus. Opening a record and coming back restores the
-selected issue and the scroll position.
+animate, announce, or move focus. Choosing a queue row with the pointer, Enter or Space opens its record. Resting the
+pointer on a row, or moving focus to it, shows it in the lime panel first, quietly.
+Opening a record and coming back restores the
+selected issue and the scroll position, through the memory every section shares
+([Returning to a section](shell.md#returning-to-a-section)).
 
 **An empty queue.** "No decisions waiting" appears only when the snapshot,
 setup check and concern summary have all answered. Otherwise the panel says "No
 decisions found so far" and names the check that is missing.
 
-**Team now.** People on shift out of everyone, with paused people counted as on
-shift, then paused, off shift and not observed. Attendance is provider-confirmed
+**Team now.** People on shift out of everyone, then paused, off shift and not
+observed. The four groups never overlap: a paused person is counted as paused, not as
+on shift, here, in the panel, in People and in the notifications summary
+(`onShiftNow`). Attendance is provider-confirmed
 context, never a productivity signal. Missing attendance stays **Not observed**
 and is never turned into off shift. An observation older than ten minutes is
 labelled last known. The panel filters by state, adds search above twelve

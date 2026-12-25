@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { ProfileSettings } from "./ProfileSettings";
-import { profilePreviewData } from "./ProfilePreview";
+import { profilePreviewData } from "./profilePreviewData";
 import { SettingsContent } from "./SettingsContent";
 import { SettingsSidebar } from "./SettingsSidebar";
 import { useSettingsNavigation } from "./settingsNavigation";
@@ -15,7 +15,7 @@ export default function SettingsWorkspacePreview() {
   const [theme, setTheme] = useState<ThemePreference>("dark");
   const [updateChannel, setUpdateChannel] = useState<UpdateChannel>("stable");
   const [busy, setBusy] = useState(false);
-  const nav = useSettingsNavigation(true);
+  const nav = useSettingsNavigation(true, updateChannel === "nightly");
   const profileData = useMemo(() => profilePreviewData(), []);
 
   useEffect(() => {
@@ -49,10 +49,9 @@ export default function SettingsWorkspacePreview() {
           pages={nav.pages}
           hasPersonalRecord
           adminOttoSettings={undefined}
-          profileSettings={<ProfileSettings data={profileData} mode="page" busy={false} onSave={async () => undefined} onNotify={() => undefined} />}
+          profileSettings={<ProfileSettings data={profileData} busy={false} onSave={async () => undefined} onNotify={() => undefined} />}
           tourScope="employee"
           onReplayTour={() => undefined}
-          onOpenProfile={() => undefined}
           autoStart
           onAutoStart={() => undefined}
           soundFeedbackEnabled={false}

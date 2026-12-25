@@ -5,7 +5,7 @@ const PHASES: { phase: NonNullable<PayrollReview["run"]>["progress"]["phase"]; l
   { phase: "recaps", label: "Recaps" },
   { phase: "activity", label: "Activity" },
   { phase: "evidence", label: "Evidence" },
-  { phase: "classify", label: "Frames" },
+  { phase: "classify", label: "Screenshots" },
   { phase: "days", label: "Days" },
   { phase: "briefs", label: "Briefs" },
 ];
@@ -22,7 +22,7 @@ export function PayrollProgress({ record }: { record: PayrollReview }) {
     <h3 id="payroll-progress-title">{rebuilding ? "New draft in progress" : "Audit in progress"}</h3>
     <p>{rebuilding ? "The previous revision stays hidden until this draft is ready." : "Reading evidence and building the payroll review."}</p>
     <div role="status" aria-live="polite">
-      <p className="pr-progress-now">{progress.status === "queued" ? "Queued. Waiting for the payroll worker." : progress.message}</p>
+      <p className="pr-progress-now">{progress.status === "queued" ? "Queued. It has not started yet." : progress.message}</p>
       <div className="pr-progress-track" data-busy={percent === null || undefined} aria-hidden="true">
         <i style={percent === null ? undefined : { transform: `scaleX(${percent / 100})` }} />
       </div>
@@ -34,7 +34,7 @@ export function PayrollProgress({ record }: { record: PayrollReview }) {
       </ol>
       <p className="pr-progress-counts">
         {progress.days > 0 ? <span><b>{progress.daysDone}/{progress.days}</b> days</span> : null}
-        {progress.framesClassified > 0 ? <span><b>{progress.framesClassified}</b> frames classified</span> : null}
+        {progress.framesClassified > 0 ? <span><b>{progress.framesClassified}</b> screenshots analyzed</span> : null}
         {progress.framesReused > 0 ? <span><b>{progress.framesReused}</b> reused</span> : null}
         {progress.findings > 0 ? <span><b>{progress.findings}</b> flags</span> : null}
         {progress.remaining > 0 ? <span><b>{progress.remaining}</b> recaps pending</span> : null}

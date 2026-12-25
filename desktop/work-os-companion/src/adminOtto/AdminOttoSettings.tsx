@@ -630,7 +630,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
 
                   {state.savedPeopleError ? (
                     <div className="settings-follow-error" role="alert">
-                      <p>Saved employee names could not be loaded. Your saved choices are still retained.</p>
+                      <p>Saved employee names could not be loaded. Your choices are still saved.</p>
                       <p className="settings-follow-quiet">{state.savedPeopleError}</p>
                       <button type="button" className="quiet-action" onClick={() => void controller.retrySavedPeople()}>
                         Retry saved names
@@ -706,7 +706,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                       </div>
                       {state.directoryError && state.directory.length ? (
                         <div className="settings-follow-error" role="alert">
-                          <p>The next directory page could not be loaded. The employees already shown and your follows are unchanged.</p>
+                          <p>More employees could not be loaded. The ones already shown and your follows are unchanged.</p>
                           <p className="settings-follow-quiet">{state.directoryError}</p>
                           <button type="button" className="quiet-action" onClick={() => void controller.retryDirectory()}>Retry directory</button>
                         </div>
@@ -716,8 +716,8 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                 </div>
               ) : (
                 <p className="settings-follow-note">
-                  Choosing Selected saves only the people you tick. Choosing none saves an explicit
-                  empty list, never All.
+                  With Selected, you follow only the people you tick. If you tick no one, you
+                  follow no one.
                 </p>
               )}
 

@@ -256,7 +256,7 @@ export function evidenceWhoNote(row: EvidenceRow): string {
   }
   if (evidenceGhlRelation(row) === "automation") return "Automation is never credited to an employee.";
   if (row.source === "github") return "The GitHub account is mapped to this person. The event is attributed to that account, not to a task completion.";
-  if (row.source === "worktivity") return "Observed device activity. A frame does not establish what the person was thinking, completing, or intending.";
+  if (row.source === "worktivity") return "Observed device activity. A screenshot does not show what the person was thinking, completing, or intending.";
   if (row.source !== "ghl") return "The record is linked to this person. It is not proof that any task was completed.";
   return "The actor is who the provider says performed it. Ownership is context, never proof of an action.";
 }
@@ -264,7 +264,7 @@ export function evidenceWhoNote(row: EvidenceRow): string {
 export function evidenceContentLabel(row: EvidenceRow): string {
   if (row.ghl?.contentAvailability === "available") return "Body available in GoHighLevel";
   if (row.ghl?.contentAvailability === "on_demand") return "Body available on demand in GoHighLevel";
-  if (row.source === "worktivity") return "Private retained frame";
+  if (row.source === "worktivity") return "Private screenshot";
   return "Metadata only";
 }
 

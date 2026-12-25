@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Activity, AudioLines, BookOpen, Bot, Bug, CalendarDays, ChevronRight, Download, Info, KeyRound, Layers, Mic, Palette, Power, RefreshCw, RotateCcw, SlidersHorizontal, UserRound, Volume2 } from "lucide-react";
+import { Activity, AudioLines, BookOpen, Bot, Bug, ChevronRight, Download, Info, KeyRound, Layers, Mic, Palette, Power, RefreshCw, RotateCcw, SlidersHorizontal, UserRound, Volume2 } from "lucide-react";
 import { SessionSettings } from "./SessionSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { MemorySummary } from "./MemorySettings";
@@ -14,7 +14,7 @@ import type { PersonalSettingsProps } from "./PersonalSettings";
 
 /** One page in the settings workspace. `blocks` are the existing settings
  * groups rendered inside that page, in order. */
-export type SettingsPageId = "profile" | "workday" | "session" | "general" | "appearance" | "voice" | "otto" | "guides" | "diagnostics" | "reset" | "about";
+export type SettingsPageId = "profile" | "session" | "general" | "appearance" | "voice" | "otto" | "guides" | "diagnostics" | "reset" | "about";
 export type SettingsBlockId = SettingsPageId | "recap" | "memory";
 
 export type SettingsNavPage<T extends string = string> = {
@@ -25,6 +25,8 @@ export type SettingsNavPage<T extends string = string> = {
   description: string;
   keywords: string[];
   requiresPersonalRecord?: boolean;
+  /** Troubleshooting tools: administrators, and anyone on a Nightly build. */
+  requiresDiagnostics?: boolean;
 };
 
 export type SettingsPageMeta = SettingsNavPage<SettingsPageId> & {
@@ -35,18 +37,12 @@ export const SETTINGS_PAGES: SettingsPageMeta[] = [
   {
     id: "profile", label: "Profile", group: "Account", icon: UserRound,
     description: "Identity, schedule, privacy, notifications, and your work profile.",
-    keywords: ["name", "photo", "email", "timezone", "language", "time format", "schedule", "working days", "breaks", "privacy", "notifications", "work profile"],
+    keywords: ["name", "photo", "email", "timezone", "language", "time format", "schedule", "workday", "working days", "attendance", "breaks", "privacy", "notifications", "check-ins", "check ins", "work profile"],
     requiresPersonalRecord: true, blocks: ["profile"],
   },
   {
-    id: "workday", label: "Workday", group: "Account", icon: CalendarDays,
-    description: "What Work OS records about your workday.",
-    keywords: ["check-ins", "check ins", "evidence", "attendance", "workday"],
-    requiresPersonalRecord: true, blocks: ["workday"],
-  },
-  {
     id: "session", label: "Session", group: "Account", icon: KeyRound,
-    description: "Your signed-in account and queued updates.",
+    description: "Your signed-in account and updates waiting to sync.",
     keywords: ["sign out", "account", "offline", "queue", "sync", "session", "agent access", "tokens", "api"],
     blocks: ["session"],
   },
@@ -82,9 +78,9 @@ export const SETTINGS_PAGES: SettingsPageMeta[] = [
   },
   {
     id: "diagnostics", label: "Diagnostics", group: "Data & privacy", icon: Activity,
-    description: "Open the scenario debugger or export a redacted diagnostics archive.",
-    keywords: ["debugger", "diagnostics", "export", "logs"],
-    blocks: ["diagnostics"],
+    description: "Troubleshooting tools and a report to share with support.",
+    keywords: ["debugger", "diagnostics", "export", "logs", "redacted", "support"],
+    requiresDiagnostics: true, blocks: ["diagnostics"],
   },
   {
     id: "reset", label: "Reset", group: "Data & privacy", icon: RotateCcw,
@@ -102,22 +98,13 @@ export const SETTINGS_PAGES: SettingsPageMeta[] = [
 
 /** The flat order retained by the embedded administration settings page. */
 export const FLAT_SETTINGS_BLOCKS: SettingsBlockId[] = [
-  "profile", "general", "recap", "voice", "guides", "appearance", "workday", "session", "memory", "diagnostics", "reset",
+  "profile", "general", "recap", "voice", "guides", "appearance", "session", "memory", "diagnostics", "reset",
 ];
 
 export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & PersonalSettingsProps): ReactNode {
   switch (block) {
     case "profile":
-      if (!props.hasPersonalRecord) return null;
-      if (props.profileSettings) return props.profileSettings;
-      return <section className="settings-group" aria-labelledby="settings-profile-title">
-        <header className="settings-group-head"><h3 id="settings-profile-title">Profile settings</h3></header>
-        <section className="settings-panel">
-          <Setting title="Workspace settings" detail="Name, photo, workday preferences, notifications, privacy, and work profile.">
-            <button type="button" className="quiet-action" onClick={props.onOpenProfile}>Open profile settings <ChevronRight size={14} /></button>
-          </Setting>
-        </section>
-      </section>;
+      return props.hasPersonalRecord ? props.profileSettings ?? null : null;
 
     case "general":
       return <><section className="settings-group" aria-labelledby="settings-device-title">
@@ -211,16 +198,6 @@ export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & 
         onMascotSize={props.onMascotSize}
       />;
 
-    case "workday":
-      if (!props.hasPersonalRecord) return null;
-      return <section className="settings-group" aria-labelledby="settings-workday-title">
-        <header className="settings-group-head"><h3 id="settings-workday-title">Daily routine</h3></header>
-        <section className="settings-panel">
-          <Setting title="Scheduled check-ins" detail="Check-ins appear with Otto when they're due. Snooze them from the floating companion."><span className="status-chip">Avatar</span></Setting>
-          <Setting title="Evidence" detail="Output evidence is temporarily hidden while the surface is being prepared."><span className="status-chip">Hidden</span></Setting>
-        </section>
-      </section>;
-
     case "session":
       return <SessionSettings
         queueCount={props.queueCount}
@@ -251,8 +228,8 @@ export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & 
       return <section className="settings-group" aria-labelledby="settings-diagnostics-title">
         <header className="settings-group-head"><h3 id="settings-diagnostics-title">Troubleshooting</h3></header>
         <section className="settings-panel">
-          <Setting title="Scenario debugger" detail="Open the diagnostics window. Ctrl+Shift+D"><button type="button" className="quiet-action" onClick={props.onOpenDebugger}><Bug size={15} /> Open</button></Setting>
-          <Setting title="Export diagnostics" detail="Create a redacted ZIP of recent events. Tokens and queue bodies stay out."><button type="button" className="quiet-action" onClick={props.onExportDiagnostics}>Export</button></Setting>
+          <Setting title="Diagnostics window" detail="Open the troubleshooting tools. Ctrl+Shift+D"><button type="button" className="quiet-action" onClick={props.onOpenDebugger}><Bug size={15} /> Open</button></Setting>
+          <Setting title="Export diagnostics" detail="Save a ZIP of recent app events with private details removed. Access tokens and the text of waiting updates are left out."><button type="button" className="quiet-action" onClick={props.onExportDiagnostics}>Export</button></Setting>
         </section>
       </section>;
 

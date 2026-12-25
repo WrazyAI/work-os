@@ -10,7 +10,8 @@
 /* Folder, page and Otto share one stack: Otto (when behind), back, page, Otto, front. */
 .wd-scene { position: absolute; z-index: 3; inset: 0; pointer-events: none; perspective: 2400px; }
 .wd-folder { position: absolute; transform-origin: 50% 87%; } .wd-folder.is-back { z-index: 2; } .wd-folder.is-front { z-index: 4; }
-.wd-folder svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* Overview caps its own picture (dispatch.css .dp-print). Here the box decides. */
+.wd .wd-folder svg { display: block; width: 100%; height: 100%; max-height: none; margin: 0; overflow: visible; }
 .wd-folder .dp-print-seal { transform-box: fill-box; transform-origin: center; }
 .is-front :is(.dp-print-seal, .dp-print-sheet) { visibility: hidden; }
 .wd[data-clear] .dp-print-seal, .wd[data-clear] .dp-print-sheet { visibility: hidden; }
@@ -55,3 +56,33 @@
   .wd-moved { right: 0; justify-content: flex-start; padding: 8px 22px 22px; } .wd-moved > .b-main { position: sticky; bottom: 0; align-self: stretch; flex: none; justify-content: center; box-shadow: 0 0 0 10px var(--desk), 0 24px 0 10px var(--desk); } .wd-moved h1 { font-size: 30px; }
 }
 :root[data-motion="reduced"] .wd :is(.wd-choice > *, .wd-moved, .wd-clipping) { animation: none; }
+
+/* Someone new to it. Their pages are the ones setup uses everywhere (assembly2.css). */
+.wd { --cut: #ff643a; }
+.wd.wl-top > .a2-sheet { pointer-events: auto; animation: wd-page 420ms var(--out) backwards; } @keyframes wd-page { from { transform: translateX(36px); opacity: 0; } }
+.wd .a2-sheet { box-shadow: -1.5px 0 0 #191b16 !important; } .wd .a2-sheet :focus-visible { outline-color: var(--ring); }
+.wd .a2-sheet .b-main { border-radius: 12px; background: var(--ink); color: var(--paper); } :root[data-theme="dark"] .wd .a2-sheet .b-main { color: var(--paper); }
+.wd-form { display: flex; flex: 1; flex-direction: column; min-height: 0; } .wd-form > footer { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 14px; min-height: 82px; padding: 14px clamp(24px, 7cqi, 60px); border-top: 1.5px solid var(--ink); }
+.wd-add { margin-top: 26px; } .wd-add > label { font-size: 14px; font-weight: 660; } .wd-add > div { display: flex; gap: 8px; margin-top: 7px; }
+.wd-sheet :is(input:not([type="checkbox"]), select) { min-width: 0; min-height: 46px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--field); color: var(--ink); font-size: 15px; font-weight: 560; } .wd-add input { flex: 1; }
+.wd-sheet select:disabled { opacity: 0.6; }
+.wd-add button[type="submit"] { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 46px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--ink); color: var(--paper); font-size: 15px; font-weight: 640; } .wd-add button:disabled { opacity: 0.6; }
+.wd-people { margin-top: 6px; } .wd-people li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 58px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.wd-people li > .f-problem { grid-column: 1 / -1; } .wd-people span b, .wd-people span small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wd-people span { min-width: 0; } .wd-people b { font-size: 15px; font-weight: 640; line-height: 1.3; } .wd-people small { color: var(--ink-2); font-size: 13px; }
+.wd-people em, .wd-people .b-text { color: var(--ink-2); font-size: 14px; font-style: normal; } .wd-people [data-waiting] .b-text { color: var(--ink); } .wd-people select { max-width: 190px; min-height: 42px; font-size: 14px; }
+.wd-face-of { display: block; } .wd-face-of .dp-person { display: grid; overflow: hidden; width: 36px; aspect-ratio: 1; place-items: center; border-radius: 50%; font-style: normal; } .wd-face-of :is(svg, img) { display: block; width: 100%; height: 100%; }
+.wd-teams li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 200px); align-items: center; gap: 4px 16px; padding: 14px 0; border-bottom: 1px solid var(--rule); } .wd-teams li:first-child { border-top: 1px solid var(--rule); }
+.wd-teams h3 { font-size: 17px; font-weight: 700; letter-spacing: -0.035em; } .wd-teams p { color: var(--ink-2); font-size: 14px; line-height: 1.4; } .wd-teams label span { display: block; margin-bottom: 3px; color: var(--ink-2); font-size: 13px; } .wd-teams select { width: 100%; }
+.wd-teams :is(.wd-note, .f-problem) { grid-column: 1 / -1; } .wd-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 14px; margin-top: 6px; padding: 8px 12px; border-radius: 10px; background: var(--lime); color: #191b16 !important; } .wd-note .b-text { color: #191b16; font-weight: 640; }
+.wd-records > div { padding: 15px 0; border-bottom: 1px solid var(--rule); } .wd-records > div:first-child { border-top: 1px solid var(--rule); } .wd-records .a2-fine { margin-top: 16px; }
+.wd-none { display: grid; justify-items: start; gap: 14px; margin-top: 26px; } .wd-none p { max-width: 44ch; } .wd-none .b-quiet { border-color: var(--ink); color: var(--ink); }
+.wd-wait { display: grid; gap: 12px; margin-top: 30px; } .wd-wait i { height: 46px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 8%, transparent); } .wd-wait i:nth-child(n + 3) { opacity: 0.55; }
+.wd-choice .wd-gaps { display: grid; gap: 10px; margin: 0; } .wd-gaps ul { display: grid; gap: 5px; } .wd-gaps li { display: grid; grid-template-columns: 24px 1fr; align-items: baseline; font-size: 18px; font-weight: 660; letter-spacing: -0.03em; } .wd-gaps li::before { content: ""; width: 11px; height: 11px; border: 2px solid currentColor; border-radius: 3px; }
+.wd.is-still { background: none; } .wd.is-still .wd-choice { max-height: 100%; overflow: auto; }
+@container (max-width: 779px) {
+  .wd .a2-sheet { top: var(--mat-h); left: 0; width: 100%; box-shadow: 0 -1.5px 0 #191b16 !important; } .wd.is-still .a2-sheet { top: 0; }
+  .wd.wl-top > .a2-sheet { animation-name: wd-page-up; } .wd-form > footer { min-height: 70px; padding-block: 10px; }
+}
+@keyframes wd-page-up { from { transform: translateY(28px); opacity: 0; } }
+@container (max-width: 520px) { .wd-add > div { flex-wrap: wrap; } .wd-add input { flex-basis: 100%; } .wd-add select { flex: 1; } .wd-teams li { grid-template-columns: minmax(0, 1fr); } }
+:root[data-motion="reduced"] .wd.wl-top > .a2-sheet { animation: none; }

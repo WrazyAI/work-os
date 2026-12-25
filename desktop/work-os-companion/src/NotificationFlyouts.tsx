@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AlertTriangle, Check, Info, X } from "lucide-react";
 import { MascotMark } from "./chat/MascotMark";
 
@@ -199,12 +199,53 @@ function useVisibleMaximum(): number {
   return short ? MAX_VISIBLE_NOTIFICATIONS - 1 : MAX_VISIBLE_NOTIFICATIONS;
 }
 
+/** Side panels keep to one edge and the cards move to the other. */
+const SIDE_PANELS = ".work-os-side-panel, .admin-drawer, .admin-recap-folio";
+
+function centredDialogOpen(): boolean {
+  return [...document.querySelectorAll('[aria-modal="true"], dialog[open]')].some((dialog) => !dialog.matches(SIDE_PANELS));
+}
+
+/** Setup or a welcome is over the whole page. A card under it can't be seen. */
+const covered = () => document.querySelector("[data-welcome]") !== null;
+
+/** While a centred dialog is up, the cards that were already waiting when it
+ * opened; null while there is none. "all" while the page is covered. Only watches when there is a card to place. */
+function useCardsBehindDialog(notifications: AppNotification[]): ReadonlySet<string> | "all" | null {
+  const [behind, setBehind] = useState<ReadonlySet<string> | "all" | null>(null);
+  const before = useRef<ReadonlySet<string>>(new Set());
+  useLayoutEffect(() => {
+    if (!notifications.length) {
+      before.current = new Set();
+      setBehind(null);
+      return;
+    }
+    const check = () => {
+      if (covered()) { setBehind("all"); return; }
+      if (centredDialogOpen()) { setBehind(before.current); return; }
+      before.current = new Set(notifications.map((notification) => notification.id));
+      setBehind(null);
+    };
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-modal", "open", "data-welcome"] });
+    return () => observer.disconnect();
+  }, [notifications]);
+  return behind;
+}
+
 export function NotificationFlyouts({ notifications, onDismiss, onClear }: {
   notifications: AppNotification[];
   onDismiss: (id: string) => void;
   onClear?: () => void;
 }) {
-  const ordered = useMemo(() => orderNotifications(notifications), [notifications]);
+  const behindDialog = useCardsBehindDialog(notifications);
+  /** A dialog's buttons are never covered: cards wait until it closes. A new
+   * failure is most likely the dialog's own, so it shows, away from them. */
+  const isHeld = (notification: AppNotification) => behindDialog !== null
+    && (behindDialog === "all" || notification.tone !== "error" || behindDialog.has(notification.id));
+  const everyCard = useMemo(() => orderNotifications(notifications), [notifications]);
+  const ordered = everyCard.filter((notification) => !isHeld(notification));
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -240,8 +281,8 @@ export function NotificationFlyouts({ notifications, onDismiss, onClear }: {
   }, [onDismiss, ordered]);
 
   return (
-    <section className="notification-flyouts" aria-label="Application notifications" data-paused={paused ? "true" : "false"}>
-      {ordered.map((notification) => <ReceiptTimer key={notification.id} notification={notification} paused={paused} clocks={clocks} onDismiss={handleDismiss} />)}
+    <section className="notification-flyouts" aria-label="Application notifications" data-paused={paused ? "true" : "false"} data-over-dialog={behindDialog ? "true" : undefined}>
+      {everyCard.map((notification) => <ReceiptTimer key={notification.id} notification={notification} paused={paused || isHeld(notification)} clocks={clocks} onDismiss={handleDismiss} />)}
       {ordered.length > 0 && (
         <div
           ref={listRef}

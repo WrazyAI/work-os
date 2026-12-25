@@ -46,11 +46,13 @@ import { ClearPrint, LedgerPrint } from "./DocketArt";
 import { formatDay, shiftDay, weekDays, weekLabel, weekStart } from "./docketDates";
 import { LayoutSwitch, WeekCalendar, type DayCount, type DocketLayout } from "./DocketWeek";
 import { PersonPrint } from "./DispatchArt";
+import { FilterField, FilterSheet, useCompactAdmin } from "./FilterSheet";
 import { Picker } from "./Picker";
 import RecapLedger from "./RecapLedger";
 import { TaskDrawer } from "./TaskDrawer";
 import { EMPTY_TASK_DRAFT, TaskFormDrawer, TaskRemovalDialog, type TaskDraft } from "./TaskForms";
 import { taskPeople, taskRoster } from "./TaskPeople";
+import { recordState, useCloseIfGone, useKept, useSection, type SectionMemory } from "./sectionMemory";
 import { TaskRecordViewSwitch, useTaskRecordView } from "./TaskRecordView";
 import { TaskRow, TaskTableHead, type TaskRowActions } from "./TaskRow";
 import { AdminButton, Notice } from "./ui";
@@ -86,14 +88,21 @@ interface TasksPageProps {
   initialRecapView?: boolean;
   viewerPersonId?: string;
   onOpenEvidence?: (personId: string) => void;
+  memory?: SectionMemory;
+  recapsMemory?: SectionMemory;
 }
+
+/** The week on screen belongs to the day it was opened. */
+const newDay = (values: SectionMemory["values"]) => { values.delete("week"); values.delete("day"); };
 
 /** Tasks & Recaps: the Docket. One ledger with a summary above it, or the same
  * records on a week calendar. Filters and sorting belong to the page, so they
  * hold while the layout changes. */
-export default function TasksPage({ initialRecapId, initialRecapView = false, viewerPersonId, ...tasks }: TasksPageProps = {}) {
+export default function TasksPage({ initialRecapId, initialRecapView = false, viewerPersonId, memory, recapsMemory, ...tasks }: TasksPageProps = {}) {
   const recordView = useTaskRecordView(initialRecapView || initialRecapId ? "recaps" : "tasks");
-  const [layout, setLayout] = useState<DocketLayout>("list");
+  const { slot, returning } = useSection(memory, newDay);
+  const { slot: recapSlot, returning: recapsReturning } = useSection(recapsMemory, newDay);
+  const [layout, setLayout] = useKept<DocketLayout>(slot, "layout", "list");
   const [creating, setCreating] = useState(false);
   // Held here so an unfinished task also survives a visit to Recaps.
   const [draft, setDraft] = useState<TaskDraft>(EMPTY_TASK_DRAFT);
@@ -110,13 +119,15 @@ export default function TasksPage({ initialRecapId, initialRecapView = false, vi
         {recaps ? null : <button type="button" className="dk-add" onClick={() => setCreating(true)}><Plus size={18} aria-hidden /><span>Add task</span></button>}
       </div>
       {recaps
-        ? <RecapLedger viewerPersonId={viewerPersonId} layout={layout} initialRecapId={initialRecapId} initialPersonId={tasks.initialPersonId} />
-        : <Tasks {...tasks} layout={layout} creating={creating} onCreating={setCreating} draft={draft} onDraft={setDraft} />}
+        ? <RecapLedger viewerPersonId={viewerPersonId} layout={layout} initialRecapId={initialRecapId} initialPersonId={tasks.initialPersonId} memory={recapSlot} returning={recapsReturning} />
+        : <Tasks {...tasks} slot={slot} returning={returning} layout={layout} creating={creating} onCreating={setCreating} draft={draft} onDraft={setDraft} />}
     </div>
   );
 }
 
-function Tasks({ layout, creating, onCreating, draft, onDraft: setDraft, initialTaskId, initialPersonId, initialFilter, initialSort = null, onOpenEvidence }: Omit<TasksPageProps, "viewerPersonId" | "initialRecapId" | "initialRecapView"> & {
+function Tasks({ slot, returning, layout, creating, onCreating, draft, onDraft: setDraft, initialTaskId, initialPersonId, initialFilter, initialSort = null, onOpenEvidence }: Omit<TasksPageProps, "viewerPersonId" | "initialRecapId" | "initialRecapView" | "memory" | "recapsMemory"> & {
+  slot: SectionMemory;
+  returning: boolean;
   layout: DocketLayout;
   creating: boolean;
   onCreating: (open: boolean) => void;
@@ -129,17 +140,18 @@ function Tasks({ layout, creating, onCreating, draft, onDraft: setDraft, initial
   // effective-due status, so the summary and the pills cannot disagree.
   const today = todayIso();
   const calendar = layout === "calendar";
+  const compact = useCompactAdmin();
 
-  const [filter, setFilter] = useState<TaskFilter>(initialFilter ?? "open");
-  const [personId, setPersonId] = useState(initialPersonId ?? "");
-  const [projectId, setProjectId] = useState("");
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<TaskSortState | null>(initialSort);
-  const [week, setWeek] = useState(() => weekStart(today));
-  const [day, setDay] = useState("");
+  const [filter, setFilter] = useKept<TaskFilter>(slot, "filter", initialFilter ?? "open");
+  const [personId, setPersonId] = useKept(slot, "personId", initialPersonId ?? "");
+  const [projectId, setProjectId] = useKept(slot, "projectId", "");
+  const [search, setSearch] = useKept(slot, "search", "");
+  const [query, setQuery] = useState(search.trim());
+  const [sort, setSort] = useKept<TaskSortState | null>(slot, "sort", initialSort);
+  const [week, setWeek] = useKept(slot, "week", () => weekStart(today));
+  const [day, setDay] = useKept(slot, "day", "");
   /** The open task, last; its parents before it, so a subtask can go back. */
-  const [trail, setTrail] = useState<string[]>(initialTaskId ? [initialTaskId] : []);
+  const [trail, setTrail] = useKept<string[]>(slot, "trail", initialTaskId ? [initialTaskId] : []);
   const [assigning, setAssigning] = useState(false);
   const [assigneeDraft, setAssigneeDraft] = useState<string[] | null>(null);
   /** Changes whenever another assignee edit begins, so a slow save can only
@@ -198,6 +210,8 @@ function Tasks({ layout, creating, onCreating, draft, onDraft: setDraft, initial
     enabled: !!selectedId,
     staleTime: 30_000,
   });
+
+  useCloseIfGone(returning, selectedId, recordState(detail), () => setTrail([]));
 
   const loadedTasks = useMemo(() => {
     // An insert during offset paging can move a row across the page boundary.
@@ -359,7 +373,7 @@ function Tasks({ layout, creating, onCreating, draft, onDraft: setDraft, initial
     setAssigning(assign);
     setAssigneeDraft(null);
     setActionError(null);
-  }, []);
+  }, [setTrail]);
   /** Seed the editor from the record acted on. The due date is the recorded
    * one, never the day-after-creation default the row displays. */
   const openEdit = useCallback((task: AdminTaskRow) => {
@@ -497,7 +511,7 @@ function Tasks({ layout, creating, onCreating, draft, onDraft: setDraft, initial
       </section>
     )}
 
-    <div className="dk-toolbar">
+    <div className={`dk-toolbar${compact ? " is-compact" : ""}`}>
       <div className="dk-views" role="group" aria-label="Task views">
         {TASK_VIEWS.map((view) => (
           <button key={view.value} type="button" aria-pressed={filter === view.value} onClick={() => setFilter(view.value)}>
@@ -509,9 +523,10 @@ function Tasks({ layout, creating, onCreating, draft, onDraft: setDraft, initial
         <Search size={16} aria-hidden />
         <input type="search" value={search} placeholder="Search tasks" aria-label="Search tasks" autoComplete="off" onChange={(event) => setSearch(event.target.value)} />
       </label>
-      <Picker ariaLabel="Filter by person" searchLabel="Find a person" value={personId} options={personOptions} onChange={setPersonId} />
-      <Picker ariaLabel="Filter by project" searchLabel={projectRows.length > 7 ? "Find a project" : undefined} value={projectId} options={projectOptions} onChange={setProjectId} />
-      <Picker
+      <FilterSheet compact={compact} count={[personId, projectId].filter(Boolean).length} onClear={clearFilters}>
+      <FilterField label="Person"><Picker ariaLabel="Filter by person" searchLabel="Find a person" value={personId} options={personOptions} onChange={setPersonId} /></FilterField>
+      <FilterField label="Project"><Picker ariaLabel="Filter by project" searchLabel={projectRows.length > 7 ? "Find a project" : undefined} value={projectId} options={projectOptions} onChange={setProjectId} /></FilterField>
+      <FilterField label="Order"><Picker
         ariaLabel="Sort tasks"
         className="is-sort"
         align="right"
@@ -521,7 +536,8 @@ function Tasks({ layout, creating, onCreating, draft, onDraft: setDraft, initial
           const option = SORT_VALUES.find((entry) => `${entry.key}:${entry.direction}` === value);
           setSort(option ? { key: option.key, direction: option.direction } : null);
         }}
-      />
+      /></FilterField>
+      </FilterSheet>
     </div>
 
     {calendar && counts.isError ? (
@@ -553,7 +569,7 @@ function Tasks({ layout, creating, onCreating, draft, onDraft: setDraft, initial
     {unavailable ? (
       <div className="dk-empty" role="alert">
         <h3>{offline ? "You’re offline." : "Couldn’t load tasks."}</h3>
-        <p>{offline ? "Tasks will load when the connection returns." : messageOf(tasks.error, "The task record did not answer.")}</p>
+        <p>{offline ? "Tasks will load when the connection returns." : messageOf(tasks.error, "The task list didn’t respond.")}</p>
         <AdminButton onClick={() => void tasks.refetch()}>Retry</AdminButton>
       </div>
     ) : tasks.isPending || (tasks.isPlaceholderData && !rows.length) ? (

@@ -105,6 +105,10 @@ carry-over for the same reason as the companion's. Admin Insights is unchanged.
     freshness line names attendance, because that is what the timestamp records.
     Missing timestamps are reported without inferring a disconnected account.
 - **States and accessibility.** Loading uses a Press-shaped ticket/plan skeleton.
+  An empty range and a failed load share the administration empty state's layout:
+  a centred printed illustration (`InsightsStatePrint.tsx`), a heading, one line,
+  and one action. A failed load reads "Insights couldn't load", "Check your
+  connection." and Try again.
   Empty periods, unavailable retry, stale data, offline fixture data and
   synthesis failure/evidence states use honest copy. All controls meet 40px
   touch targets where appropriate, have visible focus, and use sentence-case
@@ -212,6 +216,8 @@ label is written from the answer on screen, never from the control just pressed.
   view hands on to its owning page with the same person, and with the same dates
   where that page filters by them. Tasks and People do not, so they open on the
   person. **Back to Insights** restores range, section, record, scroll and focus.
+  The rail restores the same, except focus
+  ([Returning to a section](../admin/shell.md#returning-to-a-section)).
 - **Words.** Tasks completed, Check-ins, Reports submitted, Planned items
   completed. Session time is clock-in to clock-out without pauses; it is not
   app and site time, and neither shows that work was finished. Submitted is not
@@ -219,7 +225,7 @@ label is written from the answer on screen, never from the control just pressed.
 - **Motion.** Presses 110ms, metric and section changes 160ms, bars 190ms, drawer 200ms.
   Bars change height from where they are and never replay. Reduced motion
   removes movement.
-- **People excluded from Insights.** Settings → Insights exclusions marks test
+- **People excluded from Insights.** Settings → People turns off test
   accounts, shared inboxes, and service identities. The Insights query excludes
   them before counts, so they disappear from the person list, matrix, totals,
   and denominator, while the roster keeps them for mapping and restoration. The

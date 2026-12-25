@@ -5,7 +5,7 @@ import base from "./vite.config";
 /**
  * The filming build.
  *
- * `scripts/shoot-guide-films.mjs` photographs the real companion, which means it
+ * The tutorial and guide recorders photograph the real companion, which means it
  * needs the development-only scaffolding: the `?offline` fixture boot and the
  * `?preview-*` routes. It also needs the app to behave like the app — under the
  * dev server a single click re-renders this very large component tree slowly
@@ -34,19 +34,18 @@ export default mergeConfig(
       enforce: "pre",
       transform(code, id) {
         if (!/\/src\/.*\.tsx?$/.test(id)) return;
-        if (id.endsWith("/src/OnboardingPreview.tsx")) code = code.replaceAll("Alex Morgan", "Sam Rivera").replaceAll("Jamie Mensah", "Alex Morgan").replaceAll("jamie@wrazy.com", "alex@example.com");
+        if (id.endsWith("/src/onboardingFixture.ts")) code = code.replaceAll("Alex Morgan", "Sam Rivera").replaceAll("Jamie Mensah", "Alex Morgan").replaceAll("jamie@wrazy.com", "alex@example.com");
         return code
           .replaceAll("David Z", "Alex Morgan")
           .replaceAll("david@example.", "alex@example.")
+          .replaceAll("Engineering reviewer", "Jordan Lee")
+          .replaceAll("debug-v1", "work-tracking-v1")
           .replaceAll("david-debug", "alex-demo")
           .replaceAll("WrazyAI/work-os", "northwind/desktop-app")
           .replaceAll("Fixture note ${index + 1}: continued", "Update ${index + 1}: continued")
           .replaceAll('`Review task ${String(index + 1).padStart(2, "0")} before the next handoff`', JSON.stringify(FILM_TASKS) + "[index % 8] + (index > 7 ? ` (part ${Math.floor(index / 8) + 1})` : '')")
           .replaceAll("2026-09-18T20:00", "2026-11-04T16:41")
-          .replace("return { ...avatarFixtureFacts(), openTasks: taskOptions.length", "return { ...avatarShiftProgressFixtureFacts(), openTasks: taskOptions.length")
-          // The setup preview has no attendance answer. A new employee who has
-          // not started work gets this one.
-          .replace("simulated={simulated} busy={false} onSubmit={async () => undefined}", 'simulated={simulated} busy={false} onSubmit={async () => ({ source: "worktivity", state: "off_shift", message: "Start working when you’re ready. Your status appears here on its own." }) as never}');
+          .replace("return { ...avatarFixtureFacts(), openTasks: taskOptions.length", "return { ...avatarShiftProgressFixtureFacts(), openTasks: taskOptions.length");
       },
     }],
   }),

@@ -8,8 +8,6 @@ import { NotificationProvider } from "../NotificationFlyouts";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { startWorkOsQueryPersistence, workOsQueryClient } from "../queryClient";
 import { withDevFrame } from "./devFrame";
-const OnboardingPreview = lazy(() => import("../OnboardingPreview"));
-const ConnectPreview = lazy(() => import("../ConnectPreview"));
 const AvatarPreview = lazy(() => import("../AvatarPreview"));
 const ChatPreview = lazy(() => import("../ChatPreview"));
 const EodPreview = lazy(() => import("../EodPreview"));
@@ -37,7 +35,6 @@ const OttoPreview = lazy(() => import("../OttoPreview"));
 const MemoryPreview = lazy(() => import("../MemoryPreview"));
 const SettingsPreview = lazy(() => import("../SettingsPreview"));
 const SettingsWorkspacePreview = lazy(() => import("../SettingsWorkspacePreview"));
-const ProfilePreview = lazy(() => import("../ProfilePreview"));
 const WinterPreview = import.meta.env.DEV ? lazy(() => import("../winter/WinterPreview")) : null;
 import "../styles/tokens-base.css";
 import "../styles/notifications.css";
@@ -51,8 +48,6 @@ import "../sidebar.css";
 import "../styles/notification-center.css";
 import "../task-design-gallery.css";
 import "../loading.css";
-import "../onboarding-stage.css";
-import "../onboarding-form.css";
 import "../otto.css";
 import "../signal-spirit.css";
 import "../work-os-chat.css";
@@ -72,6 +67,7 @@ import "../theme-prompt.css";
 import "../styles/my-day.css";
 import "../styles/paper-tasks.css";
 import "../styles/paper-sheets.css";
+import "../styles/guides.css";
 import "../styles/paper-planning.css";
 import "../styles/eod-letter.css";
 import "../styles/folio-settings.css";
@@ -83,8 +79,6 @@ export function mountApp(container: HTMLElement): void {
   const params = new URLSearchParams(window.location.search);
   const Root = import.meta.env.DEV && params.has("preview-rail") ? RailPreview
     : import.meta.env.DEV && params.has("preview-chrome") ? ChromePreview
-    : import.meta.env.DEV && params.has("preview-connect") ? ConnectPreview
-    : import.meta.env.DEV && params.has("preview-onboarding") ? OnboardingPreview
     : import.meta.env.DEV && params.has("preview-avatar") ? AvatarPreview
     : import.meta.env.DEV && params.has("preview-chat") ? ChatPreview
     : import.meta.env.DEV && params.has("preview-task-options") ? TaskDesignGallery
@@ -97,7 +91,6 @@ export function mountApp(container: HTMLElement): void {
     : import.meta.env.DEV && params.has("preview-settings-paper") ? SettingsPaper
     : import.meta.env.DEV && params.has("preview-settings-workspace") ? SettingsWorkspacePreview
     : import.meta.env.DEV && params.has("preview-settings") ? SettingsPreview
-    : import.meta.env.DEV && params.has("preview-profile") ? ProfilePreview
     : import.meta.env.DEV && params.has("preview-plan") ? PlanningPreview
     : import.meta.env.DEV && params.has("preview-eod") ? EodPreview
     : import.meta.env.DEV && params.has("preview-evidence") ? (params.has("paper") ? EvidencePaper : EvidencePreviewPage)

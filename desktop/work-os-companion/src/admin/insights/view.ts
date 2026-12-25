@@ -1,6 +1,7 @@
 import type { AdminInsightRange } from "../types";
 import type { MeasureId, MetricId } from "./model";
 import type { SourceScope } from "./records";
+import type { SectionMemory } from "../sectionMemory";
 
 export type SectionId = "activity" | "trends" | "people" | "apps";
 export type PeopleSort = "name" | "tasks" | "time" | "late" | "recent";
@@ -45,11 +46,10 @@ export interface GridPlace {
   cursor: [row: number, column: number];
 }
 
-/** Mutable on purpose: writing it must not render the workspace. `resume` is
- * set by the way back, which also reopens the record or source that was up. */
-export interface InsightsMemory {
-  view: InsightsView | null;
-  scroll: number;
+/** The section memory every admin page has, with what only Insights needs.
+ * `resume` is set by the way back from a record it opened, which also returns
+ * focus to the control that opened it. */
+export interface InsightsMemory extends SectionMemory {
   /** Where the page stood under an open source view. */
   under: number;
   focus: string | null;
@@ -58,7 +58,7 @@ export interface InsightsMemory {
   grid: GridPlace;
   resume: boolean;
 }
-export const newMemory = (): InsightsMemory => ({ view: null, scroll: 0, under: 0, focus: null, grid: { everyone: false, back: 0, cursor: [0, Number.MAX_SAFE_INTEGER] }, resume: false });
+export const newMemory = (): InsightsMemory => ({ values: new Map(), scroll: 0, under: 0, focus: null, grid: { everyone: false, back: 0, cursor: [0, Number.MAX_SAFE_INTEGER] }, resume: false });
 
 export const FIRST_VIEW: InsightsView = {
   range: "7d", personId: "", section: "activity", metric: "tasks", interval: null, measure: "time", sort: "name", appsBy: "people", appsOpen: [], find: "", peopleShown: 30, appsShown: 30, record: null, source: null,

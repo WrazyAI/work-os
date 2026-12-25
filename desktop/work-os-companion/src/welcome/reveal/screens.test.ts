@@ -1,8 +1,11 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ARCHETYPES, PERSONAS } from "../../onboarding-studio/journey";
-import { changed, summary } from "./screens";
+import { SAMPLE_FORM as form } from "../sampleForm";
+import { ARCHETYPES } from "../setup";
+import { Poster, changed, summary } from "./screens";
 
-const { form } = PERSONAS.new, engineering = ARCHETYPES.find((entry) => entry.id === "engineering")!;
+const engineering = ARCHETYPES.find((entry) => entry.id === "engineering")!;
 
 describe("checking a finished setup", () => {
   it("names the specialties, whether they came from the catalogue or a described role", () => {
@@ -19,5 +22,13 @@ describe("checking a finished setup", () => {
 
   it("does not send a notification setting to an administrator", () => {
     expect(changed(form, { ...form, voice: !form.voice })).toEqual({ parts: ["week"], hours: false });
+  });
+});
+
+describe("the old page", () => {
+  const drawn = (art: HTMLImageElement | null) => renderToStaticMarkup(createElement(Poster, { canvas: null, art, fading: false, onPointerDown: () => {} }));
+  it("hangs as a plain picture behind the canvas, which isn't drawn while the loading screen covers it", () => {
+    expect(drawn(null)).not.toContain("rv-behind");
+    expect(drawn({ src: "old.webp", dataset: { width: "1000" } } as unknown as HTMLImageElement)).toMatch(/<\/canvas><div class="rv-behind"[^>]*old\.webp[^>]*--foot:11\.2\d*cqw/);
   });
 });

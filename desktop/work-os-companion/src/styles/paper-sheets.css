@@ -26,7 +26,7 @@
   border: 1px solid var(--pt-rule);
   border-radius: 16px;
   box-shadow: 0 26px 70px rgba(12, 14, 9, .3);
-  animation: paper-modal-in 200ms cubic-bezier(.2, .8, .2, 1) both;
+  animation: paper-modal-in 200ms var(--motion-ease-out) both;
 }
 .paper-sheet > header {
   display: flex;
@@ -230,8 +230,8 @@
 /* My Day's three identity colors keep their meaning here: orange is confirmed
    working time, lime is tasks, cobalt is focus. */
 .workday-details-backdrop { z-index: 1400; }
-.workday-details-backdrop.is-closing { animation: paper-sheet-fade-out 160ms ease-in both; }
-.workday-details-backdrop.is-closing .workday-details-dialog { animation: paper-modal-out 160ms ease-in both; }
+.workday-details-backdrop.is-closing { animation: paper-sheet-fade-out var(--motion-exit) var(--motion-ease-out) both; }
+.workday-details-backdrop.is-closing .workday-details-dialog { animation: paper-modal-out var(--motion-exit) var(--motion-ease-out) both; }
 .workday-details-dialog { width: min(680px, 100%); }
 .workday-details-header { padding: 24px 22px 0 28px; }
 .workday-details-header > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }

@@ -243,7 +243,7 @@ describe("Press Insights production experience", () => {
     let dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(dialog.textContent).toContain("Day record");
     expect(dialog.textContent).toContain("Sunday, September 13");
-    expect(dialog.textContent).toContain("Daily focus");
+    expect(dialog.textContent).toContain("Workday focus");
     expect(dialog.textContent).toContain("Finish the checkout revisions");
     expect(dialog.textContent).toContain("Confirmed plan");
     expect(dialog.textContent).toContain("1 of 3 planned tasks completed (33%)");
@@ -490,10 +490,15 @@ describe("Press Insights production experience", () => {
     empty.totals = { ...empty.totals, tasksCompleted: 0, observedSeconds: 0, planned: 0, plannedCompleted: 0, updates: 0, outputEvidence: 0, trackedMinutes: 0, carried: 0, carryOver: 0, overdue: 0 };
     await renderInsights(empty);
     expect(host.textContent).toContain("No work recorded in this range");
+    expect(host.querySelector(".ip-state-card svg[aria-hidden='true']")).toBeTruthy();
+    expect([...host.querySelectorAll(".ip-state-card button")].map((button) => button.textContent)).toEqual(["Open My Day"]);
 
     const retry = vi.fn();
     await renderInsights(null, { onRetry: retry });
-    expect(host.textContent).toContain("Insights unavailable");
+    expect(host.querySelector(".ip-state-card h2")?.textContent).toBe("Insights couldn’t load");
+    expect(host.querySelector(".ip-state-card p")?.textContent).toBe("Check your connection.");
+    expect(host.querySelector(".ip-state-card")?.getAttribute("role")).toBe("alert");
+    expect(host.querySelector(".ip-state-card svg[aria-hidden='true']")).toBeTruthy();
     await act(async () => buttonByText(host, "Try again").click());
     expect(retry).toHaveBeenCalled();
   });

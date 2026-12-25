@@ -292,8 +292,8 @@ export default function DebugWindow() {
   const settingUp = scenario.onboardingState === "missing", signedOut = scenario.authState === "unauthenticated";
   /** Why a welcome can't play here, once the main window has said what it can show. */
   const noWelcome = (which: DebugScenario["welcome"]) => !stage || !which ? null
-    : !stage.scenes ? "The main window can't draw scenes here."
-      : which === "admin" && !stage.admin ? "Needs an account that can open Administration." : null;
+    : which !== "setup" && !stage.scenes ? "The main window can't draw scenes here."
+      : which !== "employee" && !stage.admin ? "Needs an account that can open Administration." : null;
   const sessionValue = [optionLabel(AUTH_OPTIONS, scenario.authState), settingUp ? `Setup needed, ${scenario.setupLeftAt === "start" ? "from the start" : `left at ${optionLabel(LEFT_AT_OPTIONS, scenario.setupLeftAt).toLowerCase()}`}` : `Setup ${scenario.onboardingState === "real" ? "from server" : "complete"}`, ...(scenario.setupTrouble !== "none" ? [optionLabel(TROUBLE_OPTIONS, scenario.setupTrouble)] : []), ...(signedOut && scenario.signIn !== "works" ? [optionLabel(SIGN_IN_OPTIONS, scenario.signIn)] : [])].join(" · ");
   const workdayValue = `${SHIFT_SUMMARY[scenario.dayState]} · Planning ${scenario.planningState ? PLANNING_SUMMARY[scenario.planningState].toLowerCase() : "live"}${scenario.queuedUpdates > 0 ? ` · ${scenario.queuedUpdates} queued` : ""}`;
   const companionValue = `${scenario.companionForce ? optionLabel(COMPANION_FORCE_OPTIONS, scenario.companionForce) : "Auto"}${scenario.mascotActivity ? ` · Mascot ${(MASCOT_ACTIVITY_LABELS[scenario.mascotActivity] ?? scenario.mascotActivity).toLowerCase()}` : ""}`;
@@ -301,7 +301,7 @@ export default function DebugWindow() {
   const summaryRows: Array<{ id: DebugSectionId; label: string; value: string }> = [
     { id: "presets", label: "Preset", value: idleOverrides ? "Custom overrides, turned off" : presetLabel },
     { id: "session", label: "Sign-in & setup", value: sessionValue },
-    { id: "scenes", label: "Welcome", value: scenario.welcome === "admin" ? "Administration" : scenario.welcome === "employee" ? "My Day" : "None" },
+    { id: "scenes", label: "Welcome", value: scenario.welcome === "setup" ? "New administrator" : scenario.welcome === "admin" ? "Administration" : scenario.welcome === "employee" ? "My Day" : "None" },
     { id: "workday", label: "Workday", value: workdayValue },
     { id: "companion", label: "Companion", value: companionValue },
     { id: "backend", label: "Reach", value: reachValue },
@@ -381,13 +381,12 @@ export default function DebugWindow() {
             </DebugGroup>
             <DebugGroup title="Setup" note="Answers stay in this scenario. Nothing is saved to an account.">
               <DebugChoice label="Onboarding state" value={scenario.onboardingState} options={ONBOARDING_OPTIONS} onChange={(value) => update(value === "missing" && !scenario.missingDetails.length ? { onboardingState: value, missingDetails: ALL_ONBOARDING_DETAILS.map((item) => item.key) } : { onboardingState: value })} />
-              <fieldset className="debug-fields" disabled={!settingUp}>
+              <fieldset className="debug-fields" disabled={!settingUp && scenario.welcome !== "setup"}>
                 <legend className="debug-visually-hidden">While setup is needed</legend>
-                <DebugSelect label="They left at" note={settingUp ? undefined : "Choose Missing details to use these."} value={scenario.setupLeftAt} options={LEFT_AT_OPTIONS} onChange={(value) => update({ setupLeftAt: value })} />
+                <DebugSelect label="They left at" disabled={!settingUp} note={settingUp ? undefined : "Choose Missing details to use these."} value={scenario.setupLeftAt} options={LEFT_AT_OPTIONS} onChange={(value) => update({ setupLeftAt: value })} />
                 <DebugSelect label="Trouble" note="Offline lasts until you change it. The rest happen once." value={scenario.setupTrouble} options={TROUBLE_OPTIONS} onChange={(value) => update({ setupTrouble: value })} />
-                <DebugSelect label="Otto's suggestions" note="For a role described by hand. The AI is never asked." value={scenario.suggestions} options={SUGGESTION_OPTIONS} onChange={(value) => update({ suggestions: value })} />
+                <DebugSelect label="Otto's suggestions" note="For a role described by hand. The AI is never asked." disabled={!settingUp} value={scenario.suggestions} options={SUGGESTION_OPTIONS} onChange={(value) => update({ suggestions: value })} />
               </fieldset>
-              <DebugToggle label="Plain screens" note="What people see if the scene can't be drawn." checked={scenario.plainSetup} onChange={(value) => update({ plainSetup: value })} />
             </DebugGroup>
             <DebugGroup title="Missing details" note="Which answers setup still needs." action={<button type="button" className="debug-button" onClick={() => update({ enabled: true, authState: "real", onboardingState: "missing", invalidateOnboardingData: true, missingDetails: ALL_ONBOARDING_DETAILS.filter((item) => item.owner === "employee").map((item) => item.key) })}>Blank every answer</button>}>
               <div className="debug-checks">{ALL_ONBOARDING_DETAILS.map((item) => <label key={item.key}><input type="checkbox" checked={scenario.missingDetails.includes(item.key)} onChange={() => update({ missingDetails: scenario.missingDetails.includes(item.key) ? scenario.missingDetails.filter((entry) => entry !== item.key) : [...scenario.missingDetails, item.key] })} /><span>{item.label}</span><small>{item.owner === "employee" ? "Employee" : "Manager"}</small></label>)}</div>
@@ -397,9 +396,9 @@ export default function DebugWindow() {
 
         {section === "scenes" && <div className="debug-page-body">
           <div className="debug-sheet">
-            <DebugGroup title="Redesign welcome" note="Plays over the page it belongs to. It isn't recorded as seen." action={scenario.welcome ? startAgain : undefined}>
+            <DebugGroup title="Welcome" note="Plays over the page it belongs to. It isn't recorded as seen, and changes nothing." action={scenario.welcome ? startAgain : undefined}>
               <DebugChoice label="Play over" note={noWelcome("employee") ?? (noWelcome("admin") ? "Administration needs an account that can open it." : "Administration opens in the main window if it isn't already.")} value={scenario.welcome ?? ""}
-                options={[{ value: "", label: "None" }, { value: "employee", label: "My Day", disabled: !!noWelcome("employee") }, { value: "admin", label: "Administration", disabled: !!noWelcome("admin") }]}
+                options={[{ value: "", label: "None" }, { value: "employee", label: "My Day", disabled: !!noWelcome("employee") }, { value: "admin", label: "Administration", disabled: !!noWelcome("admin") }, { value: "setup", label: "New administrator", disabled: !!noWelcome("setup") }]}
                 onChange={(value) => { const preset = DEBUG_PRESETS.find((entry) => entry.scenario.welcome === value); if (preset) load(preset); else update({ welcome: null }); }} />
             </DebugGroup>
             <DebugGroup title="Page guide" note="Replays the guide for the page open in the main window.">

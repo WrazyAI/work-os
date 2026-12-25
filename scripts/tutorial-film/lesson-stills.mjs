@@ -30,7 +30,7 @@ const MAX_FRAMES = 6;
 
 /** Where the useful part of the 1440×900 recording sits, and when to look. */
 const COVERS = {
-  "getting-set-up": { at: 23.5, x: 0, y: 265, w: 960 },
+  "getting-set-up": { at: 23, x: 100, y: 190, w: 780 },
   "plan-your-day": { at: 25, x: 360, y: 165, w: 720 },
   tasks: { at: 21, x: 400, y: 80, w: 640 },
   "activity-recaps": { at: 11, x: 763, y: 385, w: 534 },

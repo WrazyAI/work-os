@@ -134,7 +134,7 @@ export function DayRecordPanel({
       </div>
 
       <section className="ip-record-section">
-        <h3>Daily focus</h3>
+        <h3>Workday focus</h3>
         {day.goal?.text ? <p className="ip-record-focus">{day.goal.text}</p> : <p>No focus recorded for this day.</p>}
         {provenance ? <p className="ip-record-meta">{provenance}</p> : null}
         {plan.state === "recorded" ? (
