@@ -18,6 +18,9 @@ export type AdminSection = "overview" | "people" | "tasks" | "review" | "payroll
  * a person, report, or task opens its drawer, and the evidence section can
  * land on its activity-recap tab. */
 export interface AdminSectionFocus {
+  /** Opens the section at its defaults, for a count that names no filter of
+   * its own. Without a focus a section opens as it was left. */
+  fresh?: true;
   personId?: string;
   /** The person's display name when the destination is already known, so a
    * person-filtered ledger can name the filter before its first read lands. */
@@ -26,6 +29,8 @@ export interface AdminSectionFocus {
   /** Widens the review queue's thirty-day window back to this date, for a
    * report that has waited longer than the queue normally looks. */
   reportsFrom?: string;
+  /** The last day of that window; today when absent. */
+  reportsTo?: string;
   taskId?: string;
   /** The task view a person measure opens. Completed is the Completed tasks target. */
   taskView?: "open" | "completed" | "all";
@@ -40,6 +45,8 @@ export interface AdminSectionFocus {
   evidenceCorrection?: "disputed";
   /** Limits the evidence record to one workday. */
   evidenceDate?: string;
+  /** The last day to show when `evidenceDate` starts a longer range. */
+  evidenceThrough?: string;
   /** A reviewed recap opened from an administration record link. This is a
    * real recap target, deliberately distinct from an EOD `reportId`. */
   recapId?: string;
@@ -341,6 +348,11 @@ export interface EvidenceCoverage {
   people: EvidenceCoveragePerson[];
 }
 
+export interface EvidenceFolderCounts {
+  personId: string | null;
+  counts: Array<{ source: string; kind: EvidenceKind; count: number }>;
+}
+
 export interface EvidenceSummary {
   sources: Array<{ source: string; count: number }>;
   days: Array<{ date: string; count: number }>;
@@ -350,6 +362,9 @@ export interface EvidenceSummary {
   /** The summary read hit its server bound; counts are disclosed as capped. */
   capped?: boolean;
   coverage?: EvidenceCoverage;
+  /** Per-person counts for the folder view. Absent from servers that predate
+   * it; the folders then say less instead of counting the loaded page. */
+  folders?: EvidenceFolderCounts[];
 }
 
 export interface EvidenceResponse {
@@ -611,7 +626,7 @@ export interface AdminConcernRow {
   evidence: Record<string, unknown>;
   resolvedAt: string | null;
   resolvedByName: string | null;
-  resolution: "admin_resolved" | "superseded" | "condition_cleared" | "excluded" | null;
+  resolution: "admin_resolved" | "superseded" | "condition_cleared" | "excluded" | "holiday" | null;
   resolutionNote: string | null;
   supersededById: string | null;
 }

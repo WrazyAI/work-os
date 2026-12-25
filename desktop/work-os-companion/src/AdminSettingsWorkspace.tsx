@@ -1,19 +1,22 @@
-import { Bell, Cable, Gauge, PlugZap, ShieldCheck, SlidersHorizontal, Users, UsersRound } from "lucide-react";
+import { Bell, Cable, CalendarOff, Gauge, PlugZap, ShieldCheck, SlidersHorizontal, Users, UsersRound } from "lucide-react";
 import SettingsPage, { type AdminSettingsCardId } from "./admin/SettingsPage";
+import { HolidaysSettings } from "./admin/HolidaysSettings";
 import { SettingsContent } from "./SettingsContent";
+import { SettingsPageHead, SETTINGS_TITLE_ID, useSettingsPageTop } from "./SettingsPageHead";
 import { SETTINGS_PAGES, type SettingsNavPage, type SettingsPageId } from "./settingsSections";
 import type { PersonalSettingsProps } from "./PersonalSettings";
 
-export type AdminSettingsPageId = SettingsPageId | "workspace-status" | "features" | "insights" | "members" | "teams" | "connections" | "blueprints" | "recap-follows";
+export type AdminSettingsPageId = SettingsPageId | "workspace-status" | "features" | "insights" | "holidays" | "members" | "teams" | "connections" | "blueprints" | "recap-follows";
 
 const ADMIN_PAGES: SettingsNavPage<AdminSettingsPageId>[] = [
-  { id: "workspace-status", label: "Workspace status", group: "Workspace", icon: ShieldCheck, description: "Schema readiness and the workspace database.", keywords: ["status", "schema", "database", "workspace"] },
-  { id: "features", label: "Features", group: "Workspace", icon: SlidersHorizontal, description: "One switch per workspace capability; changes apply to every member.", keywords: ["features", "capabilities", "switches"] },
-  { id: "insights", label: "Insights exclusions", group: "Workspace", icon: Gauge, description: "Choose who is left out of Insights and its totals while staying in the roster.", keywords: ["insights", "exclude", "hidden", "test accounts", "analytics", "people"] },
+  { id: "workspace-status", label: "Workspace status", group: "Workspace", icon: ShieldCheck, description: "Whether the workspace database is up to date.", keywords: ["status", "schema", "database", "workspace"] },
+  { id: "features", label: "Features", group: "Workspace", icon: SlidersHorizontal, description: "Turn parts of Work OS on or off for every member.", keywords: ["features", "capabilities", "switches"] },
+  { id: "insights", label: "People", group: "Workspace", icon: Gauge, description: "Choose who counts in Insights and its totals. Everyone stays in the roster.", keywords: ["insights", "exclude", "exclusions", "hidden", "test accounts", "analytics", "people"] },
+  { id: "holidays", label: "Holidays", group: "Workspace", icon: CalendarOff, description: "Days off for everyone. Reminders and flags rest, and anyone can still clock in.", keywords: ["holidays", "days off", "closure", "calendar", "reminders", "flags", "late"] },
   { id: "members", label: "Members", group: "Workspace", icon: Users, description: "Who belongs to the workspace and the role each person can open.", keywords: ["members", "roles", "access", "people"] },
-  { id: "teams", label: "Teams", group: "Workspace", icon: UsersRound, description: "Teams scope what managers can review and what planning groups.", keywords: ["teams", "managers", "groups"] },
-  { id: "connections", label: "Connections", group: "Integrations", icon: Cable, description: "Provider connections and mapped evidence accounts.", keywords: ["connections", "providers", "github", "worktivity", "nifty"] },
-  { id: "blueprints", label: "Blueprints", group: "Integrations", icon: PlugZap, description: "Reusable task templates the workspace can generate from.", keywords: ["blueprints", "templates", "tasks"] },
+  { id: "teams", label: "Teams", group: "Workspace", icon: UsersRound, description: "Teams decide what managers can review and how planning is grouped.", keywords: ["teams", "managers", "groups"] },
+  { id: "connections", label: "Connections", group: "Integrations", icon: Cable, description: "The services that send evidence to Work OS.", keywords: ["connections", "providers", "github", "worktivity", "nifty"] },
+  { id: "blueprints", label: "Blueprints", group: "Integrations", icon: PlugZap, description: "Reusable task templates for the workspace.", keywords: ["blueprints", "templates", "tasks"] },
 ];
 
 const ADMIN_CARD_BY_PAGE: Partial<Record<AdminSettingsPageId, AdminSettingsCardId>> = {
@@ -49,81 +52,33 @@ export function adminSettingsPages(hasPersonalRecord: boolean, hasRecapSettings 
 
 /** The stage half of the administration settings takeover. Personal pages
  * render through the same SettingsContent as the employee workspace; each
- * workspace card is its own page. */
-export function AdminSettingsContent({ active, visiblePages, query, onSelect, onQuery, personalSettingsProps }: {
+ * workspace card is its own page under the same header. */
+export function AdminSettingsContent({ active, pages, personalSettingsProps }: {
   active: AdminSettingsPageId;
-  visiblePages: SettingsNavPage<AdminSettingsPageId>[];
-  query: string;
-  onSelect: (page: AdminSettingsPageId) => void;
-  onQuery: (value: string) => void;
+  pages: SettingsNavPage<AdminSettingsPageId>[];
   personalSettingsProps: PersonalSettingsProps;
 }) {
-  const recapPage = visiblePages.find((page) => page.id === "recap-follows");
-  const adminPage = visiblePages.find((page) => page.id === active && ADMIN_CARD_BY_PAGE[page.id]);
-  const normalized = query.trim();
+  const page = pages.find((entry) => entry.id === active) ?? pages[0];
+  // Personal and workspace pages have different roots, so the header remounts.
+  useSettingsPageTop(page?.id);
+  if (!page) return null;
+  const card = ADMIN_CARD_BY_PAGE[page.id];
+  const followSettings = page.id === "recap-follows" ? personalSettingsProps.adminOttoSettings : null;
 
-  if (active === "recap-follows" && recapPage && personalSettingsProps.adminOttoSettings) {
-    return <section className="settings-content-page admin-settings-content" aria-labelledby="settings-page-title">
-      <header className="settings-content-head">
-        <p className="settings-content-eyebrow">Account</p>
-        <h2 id="settings-page-title">{recapPage.label}</h2>
-        <p>{recapPage.description}</p>
-      </header>
-      <div className="settings-content-body" data-hide-first-head="true">
-        {personalSettingsProps.adminOttoSettings}
+  const holidays = page.id === "holidays";
+
+  if (card || followSettings || holidays) {
+    return <section className="settings-content-page admin-settings-content" aria-labelledby={SETTINGS_TITLE_ID}>
+      <SettingsPageHead page={page} />
+      <div className={`settings-content-body${card || holidays ? " admin-settings-body" : ""}`}>
+        {card ? <SettingsPage personalSettings={undefined} activeCard={card} /> : holidays ? <HolidaysSettings /> : followSettings}
       </div>
     </section>;
   }
 
-  if (adminPage) {
-    return <section className="settings-content-page admin-settings-content" aria-labelledby="settings-page-title">
-      <header className="settings-content-head">
-        <p className="settings-content-eyebrow">{adminPage.group}</p>
-        <h2 id="settings-page-title">{adminPage.label}</h2>
-        <p>{adminPage.description}</p>
-      </header>
-      <div className="settings-content-body admin-settings-body">
-        <SettingsPage personalSettings={undefined} activeCard={ADMIN_CARD_BY_PAGE[adminPage.id]} />
-      </div>
-    </section>;
-  }
-
-  const personalVisible = visiblePages.filter((page) => !ADMIN_CARD_BY_PAGE[page.id] && page.id !== "recap-follows");
-  const personalPage = SETTINGS_PAGES.find((page) => page.id === active);
-  if (personalPage && personalVisible.some((page) => page.id === active)) {
-    return <SettingsContent
-      {...personalSettingsProps}
-      active={active as SettingsPageId}
-      visiblePages={SETTINGS_PAGES.filter((page) => personalVisible.some((entry) => entry.id === page.id))}
-      query={query}
-      onSelect={(page) => onSelect(page)}
-      onQuery={onQuery}
-    />;
-  }
-
-  if (normalized && visiblePages.length) {
-    return <section className="settings-content-page admin-settings-content" aria-labelledby="settings-page-title">
-      <header className="settings-content-head">
-        <p className="settings-content-eyebrow">Search</p>
-        <h2 id="settings-page-title">Results for “{normalized}”</h2>
-        <p>Choose the settings page that holds what you need.</p>
-      </header>
-      <div className="settings-search-results">
-        {visiblePages.map((page) => <button key={page.id} type="button" className="settings-result" onClick={() => onSelect(page.id)}>
-          <span className="settings-result-icon" aria-hidden="true"><page.icon size={17} strokeWidth={1.8} /></span>
-          <span className="settings-result-copy"><strong>{page.label}</strong><small>{page.description}</small></span>
-          <span className="settings-result-group">{page.group}</span>
-        </button>)}
-      </div>
-    </section>;
-  }
-
-  return <section className="settings-content-page admin-settings-content" aria-labelledby="settings-page-title">
-    <div className="settings-empty">
-      <h2 id="settings-page-title">No settings match</h2>
-      <p>Try a different word, or clear the search to see every page.</p>
-      <button type="button" className="quiet-action" onClick={() => onQuery("")}>Clear search</button>
-    </div>
-  </section>;
+  return <SettingsContent
+    {...personalSettingsProps}
+    active={page.id as SettingsPageId}
+    pages={SETTINGS_PAGES.filter((entry) => pages.some((allowed) => allowed.id === entry.id))}
+  />;
 }
-

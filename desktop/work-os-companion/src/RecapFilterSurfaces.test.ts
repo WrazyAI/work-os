@@ -33,27 +33,21 @@ describe("companion recap filter", () => {
     expect(chat).toContain(".recap-filter-toast");
     expect(chat).toContain(".chat-activity-status.is-inferred");
     expect(chat).toMatch(/\.recap-filter-button \{[^}]*width: 34px;[^}]*height: 34px;/);
-    expect(read("avatar.css")).toMatch(/\.avatar-recap-filter-head \.recap-filter-button \{ width: 34px; height: 34px; \}/);
-    expect(read("avatar.css")).toMatch(/\.avatar-head \{[^}]*position: relative;[^}]*z-index: 2;/);
+    // The filter's receipt hangs over the thread from the one header row.
+    expect(read("chat/relay.css")).toMatch(/\.otto-bar \{[^}]*position: relative;[^}]*z-index: 3;/);
     const conversation = read("chat/conversation.css");
-    expect(conversation).toMatch(/\.conversation-surface-floating \.avatar-chat \{[^}]*padding: 20px 16px 8px;/);
+    expect(conversation).toMatch(/\.conversation-surface-floating \.avatar-chat \{[^}]*padding: 14px 12px 10px;/);
     expect(conversation).toMatch(/\.conversation-surface-floating \.conversation-scroll-region::after \{[^}]*height: 8px;/);
-    expect(conversation).toMatch(/\.conversation-surface-floating \.avatar-composer-v2 \{[^}]*padding-top: 6px;/);
+    expect(conversation).toMatch(/\.conversation-surface-floating \.avatar-composer-v2 \{[^}]*padding: 6px 10px 10px;/);
   });
 
   it("ports the awaiting-review filter to the desktop evidence recaps list", () => {
-    const page = read("admin/EvidencePage.tsx");
-    expect(page).toContain("isUnreviewedRecap");
-    expect(page).toContain("RecapFilterButton");
-    expect(page).toContain("awaitingOnly");
-    expect(page).toContain("review_status");
-    expect(page).toContain("No recaps awaiting employee review");
-    expect(page).toContain("No ready recaps are awaiting employee review in this range");
-    expect(page).toContain("Showing only recaps awaiting employee review");
-    expect(page).toContain("Showing all recaps");
-    const awaitingBranch = page.indexOf("awaitingOnly && visibleRecapRows.length === 0");
-    expect(awaitingBranch).toBeGreaterThan(-1);
-    expect(awaitingBranch).toBeLessThan(page.indexOf("recapRows.length === 0"));
+    const recaps = read("admin/EvidenceRecaps.tsx");
+    expect(recaps).toContain("isUnreviewedRecap");
+    expect(recaps).toContain("review_status");
+    expect(recaps).toContain("No recaps awaiting employee review");
+    expect(recaps).toContain("No ready recaps are awaiting employee review in this range");
+    expect(read("admin/EvidencePage.tsx")).toContain('ariaLabel="Recap status"');
   });
 
   it("puts the filter in the in-app chat header and forwards it to the stream", () => {
@@ -63,7 +57,6 @@ describe("companion recap filter", () => {
     expect(composer).toContain('panel === "goal"');
     const stream = read("ActivityIntervalList.tsx");
     expect(stream).toContain("filter={filter}");
-    expect(read("chat/conversation.css")).toMatch(/\.workos-chat-head \{[^}]*position: relative;[^}]*z-index:/);
   });
 
   it("applies the unapproved queue when a recap notification opens the stream", () => {

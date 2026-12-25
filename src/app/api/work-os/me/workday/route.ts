@@ -5,6 +5,7 @@ import { loadPersistedWorktivityAttendance } from "@/lib/work-os-attendance";
 import { worktivityAuthoritativeBreaks } from "@/lib/work-os-policy";
 import { voiceInputConfigured } from "@/lib/aiTranscribe";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { restedSession } from "@/modules/work-os/holidays";
 import { suppressPromptForSubmittedEod } from "@/modules/work-os/workday";
 
 export const runtime = "nodejs";
@@ -25,7 +26,7 @@ export async function GET(req: Request) {
       .eq("organization_id", auth.access.organizationId).eq("person_id", auth.access.personId as string)
       .eq("report_date", workday.shiftDate).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (report.error) throw new Error(`load workday report status: ${report.error.message}`);
-    return NextResponse.json({ ...workday, prompt: suppressPromptForSubmittedEod(workday.prompt, report.data?.submitted_at),
+    return NextResponse.json({ ...workday, session: restedSession(workday.session, workday.holiday), prompt: suppressPromptForSubmittedEod(workday.prompt, report.data?.submitted_at),
       attendance, report: report.data, breakPolicy: { worktivityAuthoritative: authoritativeBreaks },
       access: { organizationId: auth.access.organizationId, role: auth.access.role, personId: auth.access.personId,
         displayName: auth.access.ctx.profile.displayName, featureFlags: auth.access.featureFlags, capabilities: { voice_input: voiceInputConfigured() } },

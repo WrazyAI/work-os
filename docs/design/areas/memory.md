@@ -15,7 +15,8 @@
 **Implementation starting points:** [MemorySettings.tsx](../../../desktop/work-os-companion/src/MemorySettings.tsx), [EmployeeMemory.tsx](../../../src/modules/work-os/employee/EmployeeMemory.tsx).
 
 Work memory stays off the settings table. Settings renders one flat split band
-on the page surface — never a card and never the settings row grid: on the
+on the page's printed sheet — never a card of its own and never the settings row
+grid: on the
 left, the configured mascot mark in a quiet framed tile, the heading
 `What Otto remembers`, and the one-line model statement; on the right, the
 counts (`Remembered`, `Need review`, the latter amber only while candidates

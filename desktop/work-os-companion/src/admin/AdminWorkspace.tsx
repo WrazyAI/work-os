@@ -1,15 +1,14 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeftRight, CircleCheck, CircleHelp, MessageCircle, RefreshCw, ShieldAlert } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowLeftRight, CircleCheck, CircleHelp, MessageCircle, RefreshCw, ShieldAlert } from "lucide-react";
 import { concernButtonLabel, concernCountLabel, concernTone } from "@wrazy/work-os-shared/admin-concerns";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
-import SidebarNav from "../SidebarNav";
+import SidebarNav, { type SidebarCount } from "../SidebarNav";
 import { NotificationsBell } from "../NotificationsBell";
 import { ProfileAvatar } from "../ProfileSettings";
 import { FadeArc } from "../LoadingUi";
 import { adminSectionQueryMatches } from "./adminRefresh";
 import { adminSidebarCounts } from "./adminNotificationModel";
 import OverviewPage from "./OverviewPage";
-import type { PeoplePreview } from "./PeoplePreview";
 import PeoplePage from "./PeoplePage";
 import TasksPage from "./TasksPage";
 import ReviewPage from "./ReviewPage";
@@ -19,10 +18,12 @@ import EvidencePage from "./EvidencePage";
 import SettingsPage from "./SettingsPage";
 import { AdminSettingsContent, adminSettingsPages, type AdminSettingsPageId } from "../AdminSettingsWorkspace";
 import { SettingsSidebar } from "../SettingsSidebar";
-import { filterSettingsPages } from "../settingsNavigation";
+import { useSettingsScopeMemory } from "../settingsNavigation";
 import type { PersonalSettingsProps } from "../PersonalSettings";
 import { AdminCard, Notice } from "./ui";
-import { TaskRecordViewProvider, TaskRecordViewSwitch, taskRecordViewFits, type TaskRecordView } from "./TaskRecordView";
+import { forget, isLinked, KeepPlace, newAdminMemory, type AdminMemory } from "./sectionMemory";
+import { TaskRecordViewProvider, type TaskRecordView } from "./TaskRecordView";
+import { keepPageWhile } from "../closeToHome";
 import type { GuideView } from "../guideState";
 import type { AdminConcernSummary, AdminSection, AdminSectionFocus, SessionResponse } from "./types";
 import "../insight-dashboard.css";
@@ -43,6 +44,13 @@ type Focus = AdminSectionFocus;
 
 function taskRecordViewFromFocus(focus: AdminSectionFocus): TaskRecordView {
   return focus.taskRecordView === "recaps" || focus.recapId ? "recaps" : "tasks";
+}
+
+/** A link starts its section over. Tasks and Recaps are one page with two records. */
+function startOver(memory: AdminMemory, section: AdminSection, focus: AdminSectionFocus) {
+  if (section === "settings" || !isLinked(focus)) return;
+  if (section === "tasks") forget(memory.tasks, memory.recaps);
+  else forget(section === "people" && focus.peopleView === "concerns" ? memory.concerns : memory[section]);
 }
 
 /** The notification center's data and row actions, owned by the shell exactly as the
@@ -74,13 +82,11 @@ export type AdminProfileEntry = {
  * the section for real, so both need one source of truth for where the
  * workspace is. The guide itself is the same modal the employee workspace
  * uses; administration never owns a second copy of its state. */
-export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPreview, reviewPreview, payrollPreview, insightsPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onPageChange, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
+export default function AdminWorkspace({ overviewPreview, taskPreview, writesDisabled, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onPageChange, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, settingsCounts, requestNavigation }: {
   overviewPreview?: { content: ReactNode; refresh: () => void; busy: boolean };
-  peoplePreview?: PeoplePreview;
   taskPreview?: { page: ReactNode; refresh: () => void };
-  reviewPreview?: { page: ReactNode; refresh: () => void };
-  payrollPreview?: { page: ReactNode; refresh: () => void };
-  insightsPreview?: { showSource?: boolean; page: ReactNode; refresh: () => void };
+  /** The development preview keeps people records read-only. */
+  writesDisabled?: boolean;
   session: SessionResponse;
   /** Absent (or a session with no mapped personal workday) renders no bell:
    * there is no employee record for it to report. */
@@ -122,28 +128,42 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
   personalSettings?: ReactNode;
   /** Settings props for the administration settings takeover. */
   personalSettingsProps?: PersonalSettingsProps;
+  /** Pending work beside a settings page, such as memories awaiting review. */
+  settingsCounts?: Partial<Record<AdminSettingsPageId, SidebarCount>>;
   /** The shell's navigation fence: a dirty personal settings page must resolve
    * its draft before an administrator leaves it. */
   requestNavigation?: ((run: () => void) => void) | undefined;
 }) {
   const [settingsPage, setSettingsPage] = useState<AdminSettingsPageId>((focus.settingsPage as AdminSettingsPageId | undefined) ?? "workspace-status");
-  const [settingsQuery, setSettingsQuery] = useState("");
-  // A fresh navigation focus remounts Tasks & Recaps even when it repeats the
-  // same recap target, so Otto's View in App cannot inherit a locally
-  // switched tab or another selected recap.
-  const [taskFocusNavigation, setTaskFocusNavigation] = useState({ focus, revision: 0 });
+  // Where the reader left each section, and their unsent review notes. Another
+  // account, organization or role starts with nothing remembered.
+  const account = `${session.organizationId}:${session.userId}:${session.role}`;
+  const memory = useMemo(newAdminMemory, [account]); // eslint-disable-line react-hooks/exhaustive-deps -- the account is what it belongs to
+  // Every link remounts its section even when it repeats the same target, so
+  // Otto's View in App cannot inherit a locally switched tab or another
+  // selected recap, and a filtered link always applies its filters.
+  const [visit, setVisit] = useState(() => { startOver(memory, section, focus); return { focus, memory, revision: 0 }; });
+  // Closing the window can change workspace, which would drop these with it.
+  useEffect(() => keepPageWhile(() => [...memory.notes.values()].some((note) => note.text.trim() !== "" || (note.edited && note.version.trim() !== ""))), [memory]);
+  const [insightsTrip, setInsightsTrip] = useState<AdminSectionFocus | null>(null);
   const [taskRecordView, setTaskRecordView] = useState<TaskRecordView>(() => taskRecordViewFromFocus(focus));
-  if (taskFocusNavigation.focus !== focus) {
-    setTaskFocusNavigation({ focus, revision: taskFocusNavigation.revision + 1 });
-    setTaskRecordView(taskRecordViewFromFocus(focus));
+  const linked = isLinked(focus);
+  if (visit.focus !== focus || visit.memory !== memory) {
+    startOver(memory, section, focus);
+    setVisit({ focus, memory, revision: visit.revision + 1 });
+    if (visit.memory !== memory || (section === "tasks" && linked)) setTaskRecordView(taskRecordViewFromFocus(focus));
   }
+  // Without a link, People opens on whichever of its two pages was left.
+  const peopleView = focus.peopleView ?? (linked ? "roster" : memory.peopleView);
+  useEffect(() => { if (section === "people") memory.peopleView = peopleView; }, [memory, peopleView, section]);
   useEffect(() => {
-    onPageChange?.(section, { peopleView: focus.peopleView, taskRecordView, settingsPage });
-  }, [onPageChange, section, focus.peopleView, taskRecordView, settingsPage]);
-  const mastheadCopyRef = useRef<HTMLDivElement>(null);
-  const mastheadTitleRowRef = useRef<HTMLDivElement>(null);
-  const taskViewProbeRef = useRef<HTMLSpanElement>(null);
-  const [taskViewStacked, setTaskViewStacked] = useState(false);
+    onPageChange?.(section, { peopleView, taskRecordView, settingsPage });
+  }, [onPageChange, section, peopleView, taskRecordView, settingsPage]);
+  const visitKey = linked ? `link-${visit.revision}` : "kept";
+  const place = section === "settings" ? null
+    : section === "people" && peopleView === "concerns" ? memory.concerns
+      : section === "tasks" && taskRecordView === "recaps" ? memory.recaps
+        : memory[section];
   const lastNonSettingsSection = useRef<AdminSection>("overview");
   useEffect(() => {
     if (section !== "settings") lastNonSettingsSection.current = section;
@@ -151,19 +171,15 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
   useEffect(() => {
     if (section !== "settings" || !focus.settingsPage) return;
     setSettingsPage(focus.settingsPage as AdminSettingsPageId);
-    setSettingsQuery("");
   }, [focus.settingsPage, section]);
   const settingsPages = useMemo(
     () => adminSettingsPages(!!personalSettingsProps?.hasPersonalRecord, !!personalSettingsProps?.adminOttoSettings),
     [personalSettingsProps?.adminOttoSettings, personalSettingsProps?.hasPersonalRecord],
   );
-  const visibleSettingsPages = useMemo(
-    () => filterSettingsPages(settingsPages, settingsQuery),
-    [settingsPages, settingsQuery],
-  );
-  const activeSettingsPage = visibleSettingsPages.some((page) => page.id === settingsPage)
+  const activeSettingsPage = settingsPages.some((page) => page.id === settingsPage)
     ? settingsPage
-    : visibleSettingsPages[0]?.id ?? "workspace-status";
+    : settingsPages[0]?.id ?? "workspace-status";
+  const { pageForScope } = useSettingsScopeMemory(settingsPages, activeSettingsPage);
   const navigate = (next: AdminSection, nextFocus?: Focus) => {
     const run = () => {
       if (next !== "settings") lastNonSettingsSection.current = next;
@@ -173,14 +189,8 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
     else run();
   };
   const selectSettingsPage = (page: AdminSettingsPageId) => {
-    if (page === activeSettingsPage) {
-      setSettingsQuery("");
-      return;
-    }
-    const run = () => {
-      setSettingsPage(page);
-      setSettingsQuery("");
-    };
+    if (page === activeSettingsPage) return;
+    const run = () => setSettingsPage(page);
     if (requestNavigation) requestNavigation(run);
     else run();
   };
@@ -211,72 +221,28 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
   const fetching = useIsFetching({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey) });
 
   const preview = import.meta.env.DEV && section === "overview" ? overviewPreview : undefined;
-  const directory = import.meta.env.DEV && section === "people" ? peoplePreview : undefined;
 
-  useLayoutEffect(() => {
-    if (section !== "tasks" || session.role !== "admin") {
-      setTaskViewStacked(false);
-      return undefined;
-    }
-    let cancelled = false;
-    const measure = () => {
-      if (cancelled) return;
-      const copy = mastheadCopyRef.current;
-      const row = mastheadTitleRowRef.current;
-      const probe = taskViewProbeRef.current?.firstElementChild as HTMLElement | null;
-      if (!copy || !row || !probe) return;
-      const style = window.getComputedStyle(row);
-      const gap = Number.parseFloat(style.columnGap || style.gap) || 10;
-      const core = Array.from(row.children)
-        .filter((child) => !(child as HTMLElement).hasAttribute("data-task-record-switch"));
-      const coreWidth = core.reduce((total, child) => total + child.getBoundingClientRect().width, 0)
-        + Math.max(0, core.length - 1) * gap;
-      const fits = taskRecordViewFits({
-        availableWidth: copy.getBoundingClientRect().width,
-        coreWidth,
-        gap,
-        switchWidth: probe.getBoundingClientRect().width
-          + (Number.parseFloat(window.getComputedStyle(probe).marginLeft) || 0),
-      });
-      setTaskViewStacked((current) => current === !fits ? current : !fits);
-    };
-    measure();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    if (observer) {
-      for (const target of [mastheadCopyRef.current, taskViewProbeRef.current]) {
-        if (target) observer.observe(target);
-      }
-    }
-    window.addEventListener("resize", measure);
-    if (typeof document !== "undefined" && "fonts" in document) {
-      void document.fonts.ready.then(measure).catch(() => undefined);
-    }
-    return () => {
-      cancelled = true;
-      observer?.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [section, session.role, meta.title, guideView]);
-
-  const content = insightsPreview?.showSource ? insightsPreview.page
-    : section === "overview"
-    ? preview?.content ?? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} concerns={concernSummary} viewer={{ personId: session.personId ?? null, avatarUrl: profile?.avatarUrl ?? null }} />
+  const content = section === "overview"
+    ? preview?.content ?? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} memory={memory.overview} concerns={concernSummary} viewer={{ personId: session.personId ?? null, avatarUrl: profile?.avatarUrl ?? null }} />
     : section === "people"
       ? <PeoplePage
-          preview={directory}
-          key={`${focus.personId ?? "people"}:${focus.peopleView ?? "roster"}:${focus.concernId ?? ""}`}
+          key={`${visitKey}:${peopleView}`}
+          memory={memory.people}
+          concernsMemory={memory.concerns}
           initialPersonId={focus.personId}
           initialPersonName={focus.personName}
-          initialView={focus.peopleView}
+          initialView={peopleView}
           initialConcernId={focus.concernId}
-          writesDisabled={!!reviewPreview}
+          writesDisabled={writesDisabled}
           onOpenReport={(reportId) => navigate("review", { reportId, personId: focus.personId })}
           onOpenSection={(next, nextFocus) => navigate(next, nextFocus)}
           onOpenRecaps={onOpenRecaps}
         />
       : section === "tasks"
         ? (taskPreview?.page ?? <TasksPage
-            key={`tasks-${taskFocusNavigation.revision}-${focus.taskId ?? ""}-${focus.personId ?? ""}-${focus.taskView ?? ""}-${focus.taskSort ?? ""}-${focus.taskRecordView ?? ""}-${focus.recapId ?? ""}`}
+            key={visitKey}
+            memory={memory.tasks}
+            recapsMemory={memory.recaps}
             initialTaskId={focus.taskId}
             initialPersonId={focus.personId}
             // The overview's overdue figure and the Overdue view read one
@@ -284,39 +250,45 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
             initialFilter={focus.taskSort === "overdue" ? "overdue" : focus.taskView}
             initialRecapId={focus.taskRecordView === "recaps" ? focus.recapId ?? null : null}
             initialRecapView={focus.taskRecordView === "recaps"}
+            viewerPersonId={session.personId ?? ""}
             onOpenEvidence={(personId) => navigate("evidence", { personId, evidenceSource: "ghl" })}
           />)
         : section === "review"
-          ? reviewPreview?.page ?? <ReviewPage
-              key={`review-${focus.reportId ?? ""}-${focus.personId ?? ""}-${focus.reportsFrom ?? ""}`}
+          ? <ReviewPage
+              key={visitKey}
+              memory={memory.review}
               initialReportId={focus.reportId}
               initialPersonId={focus.personId}
               initialFrom={focus.reportsFrom}
+              initialTo={focus.reportsTo}
+              notes={memory.notes}
               onOpenEvidence={(personId) => navigate("evidence", { personId })}
               onOpenRecaps={onOpenRecaps}
               onOpenConcerns={(personId, personName) => navigate("people", { personId, personName: personName ?? undefined, peopleView: "concerns" })}
             />
           : section === "payroll"
-            ? payrollPreview?.page ?? <PayrollPage key={`${session.organizationId}:${session.userId}`} organizationId={session.organizationId} userId={session.userId} />
+            ? <PayrollPage key={visitKey} memory={memory.payroll} organizationId={session.organizationId} userId={session.userId} />
           : section === "insights"
-            ? insightsPreview?.page ?? <InsightsPage key={focus.personId ?? "insights"} initialPersonId={focus.personId} />
+            ? <InsightsPage key={visitKey} initialPersonId={focus.personId} memory={memory.insights} onOpenSection={(next, nextFocus = {}) => {
+                setInsightsTrip(nextFocus);
+                navigate(next, nextFocus);
+              }} />
             : section === "evidence"
               ? <EvidencePage
-                  key={`${focus.evidenceTab ?? "evidence"}:${focus.personId ?? ""}:${focus.evidenceSource ?? ""}:${focus.evidenceCorrection ?? ""}:${focus.evidenceDate ?? ""}`}
+                  key={visitKey}
+                  memory={memory.evidence}
                   initialTab={focus.evidenceTab}
                   initialPersonId={focus.personId}
                   initialSource={focus.evidenceSource}
                   initialDisputed={focus.evidenceCorrection === "disputed"}
                   initialDate={focus.evidenceDate}
+                  initialThrough={focus.evidenceThrough}
                   viewerPersonId={session.personId ?? ""}
                 />
               : section === "settings" && personalSettingsProps
                 ? <AdminSettingsContent
                     active={activeSettingsPage}
-                    visiblePages={visibleSettingsPages}
-                    query={settingsQuery}
-                    onSelect={selectSettingsPage}
-                    onQuery={setSettingsQuery}
+                    pages={settingsPages}
                     personalSettingsProps={personalSettingsProps}
                   />
                 : <SettingsPage personalSettings={personalSettings} />;
@@ -327,20 +299,22 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
       <a className="skip-link" href="#work-os-main">Skip to content</a>
       {railReplaced && personalSettingsProps ? <SettingsSidebar<AdminSettingsPageId>
         active={activeSettingsPage}
-        visiblePages={visibleSettingsPages}
-        query={settingsQuery}
-        onQuery={setSettingsQuery}
+        pages={settingsPages}
+        role="admin"
+        pageForScope={pageForScope}
         onSelect={selectSettingsPage}
         onBack={() => navigate(lastNonSettingsSection.current)}
         hasPersonalRecord={personalSettingsProps.hasPersonalRecord}
         displayName={profile?.name}
         avatarUrl={profile?.avatarUrl}
+        counts={settingsCounts}
       /> : <SidebarNav
         mode={session.role === "admin" ? "admin" : "employee"}
         activeView="day"
         onNavigate={() => undefined}
         adminSection={section}
-        onAdminNavigate={(next) => navigate(next)}
+        // People's own entry leads back to the team while Concerns is open.
+        onAdminNavigate={(next) => navigate(next, next === "people" && section === "people" ? { peopleView: "roster" } : undefined)}
         onNewChat={() => onNewChat?.()}
         onSwitchWorkspace={onSwitchToEmployee}
         switchLabel="Switch to employee view"
@@ -354,8 +328,8 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
       />}
       <div className="stage admin-stage">
         <header className="masthead admin-masthead">
-          <div className="admin-masthead-copy" ref={mastheadCopyRef}>
-            <div className="masthead-title-row" ref={mastheadTitleRowRef}>
+          <div className="admin-masthead-copy">
+            <div className="masthead-title-row">
               <h1>{meta.title}</h1>
               {session.role === "admin" && guideView && onOpenGuide ? (
                 <button
@@ -368,17 +342,14 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
                   <CircleHelp size={14} aria-hidden />
                 </button>
               ) : null}
-              {session.role === "admin" && section === "tasks" && !taskViewStacked ? (
-                <TaskRecordViewSwitch view={taskRecordView} onChange={setTaskRecordView} />
-              ) : null}
             </div>
-            {session.role === "admin" && section === "tasks" ? (
-              <span ref={taskViewProbeRef} className="admin-record-view-probe" aria-hidden="true">
-                <TaskRecordViewSwitch view="tasks" onChange={() => undefined} measurement />
-              </span>
-            ) : null}
           </div>
           <div className="mast-actions">
+            {section !== "insights" && insightsTrip && insightsTrip === focus ? (
+              <button type="button" className="admin-switch" onClick={() => { memory.insights.resume = true; navigate("insights"); }}>
+                <ArrowLeft size={14} aria-hidden /> Back to Insights
+              </button>
+            ) : null}
             {section === "people" && concernSummary ? (
               <button
                 type="button"
@@ -399,22 +370,22 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
             ) : null}
             {session.personId ? (
               onSwitchToEmployee ? (
-                <button type="button" className="admin-switch" onClick={switchToEmployee} title="Open your own workday">
-                  <ArrowLeftRight size={14} aria-hidden /> Switch to employee view
+                <button type="button" className="admin-switch" onClick={switchToEmployee} title="Switch to employee view">
+                  <ArrowLeftRight size={14} aria-hidden /> <span className="admin-switch-label">Switch to employee view</span>
                 </button>
               ) : null
             ) : (
               <span className="admin-quiet">No personal workday is mapped to this account</span>
             )}
             {railReplaced ? notificationsBell("masthead") : null}
-            {session.role === "admin" && section !== "settings" && !insightsPreview?.showSource ? (
+            {session.role === "admin" && section !== "settings" ? (
               <button
                 type="button"
                 className="icon"
                 title="Refresh this page"
                 aria-label="Refresh this page"
                 disabled={preview ? preview.busy : fetching > 0}
-                onClick={preview?.refresh ?? directory?.retry ?? (section === "tasks" && taskPreview ? taskPreview.refresh : section === "review" && reviewPreview ? reviewPreview.refresh : section === "payroll" && payrollPreview ? payrollPreview.refresh : section === "insights" && insightsPreview ? insightsPreview.refresh : () => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" }))}
+                onClick={preview?.refresh ?? (section === "tasks" && taskPreview ? taskPreview.refresh : () => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" }))}
               >
                 {(preview ? preview.busy : fetching > 0) ? <FadeArc size={17} /> : <RefreshCw size={17} />}
               </button>
@@ -429,13 +400,11 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
         <div id="work-os-main" className="skip-target" tabIndex={-1} />
         <main className="page admin-page">
           {ottoNotice ? <Notice tone="warn">{ottoNotice}</Notice> : null}
-          {session.role === "admin" && section === "tasks" && taskViewStacked ? (
-            <div className="admin-record-views-fallback">
-              <TaskRecordViewSwitch view={taskRecordView} onChange={setTaskRecordView} iconOnly />
-            </div>
-          ) : null}
           {session.role === "admin" ? (
-            content
+            <Fragment key={account}>
+              <KeepPlace key={`${section}:${visitKey}:${peopleView}:${taskRecordView}`} slot={place} linked={linked} />
+              {content}
+            </Fragment>
           ) : (
             <AdminCard title="Administration requires an admin membership">
               <Notice tone="warn">This account is not an administrator of the workspace. Switch back to the employee view to continue.</Notice>

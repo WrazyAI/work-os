@@ -8,7 +8,7 @@ import { WorkOsValidationError, type WorkOsAccess } from "@/lib/work-os-api";
  * account across devices and stay out of feature entitlements and onboarding
  * consent. The server owns the key allowlist; a client that ships ahead of the
  * server can only mark keys this list knows, and reads normalize whatever the
- * row holds back into this shape. The five employee pages and the seven
+ * row holds back into this shape. The five employee pages and the eight
  * administration sections carry separate keys, so dismissing one surface's
  * guide never consumes the other's. Keys stay lowercase with underscores
  * because the member-state RPC validates that shape.
@@ -23,18 +23,23 @@ export const WORK_OS_GUIDE_KEYS = [
   "admin_people",
   "admin_tasks",
   "admin_review",
+  "admin_payroll",
   "admin_insights",
   "admin_evidence",
   "admin_settings",
 ] as const;
-export type WorkOsGuideKey = (typeof WORK_OS_GUIDE_KEYS)[number];
+/** The redesign welcomes, one per workspace. They are kept with the guides
+ * because they make the same promise: once per account, on every device. */
+export const WORK_OS_WELCOME_KEYS = ["welcome_day", "welcome_overview"] as const;
+export type WorkOsGuideKey = (typeof WORK_OS_GUIDE_KEYS)[number] | (typeof WORK_OS_WELCOME_KEYS)[number];
+const SEEN_KEYS: readonly WorkOsGuideKey[] = [...WORK_OS_GUIDE_KEYS, ...WORK_OS_WELCOME_KEYS];
 
 export interface WorkOsGuideState {
   guides: Partial<Record<WorkOsGuideKey, string>>;
   autoOpen: boolean;
 }
 
-const GUIDE_KEY_SET = new Set<string>(WORK_OS_GUIDE_KEYS);
+const GUIDE_KEY_SET = new Set<string>(SEEN_KEYS);
 
 export function isWorkOsGuideKey(value: unknown): value is WorkOsGuideKey {
   return typeof value === "string" && GUIDE_KEY_SET.has(value);
@@ -48,7 +53,7 @@ export function normalizeWorkOsGuideState(raw: unknown): WorkOsGuideState {
     ? (row.guides as Record<string, unknown>)
     : {};
   const guides: Partial<Record<WorkOsGuideKey, string>> = {};
-  for (const key of WORK_OS_GUIDE_KEYS) {
+  for (const key of SEEN_KEYS) {
     const value = stored[key];
     if (typeof value === "string" && value.trim()) guides[key] = value;
   }

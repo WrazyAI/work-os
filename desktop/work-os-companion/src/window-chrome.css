@@ -32,6 +32,40 @@ html.window-chrome-active body {
   overflow: hidden;
 }
 
+/* The area below the caption, and the page in it. A redesign welcome lays its
+   layers over the page here and moves the page itself, so nothing pinned inside
+   the page scrolls or drifts. It covers anything that opens by itself. */
+.window-chrome-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.window-chrome-stage[data-welcome] {
+  z-index: 11600;
+  overflow: clip;
+  isolation: isolate;
+}
+
+/* Without the app's own title bar there is no frame to fill, so it covers the window. */
+.window-chrome-stage[data-bare] {
+  position: fixed;
+  inset: 0;
+}
+
+.window-chrome-stage[data-welcome] .task-modal-backdrop {
+  visibility: hidden;
+}
+
+.window-chrome-page {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
 .window-chrome-content {
   flex: 1 1 auto;
   min-height: 0;
@@ -39,12 +73,28 @@ html.window-chrome-active body {
   overflow-y: auto;
 }
 
-.window-chrome-content .workspace {
-  min-height: calc(100vh - var(--app-frame-top));
+/* The caption's soft lower edge: its own paper, solid at the bar and gone 12px
+   down, so what scrolls under fades out instead of being cut. No blur filter:
+   that smears colours into the edge. It sticks inside the scroller, so it is on
+   every page, takes no room and leaves the scrollbar alone. Anything outside
+   the page, such as a dialog, stacks above it. */
+.window-chrome-content::before {
+  content: "";
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: block;
+  height: 12px;
+  margin-bottom: -12px;
+  background: linear-gradient(to bottom, var(--wc-bar), color-mix(in srgb, var(--wc-bar) 72%, transparent) 40%, color-mix(in srgb, var(--wc-bar) 22%, transparent) 75%, transparent);
+  pointer-events: none;
 }
 
-.window-chrome-content .guided-onboarding {
-  height: calc(100vh - var(--app-frame-top));
+/* Keeps the rail's and masthead's own z-index inside the page, below that edge.
+   The entrance animation does this too, but not with reduced motion. */
+.window-chrome-content .workspace {
+  isolation: isolate;
+  min-height: calc(100vh - var(--app-frame-top));
 }
 
 @media (min-width: 561px) {
@@ -57,6 +107,11 @@ html.window-chrome-active body {
 /* Preserve the caption's layout slot while Paper Trail covers the entire
    window. Visibility also removes the hidden controls from the tab order. */
 .window-chrome-frame:has(.boot-overlay) > :is(.wc-bar, .update-strip-slot) {
+  visibility: hidden;
+}
+
+/* With the caption hidden there is nothing for the unfocused link to wait behind. */
+.window-chrome-frame:has(.boot-overlay) .skip-link:not(:focus-visible) {
   visibility: hidden;
 }
 

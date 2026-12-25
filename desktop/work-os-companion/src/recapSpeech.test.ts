@@ -2,11 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_RECAP_VOICE,
-  RECAP_BUBBLE_READING_WIDTH,
-  RECAP_BUBBLE_RESTING,
   RECAP_VOICE_OPTIONS,
   activeLineIndex,
-  grownWindow,
   lineWeights,
   normalizeRecapVoice,
   prompterScroll,
@@ -88,46 +85,6 @@ describe("the prompter's clock", () => {
     // A single line has nowhere to travel.
     expect(prompterScroll(0.5, [1])).toBe(0);
     expect(prompterScroll(0.5, [])).toBe(0);
-  });
-});
-
-describe("the window while it reads", () => {
-  const metrics = { lineHeight: 19, prompterLines: 3, chrome: 96 };
-  const monitor = { width: 1440, height: 900 };
-
-  it("grows upward from its resting size when the monitor has room above", () => {
-    // The companion resting at the bottom-right, where it usually sits.
-    const resting = { x: monitor.width - RECAP_BUBBLE_RESTING.width, y: monitor.height - RECAP_BUBBLE_RESTING.height };
-    const grown = grownWindow(RECAP_BUBBLE_RESTING, metrics, monitor, resting);
-    expect(grown.size.width).toBe(RECAP_BUBBLE_READING_WIDTH);
-    expect(grown.size.height).toBe(RECAP_BUBBLE_RESTING.height + 19 * 3 + 96);
-    // The bottom edge holds still, so the mascot and the elapsed pill do not move.
-    expect(grown.position.y + grown.size.height).toBe(monitor.height);
-    // The extra width is added about the mascot's centre; at a screen edge the
-    // window is pulled back in, which is the most the mascot may shift.
-    expect(grown.position.x + grown.size.width).toBeLessThanOrEqual(monitor.width);
-    const restingCentre = resting.x + RECAP_BUBBLE_RESTING.width / 2;
-    const grownCentre = grown.position.x + grown.size.width / 2;
-    expect(Math.abs(grownCentre - restingCentre)).toBeLessThanOrEqual((RECAP_BUBBLE_READING_WIDTH - RECAP_BUBBLE_RESTING.width) / 2);
-  });
-
-  it("grows downward instead when the companion sits against the top", () => {
-    const grown = grownWindow(RECAP_BUBBLE_RESTING, metrics, monitor, { x: 40, y: 10 });
-    expect(grown.position.y).toBe(10);
-    expect(grown.size.height).toBeGreaterThan(RECAP_BUBBLE_RESTING.height);
-  });
-
-  it("never leaves the monitor, however the companion is placed", () => {
-    const grown = grownWindow(RECAP_BUBBLE_RESTING, metrics, monitor, { x: 1400, y: 890 });
-    expect(grown.size.height).toBeLessThanOrEqual(monitor.height);
-    expect(grown.position.x + grown.size.width).toBeLessThanOrEqual(monitor.width);
-    expect(grown.position.y).toBeGreaterThanOrEqual(0);
-    expect(grown.position.y + grown.size.height).toBeLessThanOrEqual(monitor.height);
-  });
-
-  it("stays at its resting width on a narrow monitor", () => {
-    const grown = grownWindow(RECAP_BUBBLE_RESTING, metrics, { width: 320, height: 700 }, { x: 10, y: 300 });
-    expect(grown.size.width).toBe(RECAP_BUBBLE_RESTING.width);
   });
 });
 

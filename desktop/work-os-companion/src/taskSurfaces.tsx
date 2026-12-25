@@ -18,9 +18,11 @@ import { ProgressRing } from "./ProgressRing";
 import { Otto } from "./Otto";
 import { SelectionAnnotator, type SelectionRect } from "./SelectionAnnotator";
 import { isAnnotationCommentValid, sanitizeComment } from "./planningAnnotations";
-import { EodScreenshotPanel, type PreviewResolver } from "./ScreenshotGallery";
+import { EodScreenshotPanel } from "./ScreenshotGallery";
+import type { PreviewResolver } from "./ScreenshotImage";
 import { EOD_SHIFT_OPEN_LINK_LABEL, EOD_SHIFT_OPEN_REBUILD_PREFIX, EOD_SHIFT_OPEN_SUFFIX } from "@wrazy/work-os-shared/shift-gate";
 import type { EodScreenshotGallery, EodScreenshotHour } from "./types";
+import { PersonMark } from "@wrazy/work-os-shared/ui/Portrait";
 import { displayTaskState, taskActionItems, taskCheckboxA11y, taskStatusLabel, taskStatusOptions } from "./taskActions";
 import type { TaskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 
@@ -241,16 +243,16 @@ export function taskSourceLabel(task: AnyTask): string {
   return String(task?.provider ?? "") === "local" ? "Work OS" : "Work OS";
 }
 
-const personInitials = (name: string) =>
-  name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
 
 /** New task: the title and notes are written straight onto the lime card the
  *  task becomes in its panel. Assignees read as names; the full list of people
  *  opens only when someone wants to change them. */
-export function TaskComposerModal({ busy, closing = false, title, description, assignees, options, optionsLoading, onTitle, onDescription, onToggleAssignee, onClose, onSubmit }: {
+export function TaskComposerModal({ busy, closing = false, title, description, dueDate, today, assignees, options, optionsLoading, onTitle, onDescription, onDueDate, onToggleAssignee, onClose, onSubmit }: {
   busy: boolean; closing?: boolean; title: string; description: string; assignees: string[];
+  /** YYYY-MM-DD, or "" for no due date. Saved exactly as shown. */
+  dueDate: string; today?: string;
   options: Array<{ id: string; displayName: string; email: string | null }>; optionsLoading: boolean;
-  onTitle: (value: string) => void; onDescription: (value: string) => void; onToggleAssignee: (id: string) => void;
+  onTitle: (value: string) => void; onDescription: (value: string) => void; onDueDate: (value: string) => void; onToggleAssignee: (id: string) => void;
   onClose: () => void; onSubmit: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -260,8 +262,8 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
   const peopleButtonRef = useRef<HTMLButtonElement | null>(null);
   const peopleId = useId();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const initial = useRef({ title, description, assignees: assignees.join("\u0000") });
-  const dirty = title !== initial.current.title || description !== initial.current.description || assignees.join("\u0000") !== initial.current.assignees;
+  const initial = useRef({ title, description, dueDate, assignees: assignees.join("\u0000") });
+  const dirty = title !== initial.current.title || description !== initial.current.description || dueDate !== initial.current.dueDate || assignees.join("\u0000") !== initial.current.assignees;
   const canSubmit = !busy && title.trim().length > 0;
   const requestClose = useCallback(() => {
     if (busy) return;
@@ -275,10 +277,10 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
   }, []);
   useEffect(() => {
     if (!dirty && !peopleOpen) return;
-    // Escape steps back one layer at a time: the discard question, then the
-    // people list, then the draft itself.
+    // Escape steps back one layer at a time: the calendar, the
+    // discard question, the people list, then the draft itself.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || document.querySelector(".paper-datepicker")) return;
       event.preventDefault();
       event.stopPropagation();
       if (confirmDiscard) setConfirmDiscard(false);
@@ -323,6 +325,11 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
           <textarea ref={titleRef} className="task-draft-title" autoFocus rows={1} maxLength={240} aria-label="Task title" placeholder="What needs to get done?" value={title} onChange={(event) => onTitle(event.target.value.replace(/\s*\n\s*/g, " "))} />
           <textarea className="task-draft-notes" rows={3} maxLength={20000} aria-label="Notes (optional)" placeholder="Add notes, links, or what done looks like" value={description} onChange={(event) => onDescription(event.target.value)} />
         </div>
+        <div className="task-draft-due">
+          <span className="task-draft-label" aria-hidden="true">Due date</span>
+          <PaperDatePicker value={dueDate} onChange={onDueDate} label="Due date" placeholder="No due date" today={today} clearable clearLabel="No due date" showIcon disabled={busy} triggerClassName="task-draft-date" />
+          {!dueDate && <p className="task-draft-hint">With no date, it counts as due the day after you create it.</p>}
+        </div>
         <fieldset className="task-draft-people">
           <legend>Assigned to</legend>
           <div className="task-draft-chosen">
@@ -330,7 +337,7 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
               ? <Skeleton className="task-draft-chip-skeleton" />
               : <>
                 {chosen.map((person) => <span className="task-draft-chip" key={person.id}>
-                  <i aria-hidden="true">{personInitials(person.displayName)}</i>
+                  <PersonMark as="i" personId={person.id} name={person.displayName} />
                   <span title={person.email ?? undefined}>{person.displayName}</span>
                   <button type="button" aria-label={`Remove ${person.displayName}`} disabled={busy} onClick={() => { onToggleAssignee(person.id); peopleButtonRef.current?.focus(); }}><X size={13} aria-hidden="true" /></button>
                 </span>)}
@@ -929,9 +936,8 @@ export function TaskCarryOverFlyout({ groups, busy, onClose, onSurfaceTask, onTa
 export function AssigneeTags({ task }: { task: AnyTask }) {
   const assignees = Array.isArray(task.assignees) ? task.assignees.filter((item) => item && typeof item.displayName === "string") : [];
   if (!assignees.length) return null;
-  const initials = (value: string) => value.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
   return <div className="task-assignee-tags" aria-label={`Assigned to ${assignees.map((person) => person.displayName).join(", ")}`}>
-    {assignees.slice(0, 3).map((person) => <span key={person.personId || person.displayName} title={person.email || person.displayName}><i>{initials(person.displayName)}</i>{person.displayName}</span>)}
+    {assignees.slice(0, 3).map((person) => <span key={person.personId || person.displayName} title={person.email || person.displayName}><PersonMark as="i" personId={person.personId} name={person.displayName} />{person.displayName}</span>)}
     {assignees.length > 3 && <span title={assignees.slice(3).map((person) => person.displayName).join(", ")}>+{assignees.length - 3}</span>}
   </div>;
 }

@@ -213,6 +213,10 @@ export type PayrollAuditRow = {
 };
 export type PayrollAuditPage = Page<PayrollAuditRow> & {
   counts: Record<string, number>;
+  /** Minutes held by live approvals across every audit in `counts`: the search
+   * and period apply, the status filter and the page do not. Absent from
+   * servers older than this field. */
+  approvedMinutes?: number;
   /** Present when the caller filtered to one pay date. Kept for clients that
    * still render the older per-pay-date Audits response. */
   period?: PayrollPeriod;

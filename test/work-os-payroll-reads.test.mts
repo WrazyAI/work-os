@@ -77,6 +77,13 @@ async function assertLiveLifecycle(approved: boolean) {
   assert.deepEqual(roster.items.find((row) => row.reviewId === reviewId)?.totals, expected);
   const audits = await listPayrollAudits(adminAccess, { cursor: null, limit: 50 });
   assert.deepEqual(audits.items.find((row) => row.reviewId === reviewId)?.totals, expected);
+  assert.equal(audits.approvedMinutes, expected.approved, "only the live approval counts, never a kept receipt or an older revision");
+  const scoped = (filters: object) => listPayrollAudits(adminAccess, { cursor: null, limit: 1, ...filters }).then((page) => page.approvedMinutes);
+  assert.equal(await scoped({ status: "failed" }), expected.approved, "the status filter narrows rows, not the approved total");
+  assert.equal(await scoped({ from: "2026-11-15", through: "2026-11-30" }), expected.approved);
+  assert.equal(await scoped({ from: "2026-12-01" }), 0);
+  assert.equal(await scoped({ q: "not a person" }), 0);
+  assert.equal((await listPayrollAudits(otherOrgAdminAccess, { cursor: null, limit: 50 })).approvedMinutes, 0);
   const days = await listPayrollDays(adminAccess, reviewId, { cursor: null, limit: 50 });
   assert.equal(days.total, 2);
   assert.deepEqual(days.items.map((day) => day.minutes), [60, 30].map((n) => ({ ...lifecycleMinutes(n), approved: approved ? n : 0 })));
@@ -314,6 +321,7 @@ test("the audits view lists every retained audit across pay dates with filters a
     assert.equal(all.items[2].totals.recommended, 49);
     assert.equal(all.items[1].analysisRevision, 2);
     assert.equal(all.counts.approved, 1);
+    assert.equal(all.approvedMinutes, 0, "an approved status without a live approval adds no hours");
 
     const approved = await listPayrollAudits(adminAccess, { status: "approved", cursor: null, limit: 50 });
     assert.deepEqual(approved.items.map((item) => item.reviewId), [approvedId]);

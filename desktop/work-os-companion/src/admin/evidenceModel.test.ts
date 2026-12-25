@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   buildCoverageRows,
   buildDateRange,
+  buildEvidenceFolders,
   coverageCell,
   coverageLevel,
   evidenceActor,
   evidenceAssignee,
   evidenceAutomation,
   evidenceDuration,
+  evidenceLink,
   evidenceOccurrence,
   evidencePerson,
   evidenceRelationLabel,
@@ -16,6 +18,9 @@ import {
   evidenceWhoNote,
   groupEvidenceDays,
   groupEvidenceEntries,
+  isAutomationLogin,
+  screenshotState,
+  evidenceCounts,
 } from "./evidenceModel";
 import type { EvidenceRow, EvidenceSummary } from "./types";
 
@@ -59,14 +64,19 @@ describe("evidence grouping", () => {
       }),
       call(0, "completed", 13),
     ];
+    // Newest first, so the queue reads one way from top to bottom.
     const entries = groupEvidenceEntries("2026-11-16", rows);
     expect(entries).toHaveLength(3);
-    expect(entries[0].type).toBe("group");
-    if (entries[0].type === "group") expect(entries[0].rows).toHaveLength(13);
+    expect(entries[0].type).toBe("event");
+    if (entries[0].type === "event") expect(entries[0].row.title).toBe("Email sent");
     expect(entries[1].type).toBe("group");
     if (entries[1].type === "group") expect(entries[1].hour).toBe(13);
-    expect(entries[2].type).toBe("event");
-    if (entries[2].type === "event") expect(entries[2].row.title).toBe("Email sent");
+    expect(entries[2].type).toBe("group");
+    if (entries[2].type === "group") {
+      expect(entries[2].rows).toHaveLength(13);
+      const times = entries[2].rows.map(evidenceOccurrence);
+      expect(times).toEqual([...times].sort().reverse());
+    }
   });
 
   it("orders by provider occurrence time and groups days newest first", () => {
@@ -154,7 +164,7 @@ describe("coverage model", () => {
     const rows = buildCoverageRows(summary, [{ id: "p1", display_name: "Aden Badon" }], ["2026-11-16"]);
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ personId: "p1", name: "Aden Badon", total: 102, emails: 1 });
-    expect(rows[1]).toMatchObject({ personId: null, name: "Not employee work", total: 5, emails: 0 });
+    expect(rows[1]).toMatchObject({ personId: null, name: "Not attributed", total: 5, emails: 0 });
     expect(coverageCell(rows[0], "2026-11-16")).toEqual({ count: 102, emails: 1 });
   });
 
@@ -166,5 +176,70 @@ describe("coverage model", () => {
     expect(coverageLevel(100)).toBe(4);
     expect(buildDateRange("2026-11-07", "2026-11-20")).toHaveLength(14);
     expect(buildDateRange("bad", "2026-11-20")).toEqual([]);
+  });
+});
+
+describe("employee folders", () => {
+  const people = [
+    { id: "p1", name: "Aden Badon", role: "Sales" },
+    { id: "p2", name: "Bea Cole", role: null },
+  ];
+  const summary: EvidenceSummary = {
+    sources: [],
+    days: [],
+    folders: [
+      { personId: null, counts: [{ source: "github", kind: "github", count: 40 }] },
+      { personId: "p2", counts: [{ source: "github", kind: "github", count: 3 }] },
+      { personId: "p1", counts: [{ source: "ghl", kind: "call", count: 7 }, { source: "ghl", kind: "email", count: 2 }] },
+      { personId: "p-left", counts: [{ source: "loom", kind: "context", count: 1 }] },
+    ],
+  };
+
+  it("files uncredited records apart and never under a person", () => {
+    const folders = buildEvidenceFolders(summary, people, "all");
+    expect(folders.at(-1)).toMatchObject({ personId: null, name: "Not attributed", count: 40, paper: -1 });
+    expect(folders.filter((folder) => folder.personId).reduce((sum, folder) => sum + (folder.count ?? 0), 0)).toBe(13);
+    // Someone missing from the directory is not given another person's name.
+    expect(folders.find((folder) => folder.personId === "p-left")!.name).toBe("Unmapped person");
+  });
+
+  it("counts only the chosen kind and drops folders without it", () => {
+    const folders = buildEvidenceFolders(summary, people, "calls");
+    expect(folders.map((folder) => [folder.personId, folder.count])).toEqual([["p1", 7]]);
+  });
+});
+
+describe("evidence safety", () => {
+  const framed = (event: object, person = "p1") => row({ person_id: person, source: "worktivity", event: { metadata: {}, screenshot: [{ id: "s1", processing_status: "ready", summary: null, confidence: null, storage_path: null, deleted_at: null }], ...event } });
+
+  it("opens a frame only to its owner or a flagged review", () => {
+    expect(screenshotState(framed({}), "p1")).toBe("own");
+    expect(screenshotState(framed({}), "p9")).toBe("restricted");
+    expect(screenshotState(framed({}), "")).toBe("restricted");
+    expect(screenshotState(framed({ correction_status: "disputed" }), "p9")).toBe("reviewable");
+    expect(screenshotState(framed({ metadata: { needsReview: true } }), "p9")).toBe("reviewable");
+    expect(screenshotState(framed({ correction_status: "disputed", screenshot: [{ id: "s1", deleted_at: "2026-11-16T00:00:00Z" }] }), "p9")).toBe("deleted");
+    expect(screenshotState(row({}), "p1")).toBe("none");
+  });
+
+  it("recognizes automation accounts, so none is offered a person", () => {
+    for (const login of ["dependabot[bot]", "github-actions[bot]"]) expect(isAutomationLogin(login)).toBe(true);
+    for (const login of ["farid-builds", "abbott", null]) expect(isAutomationLogin(login)).toBe(false);
+  });
+
+  it("links only to plain web addresses", () => {
+    expect(evidenceLink("https://github.com/example/pull/1")).toBe("https://github.com/example/pull/1");
+    for (const url of ["javascript:alert(1)", "https://user:pass@example.com/", "not a link", "", null]) expect(evidenceLink(url)).toBeNull();
+  });
+});
+
+describe("evidence counts without a split by kind", () => {
+  const row = { id: "r1", source: "github", title: "Pushed 1 commit" } as never;
+  it("keeps the server's total and leaves unknown kinds blank", () => {
+    const counts = evidenceCounts({ sources: [{ source: "github", count: 900 }], days: [] } as never, [row]);
+    expect(counts).toEqual({ all: 900, calls: null, emails: null, texts: null, work: null, context: null });
+  });
+  it("counts the rows when they are all there is", () => {
+    expect(evidenceCounts({ sources: [{ source: "github", count: 1 }], days: [] } as never, [row])).toMatchObject({ all: 1, work: 1 });
   });
 });

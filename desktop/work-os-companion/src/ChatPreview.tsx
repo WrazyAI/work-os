@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SquarePen, X } from "lucide-react";
-import { ProgressComposer, AttendanceConfirmation } from "./App";
+import { ProgressComposer } from "./App";
+import { AttendanceConfirmation, LateClockInNotice } from "./AttendanceConfirmation";
 import { CompanionViewSwitch } from "./adminOtto/CompanionViewSwitch";
 import { PlanningSession, type PlanningInterpretation } from "./PlanningSession";
 import { workOsKeys } from "./queryClient";
 import type { ActivityInterval } from "./types";
 import type { RecapNextStepsMoment } from "./RecapNextStepsCard";
-import { ChatTabs, ChatTurn, ChatWelcome, ConversationSurface, WorkOsPromptBar, workOsChatCommands } from "./WorkOsChat";
+import { OttoBar } from "./chat/OttoBar";
+import { ChatTurn, ChatWelcome, ConversationSurface, WorkOsPromptBar, workOsChatCommands } from "./WorkOsChat";
 import { AvatarThinking } from "./AvatarThinking";
 import { NavigateButton } from "./NavigateButton";
 import { ApprovalFlow, ApprovalResults } from "./ApprovalFlow";
@@ -18,6 +20,7 @@ import { displayUpdateVersion } from "./updater";
 import { changelogHistory, updateInstalledCopy } from "./whatsNew";
 import CHANGELOG_RAW from "../CHANGELOG.md?raw";
 import { MascotPet } from "./MascotPet";
+import { ShiftTube } from "./ShiftTube";
 import { MascotMark } from "./chat/MascotMark";
 import { MASCOT } from "./mascot";
 import type { ProposedOperation, ToolCallResult } from "./interpretation";
@@ -82,32 +85,16 @@ export default function ChatPreview() {
     );
   }
   if (isolate === "attendance") {
-    return <AttendanceSection kind={params.get("kind") === "exception" ? "exception" : "late"} />;
+    return <AttendanceSection kind={params.get("kind")} />;
   }
-/** DEV-only: the shared clock-in confirmation in its late-start and exception
- * variants. The late variant must warn and offer the action without a reason
- * field; the exception variant keeps its required reason. */
-function AttendanceSection({ kind }: { kind: "late" | "exception" }) {
+/** DEV-only: the late clock-in notice (the default), which only informs, and
+ * the two confirmations that ask: `kind=exception` and `kind=clock-out`. */
+function AttendanceSection({ kind }: { kind: string | null }) {
   const [reason, setReason] = useState("");
-  return <div style={{ minHeight: "100vh", background: "#eef1eb" }}>
-    <AttendanceConfirmation
-      title={kind === "late" ? "Clock in late?" : "Confirm exception start"}
-      description={kind === "late"
-        ? "Your clock-in is after the scheduled start. You can still clock in; Work OS will note the late start."
-        : "No scheduled shift can be started right now. Add a reason, and Work OS will start an exception session for today."}
-      confirmLabel={kind === "late" ? "Clock in anyway" : "Confirm clock-in"}
-      busy={false}
-      reason={kind === "exception" ? {
-        label: "Reason for the exception",
-        value: reason,
-        required: true,
-        placeholder: "What happened, and what are you starting on?",
-        onChange: setReason,
-      } : undefined}
-      onCancel={() => undefined}
-      onConfirm={() => undefined}
-    />
-  </div>;
+  const ignore = () => undefined;
+  if (kind === "exception") return <AttendanceConfirmation title="Clock in outside your schedule?" description="You don’t have a shift to start right now. Add a reason to clock in anyway." confirmLabel="Clock in" busy={false} reason={{ label: "Reason", value: reason, placeholder: "What are you starting on?", onChange: setReason }} onCancel={ignore} onConfirm={ignore} />;
+  if (kind === "clock-out") return <AttendanceConfirmation title="Confirm clock-out" description="Clock out and close today’s workspace?" confirmLabel="Clock out" busy={false} onCancel={ignore} onConfirm={ignore} />;
+  return <LateClockInNotice late={{ startsAt: "2026-12-23T14:00:00Z", clockedInAt: "2026-12-23T15:12:00Z" }} timezone="America/New_York" onClose={ignore} />;
 }
 
 /** DEV-only: a persisted conversation that contains a stored double-save (the
@@ -206,16 +193,12 @@ function HistorySection() {
       <div style={{ minHeight: 300, padding: 28, background: "#dde3d8" }}>
         <div className="avatar-compact">
           {params.has("prompt") ? <button className="avatar-prompt-bubble"><strong>Quick check-in</strong><span>What changed since your last update?</span></button> : null}
-          <span className="avatar-drag-surface" aria-hidden="true">•••</span>
           <button className="avatar-hide" aria-label="Hide companion" title="Hide companion"><X size={13} /></button>
           <button className="avatar-orb" aria-label={`Open ${MASCOT.name} companion`}>
             <MascotPet isolated agent={params.has("prompt") ? "needs-input" : "idle"} workday={params.has("prompt") ? "check-in-due" : "active"} className="avatar-pet" artClassName="avatar-pet-art" />
             <span className="avatar-badge" />
           </button>
-          <span className="avatar-day-time" data-progress={55}>
-            <i className="avatar-day-time-fill" style={{ clipPath: "inset(0 45% 0 0)" }} />
-            <span className="avatar-day-time-label">3h 12m elapsed</span>
-          </span>
+          <ShiftTube label="3h 12m elapsed" progress={55} />
         </div>
       </div>
     );
@@ -652,39 +635,21 @@ function AvatarSection({ standalone = false }: { standalone?: boolean }) {
     <section aria-label="Avatar panel preview" style={{ display: "grid", gap: standalone ? 0 : 12, width: standalone ? "100%" : undefined, height: standalone ? "100%" : undefined }}>
       {!standalone && <h2 style={{ margin: 0, fontSize: 14 }}>Floating companion panel</h2>}
       <ConversationSurface surface="floating" ariaLabel={`${MASCOT.name} companion preview`} className="avatar-panel" style={{ width: "min(400px, 100%)", height: 620 }}>
-        <header className="avatar-head">
-          <div className="avatar-head-row">
-            <div className="avatar-drag-zone">
-              <div className="avatar-title">
-                <span className="avatar-head-mark avatar-otto-mark" aria-hidden="true"><MascotMark pose="focus" /></span>
-                <div className="avatar-head-copy">
-                  <strong title="On shift · September 7">
-                    <span className="avatar-head-shift">On shift · 2h 14m</span>
-                  </strong>
-                </div>
-              </div>
-            </div>
-            <div className="avatar-nav">
-              <ChatTabs
-                tabs={[
-                  { id: "chat", label: "Chat" },
-                  { id: "tasks", label: "Recaps", count: AVATAR_TASKS.length },
-                ]}
-                active={tab}
-                onSelect={(id) => setTab(id as "chat" | "tasks")}
-                ariaLabel="Companion view"
-              />
-            </div>
-            <div className="avatar-head-actions">
-              <button className="avatar-icon" aria-label="New conversation" title="New conversation">
-                <SquarePen size={15} aria-hidden="true" />
-              </button>
-              <button className="avatar-icon" aria-label="Collapse companion" title="Collapse companion">
-                <X size={15} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </header>
+        <OttoBar
+          leading={<span className="otto-bar-mark"><MascotMark pose="focus" /></span>}
+          context="2h 14m"
+          tabs={[
+            { id: "chat", label: "Chat" },
+            { id: "tasks", label: "Recaps", count: AVATAR_TASKS.length },
+          ]}
+          active={tab}
+          onSelect={(id) => setTab(id as "chat" | "tasks")}
+          tabsLabel="Companion view"
+          actions={<>
+            <button type="button" aria-label="New conversation" title="New conversation"><SquarePen aria-hidden="true" /></button>
+            <button type="button" aria-label="Collapse companion" title="Collapse companion"><X aria-hidden="true" /></button>
+          </>}
+        />
          <div className="conversation-scroll-region">
          {tab === "tasks" ? (
            <div className="avatar-chat">
@@ -753,8 +718,8 @@ function AvatarSection({ standalone = false }: { standalone?: boolean }) {
               setEntries((current) => [...current, { id: `preview-${current.length}`, text }]);
               setInput("");
             }}
-            placeholder="Share an update or instruct the assistant…"
-            ariaLabel="Share an update or instruct the assistant"
+            placeholder="Share an update or add a task…"
+            ariaLabel="Share an update or add a task"
             canSend={!!input.trim()}
             commands={workOsChatCommands({ eod: () => undefined }).map((command) =>
               command.key === "focus" ? { ...command, insert: "Focus: " } : command,

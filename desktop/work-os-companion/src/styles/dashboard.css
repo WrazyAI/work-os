@@ -131,7 +131,7 @@ body {
 }
 
 .dashboard-panel-heading h3,
-.work-queue-header h3 {
+.work-queue-header h2 {
   margin: 6px 0 0;
   color: var(--dash-ink);
   font-size: 17px;
@@ -301,6 +301,8 @@ body {
   grid-template-areas: "kicker copy source";
   align-items: center;
 }
+/* A section name that is a heading only to a screen reader stepping through. */
+.day-heading { margin: 0; color: inherit; font: inherit; letter-spacing: inherit; }
 .day-focus-kicker { grid-area: kicker; display: inline-flex; align-items: center; gap: 6px; }
 .day-focus-kicker svg { color: var(--dash-signal-deep); }
 .day-focus-copy { grid-area: copy; display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; padding: 0; border: 0; background: transparent; color: var(--dash-ink); font: inherit; text-align: left; cursor: pointer; }
@@ -314,7 +316,7 @@ body {
 .work-queue-header { display: flex; justify-content: space-between; border-bottom: 1px solid var(--dash-line); }
 .work-queue-actions { display: flex; align-items: center; gap: 13px; }
 .work-queue-header.is-static { align-items: center; }
-.work-queue-header.is-static h3 { margin: 0; color: var(--dash-ink); font-size: 17px; letter-spacing: -0.02em; line-height: 1.2; }
+.work-queue-header.is-static h2 { margin: 0; color: var(--dash-ink); font-size: 17px; letter-spacing: -0.02em; line-height: 1.2; }
 .work-queue-tabs { display: flex; margin: 0; }
 .work-queue-tabs button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--dash-muted); font: inherit; cursor: pointer; }
 /* One quiet inset marks the selected view; there is no second underline. */
@@ -345,11 +347,11 @@ body {
 .task-focus-details-trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .task-focus-dialog { inset: calc(var(--app-frame-top, 0px) + 16px) 16px 16px; box-sizing: border-box; width: min(680px, calc(100% - 32px)); max-height: min(86dvh, 800px, calc(100% - var(--app-frame-top, 0px) - 32px)); padding: 0; overflow: hidden; border: 1px solid var(--dash-line); border-radius: 16px; background: var(--dash-card-solid); color: var(--dash-ink); box-shadow: 0 24px 80px rgba(15,25,17,.25); }
 .task-focus-dialog:focus, .task-focus-dialog:focus-visible { outline: none; }
-.task-focus-dialog[open] { display: flex; flex-direction: column; animation: task-focus-arrive 220ms cubic-bezier(.2,.8,.2,1) both; }
+.task-focus-dialog[open] { display: flex; flex-direction: column; animation: task-focus-arrive 220ms var(--motion-ease-out) both; }
 .task-focus-dialog::backdrop { background: var(--scrim); }
 .task-focus-dialog[open]::backdrop { animation: task-focus-backdrop-in 220ms ease-out both; }
-.task-focus-dialog.is-closing { animation: task-focus-leave 180ms cubic-bezier(.4,0,1,1) both; }
-.task-focus-dialog.is-closing::backdrop { animation: task-focus-backdrop-out 180ms ease-in both; }
+.task-focus-dialog.is-closing { animation: task-focus-leave var(--motion-exit) var(--motion-ease-out) both; }
+.task-focus-dialog.is-closing::backdrop { animation: task-focus-backdrop-out var(--motion-exit) var(--motion-ease-out) both; }
 .task-focus-dialog > header { display: flex; align-items: start; justify-content: space-between; gap: 20px; padding: 26px 28px 18px; border-bottom: 1px solid var(--dash-line); flex: none; }
 .task-focus-dialog > header small, .task-focus-dialog-body > span, .task-focus-dialog-body > small { color: var(--dash-muted); font-size: 11px; }
 .task-focus-dialog h2 { margin: 6px 0 0; font-size: 25px; letter-spacing: -.035em; }
@@ -383,9 +385,9 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 .task-focus-plan-state { flex: none; color: var(--dash-muted); font-size: 10px; font-weight: 600; white-space: nowrap; }
 .task-focus-plan-mark { display: grid; place-items: center; flex: none; width: 25px; height: 25px; border-radius: 8px; background: var(--dash-inset); color: var(--dash-muted); }
 .task-focus-plan-mark.is-done { background: var(--tool-success-soft); color: var(--tool-success); }
-.task-focus-plan-chevron { flex: none; color: var(--dash-muted); transition: transform .18s var(--dash-ease, cubic-bezier(.2,.8,.2,1)); }
+.task-focus-plan-chevron { flex: none; color: var(--dash-muted); transition: transform .18s var(--dash-ease, var(--motion-ease-out)); }
 .task-focus-plan-chevron.is-open { transform: rotate(180deg); }
-.task-focus-subtasks { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .22s var(--dash-ease, cubic-bezier(.2,.8,.2,1)), opacity .16s ease; }
+.task-focus-subtasks { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .22s var(--dash-ease, var(--motion-ease-out)), opacity .16s ease; }
 .task-focus-subtasks[data-open] { grid-template-rows: 1fr; opacity: 1; }
 .task-focus-subtasks-clip { min-height: 0; overflow: hidden; }
 .task-focus-subtask-list { list-style: none; margin: 0 0 6px 12px; padding: 0 0 0 23px; border-left: 1px solid var(--dash-line); }
@@ -730,7 +732,7 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   background: var(--white);
   touch-action: auto;
   box-shadow: 0 20px 56px rgba(12, 14, 9, 0.3);
-  animation: taskSurfaceEnter 230ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: taskSurfaceEnter 230ms var(--motion-ease-out) both;
 }
 .task-detail-modal.work-os-side-panel {
   display: grid;
@@ -1170,7 +1172,7 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 .masthead-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .masthead h1 {
   font-family: Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  font-size: clamp(30px, 2.6vw, 36px);
+  font-size: calc(clamp(30px, 2.6vw, 36px) * var(--text-scale, 1));
   font-weight: 640;
   line-height: 1.02;
   letter-spacing: -0.045em;
@@ -1310,7 +1312,7 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 .work-queue-panel { overflow: hidden; border-radius: 16px; background: var(--dash-card-solid); }
 .work-queue-header { align-items: center; gap: 12px; padding: 14px 20px 10px; }
 .work-queue-header.is-static { padding: 16px 20px 12px; }
-.work-queue-header h3 { font-size: 16px; font-weight: 640; letter-spacing: -0.02em; }
+.work-queue-header h2 { font-size: 16px; font-weight: 640; letter-spacing: -0.02em; }
 .work-queue-tabs { gap: 4px; }
 .work-queue-tabs button {
   position: relative;
@@ -1343,7 +1345,7 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 }
 .work-queue-tabs button.active em { background: transparent; color: var(--dash-muted); }
 .work-queue-actions .dashboard-secondary-action { min-height: 34px; padding: 0 12px; border-radius: 9px; font-size: 11.5px; }
-.dashboard-inline-link { font-size: 11.5px; }
+.dashboard-inline-link { min-height: 36px; font-size: 11.5px; }
 
 .work-queue-list { padding: 0 20px; }
 .dashboard-task-row {
@@ -1365,6 +1367,12 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   border-color: var(--dash-line-strong);
   border-radius: 5px;
 }
+/* The marks stay small to look at; the area that takes the press is 40px, as
+   on the Tasks list (docs/design/patterns/controls.md). */
+.dashboard-task-check,
+.dashboard-task-row-copy { position: relative; }
+.dashboard-task-check::after { content: ""; position: absolute; inset: -12px; }
+.dashboard-task-row-copy::after { content: ""; position: absolute; inset: -10px 0; }
 .dashboard-task-check:hover:not(:disabled) { border-color: var(--dash-signal-deep); background: var(--dash-inset); }
 .dashboard-task-check.is-complete { border-color: var(--dash-signal-deep); background: var(--dash-signal-deep); }
 .dashboard-task-row-copy { grid-area: copy; gap: 3px; }
@@ -1573,8 +1581,6 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   .dashboard-inline-link { min-height: 40px; }
   .dashboard-icon-link { width: 40px; height: 40px; }
   .dashboard-task-row-actions .ellipsis-button { width: 40px; height: 40px; }
-  .dashboard-task-check { position: relative; }
-  .dashboard-task-check::after { content: ""; position: absolute; inset: -11px; border-radius: 8px; }
 }
 
 /* Pre-shift reading: once the two-column command surface stops fitting, the
@@ -1862,7 +1868,7 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   .day-context details::details-content {
     block-size: 0;
     overflow: clip;
-    transition: block-size 180ms cubic-bezier(.2, .8, .2, 1);
+    transition: block-size 180ms var(--motion-ease-out);
   }
   .day-context details[open]::details-content { block-size: auto; }
   @media (prefers-reduced-motion: reduce) {

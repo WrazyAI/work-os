@@ -257,8 +257,9 @@ export function hasScheduledShiftOnDate(
   exceptions: WorkOsScheduleException[],
   date: string,
 ): boolean {
-  if (!rules.length) return true;
   const exception = exceptions.find((item) => dateKey(item.exception_date) === date);
+  // Even without a schedule, a recorded day off (a company holiday) is one.
+  if (!rules.length) return exception?.kind !== "leave";
   const flexible = rules.find((rule) => rule.arrangement === "flexible" &&
     (dateKey(rule.effective_from) ?? "9999") <= date && (dateKey(rule.effective_to) ?? "9999") >= date);
   if (flexible) {

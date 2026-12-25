@@ -62,8 +62,18 @@ export const CUSTOM_ARCHETYPE: WorkArchetype = {
   id: "custom", name: "Something else", description: "Describe a role that does not fit the standard scopes.", keywords: [], specialties: [], items: [],
 };
 
+/** "Something else" has no reviewed specialties, so the person's own are kept by
+ *  name: `custom:Stage management`. */
+export const CUSTOM_SPECIALTY_PREFIX = "custom:";
+export const customSpecialtyName = (id: string) => (/^custom:(?=.*[\p{L}\p{N}])[^\p{Cc}]{1,40}$/u.test(id) ? id.slice(CUSTOM_SPECIALTY_PREFIX.length) : null);
+
 export function workProfileCatalog() {
-  return { version: WORK_PROFILE_CATALOG_VERSION, archetypes: [...WORK_ARCHETYPES, CUSTOM_ARCHETYPE] };
+  return {
+    version: WORK_PROFILE_CATALOG_VERSION, archetypes: [...WORK_ARCHETYPES, CUSTOM_ARCHETYPE],
+    /** This server keeps a described role's own specialties, and can suggest some.
+     *  A companion only sends them where it says so. */
+    customSpecialties: true,
+  };
 }
 
 export function inferArchetype(title: string | null | undefined): string | null {
@@ -96,7 +106,8 @@ export function validateArchetypeSelection(
   if (!archetype) throw new Error("Select a valid work archetype.");
   const requested = Array.isArray(specialtyIds) ? [...new Set(specialtyIds.map(String))] : [];
   const valid = new Set(archetype.specialties.map((specialty) => specialty.id));
-  if (requested.some((id) => !valid.has(id))) throw new Error("One or more specialties do not belong to the selected archetype.");
+  const known = (id: string) => valid.has(id) || (archetype.id === CUSTOM_ARCHETYPE.id && customSpecialtyName(id) !== null);
+  if (requested.some((id) => !known(id))) throw new Error("One or more specialties do not belong to the selected archetype.");
   // Draft saves opt out: clearing a role deliberately clears its specialties,
   // and an unfinished draft may sit in that state until the employee picks one.
   if (options.requireSpecialty) {

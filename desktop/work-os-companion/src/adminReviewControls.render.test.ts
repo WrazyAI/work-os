@@ -8,7 +8,10 @@ import { describe, expect, it } from "vitest";
 import { NotificationProvider } from "./NotificationFlyouts";
 import { adminKeys, isoDaysAgo, todayIso } from "./admin/data";
 import { formatWorkOsFullDate } from "./dateFormat";
-import ReviewPage, { ReportRangeControl, screenshotOf, sortReportsNewestFirst } from "./admin/ReviewPage";
+import { ReportRangeControl } from "./admin/ReportRange";
+import { screenshotOf } from "./admin/ReportReader";
+import { sortReportsNewestFirst } from "./admin/reviewModel";
+import ReviewPage from "./admin/ReviewPage";
 import type { EvidenceRow, ReportsResponse, WorkOsReportRow } from "./admin/types";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -34,7 +37,7 @@ function report(id: string, overrides: Partial<WorkOsReportRow> = {}): WorkOsRep
   };
 }
 
-function renderQueue(rows: WorkOsReportRow[], options: { status?: string; initialReportId?: string; concernCount?: number } = {}) {
+function renderQueue(rows: WorkOsReportRow[], options: { status?: string; initialReportId?: string } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const status = options.status ?? "pending_review";
   const response = { reports: rows, counts: { draft: 0, pending_review: rows.length, approved: 0, rejected: 0, total: rows.length } } satisfies ReportsResponse;
@@ -43,33 +46,14 @@ function renderQueue(rows: WorkOsReportRow[], options: { status?: string; initia
   for (const from of [isoDaysAgo(30), isoDaysAgo(365)]) {
     client.setQueryData(adminKeys.reports({ status: status === "all" ? "" : status, personId: "", from, to: todayIso() }), response);
   }
-  const selected = rows.find((row) => row.id === options.initialReportId);
-  const personId = selected?.person_id ?? selected?.person?.id;
-  if (selected && personId && options.concernCount != null) {
-    const reportDate = selected.report_date.slice(0, 10);
-    client.setQueryData(adminKeys.concerns({ status: "pending", personId, from: reportDate, to: reportDate, limit: "1" }), {
-      generatedAt: "2026-12-10T12:00:00.000Z",
-      status: "pending",
-      from: reportDate,
-      to: reportDate,
-      counts: { pending: options.concernCount, pendingPeople: 1, resolved: 0, filtered: options.concernCount },
-      pendingByKind: { late_clock_in: 0, no_clock_in_2h: 0, no_clock_in: 0, inactivity: 0, no_recap: 0, eod_missing: 0 },
-      concerns: [],
-      truncated: false,
-    });
-  }
   return renderToStaticMarkup(
     createElement(QueryClientProvider, { client }, createElement(NotificationProvider, null, createElement(ReviewPage, { initialReportId: options.initialReportId }))),
   );
 }
 
-function bodyOf(markup: string) {
-  const start = markup.indexOf("<tbody>");
-  const end = markup.indexOf("</tbody>");
-  expect(start).toBeGreaterThan(-1);
-  expect(end).toBeGreaterThan(start);
-  return markup.slice(start + "<tbody>".length, end);
-}
+/** The people in the queue, in reading order. */
+const queueOf = (markup: string) => [...markup.matchAll(/class="db-row-top"><b>([^<]*)<\/b>/g)].map((match) => match[1]);
+const person = (display_name: string) => ({ id: `p-${display_name}`, display_name, email: null });
 
 describe("review evidence frames", () => {
   it("reads a retained screenshot summary from the API relation", () => {
@@ -116,70 +100,31 @@ describe("review queue order", () => {
 
   it("renders the queue newest report day first from unsorted rows", () => {
     const markup = renderQueue([
-      report("r-old", { report_date: "2026-10-01", submitted_at: "2026-10-01T09:00:00.000Z", title: "Oldest submission" }),
-      report("r-undated", { report_date: "", title: "Undated row" }),
-      report("r-new", { report_date: "2026-10-03", submitted_at: "2026-10-03T09:00:00.000Z", title: "Newest submission" }),
-      report("r-draft", { report_date: "2026-10-02", title: "Draft day" }),
-      report("r-late", { report_date: "2026-10-01", submitted_at: "2026-10-04T09:00:00.000Z", title: "Late older day" }),
+      report("r-old", { report_date: "2026-10-01", submitted_at: "2026-10-01T09:00:00.000Z", person: person("Oldest submission") }),
+      report("r-undated", { report_date: "", person: person("Undated row") }),
+      report("r-new", { report_date: "2026-10-03", submitted_at: "2026-10-03T09:00:00.000Z", person: person("Newest submission") }),
+      report("r-draft", { report_date: "2026-10-02", person: person("Draft day") }),
+      report("r-late", { report_date: "2026-10-01", submitted_at: "2026-10-04T12:00:00.000Z", person: person("Late older day") }),
     ]);
-    const body = bodyOf(markup);
-    const order = ["Newest submission", "Draft day", "Late older day", "Oldest submission", "Undated row"].map((title) => body.indexOf(title));
-    for (const at of order) expect(at).toBeGreaterThan(-1);
-    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(queueOf(markup)).toEqual(["Newest submission", "Draft day", "Late older day", "Oldest submission", "Undated row"]);
+    // A late submission says which day it really came in.
+    expect(markup).toMatch(/Submitted Oct 4, 2026, /);
   });
 
   it("still opens the deep-linked report whatever its place in the order", () => {
     const markup = renderQueue([
-      report("r-new", { report_date: "2026-10-03", submitted_at: "2026-10-03T09:00:00.000Z", title: "Newest submission" }),
-      report("r-old", {
-        report_date: "2026-10-01",
-        submitted_at: "2026-10-01T09:00:00.000Z",
-        title: "Oldest submission",
-        person: { id: "p-old", display_name: "Casey Old", email: null },
-      }),
+      report("r-new", { report_date: "2026-10-03", person: person("Newest submission") }),
+      report("r-old", { report_date: "2026-10-01", person: person("Casey Old") }),
     ], { status: "all", initialReportId: "r-old" });
-    expect(markup).toContain('role="dialog"');
-    expect(markup).toContain("Casey Old");
-    const body = bodyOf(markup);
-    expect(body.indexOf("Newest submission")).toBeLessThan(body.indexOf("Oldest submission"));
+    expect(markup).toMatch(/<h2[^>]*>Casey Old<\/h2>/);
+    expect(markup.match(/aria-current="true"/g)).toHaveLength(1);
+    expect(queueOf(markup)).toEqual(["Newest submission", "Casey Old"]);
   });
 
-  it("shows the report day's unresolved concern count beside the drawer close control", () => {
-    const markup = renderQueue([
-      report("r-concern", {
-        report_date: "2026-10-01",
-        submitted_at: "2026-10-01T17:00:00.000Z",
-        person_id: "p-casey",
-        person: { id: "p-casey", display_name: "Casey Old", email: null },
-      }),
-    ], { status: "all", initialReportId: "r-concern", concernCount: 3 });
-    expect(markup).toContain("admin-drawer-head-actions");
-    expect(markup).toContain("admin-concern-flag is-watch");
-    expect(markup).toContain("3 concerns");
-    expect(markup).toContain('aria-label="Open 3 unresolved concerns for Casey Old on Oct 1"');
-  });
-
-  it("keeps the card detail line to the counts and names the range on the filter button", () => {
+  it("names the range on the filter button and never as a visible label", () => {
     const markup = renderQueue([report("r-1")]);
-    const title = markup.slice(markup.indexOf("admin-card-title"), markup.indexOf("admin-card-controls"));
-    expect(title).toContain("awaiting review");
-    expect(title).not.toContain(formatWorkOsFullDate(isoDaysAgo(30)));
     expect(markup).toContain(`aria-label="Filter reports by date range: ${formatWorkOsFullDate(isoDaysAgo(30))} – ${formatWorkOsFullDate(todayIso())}"`);
-    // The range text is a name and a popup value, never a visible row label.
     expect(markup).not.toContain(`>${formatWorkOsFullDate(isoDaysAgo(30))} – ${formatWorkOsFullDate(todayIso())}<`);
-  });
-});
-
-describe("review queue person cell", () => {
-  it("caps the identity cell so a long report title ellipsizes instead of crossing the Report column", () => {
-    const css = readText(resolve(root, "src/admin/admin.css"));
-    const start = css.indexOf(".admin-person {");
-    expect(start).toBeGreaterThan(-1);
-    const block = css.slice(start, css.indexOf("}", start));
-    // The fixed five-track queue sizes the cell; an inline-flex identity that
-    // keeps its max-content width paints the subtitle over the next column.
-    expect(block).toContain("max-width: 100%");
-    expect(css).toMatch(/\.admin-person > span:not\(\.admin-avatar\) \{[^}]*min-width: 0/);
   });
 });
 
@@ -187,8 +132,7 @@ describe("review range control", () => {
   const renderRange = (from: string, to: string, initialOpen = false) => renderToStaticMarkup(createElement(ReportRangeControl, {
     from,
     to,
-    onFromChange: () => undefined,
-    onToChange: () => undefined,
+    onChange: () => undefined,
     initialOpen,
   }));
 
@@ -223,7 +167,7 @@ describe("review range control", () => {
     }
   });
 
-  it("opens as a labelled dialog holding the native pickers and a Done action", () => {
+  it("opens as a labelled dialog holding the shared calendars and a Done action", () => {
     const markup = renderRange("2026-09-16", "2026-10-16", true);
     expect(markup).toContain('aria-expanded="true"');
     expect(markup).toContain('class="admin-range-popup"');
@@ -231,22 +175,25 @@ describe("review range control", () => {
     expect(markup).toContain('aria-label="Report date range"');
     expect(markup).toContain('aria-label="Reports from date"');
     expect(markup).toContain('aria-label="Reports to date"');
-    expect(markup).toContain('type="date"');
-    expect(markup).toContain('value="2026-09-16"');
-    expect(markup).toContain('value="2026-10-16"');
+    expect(markup).not.toContain('type="date"');
+    expect(markup).toContain("Sep 16, 2026");
+    expect(markup).toContain("Oct 16, 2026");
+    expect(markup).toContain(">Last 30 days<");
     expect(markup).toContain(">Done<");
   });
 
   it("wires Escape, outside press, and Done as the close paths", () => {
     // Vitest runs in the node/SSR environment, so the event paths themselves
     // are exercised in the rendered QA pass; this pins their wiring here.
-    const source = readText(resolve(root, "src/admin/ReviewPage.tsx"));
+    const source = readText(resolve(root, "src/admin/ReportRange.tsx"));
     expect(source).toContain('event.key !== "Escape"');
     expect(source).toContain('window.addEventListener("keydown", close)');
     expect(source).toContain('window.addEventListener("pointerdown", close)');
     expect(source).toContain("onClick={() => setOpen(false)}");
     // The popup measures itself and clamps to the viewport on open.
     expect(source).toContain("getBoundingClientRect");
+    // A press in the calendar it opened is not an outside press.
+    expect(source).toContain('target.closest(".paper-datepicker")');
   });
 
   it("floats the popup above the card body, below the drawer, and stills it under reduced motion", () => {

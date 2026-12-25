@@ -1,4 +1,6 @@
+import { workProfileCatalog } from "@wrazy/work-os-shared/onboarding";
 import type { DayData, DebugOnboardingDetail, DebugScenario, OnboardingData } from "./types";
+import { POLICY } from "./welcome/setup";
 
 export const ALL_ONBOARDING_DETAILS: Array<{ key: DebugOnboardingDetail; label: string; owner: "employee" | "manager" }> = [
   { key: "consentProvided", label: "Consent not accepted", owner: "employee" },
@@ -33,12 +35,20 @@ export const DEFAULT_DEBUG_SCENARIO: DebugScenario = {
   emptyEvidence: false,
   emptyProposals: false,
   queuedUpdates: 0,
+  signIn: "works",
+  setupLeftAt: "start",
+  setupTrouble: "none",
+  suggestions: "works",
+  returning: false,
+  welcome: null,
+  run: 0,
 };
 
-/** Canonical shape for comparing two scenarios: keys sorted, array order ignored. */
+/** Canonical shape for comparing two scenarios: keys sorted, array order ignored.
+ * How many times it has been played is not part of what it is. */
 function canonicalScenario(scenario: DebugScenario): string {
   const entries = Object.entries(scenario)
-    .filter(([, value]) => value !== undefined)
+    .filter(([key, value]) => key !== "run" && value !== undefined)
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([key, value]) => [key, Array.isArray(value) ? [...value].sort() : value] as const);
   return JSON.stringify(entries);
@@ -48,21 +58,59 @@ export function presetScenarioMatches(preset: { scenario: Partial<DebugScenario>
   return canonicalScenario({ ...DEFAULT_DEBUG_SCENARIO, ...preset.scenario }) === canonicalScenario(scenario);
 }
 
+/** Anything set, whether or not the scenario is on. */
+export function hasOverrides(scenario: DebugScenario): boolean {
+  return !presetScenarioMatches({ scenario: {} }, { ...scenario, enabled: false });
+}
+
+/** Presets that play a scene, so choosing the current one again plays it again. */
+const SCENES: DebugPresetGroup[] = ["First run", "Sign-in trouble", "Setup trouble", "Welcomes"];
+export const playsScene = (preset: DebugPreset) => SCENES.includes(preset.group);
+
 /** The preset a scenario was loaded from, or null once any override was touched. */
 export function activePresetId(scenario: DebugScenario): string | null {
   if (!scenario.enabled) return null;
   return DEBUG_PRESETS.find((preset) => presetScenarioMatches(preset, scenario))?.id ?? null;
 }
 
-export type DebugPresetGroup = "Onboarding" | "Workday" | "Planning" | "Companion" | "Offline";
+export type DebugPresetGroup = "First run" | "Sign-in trouble" | "Setup trouble" | "Welcomes" | "Workday" | "Planning" | "Companion" | "Offline";
 
-/** Rail order for the preset gallery. The group is part of the preset record so
- * the debugger never re-derives it from the id. */
-export const DEBUG_PRESET_GROUPS: DebugPresetGroup[] = ["Onboarding", "Workday", "Planning", "Companion", "Offline"];
+/** Gallery order. The group is part of the preset record so the debugger never
+ * re-derives it from the id. */
+export const DEBUG_PRESET_GROUPS: DebugPresetGroup[] = ["First run", "Sign-in trouble", "Setup trouble", "Welcomes", "Workday", "Planning", "Companion", "Offline"];
 
-export const DEBUG_PRESETS: Array<{ id: string; label: string; description: string; group: DebugPresetGroup; scenario: Partial<DebugScenario> }> = [
-  { id: "first_launch", group: "Onboarding", label: "First launch", description: "Signed out with no profile: onboarding from the very start.", scenario: { enabled: true, authState: "unauthenticated", onboardingState: "missing", invalidateOnboardingData: true, missingDetails: ALL_ONBOARDING_DETAILS.map((item) => item.key), dayState: "no_shift" } },
-  { id: "profile_missing", group: "Onboarding", label: "Incomplete onboarding", description: "Signed in, but onboarding re-asks the employee-owned details.", scenario: { enabled: true, authState: "real", onboardingState: "missing", invalidateOnboardingData: true, missingDetails: ["consentProvided", "profileConfirmed", "timezoneProvided", "scheduleProvided", "notificationsConfigured", "privacyAcknowledged", "roleAssigned", "teamAssigned", "managerAssigned", "officialScheduleConfigured"] } },
+export type DebugPreset = { id: string; label: string; description: string; group: DebugPresetGroup; scenario: Partial<DebugScenario> };
+
+/* The scenes need no backend, so they are cut off from it. They end on a shift
+ * in progress, so My Day has something in it. */
+const signedOut: Partial<DebugScenario> = { enabled: true, syncBypass: true, authState: "unauthenticated", onboardingState: "missing", missingDetails: ALL_ONBOARDING_DETAILS.map((item) => item.key), dayState: "optional" };
+const settingUp: Partial<DebugScenario> = { ...signedOut, authState: "real" };
+const lastPage: Partial<DebugScenario> = { ...settingUp, setupLeftAt: "privacy" };
+const settledIn: Partial<DebugScenario> = { enabled: true, onboardingState: "complete", returning: true, dayState: "optional" };
+
+export const DEBUG_PRESETS: DebugPreset[] = [
+  { id: "first_launch", group: "First run", label: "First launch", description: "Someone new: sign in, set up, and arrive in My Day.", scenario: signedOut },
+  { id: "setup_resumed", group: "First run", label: "Back halfway through setup", description: "They left at their week. Earlier answers are still in place.", scenario: { ...settingUp, setupLeftAt: "week" } },
+  { id: "profile_missing", group: "First run", label: "Incomplete onboarding", description: "Signed in, with every answer blank and nothing filled in for them.", scenario: { ...settingUp, invalidateOnboardingData: true } },
+  { id: "admin_setup", group: "First run", label: "New administrator", description: "Administration for the first time: people, teams, what is recorded, then Overview. Nothing is changed.", scenario: { ...settledIn, returning: false, welcome: "setup" } },
+  { id: "signing_back_in", group: "First run", label: "Signing back in", description: "Setup is finished, so signing in goes straight to My Day.", scenario: { ...settledIn, syncBypass: true, authState: "unauthenticated" } },
+  { id: "signin_no_answer", group: "Sign-in trouble", label: "No answer from the browser", description: "After 20 seconds it offers other ways in. Reopening the browser signs in.", scenario: { ...signedOut, signIn: "no_answer" } },
+  { id: "signin_browser", group: "Sign-in trouble", label: "Browser didn't open", description: "The first try fails. The second works.", scenario: { ...signedOut, signIn: "browser" } },
+  { id: "signin_expired", group: "Sign-in trouble", label: "Approval expired", description: "Approved too late. The second try works.", scenario: { ...signedOut, signIn: "expired" } },
+  { id: "signin_mismatch", group: "Sign-in trouble", label: "Approval for another request", description: "An older browser tab was approved. The second try works.", scenario: { ...signedOut, signIn: "mismatch" } },
+  { id: "signin_server", group: "Sign-in trouble", label: "Server can't be reached", description: "Approval came back but couldn't be finished. The second try works.", scenario: { ...signedOut, signIn: "server" } },
+  { id: "signin_offline", group: "Sign-in trouble", label: "Offline at sign-in", description: "There is no connection the first time. The second try works.", scenario: { ...signedOut, signIn: "offline" } },
+  { id: "setup_offline", group: "Setup trouble", label: "Offline during setup", description: "Answers wait on this device. Set Trouble to None and it can finish.", scenario: { ...lastPage, setupTrouble: "offline" } },
+  { id: "setup_save_fails", group: "Setup trouble", label: "An answer isn't saved", description: "The first save fails. Trying again works.", scenario: { ...settingUp, setupLeftAt: "week", setupTrouble: "save_fails" } },
+  { id: "setup_conflict", group: "Setup trouble", label: "Changed on another device", description: "The first save meets newer answers and asks to load them.", scenario: { ...settingUp, setupLeftAt: "week", setupTrouble: "conflict" } },
+  { id: "setup_submit_fails", group: "Setup trouble", label: "Setup can't be finished", description: "The last step fails once, with every answer kept.", scenario: { ...lastPage, setupTrouble: "submit_fails" } },
+  { id: "setup_lost_reply", group: "Setup trouble", label: "The answer was lost", description: "Setup was finished but the reply never came. It checks, then carries on.", scenario: { ...lastPage, setupTrouble: "lost_reply" } },
+  { id: "setup_wrong_email", group: "Setup trouble", label: "Wrong work email", description: "The workspace has another address, so it goes back to ask for it.", scenario: { ...lastPage, setupTrouble: "wrong_email" } },
+  { id: "admin_setup_fails", group: "Setup trouble", label: "New administrator: a change isn't saved", description: "The first change fails and says so. Trying again works.", scenario: { ...settledIn, returning: false, welcome: "setup", setupTrouble: "save_fails" } },
+  { id: "admin_setup_offline", group: "Setup trouble", label: "New administrator: offline", description: "Nothing can be changed, and they can still go on to Overview.", scenario: { ...settledIn, returning: false, welcome: "setup", setupTrouble: "offline" } },
+  { id: "setup_ideas_down", group: "Setup trouble", label: "Suggestions unavailable", description: "Choose Something else and describe a role: Otto can't help, and setup still finishes.", scenario: { ...settingUp, setupLeftAt: "work", suggestions: "down" } },
+  { id: "welcome_employee", group: "Welcomes", label: "Redesign welcome: My Day", description: "What an employee who knew the old look sees once.", scenario: { ...settledIn, syncBypass: true, welcome: "employee" } },
+  { id: "welcome_admin", group: "Welcomes", label: "Redesign welcome: Administration", description: "What an administrator sees once. Opens Administration in the main window.", scenario: { ...settledIn, welcome: "admin" } },
   { id: "shift_start", group: "Workday", label: "Shift start", description: "Shift begins: clock-in is required before the day opens.", scenario: { enabled: true, authState: "real", onboardingState: "complete", invalidateOnboardingData: false, missingDetails: [], dayState: "shift_start" } },
   { id: "planning_required", group: "Planning", label: "Planning required", description: "Clocked in with the plan gate open until commitments are confirmed.", scenario: { enabled: true, authState: "real", onboardingState: "complete", invalidateOnboardingData: false, missingDetails: [], dayState: "clocked_in", planningState: "required" } },
   { id: "planning_ai_unavailable", group: "Planning", label: "Planning AI unavailable", description: "The planning assistant fails and the deterministic draft takes over.", scenario: { enabled: true, authState: "real", onboardingState: "complete", invalidateOnboardingData: false, missingDetails: [], dayState: "clocked_in", planningState: "ai_unavailable" } },
@@ -81,7 +129,7 @@ export const DEBUG_PRESETS: Array<{ id: string; label: string; description: stri
 
 function onboardingFixture(): OnboardingData {
   return {
-    policy: { version: "debug-v1", purpose: "Local scenario preview", assurance: "No server data is changed.", dataCategories: [] },
+    policy: { version: "debug-v1", purpose: POLICY.purpose, assurance: POLICY.assurance, dataCategories: [] },
     onboardingRequired: false,
     employeeComplete: true,
     employeeRequirements: {
@@ -130,15 +178,8 @@ function onboardingFixture(): OnboardingData {
     status: "complete", submittedAt: new Date().toISOString(),
     draft: { step: "connected", updatedAt: new Date().toISOString(), revision: 1 },
     breakPolicy: { worktivityAuthoritative: false },
-    screenshotPolicy: { retention: "30 day encrypted retention", limitation: "Not a productivity signal", sensitiveCapture: "Sensitive captures are deleted" },
-    catalog: { version: "debug", archetypes: [
-      { id: "engineering", name: "Engineering", description: "Build and operate reliable software systems.", keywords: [], specialties: [{ id: "engineering:frontend", name: "Frontend" }], items: [
-        { id: "engineering:responsibility:ship", kind: "responsibility", label: "Ship reliable product changes", source: "suggested" },
-        { id: "engineering:deliverable:pull-requests", kind: "deliverable", label: "Pull requests", source: "suggested" },
-        { id: "engineering:evidence:github", kind: "evidence", label: "GitHub", source: "suggested" },
-      ] },
-      { id: "custom", name: "Something else", description: "Describe your work.", keywords: [], specialties: [], items: [] },
-    ] },
+    screenshotPolicy: { retention: POLICY.retention, limitation: POLICY.limitation, sensitiveCapture: POLICY.sensitive },
+    catalog: workProfileCatalog(),
   };
 }
 
@@ -205,7 +246,20 @@ export function applyOnboardingScenario(data: OnboardingData | null, scenario: D
     notifications: { desktopEnabled: true },
     privacy: { screenshotAnalysisConsent: false, sensitiveAppExclusions: [] },
   } : data.profile;
-  return { ...data, profile, employeeRequirements, managerRequirements, employeeComplete, onboardingRequired: !employeeComplete };
+  const next = { ...data, profile, employeeRequirements, managerRequirements, employeeComplete, onboardingRequired: !employeeComplete };
+  return scenario.onboardingState === "missing" ? leftAt(next, scenario.setupLeftAt) : next;
+}
+
+const LEFT_AT = { start: "connected", work: "understood", week: "prepared", privacy: "safe" } as const;
+/** Setup as this person left it. Someone new has no draft, and nobody has said
+ * yet what they do; the workspace can only guess from their role. */
+function leftAt(data: OnboardingData, page: DebugScenario["setupLeftAt"]): OnboardingData {
+  const fresh = page === "start", work = data.profile?.workPreferences;
+  const unsaid = work && (fresh || page === "work") && { ...data.profile, workPreferences: { ...work, archetypeId: work.inferredArchetypeId, customRoleTitle: "", specialtyIds: [], items: [] } };
+  return {
+    ...data, ...(unsaid && { profile: unsaid }), submittedAt: null,
+    draft: { step: LEFT_AT[page], updatedAt: fresh ? null : new Date().toISOString(), revision: fresh ? 0 : 3 },
+  };
 }
 
 function debugShift(kind: Exclude<DebugScenario["dayState"], "real" | "no_shift">) {
@@ -265,6 +319,15 @@ export function applyDayScenario(data: DayData | null, scenario: DebugScenario):
     result = { ...result, plan: { ...result.plan, status: "draft" }, prompt: { kind: "plan", required: true, reason: "Planning review is required before follow-up prompts.", nextPromptAt: null } };
   }
   return result;
+}
+
+/** What the clock says once setup is finished, so the last page agrees with the
+ * My Day it opens. */
+export function scenarioAttendance(day: DayData | null, scenario: DebugScenario): DayData["attendance"] {
+  const at = day?.attendance, state = scenario.dayState;
+  if (!at || state === "real") return at;
+  const off = state === "no_shift" || state === "scheduled" || state === "shift_start" || state === "clocked_out";
+  return { ...at, state: off ? "off_shift" : state === "paused" ? "paused" : "active", message: "", stale: false };
 }
 
 /**

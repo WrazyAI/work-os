@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { NotificationProvider } from "../NotificationFlyouts";
-import PeopleConcerns, { groupConcernDays } from "./PeopleConcerns";
+import PeopleConcerns, { concernShift, groupConcernDays } from "./PeopleConcerns";
 import { adminPreviewConcerns } from "./adminFixtures";
 import { adminKeys, isoDaysAgo, todayIso } from "./data";
 import type { AdminConcernRow } from "./types";
@@ -65,7 +65,7 @@ function concern(id: string, concernDate: string): AdminConcernRow {
 }
 
 describe("PeopleConcerns", () => {
-  it("renders the pending ledger with day bands, people, and a resolve action", () => {
+  it("renders the pending queue by day with one open concern to resolve", () => {
     const markup = render("pending");
     expect(markup).toContain("Concerns");
     expect(markup).toContain("Pending");
@@ -75,17 +75,19 @@ describe("PeopleConcerns", () => {
     expect(markup).toContain("No clock-in after 2 hours");
     expect(markup).toContain("Ben Sato");
     expect(markup).toContain("EOD not submitted");
-    expect(markup).toContain("concern-resolve");
-    expect(markup).toContain("concern-day-head");
-    expect(markup).toContain("concern-ledger");
+    expect(markup).toContain("Resolve Amara Okafor: 22 minutes without activity");
+    expect(markup).toContain('aria-label="Choose a concern"');
+    expect(markup.match(/data-concern-id=/g)).toHaveLength(3);
+    expect(markup.match(/pc-resolve/g)).toHaveLength(1);
   });
 
   it("renders the resolved history with the resolver and the original concern", () => {
     const markup = render("resolved");
     expect(markup).toContain("Clocked in 42 minutes late");
     expect(markup).toContain("Resolved by Hugo Berg");
+    expect(markup).toContain("Open Ben Sato&#x27;s record");
     expect(markup).toContain("No recaps reviewed");
-    expect(markup).not.toContain("concern-resolve");
+    expect(markup).not.toContain("pc-resolve");
   });
 
   it("filters the ledger to one person and names the reversible filter", () => {
@@ -113,14 +115,14 @@ describe("PeopleConcerns", () => {
           }))),
     );
     expect(markup).toContain("Preview only: resolving concerns is disabled.");
-    expect(markup).toMatch(/class="concern-resolve"[^>]*disabled/);
+    expect(markup).toMatch(/pc-resolve"[^>]*disabled/);
     expect(markup).toContain("Resolving concerns is disabled in this preview");
   });
 
   it("states the honest empty pending and resolved records", () => {
     const pending = render("pending", "empty");
     expect(pending).toContain("No unresolved concerns");
-    expect(pending).toContain("Back to roster");
+    expect(pending).toContain("Back to People");
     const resolved = render("resolved", "empty");
     expect(resolved).toContain("Nothing resolved in this range");
   });
@@ -134,5 +136,30 @@ describe("PeopleConcerns", () => {
     expect(days.map((day) => day.date)).toEqual(["2026-12-09", "2026-12-08"]);
     expect(days[0]?.rows.map((row) => row.id)).toEqual(["newer-a", "newer-b"]);
     expect(days[1]?.rows.map((row) => row.id)).toEqual(["older"]);
+  });
+
+  it("draws a missing stretch only from recorded times", () => {
+    const at = (clock: string) => `2026-12-09T${clock}:00.000Z`;
+    const minutes = (from: number, to: number) => (to - from) / 60_000;
+    const schedule = { startsAt: at("15:00"), endsAt: at("21:00"), timezone: "UTC", scheduleId: null };
+    const shift = (kind: AdminConcernRow["kind"], evidence: Record<string, unknown>) => concernShift({ kind, evidence });
+
+    // The attendance sync records an inactivity gap without a schedule.
+    const quiet = shift("inactivity", { schedule: null, session: { id: "s", clockedInAt: at("15:00") }, attendance: { observedAt: at("19:25") }, quietMinutes: 70 })!;
+    expect(quiet.scheduled).toBeNull();
+    expect(minutes(quiet.gap.from, quiet.gap.to)).toBe(70);
+    expect(quiet.worked!.to).toBe(quiet.gap.from);
+
+    const late = shift("no_clock_in_2h", { schedule, session: { id: "s", clockedInAt: at("19:39") }, lateMinutes: 279 })!;
+    expect([late.gap.label, minutes(late.gap.from, late.gap.to), late.worked]).toEqual(["Late", 279, null]);
+    const absent = shift("no_clock_in_2h", { schedule, session: null, lateMinutes: 120 })!;
+    expect([absent.gap.label, minutes(absent.gap.from, absent.gap.to)]).toEqual(["No clock-in", 120]);
+    const missed = shift("no_clock_in", { schedule, session: null })!;
+    expect(minutes(missed.gap.from, missed.gap.to)).toBe(360);
+
+    expect(shift("eod_missing", { schedule, session: { id: "s", clockedInAt: at("15:00") } })).toBeNull();
+    expect(shift("inactivity", { attendance: { observedAt: at("19:25") } })).toBeNull();
+    expect(shift("inactivity", { quietMinutes: 70 })).toBeNull();
+    expect(shift("late_clock_in", {})).toBeNull();
   });
 });

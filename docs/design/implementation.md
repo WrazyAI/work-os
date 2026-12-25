@@ -46,13 +46,12 @@ Each surface states its budgets, and visual QA checks them.
   avatar windows. Bursts coalesce to the latest sequence at most every 250ms; the
   trace pulls the rows it shows instead of receiving whole events.
 - Polling cadence follows [attendance freshness](areas/attendance.md#attendance-freshness-activity-driven-clock-in-and-clock-out). No surface polls faster than its contract states.
-- Guide film: 1,000×500 H.264 at 30fps, and the whole twelve-page set stays
-  under 8 MB. Each clip is encoded for its own length only — nothing loops,
+- Guide film: 1,600×900 H.264 at 60fps, and the whole thirteen-guide set with its
+  stills stays under 22 MB, because it ships in the installer. Each clip is encoded for its own length only — nothing loops,
   nothing auto-repeats — and the generated manifest records the exact encoded
   length, so the module can never claim a duration the file does not have.
 - Guide film is loaded per chapter on demand, not all at once. Opening a guide
-  fetches one clip and one still, and a chapter that is never chosen is never
-  downloaded.
+  fetches the clip on screen, its still, and the clip after it, never the set.
 - Automated film checks cover one clip per step, clip/still asset presence,
   chapter-title correspondence, minimum manifest duration, and total package
   size. They do not compare step instructions or rendered controls with the

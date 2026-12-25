@@ -4,7 +4,7 @@ import type { MascotMoment, MascotPose } from "./mascotTypes";
 export const EDGE_MOMENT_MS = 2_800;
 /** Movement has stopped for this long: he is back on his feet. */
 export const LIFT_LAND_MS = 400;
-/** A press on the handle that never became a drag. */
+/** A drag that started but never moved the window. */
 const LIFT_ARM_MS = 1_500;
 
 export interface ShiftObservation {
@@ -35,7 +35,7 @@ export function resolveMascotMoment(input: { lifted: boolean; pose: MascotPose; 
   return input.recap && (input.pose === "idle" || input.pose === "focus") ? "recap" : null;
 }
 
-/** The native drag swallows pointer-up, so a lift is a press on the handle
+/** The native drag swallows pointer-up, so a lift is a drag of him
  * followed by window movement, and ends when that movement stops. Landing
  * disarms it: the edge snap and other programmatic moves never pick him up. */
 export function createLiftController(onChange: (lifted: boolean) => void) {
@@ -58,9 +58,10 @@ export function createLiftController(onChange: (lifted: boolean) => void) {
       releaseAfter(LIFT_ARM_MS);
     },
     moved() {
-      if (disposed || !armed) return;
+      if (disposed || !armed) return false;
       if (!lifted) { lifted = true; onChange(true); }
       releaseAfter(LIFT_LAND_MS);
+      return true;
     },
     dispose() { disposed = true; release(); },
   };

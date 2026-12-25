@@ -7,7 +7,7 @@ import AppMenuBar from "./AppMenuBar";
 import { useUpdaterFlow } from "./app/hooks/useUpdaterFlow";
 import { LATER_DEADLINE_MS, LATER_SNOOZE_MS, UPDATE_NOTICE_KEY } from "./updateNotice";
 import { UpdateStrip } from "./UpdateStrip";
-import { UPDATE_CHECK_INTERVAL_MS } from "./updater";
+import { UPDATE_CHECK_INTERVAL_MS, UPDATE_CHECK_TIMEOUT_MS, UPDATE_DOWNLOAD_TIMEOUT_MS } from "./updater";
 
 const native = vi.hoisted(() => ({
   check: vi.fn(),
@@ -242,6 +242,52 @@ describe("update flow", () => {
     expect(update.download).not.toHaveBeenCalled();
     await press("Download update");
     expect(strip()?.textContent).toContain("0.5.74 is ready");
+  });
+});
+
+describe("noticing a release without a refresh", () => {
+  const minutes = (count: number) => act(async () => { await vi.advanceTimersByTimeAsync(count * 60_000); });
+
+  it("finds, downloads and announces a release that lands while minimised", async () => {
+    native.minimized = true;
+    native.check.mockResolvedValue(null);
+    await launchCheck();
+    expect(strip()).toBeNull();
+    const update = offer("0.5.74");
+    native.check.mockResolvedValue(update);
+    await nextCheck();
+    await settle();
+    expect(update.download).toHaveBeenCalledTimes(1);
+    expect(strip()?.textContent).toContain("Update 0.5.74 is ready");
+    expect(alerts()).toHaveLength(1);
+  });
+
+  it("catches up within a minute of waking from sleep", async () => {
+    native.check.mockResolvedValue(null);
+    await launchCheck();
+    await minutes(5);
+    expect(native.check).toHaveBeenCalledTimes(1);
+    // Sleep: the clock moves on, the timers do not.
+    vi.setSystemTime(Date.now() + 8 * 3_600_000);
+    await minutes(1);
+    expect(native.check).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps to one check every twenty minutes", async () => {
+    native.check.mockResolvedValue(null);
+    await launchCheck();
+    await minutes(19);
+    expect(native.check).toHaveBeenCalledTimes(1);
+    await minutes(42);
+    expect(native.check).toHaveBeenCalledTimes(4);
+  });
+
+  it("puts a time limit on checks and downloads, so a dead connection cannot end them for good", async () => {
+    const update = offer("0.5.74");
+    native.check.mockResolvedValue(update);
+    await launchCheck();
+    expect(native.check.mock.calls[0]?.[0]).toMatchObject({ timeout: UPDATE_CHECK_TIMEOUT_MS });
+    expect(update.download.mock.calls[0]?.[1]).toMatchObject({ timeout: UPDATE_DOWNLOAD_TIMEOUT_MS });
   });
 });
 

@@ -11,7 +11,7 @@ import {
 describe("administration notifications", () => {
   it("reports a stale overview snapshot with its own generation time", () => {
     const now = Date.parse("2026-10-15T12:00:00.000Z");
-    expect(overviewStaleMessage("2026-10-15T11:00:00.000Z", now)).toBe("This snapshot was generated 1h ago and may not reflect the current record.");
+    expect(overviewStaleMessage("2026-10-15T11:00:00.000Z", now)).toBe("These numbers are from 1h ago and may have changed since.");
     expect(overviewStaleMessage(new Date(now - ADMIN_OVERVIEW_STALE_AFTER_MS + 1_000).toISOString(), now)).toBeNull();
     expect(overviewStaleMessage(null, now)).toBeNull();
     expect(overviewStaleMessage("not-a-date", now)).toBeNull();
@@ -20,11 +20,11 @@ describe("administration notifications", () => {
   });
 
   it("names only the degraded states the status endpoint reports", () => {
-    expect(workspaceDegradedNotice({ schema: { ready: false, migration: "0021" } })?.title).toBe("Work OS schema is not ready");
+    expect(workspaceDegradedNotice({ schema: { ready: false, migration: "0021" } })?.title).toBe("Work OS needs a database update");
     expect(workspaceDegradedNotice({ schema: { ready: true, migration: "0021" } })).toBeNull();
     expect(workspaceDegradedNotice(undefined)).toBeNull();
     // The schema caveat comes first: a missing migration is the blocking state.
-    expect(workspaceDegradedNotice({ schema: { ready: false, migration: "0021" } })?.title).toBe("Work OS schema is not ready");
+    expect(workspaceDegradedNotice({ schema: { ready: false, migration: "0021" } })?.title).toBe("Work OS needs a database update");
   });
 
 
@@ -36,7 +36,7 @@ describe("administration notifications", () => {
   });
 
   it("runs every administration receipt through the shared notification provider", () => {
-    for (const page of ["OverviewPage.tsx", "TasksPage.tsx", "ReviewPage.tsx", "EvidencePage.tsx", "SettingsPage.tsx"]) {
+    for (const page of ["OverviewPage.tsx", "TasksPage.tsx", "ReviewPage.tsx", "EvidenceConnections.tsx", "SettingsPage.tsx"]) {
       const source = readFileSync(new URL(`./${page}`, import.meta.url), "utf8");
       expect(source).toContain('from "../NotificationFlyouts"');
       expect(source).toContain("useNotifications()");
@@ -48,7 +48,9 @@ describe("administration notifications", () => {
     expect(admin).not.toContain("notification-flyouts");
     const css = readFileSync(new URL("../styles/notifications.css", import.meta.url), "utf8");
     // Above the closed launcher, beside either open chat, across from a panel.
-    expect(css).toContain("body:has(.progress-dock) .notification-flyouts { --nc-bottom: 100px; }");
+    expect(css).toContain("body:has(.progress-dock) .notification-flyouts { --nc-bottom: calc(var(--launcher-size, 62px) + var(--launcher-inset, 24px) + 14px); }");
+    // No window size may type that offset again, or cards sit on the launcher.
+    expect(css.match(/body:has\(\.progress-dock\) \.notification-flyouts/g)).toHaveLength(1);
     expect(css).toContain("body:has(.progress-dock.open, .admin-otto-surface) .notification-flyouts { --nc-right: 516px;");
     expect(css).toMatch(/body:has\(\.work-os-side-panel, \.admin-drawer\) \.notification-flyouts \{[^}]*left: 0;/);
   });

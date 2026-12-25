@@ -56,7 +56,6 @@ function personalProps(overrides: Partial<PersonalSettingsProps> = {}): Personal
     hasPersonalRecord: false,
     tourScope: "admin",
     onReplayTour: noop,
-    onOpenProfile: noop,
     autoStart: false,
     onAutoStart: noop,
     soundFeedbackEnabled: false,
@@ -119,7 +118,7 @@ describe("admin Otto recap follows", () => {
     expect(controller.snapshot().preferences).toMatchObject({ mode: "all", personIds: [] });
 
     const markup = renderPersonal(controller, { hasPersonalRecord: false });
-    expect(markup).toContain("Recap follows");
+    expect(markup).toContain("Inbox alerts");
     expect(markup).toContain("All active employees");
     expect(markup).toContain("including people who join later");
     expect(markup).toContain("All active employees");
@@ -518,8 +517,8 @@ describe("admin Otto recap follows", () => {
       createElement(NotificationProvider, null,
         createElement(SettingsPage, { personalSettings: node })),
     );
-    expect(markup.indexOf("Recap follows")).toBeGreaterThan(-1);
-    expect(markup.indexOf("Recap follows")).toBeLessThan(markup.indexOf("Workspace status"));
+    expect(markup.indexOf("Inbox alerts")).toBeGreaterThan(-1);
+    expect(markup.indexOf("Inbox alerts")).toBeLessThan(markup.indexOf("Workspace status"));
   });
 
   it("two_admin_accounts_use_independent_revisions", async () => {

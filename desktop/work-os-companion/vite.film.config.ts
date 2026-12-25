@@ -5,7 +5,7 @@ import base from "./vite.config";
 /**
  * The filming build.
  *
- * `scripts/shoot-guide-films.mjs` photographs the real companion, which means it
+ * The tutorial and guide recorders photograph the real companion, which means it
  * needs the development-only scaffolding: the `?offline` fixture boot and the
  * `?preview-*` routes. It also needs the app to behave like the app — under the
  * dev server a single click re-renders this very large component tree slowly
@@ -18,6 +18,8 @@ import base from "./vite.config";
  * the fixture entry points survive. It is a capture rig, never a shipped
  * artifact: nothing in `src-tauri` or the release workflow references it.
  */
+const FILM_TASKS = ["Review desktop recovery states", "Publish the employee checklist", "Check the installer links", "Reply to the design review", "Update the connect-screen notes", "Test the retry button", "Tidy the release checklist", "Share the handoff summary"];
+
 export default mergeConfig(
   base,
   defineConfig({
@@ -26,5 +28,25 @@ export default mergeConfig(
       "import.meta.env.PROD": "false",
     },
     build: { outDir: "dist-film", sourcemap: false },
+    plugins: [{
+      // Every film follows the same made-up employee through one day.
+      name: "film-demo-person",
+      enforce: "pre",
+      transform(code, id) {
+        if (!/\/src\/.*\.tsx?$/.test(id)) return;
+        if (id.endsWith("/src/onboardingFixture.ts")) code = code.replaceAll("Alex Morgan", "Sam Rivera").replaceAll("Jamie Mensah", "Alex Morgan").replaceAll("jamie@wrazy.com", "alex@example.com");
+        return code
+          .replaceAll("David Z", "Alex Morgan")
+          .replaceAll("david@example.", "alex@example.")
+          .replaceAll("Engineering reviewer", "Jordan Lee")
+          .replaceAll("debug-v1", "work-tracking-v1")
+          .replaceAll("david-debug", "alex-demo")
+          .replaceAll("WrazyAI/work-os", "northwind/desktop-app")
+          .replaceAll("Fixture note ${index + 1}: continued", "Update ${index + 1}: continued")
+          .replaceAll('`Review task ${String(index + 1).padStart(2, "0")} before the next handoff`', JSON.stringify(FILM_TASKS) + "[index % 8] + (index > 7 ? ` (part ${Math.floor(index / 8) + 1})` : '')")
+          .replaceAll("2026-09-18T20:00", "2026-11-04T16:41")
+          .replace("return { ...avatarFixtureFacts(), openTasks: taskOptions.length", "return { ...avatarShiftProgressFixtureFacts(), openTasks: taskOptions.length");
+      },
+    }],
   }),
 );

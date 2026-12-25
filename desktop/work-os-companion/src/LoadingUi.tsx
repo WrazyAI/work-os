@@ -64,41 +64,35 @@ export function Skeleton({ className, style }: { className?: string; style?: CSS
   return <span aria-hidden="true" className={`skeleton${className ? ` ${className}` : ""}`} style={style} />;
 }
 
-/** Whole-dashboard placeholder shown while the first day payload is in flight. */
+/** My Day while its first record loads: the ticket, the tab row and task rows,
+ * with the day beside them, so nothing jumps when the real page lands. */
 export function DashboardSkeleton() {
-  return <main className="page dashboard-skeleton" aria-busy="true" aria-label="Loading your workday">
-    <div className="skeleton-grid">
-      <div className="skeleton-block skeleton-hero">
-        <Skeleton className="skeleton-line skeleton-kicker" />
-        <Skeleton className="skeleton-line skeleton-title" />
-        <Skeleton className="skeleton-line skeleton-body" />
-        <Skeleton className="skeleton-line skeleton-button" />
-      </div>
-      <div className="skeleton-block skeleton-pulse">
-        <Skeleton className="skeleton-line skeleton-kicker" />
-        <Skeleton className="skeleton-line skeleton-title" />
-        <Skeleton className="skeleton-line skeleton-body" />
-      </div>
+  return <main className="dashboard-shell active-dashboard dashboard-skeleton" aria-busy="true" aria-label="Loading your workday">
+    <div className="day-context day-skeleton-side">
+      <Skeleton className="skeleton-line skeleton-title" />
+      <Skeleton className="skeleton-line day-skeleton-bar" />
+      <Skeleton className="skeleton-line skeleton-body" />
+      <Skeleton className="day-skeleton-focus" />
     </div>
-    <div className="skeleton-kpi-row">
-      {Array.from({ length: 4 }, (_, index) => <div className="skeleton-block skeleton-kpi" key={index}>
-        <Skeleton className="skeleton-line skeleton-kicker" />
-        <Skeleton className="skeleton-line skeleton-value" />
-        <Skeleton className="skeleton-line skeleton-meta" />
-      </div>)}
-    </div>
-    <div className="skeleton-block skeleton-tasks">
-      <Skeleton className="skeleton-line skeleton-kicker" />
-      <div className="skeleton-card-row">
-        {Array.from({ length: 3 }, (_, index) => <div className="skeleton-card" key={index}>
-          <Skeleton className="skeleton-line skeleton-chip" />
-          <Skeleton className="skeleton-line skeleton-body" />
-          <Skeleton className="skeleton-line skeleton-meta" />
-          <Skeleton className="skeleton-line skeleton-ticks" />
-        </div>)}
+    <div className="dashboard-body">
+      <Skeleton className="day-skeleton-ticket" />
+      <div>
+        <Skeleton className="skeleton-line day-skeleton-tabs" />
+        <TaskListSkeleton rows={4} />
       </div>
     </div>
   </main>;
+}
+
+/** The EOD page while its report loads: four steps beside one sheet. */
+export function EodSkeleton() {
+  return <div className="eod-skeleton" aria-busy="true" aria-label="Loading your EOD report">
+    <div>{Array.from({ length: 4 }, (_, index) => <Skeleton className="skeleton-line eod-skeleton-step" key={index} />)}</div>
+    <div className="eod-skeleton-sheet">
+      <Skeleton className="skeleton-line skeleton-title" />
+      {["88%", "74%", "81%"].map((width) => <Skeleton className="skeleton-line skeleton-body" key={width} style={{ width }} />)}
+    </div>
+  </div>;
 }
 
 /** Placeholder rows for the Tasks workspace while its history loads. */

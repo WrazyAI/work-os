@@ -81,8 +81,9 @@ export function adminRecapLedgerHref(intervalId: string): string {
 export type AdminRecordTarget = { section: AdminSection; focus: AdminSectionFocus };
 
 /** Split a validated record URL into the real administration destination. A
- * reviewed recap maps to the admin recap focus target (`recapId`), never to an
- * EOD report id. */
+ * recap always opens its own detail in the Tasks & Recaps ledger, whichever of
+ * the two recap links it came from: the server names recaps under their person,
+ * Otto's inbox names them under the ledger. */
 export function parseAdminRecordHref(value: unknown): AdminRecordTarget | null {
   const safe = safeAdminRecordHref(value);
   if (!safe) return null;
@@ -96,19 +97,10 @@ export function parseAdminRecordHref(value: unknown): AdminRecordTarget | null {
   if (url.pathname === "/work-os/admin/review") {
     return { section: "review", focus: { reportId: singleParam(url.searchParams, "report") ?? undefined } };
   }
-  const personId = decodeURIComponent(url.pathname.slice("/work-os/admin/people/".length));
+  // The only record named under a person is a recap; safeAdminRecordHref refuses
+  // every other query there.
   const recapId = singleParam(url.searchParams, "recap");
-  const workdayId = singleParam(url.searchParams, "workday");
-  const updateId = singleParam(url.searchParams, "update");
-  return {
-    section: "people",
-    focus: {
-      personId,
-      ...(recapId ? { recapId } : {}),
-      ...(workdayId ? { workdayId } : {}),
-      ...(updateId ? { updateId } : {}),
-    },
-  };
+  return recapId ? { section: "tasks", focus: { taskRecordView: "recaps", recapId } } : null;
 }
 
 /** A record link is only navigable when the app can honour the destination. */

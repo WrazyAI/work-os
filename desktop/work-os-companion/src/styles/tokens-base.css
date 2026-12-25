@@ -12,6 +12,15 @@
   /* Text-safe danger: the blueprint's #c94e43 measures 4.3:1 on paper and
      4.0:1 on canvas, and it is used as status text at 8–12px. */
   --danger: #b84035;
+  /* The product's motion, once (docs/design/patterns/motion.md). Whatever
+     closes uses ease-out over the exit step, so it moves the moment it is
+     dismissed. */
+  --motion-ease-out: cubic-bezier(.2, .8, .2, 1);
+  --motion-ease-in-out: cubic-bezier(.4, 0, .2, 1);
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 240ms;
+  --motion-exit: 160ms;
 }/* The one tint behind every dialog and side panel, in both themes. Declared on
    ::backdrop too: older WebKit does not inherit custom properties there. */
 :root,
@@ -61,7 +70,6 @@
 .chat-task-filters,
 .chat-task-list,
 .work-queue-tabs,
-.workos-chat-tabs,
 .eod-shot-carousel {
   overscroll-behavior-x: contain;
   overscroll-behavior-y: auto;
@@ -556,52 +564,6 @@ select:focus-visible {
   max-width: 300px;
   margin: 0;
   line-height: 1.5;
-}/* First-run connect screen: the stage's first frame -------------------------
- * The connect screen is the welcome's first frame: the same dark stage, with
- * Otto carrying the secure sign-in in his own voice. The only surface it adds
- * is the advanced server override, which belongs to the connect action and
- * lives in the bubble — so its controls wear the bubble's dark treatment. */.otto-bubble .connect-settings {
-  margin-top: 12px;
-  color: #a9ad9f;
-  font-size: 11px;
-  animation: onboarding-action-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: var(--otto-settle, 0ms);
-}.otto-bubble .connect-settings summary {
-  cursor: pointer;
-  color: #9aa093;
-}.otto-bubble .connect-settings summary:hover {
-  color: #c6cabb;
-}.otto-bubble .connect-settings-row {
-  display: grid;
-  gap: 7px;
-  margin-top: 10px;
-}.otto-bubble .connect-settings-row label {
-  color: inherit;
-  font-size: 10px;
-  font-weight: 700;
-}.otto-bubble .connect-settings-controls {
-  display: flex;
-  gap: 8px;
-}.otto-bubble .connect-settings-controls input {
-  min-width: 0;
-  flex: 1;
-  max-width: 300px;
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid #41443b;
-  background: #23251f;
-  color: #fff;
-}.otto-bubble .connect-settings-controls button {
-  min-height: 38px;
-  padding: 0 14px;
-  border: 1px solid #3a3d34;
-  border-radius: 8px;
-  background: #23251f;
-  color: #cfd3c8;
-  cursor: pointer;
-}.otto-bubble .connect-settings-controls button:hover {
-  border-color: #5a5f4f;
-  color: #fff;
 }@media (max-width: 850px) {
   .workspace {
     grid-template-columns: 68px 1fr;
@@ -758,3 +720,6 @@ select:focus-visible {
     animation: none !important;
   }
 }/* High-end application polish */
+
+/* A portrait paints its own ground, so every host keeps its size and place. */
+.has-portrait { overflow: hidden; border-radius: 50%; }

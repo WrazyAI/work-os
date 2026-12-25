@@ -27,8 +27,7 @@
   --sidebar-on: #44904b;
   --sidebar-admin-dot: #6079ff;
   --sidebar-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  --sidebar-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --sidebar-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --sidebar-ease: var(--motion-ease-out);
 }
 
 .workspace {
@@ -863,7 +862,7 @@
   }
 
   .sidebar-workspace-mark :is(img, svg) {
-    transition: opacity 130ms ease-out, transform 220ms var(--sidebar-spring);
+    transition: opacity 130ms ease-out, transform 220ms var(--sidebar-ease);
   }
 }
 
@@ -889,7 +888,7 @@
   .sidebar-nav .sidebar-identity { --rail-step: 9; }
 
   .sidebar-nav :is(.sidebar-row-count, .sidebar-concern-badge) {
-    transition: top 420ms var(--sidebar-spring), right 420ms var(--sidebar-spring), background-color 200ms ease-out, box-shadow 130ms ease-out;
+    transition: top 420ms var(--sidebar-ease), right 420ms var(--sidebar-ease), background-color 200ms ease-out, box-shadow 130ms ease-out;
     transition-delay: calc(var(--rail-step, 0) * 16ms), calc(var(--rail-step, 0) * 16ms), 0s, 0s;
   }
 

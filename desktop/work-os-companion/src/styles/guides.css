@@ -1,0 +1,89 @@
+/* Page guides and the tour: one paper sheet. The film keeps 16:9 and gives up
+   width before the steps and the button leave a short window. */
+.guide-sheet { width: min(880px, 100%, max(460px, (100dvh - var(--app-frame-top, 0px) - 322px) * 16 / 9)); }
+.guide-sheet.has-rail { width: min(880px, 100%, max(460px, (100dvh - var(--app-frame-top, 0px) - 372px) * 16 / 9)); }
+.guide-sheet > header { padding: 20px 24px 14px; }
+.guide-sheet > header p { color: var(--pt-muted); font-size: 13.5px; }
+.guide-body { padding: 0 24px; }
+
+.guide-film {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--pt-rule);
+  border-radius: 12px;
+  background: var(--pt-inset);
+}
+.guide-film :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.guide-film video { opacity: 0; }
+.guide-film video.is-shown { opacity: 1; }
+.guide-film.is-missing { display: grid; place-items: center; color: var(--pt-muted); font: 500 13.5px/1.5 var(--pt-face); }
+.guide-film-play {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--pt-ticket);
+  color: var(--pt-ticket-ink);
+  font: 650 13px/1 var(--pt-face);
+  cursor: pointer;
+}
+
+.guide-steps { display: grid; grid-template-columns: repeat(var(--guide-steps, 3), minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
+.guide-steps button {
+  display: grid;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  padding: 14px 0 12px;
+  border: 0;
+  background: none;
+  color: var(--pt-muted);
+  font: 450 13px/1.45 var(--pt-face);
+  text-align: left;
+  cursor: pointer;
+}
+.guide-steps strong { margin: 11px 0 2px; font-size: 15px; font-weight: 620; letter-spacing: -.015em; }
+.guide-steps button:is([aria-pressed="true"], :hover) strong { color: var(--pt-ink); }
+.guide-steps button[aria-pressed="true"] { color: var(--pt-ink-soft); }
+.guide-step-line { height: 3px; overflow: hidden; border-radius: 3px; background: var(--pt-rule); }
+.guide-step-line i { display: block; height: 100%; border-radius: inherit; background: var(--pt-ink); transform: scaleX(0); transform-origin: left; }
+.guide-step-line i[data-state="done"] { transform: none; }
+.guide-step-line i[data-state="playing"] { animation: guide-step-fill 4s linear both; }
+@keyframes guide-step-fill { from { transform: scaleX(0); } to { transform: none; } }
+
+.guide-actions { justify-content: space-between; padding-top: 6px; }
+.guide-actions > .primary { margin-left: auto; }
+.guide-actions > button.is-quiet { padding: 0 10px; margin-left: -10px; border-color: transparent; color: var(--pt-muted); }
+.guide-actions > small { flex: 1; color: var(--pt-muted); font: 450 12.5px/1.45 var(--pt-face); }
+
+.guide-tour-rail { flex: none; padding: 0 24px 14px; }
+.guide-tour-rail ol { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.guide-tour-rail button { min-height: 36px; padding: 0 13px; border: 0; border-radius: 999px; background: none; color: var(--pt-muted); font: 580 13px/1 var(--pt-face); white-space: nowrap; cursor: pointer; }
+.guide-tour-rail button:hover { color: var(--pt-ink); background: color-mix(in srgb, var(--pt-ink) 7%, transparent); }
+.guide-tour-rail button[aria-current="step"] { background: var(--pt-ink); color: var(--pt-sheet); }
+
+/* Small windows: the three titles stay in a row, and only the step on screen
+   keeps its sentence, on one line of its own below them. */
+@media (max-width: 700px), (max-height: 700px) {
+  .guide-steps { position: relative; gap: 12px; padding-bottom: 44px; }
+  .guide-steps strong { margin-bottom: 0; font-size: 13.5px; }
+  .guide-steps button { padding-bottom: 6px; }
+  .guide-steps button > span:last-child { display: none; }
+  .guide-steps button[aria-pressed="true"] > span:last-child { position: absolute; right: 0; bottom: 4px; left: 0; display: block; }
+}
+@media (max-width: 560px) {
+  .guide-sheet > header { padding: 16px 16px 12px; }
+  .guide-body { padding: 0 16px; }
+  .guide-tour-rail { padding: 0 16px 12px; }
+  .guide-actions { padding: 6px 16px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-step-line i[data-state="playing"] { animation: none; transform: none; }
+}

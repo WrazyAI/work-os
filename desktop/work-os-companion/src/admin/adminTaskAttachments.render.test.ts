@@ -106,7 +106,7 @@ describe("admin task attachments", () => {
     expect(markup).toContain("GoHighLevel activity (7 days)");
     expect(markup).toContain("Amara Okafor");
     expect(markup).toContain("<b>5 <small>actions</small></b>");
-    expect(markup).toContain("Context, not completion evidence.");
+    expect(markup).toContain("It is context, not proof the task is done.");
     expect(markup).toContain("Open evidence");
   });
 });

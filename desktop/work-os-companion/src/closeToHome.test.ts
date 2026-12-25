@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { hasUnfinishedWork, trackEdits } from "./closeToHome";
+import { hasUnfinishedWork, keepPageWhile, trackEdits } from "./closeToHome";
 
 let stop: () => void;
 beforeEach(() => { document.body.innerHTML = ""; stop = trackEdits(); });
@@ -48,6 +48,25 @@ describe("unfinished work when the window closes", () => {
     show(`<div contenteditable="true">Plan</div>`);
     type("div");
     expect(hasUnfinishedWork()).toBe(true);
+  });
+
+  it("includes a setup or a welcome playing over the page", () => {
+    show(`<div class="window-chrome-stage"><main>My Day</main></div>`);
+    expect(hasUnfinishedWork()).toBe(false);
+    show(`<div class="window-chrome-stage" data-welcome="setup"><main>My Day</main></div>`);
+    expect(hasUnfinishedWork()).toBe(true);
+  });
+
+  it("includes writing kept for a page that is not on screen", () => {
+    show("<main>Overview</main>");
+    let note = "Ask about Friday";
+    const done = keepPageWhile(() => note !== "");
+    expect(hasUnfinishedWork()).toBe(true);
+    note = "";
+    expect(hasUnfinishedWork()).toBe(false);
+    note = "Again";
+    done();
+    expect(hasUnfinishedWork()).toBe(false);
   });
 
   it("includes any open panel or dialog", () => {

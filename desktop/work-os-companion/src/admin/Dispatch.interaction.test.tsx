@@ -7,6 +7,7 @@ import { NotificationProvider } from "../NotificationFlyouts";
 import { adminKeys } from "./data";
 import { installDispatchPreview, previewConcerns, type DispatchScenario } from "./dispatchPreview";
 import OverviewPage from "./OverviewPage";
+import { newSectionMemory, type SectionMemory } from "./sectionMemory";
 
 /** The shipped page over a scripted backend: real queries, real dialog. */
 
@@ -36,14 +37,14 @@ async function until(done: () => unknown) {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 15)); });
   }
 }
-async function open(scenario: DispatchScenario, ready = ".dp-pair .dp-issue") {
+async function open(scenario: DispatchScenario, ready = ".dp-pair .dp-issue", memory?: SectionMemory) {
   uninstall = installDispatchPreview(scenario);
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
   await act(async () => root.render(
     <QueryClientProvider client={client}><NotificationProvider>
-      <OverviewPage concerns={previewConcerns(scenario)} viewer={{ personId: null, avatarUrl: null }} onOpenSection={opened.section} onOpenPerson={opened.person} onOpenRecaps={opened.recaps} />
+      <OverviewPage memory={memory} concerns={previewConcerns(scenario)} viewer={{ personId: null, avatarUrl: null }} onOpenSection={opened.section} onOpenPerson={opened.person} onOpenRecaps={opened.recaps} />
     </NotificationProvider></QueryClientProvider>,
   ));
   await until(() => host.querySelector(ready));
@@ -59,6 +60,13 @@ const click = async (name: string, scope?: ParentNode) => {
   target.focus();
   await act(async () => target.click());
 };
+/** Resting the pointer on a queue row: it has to really move there. */
+const hover = async (name: string) => {
+  const target = button(name, host.querySelector(".dp-queue")!);
+  const event = new PointerEvent("pointermove", { bubbles: true, pointerType: "mouse" });
+  Object.defineProperty(event, "movementX", { value: 4 });
+  await act(async () => { target.dispatchEvent(event); });
+};
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
 const press = (key: string) => act(async () => { (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })); });
 const refresh = () => act(async () => { await client.refetchQueries({ queryKey: adminKeys.overview(new Date().toISOString().slice(0, 10)).slice(0, 2) }); });
@@ -72,9 +80,44 @@ it("keeps the inbox and the queue on the same issue, wrapping at both ends", asy
   expect(current()).toBe("Overdue tasks");
   await click("Next issue");
   expect(current()).toBe("Disputed evidence");
-  await click("Missing reports", host.querySelector(".dp-queue")!);
+  await click("Next issue");
+  await click("Next issue");
   expect(text(".dp-issue h3")).toBe("Missing reports");
   expect(text(".dp-lead .dp-sr[aria-live]")).toBe("Issue 3 of 5: Missing reports, 2 people.");
+});
+
+it("previews a queue row on focus and on hover, and leaves the page where it is", async () => {
+  await open("dense");
+  await act(async () => button("Missing reports", host.querySelector(".dp-queue")!).focus());
+  expect(text(".dp-issue h3")).toBe("Missing reports");
+  expect(current()).toBe("Missing reports");
+  // The focused row is already read out; the banner stays quiet.
+  expect(text(".dp-lead .dp-sr[aria-live]")).toBe("");
+  await hover("Overdue tasks");
+  await until(() => text(".dp-issue h3") === "Overdue tasks");
+  expect(opened.section).not.toHaveBeenCalled();
+  expect(dialog()).toBeNull();
+});
+
+it("keeps the issue the pager chose while the pointer was still resting on a row", async () => {
+  await open("dense");
+  await hover("Overdue tasks");
+  await click("Next issue");
+  const chosen = current();
+  expect(chosen).not.toBe("Overdue tasks");
+  await act(async () => { await new Promise((done) => setTimeout(done, 200)); });
+  expect(current()).toBe(chosen);
+});
+
+it("opens the filtered page from a queue row, or the details when there is no page", async () => {
+  await open("dense");
+  await click("Overdue tasks", host.querySelector(".dp-queue")!);
+  expect(opened.section).toHaveBeenCalledTimes(1);
+  expect(opened.section).toHaveBeenCalledWith("tasks", { taskView: "open", taskSort: "overdue" });
+  expect(dialog()).toBeNull();
+  await click("Missing reports", host.querySelector(".dp-queue")!);
+  expect(opened.section).toHaveBeenCalledTimes(1);
+  expect(dialog()!.textContent).toContain("Missing reports");
 });
 
 it("moves off an issue that was handled, without announcing or animating it", async () => {
@@ -89,7 +132,7 @@ it("moves off an issue that was handled, without announcing or animating it", as
 
 it("does not replay the operator's move when a refresh removes that issue", async () => {
   await open("resolved");
-  await click("Reports to review", host.querySelector(".dp-queue")!);
+  await click("Next issue");
   expect(document.querySelector(".dp-issue")!.hasAttribute("data-moved")).toBe(true);
   expect(text(".dp-lead .dp-sr[aria-live]")).toContain("Reports to review");
   await refresh();
@@ -99,13 +142,14 @@ it("does not replay the operator's move when a refresh removes that issue", asyn
 });
 
 it("comes back to the issue the operator left", async () => {
-  await open("dense");
+  const memory = newSectionMemory();
+  await open("dense", ".dp-pair .dp-issue", memory);
   await click("Overdue tasks", host.querySelector(".dp-queue")!);
   await act(async () => root.unmount());
   root = createRoot(host);
   await act(async () => root.render(
     <QueryClientProvider client={client}><NotificationProvider>
-      <OverviewPage concerns={previewConcerns("dense")} onOpenSection={opened.section} onOpenPerson={opened.person} onOpenRecaps={opened.recaps} />
+      <OverviewPage memory={memory} concerns={previewConcerns("dense")} onOpenSection={opened.section} onOpenPerson={opened.person} onOpenRecaps={opened.recaps} />
     </NotificationProvider></QueryClientProvider>,
   ));
   expect(text(".dp-issue h3")).toBe("Overdue tasks");

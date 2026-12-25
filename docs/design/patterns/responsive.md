@@ -24,7 +24,9 @@ Every changed surface is reviewed at these classes:
 Rules:
 
 - Collapse rail labels before compressing task titles.
-- At 900px, stack dashboard columns and search/filter controls deliberately.
+- At 900px, stack dashboard columns. Administration pages keep search and one
+  **Filters** button with a count, and open the rest in a sheet
+  ([narrow filters](controls.md#narrow-filters)).
 - At 720px, hide redundant task metadata before title/completion.
 - At 560px (800px for the companion's task drawer), use a bottom-sheet drawer
   that keeps its [detached gap](paper-sheets.md#detached-side-panels),

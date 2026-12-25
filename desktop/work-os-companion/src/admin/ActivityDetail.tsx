@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { formatWorkOsFullDate } from "../dateFormat";
 import { relativeTime, statusLabel } from "./data";
+import { evidenceSourceLabel } from "./evidenceModel";
 import type { AdminOverviewActivity, AdminSection, AdminSectionFocus } from "./types";
 import { AdminButton, Avatar, Drawer, KeyValue, Pill } from "./ui";
 
@@ -119,7 +120,7 @@ export function activityRecordFromUpdate(
   const at = String(update.occurred_at ?? update.created_at ?? "").trim() || null;
   const facts: Array<{ label: string; value: string }> = [
     { label: "Update kind", value: statusLabel(kind) },
-    { label: "Substantive", value: substantive ? "Yes — recorded as progress" : "No — routine check-in" },
+    { label: "Counted as progress", value: substantive ? "Yes" : "No, routine check-in" },
   ];
   if (update.shift_date) facts.push({ label: "Workday", value: formatWorkOsFullDate(update.shift_date) });
   return {
@@ -168,8 +169,10 @@ export function ActivityDetailDrawer({ record, onClose, onOpenPerson, onOpenSect
   }
   if (sectionAction && onOpenSection) {
     const SectionIcon = sectionAction.icon;
+    // One person's activity opens that person's evidence, never everyone's.
+    const focus = sectionAction.section === "evidence" && record?.personId ? { ...sectionAction.focus, personId: record.personId } : sectionAction.focus;
     actions.push(
-      <AdminButton key="section" icon={SectionIcon} onClick={() => onOpenSection(sectionAction.section, sectionAction.focus)}>
+      <AdminButton key="section" icon={SectionIcon} onClick={() => onOpenSection(sectionAction.section, focus)}>
         {sectionAction.label}
       </AdminButton>,
     );
@@ -189,12 +192,12 @@ export function ActivityDetailDrawer({ record, onClose, onOpenPerson, onOpenSect
         <div className="admin-grid admin-drawer-grid">
           <div className="admin-chips">
             <Pill tone={activityKindTone(record.kind)} icon={Icon}>{activityKindLabel(record.kind)}</Pill>
-            {record.provenance ? <Pill tone="neutral">Provenance: {statusLabel(record.provenance)}</Pill> : null}
+            {record.provenance ? <Pill tone="neutral">Source: {evidenceSourceLabel(record.provenance)}</Pill> : null}
           </div>
 
           <section className="admin-block">
             <div className="admin-activity-person">
-              <Avatar name={personName} size={34} />
+              <Avatar name={personName} personId={record.personId} size={34} />
               <span className="min-w-0">
                 <b>{personName}</b>
                 <small>Recorded {relativeTime(record.at, readAt)}</small>
@@ -213,7 +216,7 @@ export function ActivityDetailDrawer({ record, onClose, onOpenPerson, onOpenSect
               <KeyValue label="Kind" value={activityKindLabel(record.kind)} />
               <KeyValue label="Recorded" value={relativeTime(record.at, readAt)} />
               <KeyValue label="Person" value={personName} />
-              <KeyValue label="Provenance" value={record.provenance ? statusLabel(record.provenance) : "—"} />
+              <KeyValue label="Source" value={record.provenance ? evidenceSourceLabel(record.provenance) : "—"} />
               {(record.facts ?? []).map((fact) => <KeyValue key={fact.label} label={fact.label} value={fact.value} />)}
             </div>
           </section>

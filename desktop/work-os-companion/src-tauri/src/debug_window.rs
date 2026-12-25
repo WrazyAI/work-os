@@ -41,7 +41,7 @@ fn open_debug_window_locked(app: AppHandle) -> Result<(), String> {
         .visible(true)
         .use_https_scheme(true);
     // The in-app header is the caption bar: Windows drops the native frame and
-    // draws minimize, maximize/restore, and close in the ink header. macOS keeps
+    // draws minimize, maximize/restore, and close in the header. macOS keeps
     // its native traffic lights over the content, like the main window.
     #[cfg(target_os = "windows")]
     {
@@ -52,7 +52,7 @@ fn open_debug_window_locked(app: AppHandle) -> Result<(), String> {
         builder = builder
             .title_bar_style(tauri::TitleBarStyle::Overlay)
             .hidden_title(true)
-            .traffic_light_position(tauri::LogicalPosition::new(18.0, 19.0));
+            .traffic_light_position(tauri::LogicalPosition::new(19.0, 14.0));
     }
     // All windows share the default WebView2 data directory. Its environment
     // options must match: different browser arguments fail with 0x8007139F,

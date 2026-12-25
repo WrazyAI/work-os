@@ -6,7 +6,7 @@ import { displayTaskState, hasTaskMenu, taskStatusLabel } from "../taskActions";
 import { TaskListSkeleton } from "../LoadingUi";
 import { formatWorkOsFullDate } from "../dateFormat";
 import { OverflowPanText } from "../OverflowPan";
-import { AdminButton, Empty } from "./ui";
+import { AdminButton, AssigneeNames, Empty } from "./ui";
 import { adminKeys, normalizePeople, normalizeProjects, todayIso, type AdminTaskRow } from "./data";
 import { previewTaskKey } from "./adminFixtures";
 import { AdminTaskMenuItems, adminTaskStatusRecord, nextTaskSort, TASK_SORT_COLUMNS, TaskTableHead, taskCreatedDate, type TaskSortState } from "./TasksPage";
@@ -14,7 +14,7 @@ import { TaskAttachmentIndicator } from "./TaskAttachmentIndicator";
 import { previewRows, queueRows, views, type TaskView } from "./taskPreviewModel";
 import { TaskPanel, type Panel } from "./TaskPanel";
 import RecapLedger from "./RecapLedger";
-import { useTaskRecordView } from "./TaskRecordView";
+import { TaskRecordViewSwitch, useTaskRecordView } from "./TaskRecordView";
 import "./task-preview.css";
 
 type Props = {
@@ -48,10 +48,12 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, init
   function clear() {
     setSearch(""); setPerson(""); setProject(""); setLimit(100);
   }
-  if (recordView.view === "recaps") return <div className="tq tq-recaps"><RecapLedger initialRecapId={initialRecapId} initialPersonId={initialPerson} /></div>;
-  if (state === "loading") return <TaskListSkeleton />;
-  if (state === "error") return <div className="tq-notice" role="alert">Tasks couldn’t load. <AdminButton onClick={retry}>Retry</AdminButton></div>;
+  const records = <TaskRecordViewSwitch view={recordView.view} onChange={recordView.setView} />;
+  if (recordView.view === "recaps") return <div className="tq tq-recaps">{records}<RecapLedger initialRecapId={initialRecapId} initialPersonId={initialPerson} /></div>;
+  if (state === "loading") return <div className="tq">{records}<TaskListSkeleton /></div>;
+  if (state === "error") return <div className="tq">{records}<div className="tq-notice" role="alert">Tasks couldn’t load. <AdminButton onClick={retry}>Retry</AdminButton></div></div>;
   return <div className="tq" onPointerDownCapture={() => { pointer.current = true; }} onKeyDownCapture={() => { pointer.current = false; }}>
+    {records}
     <div className="tq-header">
       <div>
         <strong>{recorded} overdue</strong> with a recorded due date
@@ -108,7 +110,7 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, init
               {task.description && <small><OverflowPanText pan={false}>{task.description}</OverflowPanText></small>}
               <small>{[task.project?.name ?? "No project", task.priority && task.priority + " priority", ...task.labels ?? []].filter(Boolean).join(" · ")}</small>
             </td>
-            <td className="tq-who">{task.assignees?.map(a => a.displayName).join(", ") || "Unassigned"}</td>
+            <td className="tq-who"><AssigneeNames people={task.assignees} /></td>
             <td className="tq-created"><span>Created </span>{formatWorkOsFullDate(created)}</td>
             <td className="tq-due">{task.due_date ? <><span>Due </span>{formatWorkOsFullDate(task.due_date)}</> : created ? "No due date" : "—"}</td>
             <td className="tq-state"><div><span data-state={status}>{status ? taskStatusLabel(status) : "Unknown"}</span>

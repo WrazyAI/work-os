@@ -1,17 +1,20 @@
 import { hasPendingMascotApproval } from "./mascotApproval";
-import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getCurrentWindow, currentMonitor, LogicalSize, LogicalPosition } from "@tauri-apps/api/window";
+import React, { type CSSProperties, type MouseEvent as ReactMouseEvent, Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getCurrentWindow, currentMonitor, LogicalPosition } from "@tauri-apps/api/window";
+import { FIGURE, keepOnScreen, screenBounds } from "./bubbleWindow";
+import { SpeechBubble } from "./SpeechBubble";
+import { useFigureWindow } from "./useFigureWindow";
 import { emit, listen } from "./tauriEvents";
 import { RecapPrompter } from "./RecapPrompter";
 import { browserRecapAudio, createRecapSpeechPlayer, IDLE_RECAP_SPEECH, type RecapSpeechPlayer, type RecapSpeechSnapshot } from "./recapSpeechPlayer";
-import { DEFAULT_RECAP_VOICE, grownWindow, normalizeRecapVoice, RECAP_BUBBLE_RESTING, RECAP_VOICE_EVENT } from "./recapSpeech";
-import { nextStepsWindow } from "./nextStepsWindow";
+import { DEFAULT_RECAP_VOICE, normalizeRecapVoice, RECAP_VOICE_EVENT } from "./recapSpeech";
 import { NextStepsBubble, nextStepsHasFailure } from "./NextStepsBubble";
 import { prefersReducedMotion } from "./listShift";
+import { ChatMarkdown } from "./ChatMarkdown";
 import { apiRequestAudio } from "./api";
 import { isVoiceEventFor, useVoiceInput, VOICE_HOTKEY_LABEL } from "./chat/voiceInput";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { Check, History, RotateCcw, SquarePen, X } from "lucide-react";
+import { Check, History, RotateCcw, Square, SquarePen, UserRound, Volume2, X } from "lucide-react";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { secureState } from "./vault";
 import { shouldPlayRecordedOutcomeCue, useSoundFeedback } from "./soundFeedback";
@@ -19,7 +22,7 @@ import { scheduleStartupFrame } from "./bootTrace";
 import { useAttendanceWatch } from "./useAttendanceWatch";
 import { useDayMonitor } from "./useDayMonitor";
 import { APPEARANCE_DEFAULTS, APPEARANCE_EVENT, applyAppearance, normalizeAppearance, watchSystemTheme, type AppearanceSettings } from "./appearance";
-import { apiRequest, ApiRequestError } from "./api";
+import { apiRequest, ApiRequestError, chatFailureText } from "./api";
 import { avatarPlaybackAllowed } from "./avatarSpeech";
 import { avatarDayAccess } from "./avatarDay";
 import { claimAdminOttoDelivery, discardAdminOttoChat, fetchAdminOttoInbox, sendAdminOttoChat, transcribeAdminOttoAudio, updateAdminOttoDelivery } from "./adminOtto/api";
@@ -61,7 +64,8 @@ import type { RecapNextStepsToastState } from "./RecapNextStepsToast";
 import { ActivityIntervalCard } from "./ActivityIntervalCard";
 import { RecapFilterButton, RecapFilterToast, useRecapFilter } from "./RecapFilter";
 import { ChatSectionBoundary } from "./ErrorBoundary";
-import { ChatTabs, ChatTimeDivider, ChatTurn, ChatWelcome, ConversationSurface, WorkOsPromptBar, collapseConsecutiveAssistantDuplicates, isThreadNearBottom, shouldShowChatDivider, threadScrollTarget, workOsChatCommands } from "./WorkOsChat";
+import { OttoBar } from "./chat/OttoBar";
+import { ChatTimeDivider, ChatTurn, ChatWelcome, ConversationSurface, JumpToLatest, WorkOsPromptBar, collapseConsecutiveAssistantDuplicates, isThreadNearBottom, shouldShowChatDivider, threadScrollTarget, workOsChatCommands } from "./WorkOsChat";
 import { MascotMark } from "./chat/MascotMark";
 import { MASCOT } from "./mascot";
 import { taskSelectionFromResult } from "./chat/selection";
@@ -80,10 +84,13 @@ import { AvatarPromptBubble } from "./AvatarPromptBubble";
 import { AvatarReminderActions } from "./AvatarReminderActions";
 import { MascotPet } from "./MascotPet";
 import { type MascotAgentActivity, type MascotWorkdayState } from "./mascotState";
+import { createJuiceSlosh } from "./juiceSlosh";
+import { ShiftTube } from "./ShiftTube";
+import { useFigureDrag } from "./useFigureDrag";
 import { useMascotLift, useMascotMoment } from "./useMascotMoment";
 import { useMascotRuntime, useMascotScenarioMirror } from "./useMascotRuntime";
 import {
-  agendaAutoExpandKey, avatarBubble, avatarPrompt, clearRecordedUpdatePrompt, clockInAlertDue, collectNudges, composerSendTarget, composerVisible, dismissPrompt, eodAlertDue, hasOpenShiftSession, isHeaderDragStart, isPromptDismissed, mergeAvatarChatEntries, modeScopedMascot, nextAgendaAutoExpand, nextStepState, nextStepsSettleMs, planHoldExpired, promptDismissalToken, promptNudgeDue, prunePromptReminderTurns, replaceUndecidedRecapTurns, scheduledShiftEnd, serializeAvatarChatEntry, shiftElapsedFraction, snoozeUntil, stripPromptReminderTurns,
+  agendaAutoExpandKey, avatarBubble, avatarPrompt, clearRecordedUpdatePrompt, clockInAlertDue, collectNudges, composerSendTarget, composerVisible, dismissPrompt, eodAlertDue, hasOpenShiftSession, isHeaderDragStart, isPromptDismissed, mergeAvatarChatEntries, modeScopedMascot, nextAgendaAutoExpand, nextStepState, nextStepsSettleMs, planHoldExpired, promptDismissalToken, promptNudgeDue, prunePromptReminderTurns, replaceUndecidedRecapTurns, scheduledShiftEnd, serializeAvatarChatEntry, shiftElapsedFraction, snoozeRanOut, snoozeUntil, stripPromptReminderTurns,
   type AvatarStoredTurn, type CompanionDayFacts, type CompanionNudge, type DismissiblePromptKind, type PromptDismissals,
 } from "./avatarLogic";
 import { AVATAR_MEMBERSHIP_TTL_MS, createMembershipCache } from "./avatarMembership";
@@ -151,6 +158,8 @@ interface ChatEntry {
   nextSteps?: RecapNextStepsMoment;
   /** UI-only reminder scaffolding: never persisted or sent as conversation. */
   kind?: "prompt";
+  /** The message a failed send can repeat, and the turn that already shows it. */
+  resend?: { text: string; turnId: string };
 }
 
 interface AgendaReview {
@@ -160,8 +169,9 @@ interface AgendaReview {
   round: number;
 }
 
-const AVATAR_COLLAPSED = { width: 200, height: 276 };
 const AVATAR_EXPANDED = { width: 400, height: 620 };
+/** Second line of his tooltip: he is his own handle, so nothing else says it. */
+const FIGURE_DRAG_HINT = "\nDrag to move";
 const DAY_POLL_MS = 60_000;
 const POSITION_KEY = "work-os.avatar.position.v1";
 const NOTIFIED_KEY = "work-os.avatar.notified.v1";
@@ -1166,17 +1176,6 @@ export default function AvatarApp(): React.ReactElement {
   // wrapped title or reason makes a row taller, and the estimate left the top
   // of the card clipped above the screen. The key retires a measurement when
   // the moment (or its row count) changes.
-  const nextStepsMeasureKey = nextStepsBubbleEntry && nextStepsMoment
-    ? `${nextStepsBubbleEntry.id}:${nextStepsMoment.status}:${nextStepsMoment.items.length}` : null;
-  const [nextStepsCardSize, setNextStepsCardSize] = useState<{ key: string; height: number } | null>(null);
-  const measuredNextStepsHeight = nextStepsCardSize && nextStepsMeasureKey && nextStepsCardSize.key === nextStepsMeasureKey
-    ? nextStepsCardSize.height : null;
-  const receiveNextStepsHeight = useCallback((height: number): void => {
-    if (!nextStepsMeasureKey || !Number.isFinite(height) || height <= 0) return;
-    setNextStepsCardSize((current) => current && current.key === nextStepsMeasureKey && Math.abs(current.height - height) < 1
-      ? current : { key: nextStepsMeasureKey, height });
-  }, [nextStepsMeasureKey]);
-
   // The success beat belongs to the finished decision list, not to the recap
   // confirmation. It plays once every item is settled with nothing failed, then
   // the bubble returns to the orb and the mascot celebrates there.
@@ -1304,6 +1303,7 @@ export default function AvatarApp(): React.ReactElement {
     return typeof s.count === "number" ? s.count : 0;
   });
   const [snoozeReplayId, setSnoozeReplayId] = useState(0);
+  const [snoozedUntil, setSnoozedUntil] = useState<number | null>(() => readJson<{ quietUntil?: number | null }>(SNOOZE_KEY, {}).quietUntil ?? null);
   const [promptDismissals, setPromptDismissals] = useState<PromptDismissals>(() => readJson<PromptDismissals>(PROMPT_DISMISSALS_KEY, {}));
   const [adminAttentionArrival, setAdminAttentionEvent] = useState<AdminAttentionEvent | null>(() =>
     avatarAdminAttentionFixture && avatarViewFixture
@@ -1428,6 +1428,17 @@ export default function AvatarApp(): React.ReactElement {
     return () => { unlisten.then((fn) => fn()).catch(() => { /* noop */ }); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── The window follows the figure: bubbles, drags, and the panel ──
+  const { lifted, armLift, windowMoved } = useMascotLift();
+  const figureDrag = useFigureDrag({ enabled: win !== null, onPickUp: armLift, startDragging: () => getCurrentWindow().startDragging() });
+  const rememberPosition = useCallback((position: { x: number; y: number }) => writeJson(POSITION_KEY, position), []);
+  // The juice moves only in someone's hands, never when the app moves the window.
+  const [juice] = useState(createJuiceSlosh);
+  const figureMoving = useCallback((position: { x: number; y: number }) => { if (windowMoved()) juice.carry(position); }, [juice, windowMoved]);
+  const { bubbleSlot, bubbleOpen, bubbleReady, placement, resizePanel } = useFigureWindow({
+    win, expanded, panel: AVATAR_EXPANDED, onMoving: figureMoving, onRest: rememberPosition,
+  });
+
   // ── Boot: session + saved position + notifications ──
   useEffect(() => {
     (async () => {
@@ -1441,9 +1452,12 @@ export default function AvatarApp(): React.ReactElement {
         const saved = readJson<{ x?: number; y?: number }>(POSITION_KEY, {});
         const monitor = win ? await currentMonitor() : null;
         if (win && monitor && typeof saved.x === "number" && typeof saved.y === "number") {
-          const x = Math.max(0, Math.min(monitor.size.width - AVATAR_COLLAPSED.width, saved.x));
-          const y = Math.max(0, Math.min(monitor.size.height - AVATAR_COLLAPSED.height, saved.y));
-          await win.setPosition(new LogicalPosition(x, y));
+          // Restore first, then clamp to the monitor it landed on: Otto may have
+          // been left on a second screen that this one's bounds would exclude.
+          await win.setPosition(new LogicalPosition(saved.x, saved.y));
+          const landed = await currentMonitor();
+          const position = keepOnScreen({ x: saved.x, y: saved.y }, FIGURE, screenBounds(landed ?? monitor));
+          if (position.x !== saved.x || position.y !== saved.y) await win.setPosition(new LogicalPosition(position.x, position.y));
         }
       } catch { /* default position from config is fine */ }
     })();
@@ -1556,7 +1570,8 @@ export default function AvatarApp(): React.ReactElement {
         });
         if (hasValidShiftWindow(sessionShift)) day = { ...day, shift: sessionShift };
       }
-      if (!hasValidShiftWindow(day?.shift)) {
+      // The saved schedule knows nothing about holidays, so it never fills one in.
+      if (!hasValidShiftWindow(day?.shift) && !day?.holiday) {
         try {
           const onboarding = await workOsQueryClient.fetchQuery({
             queryKey: workOsKeys.onboarding(),
@@ -1585,6 +1600,7 @@ export default function AvatarApp(): React.ReactElement {
       setFacts({
         loaded: true,
         shiftDate: String(day?.shiftDate ?? ""),
+        holiday: typeof day?.holiday?.name === "string" ? day.holiday.name : null,
         promptRequired: prompt.kind === "follow_up" || prompt.kind === "hourly_fallback",
         nextPromptAt: typeof prompt.nextPromptAt === "string" ? prompt.nextPromptAt : null,
         promptKind: ["plan", "follow_up", "hourly_fallback", "eod"].includes(prompt.kind) ? prompt.kind : null,
@@ -1659,56 +1675,6 @@ export default function AvatarApp(): React.ReactElement {
 
   // Keep the player's stale-card refresh pointed at the live loader.
   loadDayRef.current = loadDay;
-
-  /** The collapsed window's top-left before the recap/next-steps growth. The
-   * window widens and grows upward, so its current top is not a resting
-   * position: reusing it for a second resize (drafting → ready, or a new
-   * measurement) would move the mascot again, and closing would restore the
-   * resting size at a displaced top. */
-  const grownAnchorRef = useRef<{ x: number; y: number } | null>(null);
-  useEffect(() => {
-    if (expanded) grownAnchorRef.current = null;
-  }, [expanded]);
-
-  // Grow the bubble while Otto reads or the next steps are open, and put it
-  // back exactly as it was. Only the collapsed companion is managed here —
-  // expanding it is the panel's own effect, and the read keeps going.
-  useEffect(() => {
-    if (!win || expanded) return;
-    // The retry view carries two actions, so it needs the grown column as much
-    // as a read does; the resting bubble clamps its own actions away.
-    const reading = recapSpeech.status !== "idle" || recapSpeech.retryIntervalId !== null;
-    const moment = nextStepsMoment;
-    const grown = reading || moment !== null;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const [monitor, scaleFactor, outer] = await Promise.all([currentMonitor(), win.scaleFactor(), win.outerPosition()]);
-        if (cancelled) return;
-        const logical = outer.toLogical(scaleFactor);
-        const bounds = monitor
-          ? { width: monitor.size.width, height: monitor.size.height }
-          : { width: logical.x + RECAP_BUBBLE_RESTING.width, height: logical.y + RECAP_BUBBLE_RESTING.height };
-        // The first grown pass captures the resting top-left. Every later pass
-        // (a second measurement, drafting → ready) reuses it, so the bottom
-        // edge never moves twice; closing restores to the same place.
-        const stored = grownAnchorRef.current;
-        const resting = stored ?? { x: logical.x, y: logical.y };
-        if (grown && !stored) grownAnchorRef.current = resting;
-        if (!grown && stored) grownAnchorRef.current = null;
-        // The decision list needs the taller window; the prompter keeps its own
-        // math when no moment is open.
-        const target = moment
-          ? nextStepsWindow(moment, bounds, resting, measuredNextStepsHeight)
-          : reading
-            ? grownWindow(RECAP_BUBBLE_RESTING, { lineHeight: 19, prompterLines: 4, chrome: 102 }, bounds, resting)
-            : { size: RECAP_BUBBLE_RESTING, position: resting };
-        await win.setSize(new LogicalSize(target.size.width, target.size.height)).catch(() => undefined);
-        await win.setPosition(new LogicalPosition(target.position.x, target.position.y)).catch(() => undefined);
-      } catch { /* the companion keeps its size when the monitor cannot be read */ }
-    })();
-    return () => { cancelled = true; };
-  }, [win, expanded, recapSpeech.status, recapSpeech.retryIntervalId, nextStepsMoment?.status, nextStepsMoment?.items.length, measuredNextStepsHeight]);
 
   // Settings lives in the main window; a change there reaches this one live, so
   // the next read uses the new voice without a restart.
@@ -2085,10 +2051,10 @@ export default function AvatarApp(): React.ReactElement {
 
   useEffect(() => {
     if (missed || !facts.promptRequired) return;
-    const snooze = readJson<{ count?: number; until?: number | null }>(SNOOZE_KEY, {});
+    const snooze = readJson<{ count?: number; until?: number | null; returned?: boolean }>(SNOOZE_KEY, {});
     if (!snooze.until || Date.now() < snooze.until) return;
-    const nextCount = (snooze.count ?? 0) + 1;
-    const until = snoozeUntil(Date.now(), nextCount);
+    const count = snooze.count ?? 0;
+    const until = snoozeRanOut({ count, returned: snooze.returned === true }, Date.now());
     if (until === null) {
       setMissed(true);
       writeJson(SNOOZE_KEY, { count: 0, until: null });
@@ -2097,15 +2063,14 @@ export default function AvatarApp(): React.ReactElement {
         text: "This update was marked as missed. Your next hourly prompt will arrive as usual.",
       }]);
     } else {
-      writeJson(SNOOZE_KEY, { count: nextCount, until });
-      setSnoozeCount(nextCount);
+      writeJson(SNOOZE_KEY, { count, until, returned: true });
       setSnoozeReplayId((value) => value + 1);
       recordPromptEvent("prompt.snoozed", {
         promptKey: `check_in:${facts.shiftDate}:${facts.nextPromptAt ?? "now"}`,
         subjectKind: "check_in",
         surface: "avatar_bubble",
         localDate: facts.shiftDate,
-        metadata: { snoozeCount: nextCount, until },
+        metadata: { snoozeCount: count, until },
       });
       fireNotification({ kind: "hourly", key: `snooze-${until}`, title: "Update still due", body: "A few words is all it takes." }, notificationPermission.current, {
         promptKey: `check_in:${facts.shiftDate}:snooze-${until}`,
@@ -2213,26 +2178,8 @@ export default function AvatarApp(): React.ReactElement {
         window.setTimeout(() => setReadyPulse(false), 2_900);
       }, 180);
     }
-    const size = open ? AVATAR_EXPANDED : AVATAR_COLLAPSED;
-    // Resize first, on its own: a monitor/position failure must never leave the
-    // window stuck at the wrong size (which kept the companion from collapsing).
-    if (!win) return;
-    try {
-      await win.setSize(new LogicalSize(size.width, size.height));
-    } catch { /* sizing is cosmetic */ }
-    try {
-      const monitor = await currentMonitor();
-      const scaleFactor = await win.scaleFactor();
-      const outer = await win.outerPosition();
-      let x = outer.toLogical(scaleFactor).x;
-      let y = outer.toLogical(scaleFactor).y;
-      if (monitor) {
-        x = Math.max(0, Math.min(monitor.size.width - size.width, x));
-        y = Math.max(0, Math.min(monitor.size.height - size.height, y));
-      }
-      await win.setPosition(new LogicalPosition(x, y));
-    } catch { /* sizing is cosmetic */ }
-  }, [clearRecapAutoCollapse, endNextStepsMoment, nextStepsPlayer, win, workspaceView]);
+    await resizePanel(open);
+  }, [clearRecapAutoCollapse, endNextStepsMoment, nextStepsPlayer, resizePanel, workspaceView]);
   toggleExpandedRef.current = toggleExpanded;
 
   /** After the moment is decided, the panel returns to the orb after a settle
@@ -2490,7 +2437,7 @@ export default function AvatarApp(): React.ReactElement {
     await toggleExpanded(false);
   }, [toggleExpanded, facts.shiftDate]);
 
-  // "Set today's goal" on the agenda bubble: hand the employee to the main
+  // "Set today's focus" on the agenda bubble: hand the employee to the main
   // window's SOD planning modal instead of making them type in the chat first.
   const openGoalPlan = useCallback(async (): Promise<void> => {
     const date = facts.shiftDate || new Date().toISOString().slice(0, 10);
@@ -2657,42 +2604,25 @@ export default function AvatarApp(): React.ReactElement {
     void toggleExpanded(true);
   }, [toggleExpanded]);
 
-  // ── Persist position after drags settle ──
-  const { lifted, armLift, windowMoved } = useMascotLift();
+  // Escape puts the window away, as it does in the app. Menus, a recording and
+  // Administration's own sheet take the key first and mark it handled.
   useEffect(() => {
-    if (!win) return;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const unlisten = win.onMoved(() => {
-      if (expanded) return;
-      windowMoved();
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(async () => {
-        try {
-          const scaleFactor = await win.scaleFactor();
-          const outer = await win.outerPosition();
-          const logical = outer.toLogical(scaleFactor);
-          // Snap to the nearest screen edge when within 28px.
-          const monitor = await currentMonitor();
-          let x = logical.x;
-          if (monitor) {
-            const width = (await win.outerSize()).toLogical(scaleFactor).width;
-            if (x < 28) x = 0;
-            else if (x > monitor.size.width - width - 28) x = monitor.size.width - width;
-          }
-          if (x !== logical.x) await win.setPosition(new LogicalPosition(x, logical.y));
-          writeJson(POSITION_KEY, { x, y: logical.y });
-        } catch { /* best effort */ }
-      }, 600);
-    });
-    return () => { unlisten.then((fn) => fn()).catch(() => { /* noop */ }); if (timer) clearTimeout(timer); };
-  }, [win, expanded, windowMoved]);
+    if (!expanded || workspaceView === "admin") return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      void toggleExpanded(false).then(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(".avatar-orb")?.focus()));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [expanded, toggleExpanded, workspaceView]);
 
   // ── Composer: interpret + approve, same flow as the main window ──
-  const sendUpdate = useCallback(async () => {
-    const text = input.trim();
+  const sendUpdate = useCallback(async (resend?: { text: string; turnId: string }) => {
+    const text = resend?.text ?? input.trim();
     if (!text || thinkingTrace || filing) return;
     const fence = avatarViewFenceRef.current.capture();
-    setInput("");
+    if (!resend) setInput("");
     const startedAt = Date.now();
     const stages: AvatarThinkingStage[] = [
       { label: "Reading today's context" },
@@ -2706,8 +2636,9 @@ export default function AvatarApp(): React.ReactElement {
       result,
     });
     const userTurn: ChatEntry = { id: `u-${Date.now()}`, role: "user", text, createdAt: new Date().toISOString() };
-    const history = [...chat.filter((entry) => entry.role === "user" || entry.role === "assistant"), userTurn];
-    setChat((current) => [...current, userTurn]);
+    const history = [...chat.filter((entry) => (entry.role === "user" || entry.role === "assistant") && entry.id !== resend?.turnId), userTurn];
+    // A resend replaces the failed attempt, so the thread shows the message once.
+    setChat((current) => [...current.filter((entry) => !resend || (entry.id !== resend.turnId && entry.resend?.turnId !== resend.turnId)), userTurn]);
     try {
       const result = await apiRequest<{ interpretation: unknown }>("/api/work-os/me/interpret", {
         method: "POST",
@@ -2763,7 +2694,8 @@ export default function AvatarApp(): React.ReactElement {
       if (!fence.isCurrent()) return;
       setChat((current) => [...current, {
         id: `e-${Date.now()}`, role: "system",
-        text: value instanceof Error ? value.message : "The assistant is unavailable — file this one from the main window.",
+        text: chatFailureText(value, "The assistant is unavailable — file this one from the main window."),
+        resend: { text, turnId: userTurn.id },
       }]);
     } finally {
       if (fence.isCurrent()) setThinkingTrace(null);
@@ -2838,6 +2770,7 @@ export default function AvatarApp(): React.ReactElement {
         });
       }
       writeJson(SNOOZE_KEY, { count: 0, until: null });
+      setSnoozedUntil(null);
       setSnoozeCount(0);
       setMissed(false);
       if (!fence.isCurrent()) return;
@@ -3273,7 +3206,8 @@ export default function AvatarApp(): React.ReactElement {
   useEffect(() => {
     const latest = latestRecapQuery.data?.interval ?? null;
     if (latestRecapQuery.data) setRecapOwnerScope(recapScope);
-    if (!latest) return;
+    // The recap keeps its place and is announced on the next workday.
+    if (!latest || !facts.loaded || facts.holiday) return;
     const decision = recapSurfaceDecision({
       latest,
       watermark: recapSurfaceWatermark.current,
@@ -3310,7 +3244,7 @@ export default function AvatarApp(): React.ReactElement {
       setActivityPrompt(latest);
       setRecapQueueBubble((current) => reduceRecapQueueBubble(current, { type: "surfaced" }));
     }
-  }, [latestRecapQuery.data, pendingRecap, recapScope, promptDismissals, facts.shiftDate]);
+  }, [latestRecapQuery.data, pendingRecap, recapScope, promptDismissals, facts.shiftDate, facts.loaded, facts.holiday]);
 
   useEffect(() => {
     if (!latestRecapQuery.data) return;
@@ -3338,38 +3272,44 @@ export default function AvatarApp(): React.ReactElement {
     celebrationSeen.current = false;
     setRecapQueueBubble((current) => reduceRecapQueueBubble(current, { type: "celebration-ended", pendingCount: pendingUnapprovedRecaps }));
   }, [nextStepsCelebration, pendingUnapprovedRecaps]);
+  // A snoozed check-in stops asking until its time is up. It stays due, and the
+  // open panel still says so.
+  const checkInSnoozed = contextualPrompt.kind === "check_in" && snoozedUntil !== null && now < snoozedUntil;
   const bubble = avatarBubble({
     preparing: activityPreparing,
     eodDue,
-    recapReady: pendingRecap !== null && (!recapDismissed || recapSpeech.status !== "idle"),
+    recapReady: pendingRecap !== null && ((!recapDismissed && !facts.holiday) || recapSpeech.status !== "idle"),
     promptDue: attentionDue,
     nextSteps: nextStepsMoment !== null,
-    promptDismissed,
+    promptDismissed: promptDismissed || checkInSnoozed,
   });
   // While the next-steps card owns the bubble, a queued day prompt is not
   // something the employee can act on: it is deliberately behind the card.
   // Letting it drive the pose made the orb alert for an ask that was not on
   // screen. The prompt takes the pose back the moment the card closes.
   const nextStepsOpen = nextStepsMoment !== null;
-  const promptLeads = attentionDue && !nextStepsOpen && !promptDismissed;
+  const snoozeCheckIn = () => {
+    const until = snoozeUntil(Date.now(), snoozeCount);
+    if (until === null) { setMissed(true); writeJson(SNOOZE_KEY, { count: 0, until: null }); return; }
+    writeJson(SNOOZE_KEY, { count: snoozeCount + 1, until, quietUntil: until });
+    setSnoozeCount(snoozeCount + 1);
+    setSnoozedUntil(until);
+    if (expanded) void toggleExpanded(false);
+  };
+  const promptLeads = attentionDue && !nextStepsOpen && !promptDismissed && !checkInSnoozed;
   const employeeReminder = workspaceView === "admin" && avatarViewState?.employeeAvailable
     ? eodDue && !promptDismissed
       ? { copy: "Your end-of-day report is still open.", open: openEodReview, dismiss: dismissCurrentPrompt }
-      : !recapDismissed && (pendingRecap || pendingUnapprovedRecaps > 0)
+      : !recapDismissed && !facts.holiday && (pendingRecap || pendingUnapprovedRecaps > 0)
         ? { copy: pendingRecap ? "Your latest recap is ready." : "You have recaps to review.", open: () => openFocusInApp({ unapprovedRecaps: true }), dismiss: () => dismissPromptFor("recap", recapDismissalToken) }
         : contextualPrompt.kind === "agenda" && !promptDismissed
-          ? { copy: "Your day still needs a goal.", open: openGoalPlan, dismiss: dismissCurrentPrompt }
+          ? { copy: "Your day still needs a focus.", open: openGoalPlan, dismiss: dismissCurrentPrompt }
           : null
     : null;
-  const employeeReminderContent = employeeReminder && <>
-    <div role="status"><strong>Employee notifications</strong><span>{employeeReminder.copy}</span></div>
-    <AvatarReminderActions onDismiss={employeeReminder.dismiss}>
-      <button type="button" className="avatar-prompt-action" onClick={() => {
-        if (avatarViewFixture) void requestView("employee");
-        else void employeeReminder.open();
-      }}>Open My workspace</button>
-    </AvatarReminderActions>
-  </>;
+  const openEmployeeReminder = () => {
+    if (avatarViewFixture) void requestView("employee");
+    else void employeeReminder?.open();
+  };
   const adminReminderInEmployee = workspaceView === "employee" && adminAttentionVisible;
   const employeeBubbleVisible = workspaceView === "employee"
     && (!adminReminderInEmployee || recapSpeech.status !== "idle" || bubble === "next-steps");
@@ -3432,14 +3372,24 @@ export default function AvatarApp(): React.ReactElement {
       subtasks: task.subtasks,
     }));
   }, [facts.taskOptions, facts.shiftDate]);
+  const startHeaderDrag = (event: ReactMouseEvent<HTMLElement>) => {
+    if (!isHeaderDragStart(event.button, event.target)) return;
+    if (!isTauri()) return;
+    void getCurrentWindow().startDragging().catch(() => undefined);
+  };
   const showShiftTime = hasOpenShiftSession(facts);
   const { fraction, label, progressAvailable } = shiftElapsedFraction(facts, now);
   const elapsedText = label ? `${label} elapsed` : "Elapsed time unavailable";
   const progressPercent = Math.round(fraction * 100);
   const progressText = progressAvailable ? `${progressPercent}% of shift complete` : "Shift progress unavailable";
+  // On a break the clock is stopped, and the tube says why.
+  const tubeLabel = facts.sessionState === "paused" && label ? `Break · ${label}` : elapsedText;
   const shiftLabel = showShiftTime
     ? facts.sessionState === "paused" ? (label ? `Paused · ${label}` : "Paused") : `On shift · ${label}`
     : "Off shift";
+  // The header sits beside the tabs, so it carries the one fact that changes;
+  // the dot says on or off shift and the tooltip has the full sentence.
+  const shiftContext = showShiftTime && facts.sessionState !== "paused" ? label || "On shift" : showShiftTime ? "Paused" : "Off shift";
   const lastEntry = chat[chat.length - 1];
   const [readyPulse, setReadyPulse] = useState(false);
   useEffect(() => {
@@ -3612,19 +3562,23 @@ export default function AvatarApp(): React.ReactElement {
       <div className={`avatar-shell ${expanded ? "expanded" : ""}`}>
         {!expanded && (
           <div className="avatar-compact">
-          <span className="avatar-drag-surface" data-tauri-drag-region title="Drag to move the companion" aria-hidden="true">⋮⋮</span><button className="avatar-hide" onClick={() => { stopRecapRead(); stopNextStepsRead(); void invoke("hide_avatar").catch(() => undefined); }} aria-label="Hide companion" title="Hide companion"><X size={13} aria-hidden="true" /></button>
-          <button className="avatar-orb" onClick={() => void toggleExpanded(true)} title="Connect Work OS from the main window" aria-label={`Open ${MASCOT.name} companion to connect Work OS`}>
+          <button className="avatar-hide" onClick={() => { stopRecapRead(); stopNextStepsRead(); void invoke("hide_avatar").catch(() => undefined); }} aria-label="Hide companion" title="Hide companion"><X size={13} aria-hidden="true" /></button>
+          <button className="avatar-orb" {...figureDrag} onClick={() => void toggleExpanded(true)} title={`Connect Work OS from the main window${FIGURE_DRAG_HINT}`} aria-label={`Open ${MASCOT.name} companion to connect Work OS`}>
             <MascotPet workday="disconnected" className="avatar-pet" artClassName="avatar-pet-art" />
           </button>
           </div>
         )}
         {expanded && (
           <ConversationSurface surface="floating" ariaLabel={`${MASCOT.name} companion`} className="avatar-panel">
-                  <header className="avatar-head" onMouseDown={(event) => {
-                    if (!isHeaderDragStart(event.button, event.target)) return;
-                    if (!isTauri()) return;
-                    void getCurrentWindow().startDragging().catch(() => undefined);
-                  }}><div className="avatar-head-row"><div className="avatar-drag-zone" data-tauri-drag-region><div className="avatar-title"><span className="avatar-head-mark avatar-mascot-mark" aria-hidden="true"><MascotMark live pose={MASCOT.idlePose} /></span><div className="avatar-head-copy"><strong>Connect Work OS</strong><small>to begin</small></div></div></div><div className="avatar-head-actions"><button className="avatar-icon" onClick={() => void toggleExpanded(false)} aria-label="Collapse companion" title="Collapse companion"><X size={15} aria-hidden="true" /></button></div></div></header>
+            <OttoBar
+              leading={<span className="otto-bar-mark"><MascotMark live pose={MASCOT.idlePose} /></span>}
+              title="Connect Work OS"
+              context="Waiting for the main window"
+              tone="off"
+              dragRegion
+              onMouseDown={startHeaderDrag}
+              actions={<button type="button" onClick={() => void toggleExpanded(false)} aria-label="Collapse companion" title="Collapse companion"><X aria-hidden="true" /></button>}
+            />
               <div className="conversation-scroll-region"><div className="avatar-chat"><div className="chat-entry system"><p>Open the Work OS main window and connect this device — this companion will come alive on its own once you're in.</p></div></div></div>
           </ConversationSurface>
         )}
@@ -3661,12 +3615,14 @@ export default function AvatarApp(): React.ReactElement {
     if (unavailable) {
       return <div className="avatar-shell expanded avatar-admin-shell">
         <ConversationSurface surface="floating" ariaLabel={`${MASCOT.name} Administration`} className="avatar-panel avatar-admin-panel">
-          <header className="avatar-head">
-            <div className="avatar-head-row">
-              <div className="avatar-title">{viewSwitch}<div className="avatar-head-copy"><strong>Administration</strong><small>{avatarViewState?.adminStatus === "loading" ? "Loading Otto…" : "Otto is unavailable"}</small></div></div>
-              <div className="avatar-head-actions"><button className="avatar-icon" onClick={() => void toggleExpanded(false)} aria-label="Collapse companion" title="Collapse companion"><X size={15} aria-hidden="true" /></button></div>
-            </div>
-          </header>
+          <OttoBar
+            leading={viewSwitch}
+            context={avatarViewState?.adminStatus === "loading" ? "Loading Administration" : "Admin unavailable"}
+            tone="off"
+            dragRegion
+            onMouseDown={startHeaderDrag}
+            actions={<button type="button" onClick={() => void toggleExpanded(false)} aria-label="Collapse companion" title="Collapse companion"><X aria-hidden="true" /></button>}
+          />
           <div className="avatar-admin-unavailable" role="status">
             <strong>{avatarViewState?.adminStatus === "loading" ? "Loading Administration…" : "Administration Otto is unavailable"}</strong>
             <p>{avatarViewState?.adminStatus === "loading" ? "The administration context is still loading." : "Retry from here. Your current conversation will stay server-side."}</p>
@@ -3682,11 +3638,7 @@ export default function AvatarApp(): React.ReactElement {
         scope={avatarViewState!.scope}
         conversationId={avatarAdminViewFixtureRequested ? (adminConversationOverride ?? avatarViewState!.adminConversationId) : avatarViewState!.adminConversationId}
         headerLeading={viewSwitch}
-        onHeaderMouseDown={(event) => {
-          if (!isHeaderDragStart(event.button, event.target)) return;
-          if (!isTauri()) return;
-          void getCurrentWindow().startDragging().catch(() => undefined);
-        }}
+        onHeaderMouseDown={startHeaderDrag}
         initialTab="chat"
         initialDraft={adminRecovery?.draft ?? ""}
         initialRequestId={adminRecovery?.requestId ?? null}
@@ -3730,7 +3682,12 @@ export default function AvatarApp(): React.ReactElement {
         initialInbox={avatarAdminViewFixtureRequested ? fixtureInboxPage({ count: 1, total: 1, nextCursor: null, unread: 1 }) : null}
         initialRecap={avatarAdminViewFixtureRequested ? FIXTURE_REVIEWED_RECAP : null}
         attention={adminAttentionVisible ? adminAttention : null}
-        workspaceReminder={employeeReminderContent ? <div className="avatar-workspace-notice">{employeeReminderContent}</div> : null}
+        workspaceReminder={employeeReminder ? <section className="avatar-context">
+          <div role="status"><strong>Employee notifications</strong><small>{employeeReminder.copy}</small></div>
+          <AvatarReminderActions onDismiss={employeeReminder.dismiss}>
+            <button type="button" className="avatar-prompt-action" onClick={openEmployeeReminder}>Open My workspace</button>
+          </AvatarReminderActions>
+        </section> : null}
         onOpenAttention={openAdminAttention}
         onDismissAttention={dismissAdminAttentionPrompt}
         previewOnly={false}
@@ -3740,86 +3697,82 @@ export default function AvatarApp(): React.ReactElement {
   }
 
   return (
-    <div className={`avatar-shell ${expanded ? "expanded" : ""}${workspaceView === "admin" ? " avatar-admin-shell" : ""}`} data-recap-reading={recapSpeech.status !== "idle" || recapSpeech.retryIntervalId !== null ? "true" : undefined} data-next-steps={nextStepsMoment ? nextStepsMoment.status : undefined}>
+    <div className={`avatar-shell ${expanded ? "expanded" : ""}${workspaceView === "admin" ? " avatar-admin-shell" : ""}`}>
       {!expanded && (
-        <div className="avatar-compact">
-        {employeeBubbleVisible && bubble === "processing" && <button className="avatar-prompt-bubble" onClick={() => { clearRecapAutoCollapse(); void toggleExpanded(true); }}><strong>Reviewing your last hour…</strong><span>Otto is analyzing your recent frames.</span></button>}
-        {employeeBubbleVisible && !recapDismissed && unapprovedRecapsBubbleVisible(recapQueueBubble, pendingUnapprovedRecaps, bubble) && (
+        <div
+          className="avatar-compact"
+          data-bubble={placement?.side ?? (bubbleOpen ? "above" : undefined)}
+          style={placement ? { "--figure-shift": `${placement.figureX - (placement.size.width - FIGURE.width) / 2}px`, "--bubble-width": `${placement.size.width - 12}px`, "--bubble-max": `${placement.maxHeight}px` } as CSSProperties : undefined}
+        >
+        <div className="avatar-bubble-slot" ref={bubbleSlot} data-ready={bubbleReady ? "true" : undefined}>
+        {employeeBubbleVisible && bubble === "processing" && <SpeechBubble kind="processing" icon={History} label="Recap" heading="Reviewing your last hour…" body="Otto is analyzing your recent frames." onOpen={() => { clearRecapAutoCollapse(); void toggleExpanded(true); }} />}
+        {employeeBubbleVisible && !recapDismissed && !facts.holiday && unapprovedRecapsBubbleVisible(recapQueueBubble, pendingUnapprovedRecaps, bubble) && (
           <RecapQueueBubble onViewRecaps={openUnapprovedRecaps} onDismiss={() => dismissPromptFor("recap", recapDismissalToken)} />
         )}
         {employeeBubbleVisible && bubble === "recap" && pendingRecap && (
-          <div className="avatar-prompt-bubble avatar-recap-bubble">
-            {recapSpeech.status === "idle" ? <>
-              <strong>Your recap is ready</strong>
-              <span>{pendingRecap.headline ?? "Review your latest work interval."}</span>
-              <AvatarReminderActions onDismiss={() => {
+          <SpeechBubble
+            kind="recap"
+            className="avatar-recap-bubble"
+            icon={History}
+            label={pendingRecap.label ? `Recap, ${pendingRecap.label}` : "Recap"}
+            {...(recapSpeech.status === "idle" ? {
+              heading: "Your recap is ready",
+              body: pendingRecap.headline ?? "Review your latest work interval.",
+              dismissLabel: "Dismiss recap reminder",
+              onDismiss: () => {
                 if (recapRetry) {
                   stopRecapRead();
                   setRecapSpeech(IDLE_RECAP_SPEECH);
                 }
                 dismissPromptFor("recap", recapDismissalToken);
-              }} dismissLabel="Dismiss recap reminder">
-                <button type="button" className="avatar-bubble-more" aria-label="View recap" onClick={openRecapInChat}>View</button>
-                {facts.voiceAvailable && <button
-                  type="button"
-                  className="avatar-bubble-listen"
-                  title={recapRetry ? "Try reading this recap again" : "Hear this recap instead of reading it"}
-                  aria-label={recapRetry
-                    ? `Try again to read the recap for ${pendingRecap.label ?? "this interval"}`
-                    : `Listen to ${pendingRecap.label ?? "this recap"}`}
-                  onClick={() => toggleRecapRead(pendingRecap.id, pendingRecap.revision ?? null)}
-                >{recapRetry ? <><RotateCcw size={13} aria-hidden="true" />Try again</> : "Listen"}</button>}
-              </AvatarReminderActions>
+              },
+            } : {})}
+            actions={recapSpeech.status === "idle" ? <>
+              <button type="button" className="avatar-bubble-more" onClick={openRecapInChat}>Read recap</button>
+              {facts.voiceAvailable && <button
+                type="button"
+                className="avatar-bubble-quiet avatar-bubble-listen"
+                title={recapRetry ? "Try reading this recap again" : "Hear this recap instead of reading it"}
+                aria-label={recapRetry
+                  ? `Try again to read the recap for ${pendingRecap.label ?? "this interval"}`
+                  : `Listen to ${pendingRecap.label ?? "this recap"}`}
+                onClick={() => toggleRecapRead(pendingRecap.id, pendingRecap.revision ?? null)}
+              >{recapRetry ? <><RotateCcw size={14} aria-hidden="true" />Try again</> : <><Volume2 size={15} aria-hidden="true" />Listen</>}</button>}
             </> : recapSpeech.status === "finished" ? <>
-              {recapSpeech.lines.length > 0 && <RecapPrompter
-                lines={recapSpeech.lines}
-                progress={recapSpeech.progress}
-                activeIndex={recapSpeech.activeIndex}
-                reduced={reducedMotion}
-              />}
               {/* The whole reason to press Listen: decide the recap here, with
                   the words still above the question, instead of opening the
                   chat to confirm what was just heard. */}
-              <div className="avatar-bubble-ask">
-                {decidingIntervalId === pendingRecap.id ? <RecapSaveFeedback phase="saving" /> : <span className="avatar-ask-label">Sounds good?</span>}
-                <button
-                  type="button"
-                  className="avatar-bubble-confirm"
-                  aria-label={`Confirm the recap for ${pendingRecap.label ?? "this interval"}`}
-                  title="Sounds good"
-                  disabled={decidingIntervalId === pendingRecap.id}
-                  onClick={() => { void decideActivityPrompt(pendingRecap.id, "confirm", undefined, pendingRecap.reviewVersion).then((result) => { if (result.saved) stopRecapRead(); }); }}
-                ><Check size={15} aria-hidden="true" /></button>
-                <button
-                  type="button"
-                  className="avatar-bubble-dismiss"
-                  aria-label="Not now — back to the recap"
-                  title="Not now"
-                  onClick={stopRecapRead}
-                ><X size={14} aria-hidden="true" /></button>
-              </div>
-            </> : <>
-              <div className="avatar-bubble-reading">
-                <span className="avatar-reading-dots" aria-hidden="true"><i /><i /><i /><i /><i /></span>
-                <span className="avatar-reading-label">{recapSpeech.status === "playing" ? "Otto is reading" : "Getting your recap…"}</span>
-                {!(recapSpeech.status === "loading" && recapSpeech.slow) && <button type="button" className="avatar-bubble-stop" onClick={cancelRecapWait}>Stop</button>}
-              </div>
-              {recapSpeech.status === "loading" && recapSpeech.slow ? (
-                /* Past the usual wait: say so quietly, and give the employee a
-                   way back that leaves the synthesis running for the retry. */
-                <div className="avatar-bubble-slow">
-                  <span>Taking longer than usual</span>
-                  <button type="button" className="avatar-bubble-cancel" onClick={cancelRecapWait}>Cancel</button>
-                </div>
-              ) : null}
-              {recapSpeech.lines.length > 0 && <RecapPrompter
-                lines={recapSpeech.lines}
-                progress={recapSpeech.progress}
-                activeIndex={recapSpeech.activeIndex}
-                reduced={reducedMotion}
-              />}
-            </>}
-          </div>
+              {decidingIntervalId === pendingRecap.id ? <RecapSaveFeedback phase="saving" /> : <button
+                type="button"
+                className="avatar-bubble-confirm"
+                aria-label={`Confirm the recap for ${pendingRecap.label ?? "this interval"}`}
+                onClick={() => { void decideActivityPrompt(pendingRecap.id, "confirm", undefined, pendingRecap.reviewVersion).then((result) => { if (result.saved) stopRecapRead(); }); }}
+              ><Check size={15} aria-hidden="true" />Sounds good</button>}
+              <button
+                type="button"
+                className="avatar-bubble-quiet"
+                aria-label="Not now — back to the recap"
+                disabled={decidingIntervalId === pendingRecap.id}
+                onClick={stopRecapRead}
+              >Not now</button>
+            </> : recapSpeech.status === "loading" && recapSpeech.slow ? <>
+              {/* Past the usual wait: say so quietly, and give the employee a
+                  way back that leaves the synthesis running for the retry. */}
+              <span className="avatar-bubble-slow">Taking longer than usual</span>
+              <button type="button" className="avatar-bubble-cancel" onClick={cancelRecapWait}>Cancel</button>
+            </> : <button type="button" className="avatar-bubble-stop" onClick={cancelRecapWait}><Square size={12} aria-hidden="true" />Stop</button>}
+          >
+            {recapSpeech.status === "loading" || recapSpeech.status === "playing" ? <div className="avatar-bubble-reading" role="status">
+              <span className="avatar-reading-dots" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+              <span className="avatar-reading-label">{recapSpeech.status === "playing" ? "Otto is reading" : "Getting your recap…"}</span>
+            </div> : null}
+            {recapSpeech.status !== "idle" && recapSpeech.lines.length > 0 ? <RecapPrompter
+              lines={recapSpeech.lines}
+              progress={recapSpeech.progress}
+              activeIndex={recapSpeech.activeIndex}
+              reduced={reducedMotion}
+            /> : null}
+          </SpeechBubble>
         )}
         {employeeBubbleVisible && bubble === "next-steps" && nextStepsMoment && nextStepsBubbleEntry && (
           <NextStepsBubble
@@ -3831,7 +3784,6 @@ export default function AvatarApp(): React.ReactElement {
             recapSaved={nextStepsBubbleEntry.recapSaved}
             onDecide={(item, decision, edits) => { void decideNextStep(nextStepsBubbleEntry.id, item, decision, edits); }}
             onRetry={() => { void startNextStepsMoment(nextStepsMoment.intervalId, nextStepsMoment.label, nextStepsBubbleEntry.id, { retry: true }); }}
-            onHeightChange={receiveNextStepsHeight}
             onListen={() => toggleNextStepsRead(nextStepsMoment)}
             onStopListening={stopNextStepsRead}
             onDismiss={() => {
@@ -3845,9 +3797,13 @@ export default function AvatarApp(): React.ReactElement {
             kind={contextualPrompt.kind}
             heading={contextualPrompt.heading}
             compact={contextualPrompt.compact}
-            onOpen={() => { clearRecapAutoCollapse(); void toggleExpanded(true); }}
+            onOpen={() => { clearRecapAutoCollapse(); if (contextualPrompt.kind === "check_in") setAvatarTab("chat"); void toggleExpanded(true); }}
             onAction={(action) => { void (action === "open_eod" ? openEodReview() : openGoalPlan()); }}
             onDismiss={dismissibleKind ? dismissCurrentPrompt : undefined}
+            // The last snooze would mark the check-in missed; that choice stays in
+            // the panel, where the button says so.
+            onSnooze={contextualPrompt.kind === "check_in" && !missed && snoozeUntil(now, snoozeCount) !== null ? snoozeCheckIn : undefined}
+            snoozeLabel={snoozeCount === 0 ? "Snooze 10 min" : "Snooze 20 min"}
           />
         )}
         {adminAttentionVisible && adminAttention && (workspaceView === "admin" || !employeeBubbleVisible) && (
@@ -3859,14 +3815,23 @@ export default function AvatarApp(): React.ReactElement {
             onDismiss={() => dismissAdminAttentionPrompt(adminAttention)}
           />
         )}
-        {employeeReminderContent && !adminAttentionVisible && <div className="avatar-prompt-bubble avatar-workspace-reminder">{employeeReminderContent}</div>}
-        <span className="avatar-drag-surface" data-tauri-drag-region onPointerDown={armLift} title="Drag to move the companion" aria-hidden="true">⋮⋮</span><button className="avatar-hide" onClick={() => { stopRecapRead(); stopNextStepsRead(); void invoke("hide_avatar").catch(() => undefined); }} aria-label="Hide companion" title="Hide companion"><X size={13} aria-hidden="true" /></button>
+        {employeeReminder && !adminAttentionVisible && <SpeechBubble
+          kind="workspace"
+          icon={UserRound}
+          label="My workspace"
+          heading={employeeReminder.copy}
+          onDismiss={employeeReminder.dismiss}
+          actions={<button type="button" className="avatar-prompt-action" onClick={openEmployeeReminder}>Open My workspace</button>}
+        />}
+        </div>
+        <button className="avatar-hide" onClick={() => { stopRecapRead(); stopNextStepsRead(); void invoke("hide_avatar").catch(() => undefined); }} aria-label="Hide companion" title="Hide companion"><X size={13} aria-hidden="true" /></button>
         <button
           className="avatar-orb"
+          {...figureDrag}
           onClick={() => { clearRecapAutoCollapse(); void toggleExpanded(true); }}
-          title={workspaceView === "admin"
+          title={`${workspaceView === "admin"
             ? scopedMascot.adminAttention ? `${MASCOT.name} · Admin needs attention` : `${MASCOT.name} · Admin`
-            : showShiftTime ? `${elapsedText} · ${progressText}` : "Work OS companion"}
+            : showShiftTime ? `${elapsedText} · ${progressText}` : "Work OS companion"}${FIGURE_DRAG_HINT}`}
           aria-label={workspaceView === "admin"
             ? scopedMascot.adminAttention ? `${MASCOT.name}: admin attention. Open Administration.` : `Open ${MASCOT.name} Administration`
             : showShiftTime ? `${MASCOT.name}: ${mascotVisual.label}. ${elapsedText}. ${progressText}.` : showBadge ? `${MASCOT.name}: ${mascotVisual.label}. Open companion to respond.` : `Open ${MASCOT.name} companion`}
@@ -3885,70 +3850,42 @@ export default function AvatarApp(): React.ReactElement {
             moment={mascotMoment}
           />
           {/* One marker, one meaning: it appears when Otto needs attention.
-              Shift progress lives in the elapsed pill; the old pie marker read
+              Shift progress lives in the juice tube; the old pie marker read
               as a stray wedge beside the figure. */}
           {showBadge && <span className="avatar-badge" aria-hidden="true" />}
         </button>
         {workspaceView === "admin"
           ? <span className="avatar-admin-label">Admin</span>
-          : showShiftTime && <span
-            className={`avatar-day-time${progressAvailable ? "" : " is-unavailable"}`}
-            data-progress={progressPercent}
-            aria-hidden="true"
-          >
-            <i
-              className="avatar-day-time-fill"
-              style={{ clipPath: `inset(0 ${progressAvailable ? 100 - progressPercent : 100}% 0 0)` }}
-            />
-            <span className="avatar-day-time-label">{elapsedText}</span>
-          </span>}
+          : showShiftTime && <ShiftTube label={tubeLabel} progress={progressAvailable ? progressPercent : null} slosh={juice} />}
         </div>
       )}
       {expanded && (
         <ConversationSurface surface="floating" ariaLabel={`${MASCOT.name} companion`} className="avatar-panel">
-          <header className="avatar-head" onMouseDown={(event) => {
-            if (!isHeaderDragStart(event.button, event.target)) return;
-            if (!isTauri()) return;
-            void getCurrentWindow().startDragging().catch(() => undefined);
-          }}>
-            <div className="avatar-head-row">
-              <div className="avatar-drag-zone">
-                <div className="avatar-title">
-                  {viewSwitch}
-                  {avatarTab === "tasks" ? (
-                    <div className="avatar-head-copy avatar-recap-filter-head">
-                      <RecapFilterButton state={recapFilter} />
-                      <RecapFilterToast message={recapFilter.toast} />
-                    </div>
-                  ) : (
-                    <div className="avatar-head-copy">
-                      <strong title={statusText}>
-                        <span className="avatar-head-shift">{shiftLabel}</span>
-                      </strong>
-                      <span className="avatar-head-mode">Employee</span>
-                      <span className="sr-only" aria-live="polite">{statusText}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="avatar-nav">
-                <ChatTabs
-                  tabs={[
-                    { id: "chat", label: "Chat" },
-                    { id: "tasks", label: "Recaps", count: facts.taskOptions.filter((task) => !task.completed).length },
-                  ]}
-                  active={avatarTab}
-                  onSelect={(id) => setAvatarTab(id as "chat" | "tasks")}
-                  ariaLabel="Companion view"
-                />
-              </div>
-              <div className="avatar-head-actions">
-                {daySyncState !== "ready" && daySyncState !== "unmapped" && <button className="avatar-retry" onClick={() => { setDaySyncState("loading"); void loadDay(); }} title="Refresh today's record" aria-label="Refresh today's record">Retry</button>}
-                {chat.length > 0 && <button className="avatar-icon" onClick={clearAvatarConversation} aria-label="New conversation" title="New conversation"><SquarePen size={15} aria-hidden="true" /></button>}
-                <button className="avatar-icon" onClick={() => void toggleExpanded(false)} aria-label="Collapse companion" title="Collapse companion"><X size={15} aria-hidden="true" /></button>
-              </div>
-            </div>
-          </header>
+          <OttoBar
+            leading={viewSwitch}
+            context={avatarViewState?.role === "admin" ? "Employee" : shiftContext}
+            contextTitle={`${shiftLabel}. ${statusText}`}
+            status={`${shiftLabel}. ${statusText}`}
+            tone={showShiftTime && facts.sessionState !== "paused" ? "on" : "off"}
+            tabs={[
+              { id: "chat", label: "Chat" },
+              { id: "tasks", label: "Recaps", count: facts.taskOptions.filter((task) => !task.completed).length },
+            ]}
+            active={avatarTab}
+            onSelect={(id) => setAvatarTab(id as "chat" | "tasks")}
+            tabsLabel="Companion view"
+            onMouseDown={startHeaderDrag}
+            actions={<>
+              {avatarTab === "tasks"
+                ? <span className="recap-filter-anchor"><RecapFilterButton state={recapFilter} /><RecapFilterToast message={recapFilter.toast} /></span>
+                : chat.length > 0 ? <button type="button" onClick={clearAvatarConversation} aria-label="New conversation" title="New conversation"><SquarePen aria-hidden="true" /></button> : null}
+              <button type="button" onClick={() => void toggleExpanded(false)} aria-label="Collapse companion" title="Collapse companion"><X aria-hidden="true" /></button>
+            </>}
+          />
+          {daySyncState === "stale" || daySyncState === "error" ? <p className="otto-strip" role="status">
+            <span>{daySyncState === "stale" ? "Showing your last saved record." : "Today’s record didn’t load."}</span>
+            <button type="button" onClick={() => { setDaySyncState("loading"); void loadDay(); }} title="Refresh today's record" aria-label="Refresh today's record">Retry</button>
+          </p> : null}
            <div className="conversation-scroll-region">
            <div className="avatar-chat" ref={chatScroll} data-view={avatarTab}>
             {adminReminderInEmployee && adminAttention && <AdminAttentionBubble
@@ -3960,7 +3897,7 @@ export default function AvatarApp(): React.ReactElement {
             />}
             {attentionDue && !promptDismissed && <section className={`avatar-context ${contextualPrompt.kind}`} aria-label={activityPreparing ? "Reviewing your last hour" : contextualPrompt.heading}><strong>{activityPreparing ? "Reviewing your last hour…" : contextualPrompt.heading}</strong><small>{activityPreparing ? "Otto is analyzing your recent Worktivity frames to summarize the interval." : contextualPrompt.body}</small>{!activityPreparing && (contextualPrompt.action === "open_eod" || contextualPrompt.kind === "agenda") && <AvatarReminderActions onDismiss={dismissibleKind ? dismissCurrentPrompt : undefined}>
               {contextualPrompt.action === "open_eod" && <button type="button" className="avatar-prompt-action" onClick={() => void openEodReview()}>Open EOD review</button>}
-              {contextualPrompt.kind === "agenda" && <button type="button" className="avatar-prompt-action" onClick={() => void openGoalPlan()}>Set today’s goal</button>}
+              {contextualPrompt.kind === "agenda" && <button type="button" className="avatar-prompt-action" onClick={() => void openGoalPlan()}>Set today’s focus</button>}
             </AvatarReminderActions>}</section>}
           {avatarTab === "tasks" ? (<>
             <TaskSelectionCard
@@ -4021,7 +3958,10 @@ export default function AvatarApp(): React.ReactElement {
                 {shouldShowChatDivider(allEntries, entryIndex) ? <ChatTimeDivider at={entry.createdAt} /> : null}
                 <ChatSectionBoundary label="avatar chat message">
                 {entry.role === "user" ? <ChatTurn role="user" text={entry.text} />
-                  : entry.role === "system" ? <ChatTurn role="system" text={entry.text} />
+                  : entry.role === "system" ? <ChatTurn role="system">
+                      <ChatMarkdown text={entry.text} />
+                      {entry.resend && entryIndex === allEntries.length - 1 ? <button type="button" className="chat-resend" disabled={!!thinkingTrace || filing} onClick={() => void sendUpdate(entry.resend)}>Try again</button> : null}
+                    </ChatTurn>
                      : entry.receipt ? <ChatTurn role="assistant" showMark={!entry.recapSaved && showAssistantMark} receipt text={entry.recapSaved ? undefined : entry.receipt} copySource={entry} timestamp={entry.createdAt}>
                          {entry.recapSaved ? <RecapSaveFeedback phase="saved" savedLabel={entry.receipt} /> : null}
                        </ChatTurn>
@@ -4127,6 +4067,7 @@ export default function AvatarApp(): React.ReactElement {
            </div>
            </div>
            {composerVisible(facts, contextualPrompt.action) && avatarTab === "chat" && <footer className="avatar-composer-v2 px-2.5 pb-2.5 pt-2">
+            <JumpToLatest thread={chatScroll} />
             {recapEditMode && activityPrompt ? (
               <div className="avatar-recap-edit">
                 <span>Editing your recap</span>
@@ -4141,8 +4082,8 @@ export default function AvatarApp(): React.ReactElement {
               value={input}
               onChange={setInput}
               onSend={() => void (composerTarget === "agenda" ? submitAgenda() : sendAvatarUpdate())}
-              placeholder={recapEditMode && activityPrompt ? "Correct or add to your recap…" : agendaReview ? "Answer the follow-up questions above…" : agendaDue ? "Describe your goal for today…" : activityPrompt ? "Add context to the recap above…" : contextualPrompt.kind === "check_in" && !missed ? "Record what changed since your last update…" : "Share an update or instruct the assistant…"}
-              ariaLabel={composerTarget === "recap" ? "Correct or add to this recap" : agendaDue ? "Describe your goal for today" : "Share an update or instruct the assistant"}
+              placeholder={recapEditMode && activityPrompt ? "Correct or add to your recap…" : agendaReview ? "Answer the follow-up questions above…" : agendaDue ? "Describe today’s focus…" : activityPrompt ? "Add context to the recap above…" : contextualPrompt.kind === "check_in" && !missed ? "Record what changed since your last update…" : "Share an update or add a task…"}
+              ariaLabel={composerTarget === "recap" ? "Correct or add to this recap" : agendaDue ? "Describe today’s focus" : "Share an update or add a task"}
               canSend={!!input.trim() && !thinking && !filing && !agendaReview}
               busy={thinking || filing}
               autoFocus
@@ -4154,11 +4095,7 @@ export default function AvatarApp(): React.ReactElement {
             />
           </footer>}
           {avatarTab === "chat" && contextualPrompt.kind === "check_in" && !missed && !lastEntry?.receipt && (
-            <button className="avatar-snooze" onClick={() => {
-              const until = snoozeUntil(Date.now(), snoozeCount);
-              if (until === null) { setMissed(true); writeJson(SNOOZE_KEY, { count: 0, until: null }); }
-              else { writeJson(SNOOZE_KEY, { count: snoozeCount + 1, until }); setSnoozeCount(snoozeCount + 1); void toggleExpanded(false); }
-            }}>
+            <button className="avatar-snooze" onClick={snoozeCheckIn}>
               Snooze {snoozeCount === 0 ? "10 min" : snoozeCount === 1 ? "20 min" : "(marks missed)"}
             </button>
           )}

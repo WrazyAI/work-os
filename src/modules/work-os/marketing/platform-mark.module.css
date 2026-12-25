@@ -1,0 +1,29 @@
+/* Sized by the text beside it. Each logo is nudged to look level with it. */
+/* The page makes artwork block-level, so this has to outrank it. */
+svg.mark.mark {
+  flex: none;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: .5em;
+  fill: currentColor;
+  vertical-align: -.1em;
+}
+
+svg.mark.mark[data-platform="windows"] {
+  width: .9em;
+  height: .9em;
+  vertical-align: -.06em;
+}
+
+svg.mark.mark[data-platform="macos"] {
+  width: 1.06em;
+  height: 1.06em;
+  margin-top: -.16em;
+}
+
+svg.mark.mark[data-platform="linux"] {
+  width: 2em;
+  height: 2em;
+  vertical-align: -.55em;
+}

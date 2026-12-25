@@ -1,4 +1,5 @@
 import { relativeTime, statusLabel } from "./data";
+import { onShiftNow } from "./dispatchModel";
 import type { AdminOverview, AdminSection, AdminSectionFocus } from "./types";
 
 /** A decision the administrator can resolve from the notifications panel. The
@@ -102,7 +103,7 @@ export function adminNotificationDecisions(
         count: item.count,
         action: decisionAction(code),
         section,
-        ...(code === "tasks_overdue" ? { focus: { taskView: "open" as const } } : {}),
+        focus: code === "tasks_overdue" ? { taskView: "open" } : { fresh: true },
       };
     });
 }
@@ -159,14 +160,15 @@ export function adminSidebarCounts(overview: AdminOverview | null | undefined) {
   };
 }
 
-/** The quiet pulse line: four live measures, never a row of KPI cards. */
+/** The quiet pulse line: a few live measures, never a row of KPI cards. */
 export function adminNotificationPulse(overview: AdminOverview | null | undefined): AdminNotificationPulse[] {
   if (!overview) return [];
   return [
-    { value: overview.counts.onShift, label: "on shift" },
+    { value: onShiftNow(overview.counts), label: "on shift" },
+    ...(overview.counts.paused ? [{ value: overview.counts.paused, label: "paused" }] : []),
     { value: overview.counts.recapsToday, label: "recaps" },
-    { value: overview.counts.tasksCompletedToday, label: "completed tasks" },
-    { value: overview.counts.evidenceToday, label: "evidence" },
+    { value: overview.counts.tasksCompletedToday, label: "tasks completed" },
+    { value: overview.counts.evidenceToday, label: "evidence records" },
   ];
 }
 
@@ -176,13 +178,13 @@ function activityTarget(item: AdminOverview["recentActivity"][number]): { sectio
     return { section: "tasks", focus: { ...(personId ? { personId } : {}), taskView: "completed" } };
   }
   if (item.kind === "eod_submitted") {
-    return { section: "review", focus: personId ? { personId } : undefined };
+    return { section: "review", focus: personId ? { personId } : { fresh: true } };
   }
   if (item.kind === "evidence") {
-    return { section: "evidence", focus: personId ? { personId } : undefined };
+    return { section: "evidence", focus: personId ? { personId } : { fresh: true } };
   }
   if (item.kind === "recap" || item.kind === "update") {
-    return { section: "people", focus: personId ? { personId } : undefined };
+    return { section: "people", focus: personId ? { personId } : { fresh: true } };
   }
   return { section: "overview" };
 }

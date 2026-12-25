@@ -67,8 +67,6 @@ describe("detached panels", () => {
   const windowHeight = /(?:^|[^-\w])(?:max-)?height: (?:calc\(\s*)?100d?vh/;
 
   it.each([
-    ["admin/insights-preview.css", ".insight-record"],
-    ["admin/payroll/ledger.css", ".pl-dialog"],
     ["styles/eod-guided.css", ".eod-evidence-drawer"],
     ["styles/eod-letter.css", ".paper-eod .eod-evidence-drawer"],
   ])("floats the native side panel in %s off every edge", (file, selector) => {
@@ -90,6 +88,9 @@ describe("detached panels", () => {
     expect(drawer).toContain("max-height: 100%");
     expect(drawer).toContain("border-radius: 16px");
     expect(drawer).toContain("border: 1px solid var(--line)");
+    // The Insights employee record is this drawer, and may only dress it.
+    const record = blocks(read("admin/insights/insights.css"), ".sg-panel-drawer .admin-drawer").join(";");
+    expect(record).not.toMatch(/(?:^|[ ;])(?:inset|height|max-height|border-radius|position|border): /);
   });
 
   // One gap value for every panel, the ones outside .work-os-side-panel-layer included.
@@ -102,13 +103,13 @@ describe("detached panels", () => {
     ["styles/dashboard.css", ".evidence-preview-backdrop", ".evidence-preview-modal"],
     ["styles/eod-letter.css", ".paper-eod.eod-draft-backdrop", null],
     ["styles/workspace-surfaces.css", ".eod-shot-modal", ".eod-shot-modal-panel"],
-    ["styles/workspace-surfaces.css", ".eod-shot-lightbox", null],
+    ["screenshots.css", ".shot-viewer", null],
     ["styles/workspace-surfaces.css", ".memory-modal", ".memory-modal-panel"],
     ["styles/workspace-surfaces.css", ".suggestion-modal", ".suggestion-modal-panel"],
     ["task-finder.css", ".task-finder-dialog", ".task-finder-panel"],
     ["theme-prompt.css", ".theme-prompt-backdrop", ".theme-prompt"],
     ["admin/admin.css", ".admin-shot-modal", ".admin-shot-dialog"],
-    ["admin/payroll/payroll.css", ".payroll-frame-fullscreen", ".payroll-frame-fullscreen img"],
+    ["admin/payroll/payroll.css", ".pr-frame-fullscreen", ".pr-frame-fullscreen img"],
     ["insight-press.css", ".press-insights.ip-modal-layer", ".press-insights .ip-modal"],
     ["admin/dispatch.css", ".dispatch-layer", ".dispatch-layer .ip-modal"],
     ["styles/evidence-postmark.css", ".paper-evidence-layer", ".evidence-folio"],
@@ -167,8 +168,4 @@ describe("detached panels", () => {
     expect(folio).not.toMatch(/border-radius: [^;]* 0/);
   });
 
-  // 100vw ignores the backdrop's padding, so these ran past it on the right.
-  it.each([".task-modal.profile-modal", ".task-modal.guide-modal", ".task-modal.guide-modal.guide-tour"])("sizes %s from its padded backdrop", (selector) => {
-    expect(blocks(read("styles/legacy-surfaces.css"), selector).join(";")).not.toMatch(/(?:^|[ ;])width: [^;]*100vw/);
-  });
 });

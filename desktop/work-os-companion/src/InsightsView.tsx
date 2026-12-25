@@ -22,6 +22,7 @@ import { InsightDatePicker } from "./InsightDatePicker";
 import { InsightDialog } from "./InsightDialog";
 import { AppTimePanel, ComparePeriodsPanel, DailyBreakdownPanel, DayRecordPanel } from "./InsightPressDialogs";
 import { Barcode, MetricDayChart, Seal } from "./InsightPressCharts";
+import { InsightsStatePrint } from "./InsightsStatePrint";
 import { ActivityDonut, ConsistencyChips, DailyRhythmStrip, FlowStages, HeatmapGrid, PlanReliability, TrackedBars, TrendChart, UpdateKindChart, type ReliabilityRow } from "./InsightCharts";
 import { EvidenceSources } from "./InsightRecords";
 import { ScrollFadeRegion } from "./ScrollFadeRegion";
@@ -178,7 +179,7 @@ export function PersonalInsights({
     : null;
   useEffect(() => {
     if (!data?.freshness.stale) return;
-    notifications.persistent("insights-stale-data", `Retained insight data is stale${staleAt ? ` as of ${formatWorkOsDateTime(staleAt)}` : ""}. Refresh is pending.`, "Insights refresh pending", "info");
+    notifications.persistent("insights-stale-data", `${staleAt ? `These numbers are from ${formatWorkOsDateTime(staleAt)}` : "These numbers are not the latest"}. They will update after the next refresh.`, "Insights are out of date", "info");
   }, [data?.freshness.stale, notifications, staleAt]);
   useEffect(() => {
     if (!correctionMessage) return;
@@ -286,7 +287,7 @@ export function PersonalInsights({
       key: "update-coverage",
       label: "Days with a check-in",
       percent: ratio(daysWithUpdate, dayCount),
-      detail: `${daysWithUpdate} of ${dayCount} day${dayCount === 1 ? "" : "s"} with a substantive check-in`,
+      detail: `${daysWithUpdate} of ${dayCount} day${dayCount === 1 ? "" : "s"} with a check-in on a plan or task`,
     },
     {
       key: "recorded-days",
@@ -357,11 +358,12 @@ export function PersonalInsights({
 
         {!hasRecord ? (
           <section className="ip-state-card" aria-labelledby="insights-empty-title">
+            <InsightsStatePrint />
             <div>
               <h2 id="insights-empty-title">No work recorded in this range</h2>
-              <p>Goals, check-ins, completed tasks, evidence, and observed time will appear here as you record them. Activity alone doesn’t prove task completion.</p>
+              <p>Your focus, check-ins, completed tasks, evidence, and observed time will appear here as you record them. Activity alone doesn’t prove task completion.</p>
             </div>
-            <button type="button" className="ip-primary-button" onClick={onOpenToday}>Open today</button>
+            <button type="button" className="ip-primary-button" onClick={onOpenToday}>Open My Day</button>
           </section>
         ) : (
           <>
@@ -545,7 +547,7 @@ export function PersonalInsights({
               <details className="ip-fold">
                 <summary>
                   <span>Work rhythm</span>
-                  <small>{pauseShare === null ? "Goals, check-ins, completed tasks, closing streak" : `Paused share ${pauseShare}% of observed + paused time`}</small>
+                  <small>{pauseShare === null ? "Focus, check-ins, completed tasks, closing streak" : `Paused share ${pauseShare}% of observed + paused time`}</small>
                   <ChevronRight size={17} aria-hidden="true" />
                 </summary>
                 <div className="ip-fold-body">
@@ -582,7 +584,7 @@ export function PersonalInsights({
                   <div className="ip-subsection">
                     <h3><Layers size={16} aria-hidden="true" /> Record mix</h3>
                     <FlowStages slices={flow} ariaLabel={`Record mix for ${rangeLabel}: ${flow.map((slice) => `${slice.label} ${slice.value}`).join(", ")}`} />
-                    <p className="ip-note">Shares of the range&apos;s recorded items on one 0–100% scale; a composition, not a conversion funnel. Carry-over is a closing snapshot, so it stays under Closing attention.</p>
+                    <p className="ip-note">Shares of the range&apos;s recorded items on one 0–100% scale; it shows the mix, not steps from one to the next. Carry-over is counted once at the end, so it stays under Closing attention.</p>
                   </div>
                   <div className="ip-subsection">
                     <h3><MessageSquareText size={16} aria-hidden="true" /> Check-in types</h3>
@@ -693,10 +695,11 @@ export function PersonalInsights({
         )}
       </>
     ) : (
-      <section className="ip-state-card" aria-labelledby="insights-unavailable-title">
+      <section className="ip-state-card" role="alert" aria-labelledby="insights-unavailable-title">
+        <InsightsStatePrint />
         <div>
-          <h2 id="insights-unavailable-title">Insights unavailable</h2>
-          <p>Refresh to retry the personal insights record.</p>
+          <h2 id="insights-unavailable-title">Insights couldn’t load</h2>
+          <p>Check your connection.</p>
         </div>
         {onRetry ? <button type="button" className="ip-primary-button" onClick={onRetry}>Try again</button> : null}
       </section>

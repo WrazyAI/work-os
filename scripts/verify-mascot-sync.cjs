@@ -45,22 +45,21 @@ const fs = require('node:fs');
     assert(!orbMotion.timing.includes('steps('), JSON.stringify(orbMotion)); checks++;
     // Exercise the deterministic token-free fixture that uses the live shift progress pill.
     await progress.goto('http://127.0.0.1:5173/?window=avatar&avatar-fixture=shift-progress');
-    await progress.locator('.avatar-day-time-fill').waitFor();
+    await progress.locator('.avatar-day-time-juice').waitFor();
     // Shift progress lives in the elapsed pill; the former pie marker was
     // deliberately removed because it read as a stray wedge beside Otto.
     const shiftProgress = await progress.locator('.avatar-day-time').evaluate(el => {
-      const fill = el.querySelector('.avatar-day-time-fill');
+      const juice = el.querySelector('.avatar-day-time-juice');
+      const front = el.querySelector('.avatar-day-time-juice-front');
       const label = el.querySelector('.avatar-day-time-label');
       return {
         progress: el.getAttribute('data-progress'),
-        clip: fill ? getComputedStyle(fill).clipPath : '',
-        image: fill ? getComputedStyle(fill).backgroundImage : '',
+        level: juice && front ? front.getBoundingClientRect().width / juice.getBoundingClientRect().width : 0,
         weight: label ? getComputedStyle(label).fontWeight : '',
       };
     });
     assert.equal(shiftProgress.progress, '50'); checks++;
-    assert(shiftProgress.clip.includes('50%'), JSON.stringify(shiftProgress)); checks++;
-    assert(shiftProgress.image.includes('linear-gradient'), JSON.stringify(shiftProgress)); checks++;
+    assert(Math.abs(shiftProgress.level - 0.5) < 0.04, JSON.stringify(shiftProgress)); checks++;
     assert(Number(shiftProgress.weight) >= 700, JSON.stringify(shiftProgress)); checks++;
     assert.equal((await progress.locator('.avatar-day-time').innerText()).trim(), '1h 30m elapsed'); checks++;
     assert.match(await progress.locator('.avatar-orb').getAttribute('title') ?? '', /1h 30m elapsed/); checks++;
@@ -107,7 +106,7 @@ const fs = require('node:fs');
         await attr(avatar, '.avatar-pet', 'data-activity', activity);
       }
     }
-    await debug.getByLabel('Mascot motion', { exact: true }).selectOption('reduced');
+    await debug.getByRole('group', { name: 'Mascot motion', exact: true }).getByRole('button', { name: 'Reduced', exact: true }).click();
     await attr(main, pet, 'data-reduced-motion', 'true');
     await debug.getByLabel('Mascot activity', { exact: true }).selectOption('working');
     assert.equal(await main.locator(pet).evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length), 0); checks++;

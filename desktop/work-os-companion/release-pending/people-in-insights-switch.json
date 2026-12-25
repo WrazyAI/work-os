@@ -1,0 +1,10 @@
+{
+  "id": "people-in-insights-switch",
+  "type": "fix",
+  "summary": "The Insights exclusion switch now reads forwards: on means the person counts.",
+  "verification": "Ledger 0cecf9e8-a38c-40f4-8916-73c341444310. SettingsPage.render.test.ts; checked in Chromium with sample people. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "Admins: the Insights exclusions setting is now People, and a switch that is on means the person counts in Insights."
+  ]
+}

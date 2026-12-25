@@ -19,8 +19,8 @@
 
 ## Floating Otto chat
 
-The floating companion uses the same white window border/header treatment and
-the same composer anatomy. The window remains inside the viewport, grows the
+The floating companion uses the same [Relay header](chat.md#the-header) and the
+same composer anatomy. The window remains inside the viewport, grows the
 composer with the draft, and uses detached menus that cannot be clipped by a
 scroll region. Minimize-to-orb and hide-window remain distinct and truthfully
 named.
@@ -89,6 +89,12 @@ replays the outfit transition, and reduced motion renders the final dressed
 state immediately. The collapsed Administration orb carries a small `Admin`
 text label so the state never depends on costume alone.
 
+From December 15 through January 7 Otto also wears a cranberry beanie and scarf
+in every pose and crop; the [winter season](winter-season.md) guide owns the
+dates. In Administration they go over his blazer and glasses, and his pocket
+square is left off because the scarf covers it. Bundled still art never changes
+with the date.
+
 The mascot is a quiet guide, not a dashboard card and not a status replacement.
 It may appear as:
 
@@ -111,15 +117,20 @@ cue, not a countdown or a control; the companion's accessible status says
 `On break`. Compact head marks omit both indicators. Agent activity and
 actionable prompts retain their existing expression priority.
 For scheduled arrangements, the elapsed pill is also the shift-progress
-instrument: a lemon-green fill reveals the scheduled day from left to right,
-pale at the start and deeper as the shift completes, and reaches full at the
-scheduled end. The elapsed label stays bold and readable over the fill. A small
+instrument: a tube in Otto's ink that fills with flat lime juice from left to
+right and is full at the scheduled end. The label stays bold ink over juice and
+paper. On a break the elapsed time stops and the label reads `Break · 3h 20m`;
+the level keeps following the scheduled day, as on the dashboard. The juice
+sloshes only while someone carries him, settles within about two seconds, and
+never moves for an app-driven move, at rest, or under reduced motion. A small
 orange corner marker remains for attention only; shift progress lives in the
 pill. For scheduled arrangements, the companion's accessible name gives the
-numeric percentage. Flexible arrangements keep elapsed time visible without a
-scheduled fill, percentage, or countdown; follow the
+numeric percentage. Flexible arrangements keep elapsed time visible without
+juice, a percentage, or a countdown; follow the
 [work-arrangement contract](profile-and-schedule.md#work-arrangements-and-fixed-day-flexible-hours).
 The pill describes time only, never productivity or quality.
+In the Administration view the `Admin` label takes the same place. Whichever is
+shown sits just under his feet and follows them when he is set to small.
 
 For every actionable prompt kind, use the shared `alert`
 pose and the [attention sequence](#attention-sequence). That section owns
@@ -138,18 +149,29 @@ and must match the current interaction. Apply the automated checks in
 footage when instructions or filmed controls change, and re-shoot chapters
 that no longer demonstrate the step.
 
-The compact companion's drag handle is a visible, subtle dark capsule centered
-above the mascot with a generous grab area. The ordinary handle is 72×30px and
-the due-prompt handle is 78×30px, without covering the separate hide control.
-The due-prompt mascot starts below the handle, including during its 6px attention
-gesture.
+Otto is his own drag handle. Pressing him and moving 4px carries the window;
+a plain click still opens him, and a drag never does. This holds in every closed
+state, including while a bubble is open, so no separate grip is drawn. His
+tooltip says "Drag to move" and the pointer over him is an open hand. Enter and
+Space open him as before. A finger tap opens him; touch does not drag.
 
-A recap or due-prompt bubble floats in the strip above the figure. The mascot and
-the elapsed-time pill keep their default positions whether or not a bubble is
-showing: a bubble never pushes the figure down, so the pill can never land on
-it. The bubble's copy clamps to the space above the head — headline and
-supporting line stay legible, the action stays reachable — so a tall bubble may
-temporarily cover the drag handle until it is resolved.
+The hide control appears on hover or focus, right beside his head at both mascot
+sizes. It clears the attention badge and stays put when a bubble opens.
+
+## Speech bubbles
+
+Everything Otto says from the desktop uses one bubble, `SpeechBubble`: lime, with
+a tail that points at him, a small line naming the kind of message, a headline,
+one supporting line, one ink action, and quiet alternatives. Check-ins, planning,
+end of day, recaps, next steps, and Administration arrivals differ in content,
+never in form.
+
+Otto does not move when a bubble opens or closes. The window grows around him:
+above when there is room, below when he is near the top of the screen, and
+sideways at an edge, with the tail following him. A long bubble scrolls inside
+its own height and stays on his monitor. Dragging an open bubble carries both,
+and the saved position is always his. `useFigureWindow` is the only code that
+sizes or places the native window; nothing else may.
 
 ## Quiet life and moments
 
@@ -161,8 +183,8 @@ My Day, dashboards, and settled chat marks stay event-driven or still.
 A moment is a one-shot gesture above the resolved pose. It never changes state,
 sends data, or adds copy:
 
-- **Picked up:** pressing the drag handle and moving the window. He lands when
-  the movement stops. Edge snapping and other app-driven moves never count.
+- **Picked up:** dragging him. He lands when the movement stops. Edge snapping
+  and other app-driven moves never count.
 - **Shift opened or closed:** one wave, only when the change happens while he is
   watching. Restored state, a reconnect, a new day, and a view switch do not.
 - **Recap ready:** while awake, he holds the sheet for as long as its bubble is
@@ -185,9 +207,9 @@ The collapsed companion's prompt bubble carries the day's current demand
 has an obvious destination, a compact action at the bottom of the bubble
 goes straight there instead of making the employee type first: the EOD prompt
 offers `Open EOD review` (the main window's EOD review page) and the agenda
-prompt offers `Set today's goal` (the SOD `Plan your day` modal). Check-in
-prompts keep the tap-to-expand behavior alone. The action never replaces the
-tap target — both are one click away.
+prompt offers `Set today's focus` (the SOD `Plan your day` modal). A check-in
+offers `Share update`, which opens the chat, and `Snooze`. The action never
+replaces the tap target — both are one click away.
 
 The prompt bubble and the expanded attention card each carry a visible
 `Dismiss` action beside the destination action. Compact action labels follow
@@ -206,8 +228,8 @@ Administration has its own idle state and its own attention state for a new EOD
 submission or reviewed recap. Switching workspaces changes the pose, badge,
 bubble, and expanded card immediately, and switching back restores the employee
 prompt in the same state it was left, including an undismissed recap or goal.
-The admin arrival uses the gold workspace accent in the compact bubble and a
-quiet card above the thread or inbox; an OS toast used while the window is
+The admin arrival uses the shared bubble and a lime card above the thread or
+inbox, which steps aside while a recap is open; an OS toast used while the window is
 hidden states only the count, never an employee name or record body. A new
 admin or employee arrival leaves the visible workspace in place. Otto shows a
 short reminder with `Open Admin` or `Open My workspace` and `Dismiss`; only an
@@ -224,9 +246,7 @@ snoozed prompt replays the same sequence when it returns. The mascot then stays
 still in its alert pose until the employee responds. Never loop continuously,
 and remove attention motion under reduced-motion preferences.
 
-**Existing snooze gap.** The real snooze handler and expiry effect in
-[AvatarApp](../../../desktop/work-os-companion/src/AvatarApp.tsx) both advance
-the counter. The first expiry after `Snooze 10 min` marks a still-required
-check-in missed and skips the return/replay required above; the fixture starts
-from a different counter value. Retain the replay requirement and verify the
-real click-and-expiry path when repairing this separate implementation gap.
+**Snooze.** Pressing `Snooze 10 min` counts once. The bubble stays away for the
+whole period, then the check-in returns and replays the sequence. If it is still
+unanswered twenty minutes after that, it is marked missed. Check the real press-and-expiry path when changing this,
+because fixtures start from a different count.

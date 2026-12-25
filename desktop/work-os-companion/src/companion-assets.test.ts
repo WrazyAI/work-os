@@ -21,15 +21,8 @@ describe("companion artwork", () => {
   it("composites the mascot over dark UI without screen blending", () => {
     const css = readFileSync(resolve(root, "src/otto.css"), "utf8");
     expect(css).not.toMatch(/mix-blend-mode:\s*screen/);
-    const stageCss = readFileSync(resolve(root, "src/onboarding-stage.css"), "utf8");
-    expect(stageCss).toMatch(/\.mascot-stage\s*\{/);
-    expect(stageCss).toMatch(/\.mascot-stage-art\s*\{/);
     const app = readMainAppSource();
     expect(app).toContain('from "./MascotPet"');
-    // The connect screen is the first-run stage's first frame, so its mascot is
-    // the stage's figure — one art path, not a second hero that could drift.
-    expect(app).toMatch(/import \{ OnboardingStage \} from "(?:\.\/|\.\.\/\.\.\/)OnboardingStage"/);
-    expect(app).toContain('pose="waiting"');
     expect(app).not.toContain("mascot-connect");
     expect(app).not.toContain("work-os-task-stack");
   });
@@ -100,7 +93,7 @@ describe("companion launch window", () => {
     const imgSrc = csp.split(";").map((part: string) => part.trim()).find((part: string) => part.startsWith("img-src"));
     expect(imgSrc).toContain("blob:");
     expect(imgSrc).toContain("data:");
-    const gallery = readFileSync(resolve(root, "src/ScreenshotGallery.tsx"), "utf8");
+    const gallery = readFileSync(resolve(root, "src/ScreenshotImage.tsx"), "utf8");
     expect(gallery).toContain("URL.createObjectURL");
     expect(gallery).toContain("onError={() => { setFailed(true); setUrl(null); }}");
   });
@@ -126,7 +119,7 @@ describe("floating companion integration", () => {
     expect(rustShell).toContain('"companion"');
     expect(avatar).toContain('invoke("hide_avatar")');
     expect(avatar).toContain("avatar-hide");
-    expect(avatar).toContain("avatar-head-actions");
+    expect(avatar).toContain("<OttoBar");
     expect(avatar.match(/aria-label="Collapse companion"/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
     expect(avatar).toContain('title="Collapse companion"');
     expect(avatar).not.toContain("Minimize to orb");
@@ -156,7 +149,9 @@ describe("floating companion integration", () => {
     expect(avatar).toContain('"work-os://main-day-changed"');
     expect(avatar).toContain("facts.taskOptions");
     expect(avatar).toContain("ApprovalFlow");
-    expect(avatar).toContain("avatar-drag-surface");
+    // Otto is his own handle; no separate grip to lose behind a bubble.
+    expect(avatar.match(/className="avatar-orb"\s*\{\.\.\.figureDrag\}/g)).toHaveLength(2);
+    expect(avatar).not.toContain("avatar-drag-surface");
     expect(avatar).toContain("setSnoozeReplayId((value) => value + 1)");
     expect(avatar).toContain("replayKey={snoozeReplayId}");
     const mascotPet = readFileSync(resolve(root, "src/MascotPet.tsx"), "utf8");
@@ -165,41 +160,31 @@ describe("floating companion integration", () => {
     expect(attentionSequence).toContain("[enabled, reducedMotion, replayKey]");
     const avatarStyles = readFileSync(resolve(root, "src/avatar.css"), "utf8");
     expect(avatar).not.toContain("avatar-orb-state");
-    expect(avatar).toContain("avatar-day-time");
+    expect(avatar).toContain("<ShiftTube label={tubeLabel} progress={progressAvailable ? progressPercent : null} slosh={juice} />");
     const chatPreview = readFileSync(resolve(root, "src/ChatPreview.tsx"), "utf8");
     expect(chatPreview).not.toContain("avatar-orb-state");
-    expect(chatPreview).toContain("avatar-day-time");
+    expect(chatPreview).toContain("<ShiftTube");
     expect(avatarStyles).not.toContain(".avatar-orb-state");
-    expect(avatarStyles).toContain(".avatar-day-time");
-    expect(avatar).toContain("avatar-day-time-fill");
-    expect(avatar).toContain("data-progress={progressPercent}");
-    expect(avatarStyles).toContain(".avatar-day-time-fill");
-    expect(avatarStyles).toMatch(/\.avatar-day-time-fill\s*\{[^}]*linear-gradient\(90deg, #e9fbc6/);
+    // One ink outline and flat juice, like the figure above it.
+    expect(avatarStyles).toMatch(/\.avatar-day-time\s*\{[^}]*border:\s*2px solid #191b16;[^}]*background:\s*#fffef8;[^}]*color:\s*#191b16;/);
+    expect(avatarStyles).toMatch(/\.avatar-day-time-juice-front\s*\{\s*fill:\s*#d4fb65;/);
     expect(avatarStyles).toMatch(/\.avatar-day-time-label\s*\{[^}]*font-weight:\s*800;/);
-    expect(avatarStyles).toMatch(/\.avatar-prompt-bubble strong\s*\{[^}]*font-size:\s*12px;/);
-    expect(avatarStyles).toMatch(/\.avatar-prompt-bubble span\s*\{[^}]*font-size:\s*11px;/);
-    expect(avatarStyles).toMatch(/\.avatar-drag-surface\s*\{[^}]*top:\s*22px;[^}]*left:\s*50%;[^}]*width:\s*52px;[^}]*height:\s*28px;[^}]*transform:\s*translateX\(-50%\);[^}]*background:\s*transparent;[^}]*font-size:\s*7px;/);
-    expect(avatarStyles).toMatch(/\.avatar-drag-surface::before\s*\{[^}]*width:\s*36px;[^}]*height:\s*15px;[^}]*background:\s*rgba\(32, 36, 33, \.9\);/);
-    expect(avatarStyles).toMatch(/\.avatar-hide\s*\{[^}]*top:\s*20px;[^}]*right:\s*9px;[^}]*width:\s*21px;[^}]*height:\s*21px;/);
-    expect(avatarStyles).toMatch(/\.avatar-prompt-bubble ~ \.avatar-hide\s*\{[^}]*top:\s*58px;/);
+    expect(avatarStyles).toMatch(/\.avatar-hide\s*\{[^}]*top:\s*73px;[^}]*right:\s*12px;[^}]*width:\s*21px;[^}]*height:\s*21px;/);
     const conversationStyles = readFileSync(resolve(root, "src/chat/conversation.css"), "utf8");
     expect(conversationStyles).toMatch(/\.avatar-compact\s*\{[^}]*width:\s*200px;[^}]*height:\s*276px;/);
     expect(conversationStyles).toMatch(/\.avatar-orb\s*\{[^}]*width:\s*144px;[^}]*height:\s*154px;[^}]*margin:\s*76px 28px 0;/);
-    expect(conversationStyles).toMatch(/\.avatar-drag-surface\s*\{[^}]*top:\s*22px;[^}]*left:\s*50%;[^}]*width:\s*52px;[^}]*height:\s*28px;[^}]*transform:\s*translateX\(-50%\);[^}]*background:\s*transparent;[^}]*font-size:\s*7px;/);
-    expect(conversationStyles).toMatch(/\.avatar-drag-surface::before\s*\{[^}]*width:\s*36px;[^}]*height:\s*15px;[^}]*background:\s*rgba\(32, 36, 33, 0\.9\);/);
-    // A bubble floats above the figure and never moves it, so the elapsed
-    // pill can never land on the mascot.
-    expect(conversationStyles).not.toContain(".avatar-prompt-bubble ~ .avatar-orb");
-    expect(avatarStyles).not.toContain(".avatar-prompt-bubble ~ .avatar-orb");
-    expect(avatarStyles).toMatch(/\.avatar-recap-bubble\s*\{[^}]*top:\s*2px;[^}]*max-height:\s*92px;/);
-    expect(avatarStyles).toMatch(/\.avatar-recap-bubble > span\s*\{[^}]*line-clamp:\s*1;/);
-    expect(avatarStyles).toMatch(/\.avatar-prompt-bubble span\s*\{[^}]*line-clamp:\s*1;/);
-    expect(avatarStyles).toMatch(/\.avatar-prompt-open strong\s*\{[^}]*line-clamp:\s*1;/);
+    // The figure box is fixed; a bubble hangs off it and moves neither the
+    // figure nor the hide control beside his head.
+    const speech = readFileSync(resolve(root, "src/chat/speech.css"), "utf8");
+    expect(speech).not.toMatch(/\[data-bubble[^{]*\.avatar-orb/);
+    expect(speech).toMatch(/\.avatar-bubble-slot\s*\{[^}]*position:\s*absolute;/);
+    expect(speech).not.toContain(".avatar-hide");
     const accessibilityStyles = readFileSync(resolve(root, "src/accessibility.css"), "utf8");
-    expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-drag-surface\s*\{[^}]*top:\s*47px;/);
-    expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-prompt-bubble \+ \.avatar-drag-surface\s*\{[^}]*top:\s*58px;/);
-    expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-hide\s*\{[^}]*top:\s*45px;/);
-    expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-prompt-bubble ~ \.avatar-hide\s*\{[^}]*top:\s*58px;/);
+    expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-hide\s*\{[^}]*top:\s*106px;[^}]*right:\s*35px;/);
+    // Shift time and Admin share one place under his feet, at both sizes.
+    expect(avatarStyles).toMatch(/\.avatar-compact \.avatar-day-time\s*\{[^}]*top:\s*225px;/);
+    expect(avatarStyles).toMatch(/\.avatar-admin-shell \.avatar-admin-label\s*\{[^}]*top:\s*225px;/);
+    expect(accessibilityStyles).toMatch(/\.avatar-compact \.avatar-day-time,\s*html\[data-mascot-size="small"\] \.avatar-admin-shell \.avatar-admin-label\s*\{\s*top:\s*199px;/);
     expect(avatar).toContain("/api/work-os/me/proposals");
     expect(avatar).toContain('decision: "reject"');
     expect(avatar).toContain("TaskSelectionCard");
@@ -425,10 +410,7 @@ describe("floating companion integration", () => {
     expect(app).toContain("secureState.sessionState()");
     expect(app).toContain("setConnectNotice(sessionNotice(stored.reason))");
     expect(app).toContain('listen("work-os://desktop-session-rejected"');
-    expect(app).toContain('notice={connectNotice}');
-    expect(app).toContain("otto-bubble-notice");
-    const preview = readFileSync(resolve(root, "src/LoadingPreview.tsx"), "utf8");
-    expect(preview).toContain("connect-signed-out");
+    expect(app).toContain("notice: connectNotice");
   });
 });
 
@@ -440,7 +422,6 @@ describe("floating companion recap voice", () => {
     const avatar = readFileSync(resolve(root, "src/AvatarApp.tsx"), "utf8");
     expect(avatar).toContain("createRecapSpeechPlayer(");
     expect(avatar).toContain("toggleRecapRead(pendingRecap.id, pendingRecap.revision ?? null)");
-    expect(avatar).toContain("grownWindow(RECAP_BUBBLE_RESTING");
     expect(avatar).toContain("<RecapPrompter");
     expect(avatar).toContain("avatar-bubble-listen");
     // Never a second copy of the spoken words: they come from the route.
@@ -450,17 +431,15 @@ describe("floating companion recap voice", () => {
     expect(avatar.match(/stopRecapRead\(\); stopNextStepsRead\(\); void invoke\("hide_avatar"\)/g)).toHaveLength(2);
     expect(avatar).toContain('if (voice.state !== "idle") stopRecapRead();');
     expect(avatar).toContain('if (document.visibilityState === "hidden") stopRecapRead();');
-    const css = readFileSync(resolve(root, "src/avatar.css"), "utf8");
-    expect(css).toContain(".avatar-bubble-listen");
+    const css = readFileSync(resolve(root, "src/chat/speech.css"), "utf8");
     expect(css).toContain(".avatar-reading-dots");
     expect(css).toContain("@keyframes avatar-reading-dot");
-    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]{0,140}avatar-reading-dots i \{ animation: none/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]{0,180}avatar-reading-dots i \{ animation: none/);
   });
 
   it("shows the approved recap's next steps in the bubble with one audio owner", () => {
     const avatar = readFileSync(resolve(root, "src/AvatarApp.tsx"), "utf8");
     expect(avatar).toContain("<NextStepsBubble");
-    expect(avatar).toContain("nextStepsWindow(");
     expect(avatar).toContain('apiRequestAudio("/api/work-os/voice/next-steps"');
     // The words come from the route, exactly like the recap read.
     expect(avatar).not.toContain("buildNextStepsSpeechLines");
@@ -476,10 +455,9 @@ describe("floating companion recap voice", () => {
     // One audio owner across both reads.
     expect(avatar).toContain('if (recapSpeech.status !== "idle") nextStepsPlayer.stop();');
     expect(avatar).toContain('if (nextStepsSpeech.status !== "idle") recapPlayer.stop();');
-    const css = readFileSync(resolve(root, "src/avatar.css"), "utf8");
+    const css = readFileSync(resolve(root, "src/chat/speech.css"), "utf8");
     expect(css).toContain(".avatar-next-steps-list");
-    expect(css).toContain('[data-next-steps]');
-    expect(css).toContain("max-height: 312px");
+    expect(css).toContain("max-height: 372px");
   });
 });
 
@@ -522,6 +500,9 @@ describe("hold-to-talk routing", () => {
       expect(args).toContain("--disable-renderer-backgrounding");
       expect(args).toContain("--disable-backgrounding-occluded-windows");
       expect(args).toContain("--disable-background-timer-throttling");
+      /* Those flags are Windows only. macOS suspends a minimised webview
+         after about five minutes unless this says otherwise. */
+      expect(window.backgroundThrottling).toBe("disabled");
     }
   });
 });

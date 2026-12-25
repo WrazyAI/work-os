@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import styles from "./landing.module.css";
 
 interface MotionContextValue {
@@ -20,6 +20,35 @@ function subscribeMotion(onChange: () => void) {
   return () => media.removeEventListener("change", onChange);
 }
 
+/** The visitor's pause choice follows them between public pages for this visit.
+ * Storage can be unavailable, so the in-memory value is authoritative. */
+const PAUSE_KEY = "work-os-site-motion";
+const pauseListeners = new Set<() => void>();
+let pauseChoice: boolean | null = null;
+function pausedChoice(): boolean {
+  if (pauseChoice === null) {
+    try {
+      pauseChoice = window.sessionStorage.getItem(PAUSE_KEY) === "paused";
+    } catch {
+      pauseChoice = false;
+    }
+  }
+  return pauseChoice;
+}
+function subscribePause(onChange: () => void) {
+  pauseListeners.add(onChange);
+  return () => { pauseListeners.delete(onChange); };
+}
+function togglePause() {
+  pauseChoice = !pausedChoice();
+  try {
+    window.sessionStorage.setItem(PAUSE_KEY, pauseChoice ? "paused" : "playing");
+  } catch {
+    // The choice still holds for pages opened from here.
+  }
+  pauseListeners.forEach((listener) => listener());
+}
+
 export function useLandingMotion() {
   return useContext(MotionContext);
 }
@@ -27,7 +56,7 @@ export function useLandingMotion() {
 /** Server-rendered content stays visible if animation code never arrives. */
 export default function LandingMotion({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
-  const [paused, setPaused] = useState(false);
+  const paused = useSyncExternalStore(subscribePause, pausedChoice, serverMotion);
   const reduced = useSyncExternalStore(subscribeMotion, reducedMotion, serverMotion);
 
   useEffect(() => {
@@ -56,7 +85,7 @@ export default function LandingMotion({ children }: { children: ReactNode }) {
   }, [paused, reduced]);
 
   return (
-    <MotionContext.Provider value={{ paused, reduced, toggle: () => setPaused((value) => !value) }}>
+    <MotionContext.Provider value={{ paused, reduced, toggle: togglePause }}>
       <div
         ref={root}
         className={styles.page}

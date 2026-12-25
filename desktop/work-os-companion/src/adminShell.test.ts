@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_SHELL_GUIDE_STATES, ADMIN_SHELL_NOTIFICATION_STATES, ADMIN_SHELL_OTTO_STATES, ADMIN_SHELL_OVERLAYS, ADMIN_SHELL_SESSION, ADMIN_SHELL_SETTINGS_STATES, adminShellGuideStateFor, adminShellNotificationStateFor, adminShellOttoStateFor, adminShellOverlayFor, adminShellSettingsAccountFor, adminShellSettingsStateFor, isAdminShellBoot } from "./adminShell";
+import { ADMIN_SHELL_GUIDE_STATES, ADMIN_SHELL_NOTIFICATION_STATES, ADMIN_SHELL_OTTO_STATES, ADMIN_SHELL_OVERLAYS, ADMIN_SHELL_SESSION, ADMIN_SHELL_SETTINGS_STATES, adminShellGuideStateFor, adminShellNotificationStateFor, adminShellOttoStateFor, adminShellOverlayFor, adminShellSettingsAccountFor, adminShellSettingsStateFor, adminShellUnmappedFor, isAdminShellBoot } from "./adminShell";
 import { GUIDE_VIEWS } from "./guideState";
 
 describe("administration shell dev boot", () => {
   it("activates only in dev", () => {
     expect(isAdminShellBoot("?admin-shell", true)).toBe(true);
-    expect(isAdminShellBoot("?admin-shell&overlay=profile", true)).toBe(true);
+    expect(isAdminShellBoot("?admin-shell&overlay=memory", true)).toBe(true);
     expect(isAdminShellBoot("?admin-shell", false)).toBe(false);
     expect(isAdminShellBoot("?preview-admin", true)).toBe(false);
   });
@@ -56,6 +56,13 @@ describe("administration shell dev boot", () => {
     expect(adminShellSettingsAccountFor("?admin-shell&settings-account=two", true)).toBe("two");
     expect(adminShellSettingsAccountFor("?admin-shell", true)).toBe("one");
     expect(adminShellSettingsAccountFor("?admin-shell&settings-account=two", false)).toBe(null);
+  });
+
+  it("boots an administrator without an employee record only on request, only in dev", () => {
+    expect(adminShellUnmappedFor("?admin-shell&unmapped", true)).toBe(true);
+    expect(adminShellUnmappedFor("?admin-shell", true)).toBe(false);
+    expect(adminShellUnmappedFor("?admin-shell&unmapped", false)).toBe(false);
+    expect(adminShellUnmappedFor("?unmapped", true)).toBe(false);
   });
 
   it("boots the guide flags fresh by default and fully seen on request", () => {

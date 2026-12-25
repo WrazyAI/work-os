@@ -19,6 +19,7 @@ export const ADMIN_SECTION_REFRESH_PREFIXES: Record<AdminRefreshSection, readonl
     ["work-os", "admin", "overview"], // PeoplePage: overview(today) roster context
     ["work-os", "admin", "people"], // PeoplePage: people()
     ["work-os", "admin", "person"], // PeoplePage: person(id) drawer record
+    ["work-os", "admin", "concerns"], // PeopleConcerns: concerns(filters), concernSummary()
   ],
   tasks: [
     ["work-os", "admin", "people"], // TasksPage: people() assignee selects
@@ -31,8 +32,8 @@ export const ADMIN_SECTION_REFRESH_PREFIXES: Record<AdminRefreshSection, readonl
   review: [
     ["work-os", "admin", "reports"], // ReviewPage: reports(filters)
     ["work-os", "admin", "people"], // ReviewPage: people() reviewer context
-    ["work-os", "admin", "report-evidence"], // ReviewPage: reportEvidence(personId, date)
-    ["work-os", "admin", "report-intervals"], // ReviewPage: reportIntervals(personId, date)
+    ["work-os", "admin", "report-evidence"], // ReportReader: reportEvidence(personId, date)
+    ["work-os", "admin", "report-intervals"], // ReportReader: reportIntervals(personId, date)
   ],
   insights: [
     ["work-os", "admin", "insights"], // InsightsPage: insights(range, personId)
@@ -41,10 +42,10 @@ export const ADMIN_SECTION_REFRESH_PREFIXES: Record<AdminRefreshSection, readonl
   evidence: [
     ["work-os", "admin", "people"], // EvidencePage: people() person filter
     ["work-os", "admin", "evidence"], // EvidencePage: evidence(filters)
-    ["work-os", "admin", "intervals"], // EvidencePage: intervals(filters)
-    ["work-os", "admin", "connections"], // EvidencePage: connections() provider band
-    ["work-os", "admin", "github"], // EvidencePage: githubActors()/githubRepos()
-    ["work-os", "admin", "ghl"], // EvidencePage: ghlActors()/ghlUsers()/ghlStatus()
+    ["work-os", "admin", "intervals"], // EvidenceRecaps: intervals(filters)
+    ["work-os", "admin", "connections"], // EvidenceConnections: connections()
+    ["work-os", "admin", "github"], // EvidenceConnections: githubActors()/githubRepos()
+    ["work-os", "admin", "ghl"], // EvidenceConnections: ghlActors()/ghlUsers()/ghlStatus()
   ],
 };
 

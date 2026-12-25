@@ -124,13 +124,27 @@
 
 /* Otto had the corner first: cards sit above the closed launcher, and beside
    the open chat. A side panel takes the whole right edge, so they cross over. */
-body:has(.progress-dock) .notification-flyouts { --nc-bottom: 100px; }
+body:has(.progress-dock) .notification-flyouts { --nc-bottom: calc(var(--launcher-size, 62px) + var(--launcher-inset, 24px) + 14px); }
 body:has(.progress-dock.open, .admin-otto-surface) .notification-flyouts { --nc-right: 516px; --nc-bottom: 24px; }
 body:has(.work-os-side-panel, .admin-drawer) .notification-flyouts {
   --nc-bottom: 24px;
   right: auto;
   left: 0;
 }
+
+/* A failure inside an open dialog shows at the top, clear of the dialog's
+   buttons. Everything else waits until the dialog closes. */
+body .notification-flyouts[data-over-dialog="true"] {
+  top: var(--app-frame-top, 0px);
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Settings rows end in buttons at the right edge. While cards are up, the page
+   can scroll its last row clear of them. */
+body.folio-settings-open:has(.notification-list) .settings-content-page { padding-bottom: 300px; }
 
 /* The bell's panel opens over the same edge, so while open it owns the layer. */
 body:has(.notification-flyouts) .notifications-card { z-index: 5100; }
@@ -242,7 +256,6 @@ body:has(.notification-flyouts) .notifications-card { z-index: 5100; }
 
 @media (max-width: 1024px) {
   .notification-flyouts { --nc-right: 12px; --nc-bottom: 12px; }
-  body:has(.progress-dock) .notification-flyouts { --nc-bottom: 88px; }
   body:has(.progress-dock.open) .notification-flyouts { --nc-right: 504px; --nc-bottom: 12px; }
 }
 @media (max-width: 900px) {

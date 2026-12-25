@@ -13,7 +13,11 @@ import type {
   TaskCard,
   WorkRecord,
 } from "@wrazy/work-os-shared/admin-otto/contracts";
-import { ChatTabs, ChatTimeDivider, ChatTurn, ConversationSurface, WorkOsPromptBar, shouldShowChatDivider, type ChatTab } from "../WorkOsChat";
+import { MascotMark } from "../chat/MascotMark";
+import { OttoBar } from "../chat/OttoBar";
+import { JumpToLatest } from "../chat/JumpToLatest";
+import { useAnswerFollow } from "./useAnswerFollow";
+import { ChatTimeDivider, ChatTurn, ConversationSurface, WorkOsPromptBar, shouldShowChatDivider, type ChatTab } from "../WorkOsChat";
 import type { VoiceInput } from "../chat/voiceInput";
 import { useVoiceInput } from "../chat/voiceInput";
 import { createAdminAudioInterlock } from "./audioInterlock";
@@ -96,6 +100,13 @@ export function syncAdminOttoConversation(input: {
   input.conversationRef.current = liveConversationId;
   input.onConversation?.(liveConversationId);
   return true;
+}
+
+/** Puts the cursor in the message box, unless someone is typing elsewhere. */
+function focusAdminComposer(root: HTMLElement | null) {
+  const current = document.activeElement;
+  if (current?.matches("input, textarea, select, [contenteditable='true']") && !root?.contains(current)) return;
+  root?.querySelector<HTMLTextAreaElement>(".admin-otto-composer textarea")?.focus();
 }
 
 /** UI state that belongs to the admin surface, separate from data loading.
@@ -306,7 +317,10 @@ export function AdminOttoChat({
     if (!tabRequest || tabRequest.token === lastTabRequest.current) return;
     lastTabRequest.current = tabRequest.token;
     surface.selectTab(tabRequest.tab);
-    if (tabRequest.tab === "chat") setSelectedRecap(null);
+    if (tabRequest.tab !== "chat") return;
+    setSelectedRecap(null);
+    const frame = window.requestAnimationFrame(() => focusAdminComposer(rootRef.current));
+    return () => window.cancelAnimationFrame(frame);
   }, [surface, tabRequest]);
   const [unread, setUnread] = useState(initialInbox?.unread ?? arrival?.unread ?? 0);
   const [inboxRevision, setInboxRevision] = useState(0);
@@ -321,7 +335,13 @@ export function AdminOttoChat({
 
   useEffect(() => {
     restoreFocus.current = typeof document !== "undefined" ? document.activeElement : null;
+    // Asking Otto from the app means typing next. The floating window has its
+    // own arrival rules, and Recaps opens to be read.
+    const frame = presentationSurface === "in-app" && initialTab === "chat" && !initialRecap
+      ? window.requestAnimationFrame(() => focusAdminComposer(rootRef.current))
+      : 0;
     return () => {
+      window.cancelAnimationFrame(frame);
       if (restoreFocus.current instanceof HTMLElement) restoreFocus.current.focus();
     };
   }, []);
@@ -388,6 +408,15 @@ export function AdminOttoChat({
     }
     return undefined;
   }, [selectedRecap]);
+  const threadRef = useRef<HTMLDivElement | null>(null);
+  useAnswerFollow(threadRef, {
+    visible: state.tab === "chat",
+    settled: chat.hydration === "idle",
+    conversationId: chat.conversationId,
+    turns: chat.turns.length,
+    lastRole: chat.turns.at(-1)?.role ?? null,
+    busy: chat.busy,
+  });
   const adminVoiceCancelRef = useRef<(() => void) | null>(null);
   const recordingLease = useRef<OttoAudioLease | null>(null);
   const audioIdentityRef = useRef({ scope, epoch: audioEpoch });
@@ -667,48 +696,44 @@ export function AdminOttoChat({
   return (
     <ConversationSurface surface={presentationSurface} open ariaLabel="Admin Otto" className="admin-otto-surface">
       <section ref={rootRef} className="chat-surface admin-otto-sheet" role="dialog" aria-label="Admin Otto" data-admin-otto-surface={presentationSurface}>
-        <header className="workos-chat-head admin-otto-head" onMouseDown={onHeaderMouseDown}>
-          {headerLeading}
-          <span className="admin-otto-head-title" {...(presentationSurface === "floating" ? { "data-tauri-drag-region": true } : {})}>
-            <span className="admin-otto-head-name">
-              <span className="conversation-pane-title">Otto</span>
-              <span className="admin-otto-mode-chip">Admin</span>
-            </span>
-            <span className="admin-otto-head-sub">Administration</span>
-          </span>
-          <ChatTabs
-            tabs={tabs}
-            active={state.tab}
-            onSelect={(id) => {
-              const next = id === "recaps" ? "recaps" : "chat";
-              surface.selectTab(next);
-              if (next === "chat") setSelectedRecap(null);
-            }}
-            ariaLabel="Admin Otto views"
-          />
-          <span className="progress-header-actions">
+        <OttoBar
+          className="admin-otto-head"
+          leading={headerLeading ?? <span className="otto-bar-mark"><MascotMark mode="admin" /></span>}
+          context="Admin"
+          contextTitle="Administration"
+          tabs={tabs}
+          active={state.tab}
+          onSelect={(id) => {
+            const next = id === "recaps" ? "recaps" : "chat";
+            surface.selectTab(next);
+            if (next === "chat") setSelectedRecap(null);
+          }}
+          tabsLabel="Admin Otto views"
+          dragRegion={presentationSurface === "floating"}
+          onMouseDown={onHeaderMouseDown}
+          actions={<>
             <button
               type="button"
-              className="admin-otto-secondary admin-otto-new-chat"
+              className="admin-otto-new-chat"
               aria-label={resetting ? "Clearing chat" : "New chat"}
               title={resetting ? "Clearing chat…" : "New chat — discard this conversation"}
               aria-busy={resetting || undefined}
               disabled={resetting}
               onClick={() => void newChat()}
             >
-              {resetting ? <FadeArc size={15} aria-hidden="true" /> : <SquarePen size={15} aria-hidden="true" />}
+              {resetting ? <FadeArc size={17} aria-hidden="true" /> : <SquarePen aria-hidden="true" />}
             </button>
             {onClose ? (
               <button type="button" className="admin-otto-close" aria-label={presentationSurface === "floating" ? "Collapse companion" : "Close admin Otto"} title={presentationSurface === "floating" ? "Collapse companion" : "Close"} onClick={onClose}>
-                <X size={16} aria-hidden="true" />
+                <X aria-hidden="true" />
               </button>
             ) : null}
-          </span>
-        </header>
+          </>}
+        />
 
         {state.tab === "chat" ? (
           <>
-            <div className="conversation-scroll-region admin-otto-thread" role="log" aria-live="polite" aria-label="Conversation">
+            <div ref={threadRef} className="conversation-scroll-region admin-otto-thread" role="log" aria-live="polite" aria-label="Conversation">
               {attentionCard}
               {chat.hydration === "loading" ? <p className="admin-otto-status" role="status">Opening the conversation…</p> : null}
               {chat.hydration === "failed" ? (
@@ -784,6 +809,7 @@ export function AdminOttoChat({
               {chat.error && chat.hydration === "idle" ? <p className="admin-otto-error" role="alert">{chat.error}</p> : null}
             </div>
             <div className="admin-otto-composer">
+              <JumpToLatest thread={threadRef} />
               <WorkOsPromptBar
                 value={chat.draft}
                 onChange={(next) => controller.setDraft(next)}
@@ -800,7 +826,7 @@ export function AdminOttoChat({
           </>
         ) : (
           <div className="conversation-scroll-region admin-otto-recaps">
-            {attentionCard}
+            {activeRecap ? null : attentionCard}
             {playback?.error && !activeRecap ? <p className="admin-otto-error" role="alert">{playback.error}</p> : null}
             {!activeRecap && playback && (playback.status === "loading" || playback.status === "playing") ? (
               <section className="admin-otto-reading admin-otto-inbox-reading" aria-label="Reading aloud">
@@ -834,7 +860,7 @@ export function AdminOttoChat({
             {!activeRecap && playback?.status === "finished" ? (
               <p className="admin-otto-inbox-refreshing" role="status">Read complete. The recap is still here.</p>
             ) : null}
-            {arrival && arrival.count > 0 ? (
+            {!activeRecap && arrival && arrival.count > 0 ? (
               <section className="admin-otto-arrival" aria-label="Recap arrival" role="status">
                 <div>
                   <strong>{arrivalLabel(arrival)}</strong>

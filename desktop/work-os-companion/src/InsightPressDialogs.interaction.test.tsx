@@ -154,7 +154,7 @@ it("leads with the finished tasks by name and moves the counts below them", asyn
   });
   await act(async () => root.render(<DayRecordPanel day={current} days={[current]} onSelectDate={vi.fn()} onReference={open} onCorrect={vi.fn()} onOpenDailyBreakdown={vi.fn()} onOpenAppTime={vi.fn()} />));
   const headings = Array.from(host.querySelectorAll("h3")).map((heading) => heading.textContent);
-  expect(headings.slice(0, 4)).toEqual(["Daily focus", "Tasks completed · 3", "Check-ins · 1", "Session time · 1h 00m"]);
+  expect(headings.slice(0, 4)).toEqual(["Workday focus", "Tasks completed · 3", "Check-ins · 1", "Session time · 1h 00m"]);
   const done = Array.from(host.querySelectorAll<HTMLButtonElement>(".ip-done-list button"));
   expect(done.map((button) => button.textContent)).toEqual(["Fixed the client portal", "Verified the dashboard"]);
   expect(host.textContent).toContain("1 more completed task is not listed here.");

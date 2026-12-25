@@ -255,6 +255,7 @@ export default function TasksPreview() {
   const [detailsOpen, setDetailsOpen] = useState(detailScenario || scenario === "move-menu");
   const [createOpen, setCreateOpen] = useState(scenario === "create");
   const [createTitle, setCreateTitle] = useState("");
+  const [createDue, setCreateDue] = useState("");
   const [description, setDescription] = useState("");
   const [owners, setOwners] = useState(["person-1"]);
   const [subTitle, setSubTitle] = useState("");
@@ -343,9 +344,9 @@ export default function TasksPreview() {
       completion_state: baseTasks.some(row => row.id === item.task_id && row.completed) ? "completed" : "open",
     }));
   }
-  const createTask = (title: string, context = "", ids = ["person-1"]) => {
+  const createTask = (title: string, context = "", ids = ["person-1"], dueDate: string | null = CURRENT_DATE) => {
     if (!title.trim()) return;
-    const task = { id: crypto.randomUUID(), provider: "local", title: title.trim(), description: context, due_date: CURRENT_DATE,
+    const task = { id: crypto.randomUUID(), provider: "local", title: title.trim(), description: context, due_date: dueDate, created_at: CURRENT_DATE,
       completed: false, assigned_by_person_id: "person-1", assignee_person_ids: ids, assignees: previewPeople(ids) };
     setPreviewRows(rows => [...rows, task]);
     setAdded(rows => [...rows, task]);
@@ -582,11 +583,11 @@ export default function TasksPreview() {
       {attach && <TaskEvidenceDialog task={previewDetailTask} mode="attach" onClose={() => setAttach(false)}
         onAttach={async (file, note) => ({ outcome: "attached", evidence: saveFile(previewDetailTask.id, file, note) })} />}
       {scenario === "details-loading" && <TaskDetailsModal details={{ task: tasks[0] as unknown as Record<string, unknown>, subtasks: [], moveTargets: [], subtaskSync: undefined }} loading={true} readOnly={false} currentDate={CURRENT_DATE} busy={false} subtaskTitle="" subtaskDescription="" subtaskMenuId={null} moveMenuId={null} loadEvidence={loadPreviewEvidence} onSubtaskTitle={() => undefined} onSubtaskDescription={() => undefined} onSubtaskMenu={() => undefined} onMoveMenu={() => undefined} onSubtaskCreate={() => undefined} onEditTask={() => undefined} onMoveSubtask={() => undefined} onToggleSubtask={() => undefined} onArchiveSubtask={() => undefined} onDeleteSubtask={() => undefined} onClose={() => undefined} />}
-      {createOpen && <TaskComposerModal busy={false} title={createTitle} description={description} assignees={owners} options={PREVIEW_PEOPLE}
+      {createOpen && <TaskComposerModal dueDate={createDue} onDueDate={setCreateDue} busy={false} title={createTitle} description={description} assignees={owners} options={PREVIEW_PEOPLE}
         optionsLoading={false} onTitle={setCreateTitle} onDescription={setDescription} onToggleAssignee={id => setOwners(ids => toggleAssigneeIds(ids, id))}
         onClose={() => setCreateOpen(false)} onSubmit={() => {
-          createTask(createTitle, description, owners);
-          setCreateOpen(false); setCreateTitle(""); setDescription(""); setOwners(["person-1"]);
+          createTask(createTitle, description, owners, createDue || null);
+          setCreateOpen(false); setCreateTitle(""); setCreateDue(""); setDescription(""); setOwners(["person-1"]);
         }} />}
       {previewEditTask && <TaskEditModal kind={previewEditKind} title={previewEditTitle} description={previewEditDescription} dueDate={previewEditDueDate} busy={false} onTitle={setPreviewEditTitle} onDescription={setPreviewEditDescription} onDueDate={setPreviewEditDueDate} onClose={() => setPreviewEditTask(null)} onSubmit={savePreviewEdit} />}
       {previewRemoval && <TaskRemovalConfirmation mode={previewRemoval.mode} scope={previewRemoval.scope} title={String(previewRemoval.task.title ?? "Untitled task")} subtaskCount={previewRemoval.scope === "task" ? children[previewRemoval.task.id]?.length ?? 0 : 0} busy={false} onCancel={() => setPreviewRemoval(null)} onConfirm={confirmPreviewRemoval} />}

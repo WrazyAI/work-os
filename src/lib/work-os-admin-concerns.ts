@@ -2,6 +2,8 @@ import type { Pool } from "pg";
 import { getPool } from "@/lib/db/pool";
 import { NO_ACTIVITY_THRESHOLD_MS } from "@/lib/work-os-inactivity";
 import { addDaysIso } from "@/lib/work-os-dates";
+import { holidaysMissing, loadHolidaysByOrganization, reconcileHolidayFlags } from "@/lib/work-os-holidays";
+import { holidayOn, restOnHolidays } from "@wrazy/work-os-shared/holidays";
 import { dateOnly, workOsActorUserId, type Json } from "@/lib/work-os-internal";
 import { WorkOsNotFoundError, WorkOsValidationError, type WorkOsAccess } from "@/lib/work-os-api";
 import {
@@ -143,7 +145,7 @@ export interface AdminConcernRow {
   evidence: Record<string, unknown>;
   resolvedAt: string | null;
   resolvedByName: string | null;
-  resolution: "admin_resolved" | "superseded" | "condition_cleared" | "excluded" | null;
+  resolution: "admin_resolved" | "superseded" | "condition_cleared" | "excluded" | "holiday" | null;
   resolutionNote: string | null;
   supersededById: string | null;
 }
@@ -1235,10 +1237,15 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
     result.attempted = people.rows.length;
     const personIds = people.rows.map((person) => person.id);
     const organizationIds = [...new Set(people.rows.map((person) => person.organization_id))];
+    // A flag that raced a holiday save settles here, before anything new is
+    // evaluated. The table is absent until migration 0097.
+    await reconcileHolidayFlags(organizationIds).catch((error) => {
+      if (!holidaysMissing(error)) throw error;
+    });
     const utcToday = at.toISOString().slice(0, 10);
     const from = addDaysIso(utcToday, -(EOD_LOOKBACK_DAYS + 2));
     const to = addDaysIso(utcToday, 2);
-    const [schedulesResult, exceptionsResult, sessionsResult, reportsResult, recapsResult, plansResult, pendingResult, markersResult] = await Promise.all([
+    const [schedulesResult, exceptionsResult, sessionsResult, reportsResult, recapsResult, plansResult, pendingResult, markersResult, holidaysByOrganization] = await Promise.all([
       pool.query<Json>(`
         select * from work_schedules
         where organization_id = any($1::uuid[]) and person_id = any($2::uuid[])
@@ -1310,6 +1317,7 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
           and observed_at >= $3::timestamptz
         order by observed_at desc
       `, [organizationIds, personIds, new Date(at.getTime() - 7 * DAY_MS).toISOString()]),
+      loadHolidaysByOrganization(organizationIds, { from, through: to }, pool),
     ]);
 
     const schedulesByPerson = new Map<string, WorkOsScheduleRule[]>();
@@ -1378,7 +1386,8 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
         if (!timezone) { result.skipped += 1; continue; }
         const today = localDateForTimezone(at, timezone);
         const yesterday = addDaysIso(today, -1);
-        const exceptions = exceptionsByPerson.get(person.id) ?? [];
+        const holidays = holidaysByOrganization.get(person.organization_id) ?? [];
+        const exceptions = restOnHolidays(exceptionsByPerson.get(person.id) ?? [], holidays);
         const todayWindow = resolveShiftWindowForDate(rules, exceptions, today);
         const yesterdayWindow = resolveShiftWindowForDate(rules, exceptions, yesterday);
         // No scheduled window is not a reason to skip an existing concern's
@@ -1400,6 +1409,7 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
         });
         result.scanned += 1;
         for (const candidate of evaluation.candidates) {
+          if (holidayOn(holidays, candidate.concernDate)) continue;
           const escalates = candidate.kind === "no_clock_in_2h" || candidate.kind === "no_clock_in";
           if (!escalates) {
             const upserted = await upsertConcern(candidate, person.id, person.organization_id);

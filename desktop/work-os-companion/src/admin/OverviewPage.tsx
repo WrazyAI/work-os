@@ -6,15 +6,17 @@ import { ADMIN_OVERVIEW_STALE_KEY, overviewStaleMessage } from "./adminNotificat
 import { adminKeys, adminReadinessQueryOptions, fetchAdminOverview, normalizeAdminOverview, todayIso } from "./data";
 import { readinessAttention } from "@wrazy/work-os-shared/admin-readiness";
 import Dispatch, { DispatchSkeleton } from "./Dispatch";
+import type { SectionMemory } from "./sectionMemory";
 import type { AdminConcernSummary, AdminOverview, AdminSection, AdminSectionFocus } from "./types";
 
-export default function OverviewPage({ onOpenSection, onOpenPerson, onOpenRecaps, concerns, viewer }: {
+export default function OverviewPage({ onOpenSection, onOpenPerson, onOpenRecaps, concerns, viewer, memory }: {
   onOpenSection: (section: AdminSection, focus?: AdminSectionFocus) => void;
   onOpenPerson: (personId: string) => void;
   onOpenRecaps: () => void;
   /** The shell already reads this for the rail badge; the page adds no request. */
   concerns?: AdminConcernSummary | null;
   viewer?: { personId: string | null; avatarUrl: string | null };
+  memory?: SectionMemory;
 }) {
   const notifications = useNotifications();
   const readiness = useQuery(adminReadinessQueryOptions());
@@ -41,7 +43,7 @@ export default function OverviewPage({ onOpenSection, onOpenPerson, onOpenRecaps
       notifications.clearPersistent(ADMIN_OVERVIEW_STALE_KEY);
       return;
     }
-    notifications.persistent(ADMIN_OVERVIEW_STALE_KEY, message, "Overview snapshot is stale", "info");
+    notifications.persistent(ADMIN_OVERVIEW_STALE_KEY, message, "Overview is out of date", "info");
   }, [generatedAt, notifications]);
 
   // A failed refresh keeps the last snapshot on the desk, labelled as such.
@@ -81,6 +83,7 @@ export default function OverviewPage({ onOpenSection, onOpenPerson, onOpenRecaps
       refreshing={overview.isFetching}
       onRefresh={() => void overview.refetch()}
       viewer={viewer}
+      memory={memory}
       onOpenSection={onOpenSection}
       onOpenPerson={onOpenPerson}
       onOpenRecaps={onOpenRecaps}

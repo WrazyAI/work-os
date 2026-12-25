@@ -14,7 +14,6 @@ function props(overrides: Partial<PersonalSettingsProps> = {}): PersonalSettings
     hasPersonalRecord: true,
     tourScope: "employee",
     onReplayTour: noop,
-    onOpenProfile: noop,
     autoStart: false,
     onAutoStart: noop,
     soundFeedbackEnabled: false,
@@ -67,19 +66,20 @@ function render(overrides: Partial<PersonalSettingsProps> = {}) {
 
 describe("personal settings", () => {
   it("carries every personal group in the employee order", () => {
-    const markup = render();
+    const markup = render({ profileSettings: createElement("p", null, "Profile form") });
     // The groups read in one order on every surface that renders them.
     const order = [
-      "Profile settings",
+      "Profile form",
       "This device",
-      "Page guides",
+      "Updates",
+      "Getting started",
+      "Theme",
       "Reading &amp; display",
-      "Workday",
       "Sync &amp; session",
       `What ${MASCOT.name} remembers`,
       "Suggestions waiting for review",
-      "Diagnostics",
-      "Reset",
+      "Troubleshooting",
+      "Personal setup",
     ];
     let previous = -1;
     for (const heading of order) {
@@ -88,7 +88,6 @@ describe("personal settings", () => {
       previous = at;
     }
     // The rows the groups own.
-    expect(markup).toContain("Open profile settings");
     expect(markup).toContain("Start with Windows");
     expect(markup).toContain("Hold-to-talk (Ctrl + M)");
     expect(markup).toContain("Automatic update checks");
@@ -98,25 +97,25 @@ describe("personal settings", () => {
     expect(markup).toContain("Desktop updates");
     expect(markup).toContain("Show page guides automatically");
     expect(markup).toContain("Replay the full tour");
-    expect(markup).toContain("Offline queue");
+    expect(markup).toContain("Offline updates");
     expect(markup).toContain("Account session");
     expect(markup).toContain("Sign out");
-    expect(markup).toContain("Scenario debugger");
+    expect(markup).toContain("Diagnostics window");
     expect(markup).toContain("Export diagnostics");
     expect(markup).toContain("Restart onboarding");
   });
 
   it("keeps the record-dependent groups for accounts with a personal workday, and drops them without one", () => {
-    const withRecord = render({ hasPersonalRecord: true });
-    for (const heading of ["Profile settings", "Workday", `What ${MASCOT.name} remembers`, "Suggestions waiting for review", "Reset"]) {
+    const withRecord = render({ hasPersonalRecord: true, profileSettings: createElement("p", null, "Profile form") });
+    for (const heading of ["Profile form", `What ${MASCOT.name} remembers`, "Suggestions waiting for review", "Personal setup"]) {
       expect(withRecord, heading).toContain(heading);
     }
-    const withoutRecord = render({ hasPersonalRecord: false });
-    for (const heading of ["Profile settings", "Workday", `What ${MASCOT.name} remembers`, "Suggestions waiting for review", "Reset"]) {
+    const withoutRecord = render({ hasPersonalRecord: false, profileSettings: createElement("p", null, "Profile form") });
+    for (const heading of ["Profile form", `What ${MASCOT.name} remembers`, "Suggestions waiting for review", "Personal setup"]) {
       expect(withoutRecord, heading).not.toContain(heading);
     }
     // The device-level half never depends on the record.
-    for (const heading of ["This device", "Page guides", "Reading &amp; display", "Sync &amp; session", "Diagnostics"]) {
+    for (const heading of ["This device", "Getting started", "Reading &amp; display", "Sync &amp; session", "Troubleshooting"]) {
       expect(withoutRecord, heading).toContain(heading);
     }
   });
@@ -165,14 +164,15 @@ describe("personal settings", () => {
     }
   });
 
-  it("keeps the voice group's note and its four choices in one content column", () => {
-    // The note and the picker travel together: the note leads the choices,
-    // and neither can be split off into the label column on its own.
+  it("keeps the four voices and their playback status in one content column", () => {
+    // The picker and its failure message travel together, so neither can be
+    // split off into the label column on its own.
     const markup = render();
     const voice = markup.slice(markup.indexOf('aria-labelledby="settings-voice-title"'));
     const group = voice.slice(0, voice.indexOf("</section>"));
     expect(group).toContain('<div class="settings-voice">');
-    expect(group.indexOf("settings-group-note")).toBeLessThan(group.indexOf("voice-picker"));
-    expect(group.indexOf("settings-group-note")).toBeGreaterThan(group.indexOf("</header>"));
+    expect(group.indexOf('class="voice-picker"')).toBeGreaterThan(group.indexOf("</header>"));
+    expect(group.indexOf("voice-picker-error")).toBeGreaterThan(group.indexOf('class="voice-picker"'));
+    expect(group.match(/class="voice-picker-row/g)).toHaveLength(4);
   });
 });

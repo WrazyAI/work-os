@@ -35,6 +35,7 @@ const adminOttoChat = readText(resolve(root, "src/adminOtto/AdminOttoChat.tsx"))
 const queryClientSource = readText(resolve(root, "src/queryClient.ts"));
 const insightMath = readText(resolve(root, "src/insights.ts"));
 const planningSession = readText(resolve(root, "src/PlanningSession.tsx"));
+const planningStyles = readText(resolve(root, "src/styles/paper-planning.css"));
 const planningSave = readText(resolve(root, "src/planningSave.ts"));
 const modalScrollLock = readText(resolve(root, "src/modalScrollLock.ts"));
 const memoryPanel = readText(resolve(root, "src/MemorySettings.tsx"));
@@ -168,14 +169,11 @@ describe("operational visualizations", () => {
     expect(sidebarStyles).toMatch(/\.sidebar-footer \{[^}]*flex: none;[^}]*margin-top: auto;/);
   });
 
-  it("keeps profile settings reachable, calm, and consistent with the main Settings surface", () => {
+  it("keeps profile settings on its one Settings page, with no second dialog", () => {
     expect(app).toContain('title="Open profile settings"');
-    expect(app).toContain('setProfileOpen(true)');
-    expect(app).toContain('mode="modal"');
-    expect(app).toContain('mode="page"');
-    expect(app).toContain('<span>Workspace settings</span>');
-    expect(app).toContain('Identity, schedule, privacy, notifications, and work context.');
-    expect(settingsSections).toContain('Open profile settings');
+    expect(app).not.toMatch(/profileOpen|profile-modal/i);
+    expect(settingsSections).not.toContain("Open profile settings");
+    expect(profileSettings).not.toContain('"modal"');
     expect(profileSettings).toContain('title="Identity"');
     expect(profileSettings).toContain('title="Region &amp; time"');
     expect(profileSettings).toContain('title="Workday"');
@@ -190,15 +188,11 @@ describe("operational visualizations", () => {
     expect(profileSettings).toContain("Changes sync when you save.");
     expect(profileSettings).not.toContain('eyebrow="Profile"');
     expect(app).toContain("new FormData()");
-    expect(styles).toContain(".task-modal.profile-modal");
-    expect(styles).toContain(".task-modal-backdrop.profile-backdrop");
+    expect(styles).not.toMatch(/profile-modal|profile-backdrop|profile-editor-modal/);
     expect(styles).toContain(".profile-section-content");
     expect(styles).toMatch(/\.profile-editor-section \{[\s\S]*?grid-template-columns: minmax\(132px, 164px\) minmax\(0, 1fr\);/);
     expect(styles).toMatch(/\.profile-schedule \{[\s\S]*?border: 0;[\s\S]*?background: transparent;/);
-    expect(styles).toContain(".profile-modal .profile-editor-body::-webkit-scrollbar");
-    expect(styles).toContain(".profile-editor-modal > .profile-editor-actions .primary");
     expect(app).toContain("!!clockOutConfirmation");
-    expect(app).toContain('aria-describedby="profile-settings-description"');
   });
 
   it("keeps agenda planning available independently of attendance", () => {
@@ -206,7 +200,7 @@ describe("operational visualizations", () => {
     expect(app).toContain("Due from yesterday");
     expect(app).toContain('type ComposerMode = "progress" | "agenda"');
     expect(app).toContain('mode={sessionActive && view === "day" ? "progress" : "agenda"}');
-    expect(app).toContain('performWorktivityControl("clock_in")');
+    expect(app).toContain('performWorktivityControl("clock_in", sent, id)');
     expect(app).toContain('performWorktivityControl("clock_out"');
     expect(app).toContain("retryWorktivityConfirmation");
     expect(app).not.toContain('sendOrQueue("/api/work-os/me/workday", "POST"');
@@ -218,7 +212,6 @@ describe("operational visualizations", () => {
     expect(app).not.toContain("focus-dock-button");
     for (const label of ["Progress", "Completed work", "Blocker", "Priority change", "New task"]) expect(app).toContain(label);
     expect(app).toContain("mascot-hero");
-    expect(app).toContain("OnboardingStage");
     // The EOD confirmation keeps the page and plays the checked animation.
     expect(eodReviewView).toContain("EodSubmitReceipt");
     expect(submitReceipt).toContain("CheckedMoment");
@@ -386,12 +379,12 @@ describe("operational visualizations", () => {
     expect(workspaceStyles).toContain(".pending-retry");
     expect(workspaceStyles).toContain(".goal-retry");
     expect(planningSession).toContain("Here is the day, shaped.");
-    expect(planningSession).toContain('className="planning-back"');
+    expect(planningSession).toContain('className="paper-sheet-close planning-back"');
     expect(planningSession).toContain("Review draft");
     expect(planningSession).toContain("Remove the Loom source");
     expect(planningSession).toContain('className="planning-document-line"');
-    expect(workspaceStyles).toContain(".planning-document-line::before");
-    expect(workspaceStyles).toContain(".planning-review:focus");
+    expect(planningStyles).toContain(".planning-document-line::before");
+    expect(planningStyles).toContain(".planning-review:focus");
     expect(planningSession).toContain("Your daily commitments are on the record.");
     expect(planningSession).toContain("planning-confirmation-title");
     expect(planningSession).toContain("queued locally");
@@ -400,7 +393,7 @@ describe("operational visualizations", () => {
     expect(planningSession).toContain("clarificationAnswers");
     expect(app).toContain("clarification_answers");
     expect(app).toContain("confirm: active");
-    expect(workspaceStyles).toContain(".planning-session");
+    expect(planningStyles).toContain(".planning-session");
   });
 
   it("keeps the task drawer open while a subtask completion refreshes", () => {
@@ -447,6 +440,9 @@ describe("operational visualizations", () => {
     expect(appMenuBar).toContain("Quit Work OS");
     expect(appMenuBar).toContain('role="menuitem"');
     // macOS draws its own 12px lights; their inset keeps them centred in the bar.
+    // The caption's own colour fades over the page on every route, reduced motion included.
+    expect(windowChromeStyles).toMatch(/\.window-chrome-content::before \{[^}]*position: sticky;[^}]*background: linear-gradient\(to bottom, var\(--wc-bar\)/);
+    expect(windowChromeStyles).toMatch(/\.window-chrome-content \.workspace \{\s*isolation: isolate;/);
     const barHeight = Number(windowChromeStyles.match(/--window-chrome-height: ([1-9]\d*)px/)?.[1]);
     const lights = JSON.parse(tauriConfig).app.windows.find((item: { label: string }) => item.label === "main").trafficLightPosition;
     expect(barHeight).toBe(40);
@@ -483,7 +479,7 @@ describe("operational visualizations", () => {
     expect(app).toContain("if (!themePromptSaving) dismissThemePrompt()");
     expect(app).toContain("themeRequestRef.current !== request");
     expect(app).toContain("if (themePromptSaving) return");
-    expect(app).toContain("if (themePromptOpen || !themePromptSeen) return");
+    expect(app).toContain("if (themePromptOpen || !themePromptSeen || lateClockIn) return");
     expect(app).toContain("themeSettingsLoaded");
     expect(app).toContain("confirmedThemeRef.current = next");
     expect(app).toContain("const confirmed = confirmedThemeRef.current");
@@ -690,9 +686,10 @@ describe("operational visualizations", () => {
       narrowIndex,
       conversationStyles.indexOf("@media (prefers-reduced-motion", narrowIndex),
     );
-    const closedRule = narrowBlock.slice(0, narrowBlock.indexOf(".progress-dock.open"));
-    expect(closedRule).toMatch(/width:\s*min\(328px,\s*calc\(100vw - 24px\)\)/);
-    expect(closedRule).not.toMatch(/width:\s*calc\(100vw - 24px\);/);
+    // Only the open sheet is sized here; the closed launcher is sized once, for
+    // every small window, and never by the viewport.
+    expect(narrowBlock).not.toMatch(/\.progress-dock\s*\{/);
+    expect(conversationStyles).toMatch(/\.progress-dock:not\(\.open\) \{ width: var\(--launcher-size\); \}/);
     // The open sheet is still the state that fills the narrow viewport.
     expect(narrowBlock).toMatch(/\.progress-dock\.open\s*\{[^}]*right:\s*10px;[^}]*left:\s*10px;[^}]*width:\s*auto;/s);
   });
@@ -760,11 +757,11 @@ describe("operational visualizations", () => {
 
   it("animates plan-view changes and the recorded confirmation without motion overrides", () => {
     const confirmationStyles = readText(resolve(root, "src/checked-moment.css"));
-    expect(workspaceStyles).toContain(".planning-session-body.is-compose");
-    expect(workspaceStyles).toContain(".planning-session-body.is-review");
-    expect(workspaceStyles).toContain("planning-compose-enter");
-    expect(workspaceStyles).toContain("planning-review-enter");
-    expect(workspaceStyles).toMatch(/prefers-reduced-motion:\s*reduce[\s\S]*?\.planning-session-body/);
+    expect(planningStyles).toContain(".planning-session-body.is-compose");
+    expect(planningStyles).toContain(".planning-session-body.is-review");
+    expect(planningStyles).toContain("planning-compose-enter");
+    expect(planningStyles).toContain("planning-review-enter");
+    expect(planningStyles).toMatch(/prefers-reduced-motion:\s*reduce[\s\S]*?\.planning-session-body/);
     expect(confirmationStyles).toContain(".planning-confirmation-backdrop .checked-confirmation");
     expect(confirmationStyles).toContain("planning-recorded-enter");
   });
@@ -896,9 +893,8 @@ describe("operational visualizations", () => {
     expect(adminWorkspace).toContain("<SettingsPage personalSettings={personalSettings} />");
     // The tour replay follows the surface it was rendered on.
     expect(app).toContain("onReplayTour: () => setTourScope(surface)");
-    // The profile row and the changelog action use the administration openers
-    // while that surface is on screen.
-    expect(app).toContain('onOpenProfile: surface === "admin" ? openProfileFromAdmin : () => setProfileOpen(true)');
+    // The changelog action uses the administration opener while that surface is
+    // on screen.
     expect(app).toContain('onOpenWhatsNew: surface === "admin" ? openChangelogFromAdmin : (version: string) => setWhatsNew({ version })');
   });
 

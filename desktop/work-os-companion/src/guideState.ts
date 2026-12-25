@@ -22,6 +22,7 @@ export const ADMIN_GUIDE_VIEWS = [
   "admin_people",
   "admin_tasks",
   "admin_review",
+  "admin_payroll",
   "admin_insights",
   "admin_evidence",
   "admin_settings",
@@ -31,9 +32,16 @@ export const GUIDE_VIEWS = [...EMPLOYEE_GUIDE_VIEWS, ...ADMIN_GUIDE_VIEWS] as co
 export type EmployeeGuideView = (typeof EMPLOYEE_GUIDE_VIEWS)[number];
 export type AdminGuideView = (typeof ADMIN_GUIDE_VIEWS)[number];
 export type GuideView = (typeof GUIDE_VIEWS)[number];
+/** The redesign welcomes share this record because they need the same promise,
+ * once per account wherever it signs in. They are not guides: no page has one,
+ * and seeing one never counts as a first visit (src/welcome/launch.ts). */
+export const WELCOME_KEYS = ["welcome_day", "welcome_overview"] as const;
+export type WelcomeKey = (typeof WELCOME_KEYS)[number];
+export type SeenKey = GuideView | WelcomeKey;
+const SEEN_KEYS: readonly SeenKey[] = [...GUIDE_VIEWS, ...WELCOME_KEYS];
 
 export interface GuideState {
-  guides: Partial<Record<GuideView, string>>;
+  guides: Partial<Record<SeenKey, string>>;
   autoOpen: boolean;
 }
 
@@ -72,8 +80,8 @@ export function normalizeGuideState(raw: unknown): GuideState {
   const stored = row.guides && typeof row.guides === "object" && !Array.isArray(row.guides)
     ? (row.guides as Record<string, unknown>)
     : {};
-  const guides: Partial<Record<GuideView, string>> = {};
-  for (const guideView of GUIDE_VIEWS) {
+  const guides: GuideState["guides"] = {};
+  for (const guideView of SEEN_KEYS) {
     const value = stored[guideView];
     if (typeof value === "string" && value.trim()) guides[guideView] = value;
   }
@@ -87,7 +95,7 @@ export function guideAutoOpens(state: GuideState, view: GuideView): boolean {
 }
 
 /** Record an acknowledgement without changing an existing first-seen time. */
-export function markGuideSeen(state: GuideState, view: GuideView, seenAt: string): GuideState {
+export function markGuideSeen(state: GuideState, view: SeenKey, seenAt: string): GuideState {
   if (state.guides[view]) return state;
   return {
     ...state,
@@ -150,13 +158,13 @@ export function reconcileGuideState(
   server: GuideState,
   cache: CachedGuideState | null,
   organizationId: string,
-): { state: GuideState; pushGuides: GuideView[]; pushAutoOpen: boolean | null } {
+): { state: GuideState; pushGuides: SeenKey[]; pushAutoOpen: boolean | null } {
   if (!cache || cache.organizationId !== organizationId) {
     return { state: server, pushGuides: [], pushAutoOpen: null };
   }
   const guides = { ...server.guides };
-  const pushGuides: GuideView[] = [];
-  for (const guideView of GUIDE_VIEWS) {
+  const pushGuides: SeenKey[] = [];
+  for (const guideView of SEEN_KEYS) {
     const localSeen = cache.state.guides[guideView];
     if (!guides[guideView] && typeof localSeen === "string" && localSeen.trim()) {
       guides[guideView] = localSeen;
@@ -175,12 +183,12 @@ export function reconcileGuideState(
 /** The administration sections were named to read well on their own; their
  * guide keys are the same names under an `admin_` prefix, so a flag can never
  * be mistaken for an employee page's. */
-const ADMIN_GUIDE_FOR_SECTION: Record<AdminSection, AdminGuideView | null> = {
+const ADMIN_GUIDE_FOR_SECTION: Record<AdminSection, AdminGuideView> = {
   overview: "admin_overview",
   people: "admin_people",
   tasks: "admin_tasks",
   review: "admin_review",
-  payroll: null,
+  payroll: "admin_payroll",
   insights: "admin_insights",
   evidence: "admin_evidence",
   settings: "admin_settings",
@@ -191,15 +199,14 @@ const ADMIN_SECTION_FOR_GUIDE: Record<AdminGuideView, AdminSection> = {
   admin_people: "people",
   admin_tasks: "tasks",
   admin_review: "review",
+  admin_payroll: "payroll",
   admin_insights: "insights",
   admin_evidence: "evidence",
   admin_settings: "settings",
 };
 
 /** The guide that answers for an administration section. */
-export function guideViewForAdminSection(section: Exclude<AdminSection, "payroll">): AdminGuideView;
-export function guideViewForAdminSection(section: AdminSection): AdminGuideView | null;
-export function guideViewForAdminSection(section: AdminSection): AdminGuideView | null {
+export function guideViewForAdminSection(section: AdminSection): AdminGuideView {
   return ADMIN_GUIDE_FOR_SECTION[section];
 }
 

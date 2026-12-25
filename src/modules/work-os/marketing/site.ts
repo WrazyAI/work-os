@@ -8,7 +8,7 @@ export const WORK_OS_PUBLIC_ORIGIN = "https://work-os.wrazyhq.com";
 export const WORK_OS_APP_ORIGIN = "https://app.wrazyhq.com";
 
 export const WORK_OS_PUBLIC_HOSTS = ["work-os.wrazyhq.com", "work-os.localhost"] as const;
-export const WORK_OS_APP_HOSTS = ["app.wrazyhq.com", "app.wrazyos.com"] as const;
+export const WORK_OS_APP_HOSTS = ["app.wrazyhq.com"] as const;
 
 export const WORK_OS_SITE = {
   product: "Work OS",
@@ -41,8 +41,11 @@ export const WORK_OS_LEGACY_SITE = {
 
 const LEGACY_APP_HOME = "/work-os";
 const LEGACY_APP_DOWNLOADS = "/work-os/downloads";
+const LEGACY_APP_RELEASE_NOTES = `${LEGACY_APP_DOWNLOADS}/release-notes`;
 const LEGACY_APP_TUTORIALS = "/work-os/tutorials";
 const LEGACY_APP_OPENGRAPH = "/work-os/opengraph-image";
+/** Internal page that answers unknown public addresses with a real 404. */
+export const PUBLIC_SITE_LOST = "/work-os/lost";
 const TUTORIAL_SLUG = /^[a-z0-9][a-z0-9-]{1,63}$/;
 
 function normalizeSitePath(pathname: string): string {
@@ -61,6 +64,7 @@ export function publicSitePathForLegacyAppPath(pathname: string | null | undefin
   if (candidate === LEGACY_APP_HOME || candidate === WORK_OS_LEGACY_SITE.home) return "/";
   if (candidate === LEGACY_APP_OPENGRAPH) return "/opengraph-image";
   if (candidate === LEGACY_APP_DOWNLOADS || candidate === WORK_OS_LEGACY_SITE.downloads) return "/downloads";
+  if (candidate === LEGACY_APP_RELEASE_NOTES) return "/downloads/release-notes";
   if (candidate === LEGACY_APP_TUTORIALS || candidate === WORK_OS_LEGACY_SITE.tutorials) return "/tutorials";
 
   for (const guide of DOWNLOAD_GUIDES) {
@@ -89,8 +93,9 @@ export function publicSiteRewriteTarget(pathname: string | null | undefined): st
   if (candidate === "/") return LEGACY_APP_HOME;
   if (candidate === "/opengraph-image") return LEGACY_APP_OPENGRAPH;
   if (candidate === "/downloads") return LEGACY_APP_DOWNLOADS;
+  if (candidate === "/downloads/release-notes") return LEGACY_APP_RELEASE_NOTES;
   if (candidate === "/tutorials") return LEGACY_APP_TUTORIALS;
-  if (/^\/downloads\/thank-you\/[a-z0-9-]+$/.test(candidate)) return `${LEGACY_APP_HOME}${candidate}`;
+  if (DOWNLOAD_GUIDES.some((guide) => candidate === `/downloads/thank-you/${guide.platform}`)) return `${LEGACY_APP_HOME}${candidate}`;
   if (candidate.startsWith("/tutorials/")) {
     const slug = candidate.slice("/tutorials/".length);
     if (TUTORIAL_SLUG.test(slug)) return `${LEGACY_APP_HOME}${candidate}`;

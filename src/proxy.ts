@@ -8,6 +8,7 @@ import {
   isWorkOsSitePath,
   publicSitePathForLegacyAppPath,
   publicSiteRewriteTarget,
+  PUBLIC_SITE_LOST,
   WORK_OS_APP_HOSTS,
   WORK_OS_APP_ORIGIN,
   WORK_OS_PUBLIC_HOSTS,
@@ -113,6 +114,14 @@ async function routeByHost(request: NextRequest): Promise<NextResponse | null> {
       || pathname === "/terms"
     ) {
       return NextResponse.redirect(new URL(`${pathname}${search}`, WORK_OS_APP_ORIGIN), 308);
+    }
+    // A person following a bad link gets the site's own not-found page. Files,
+    // framework paths and other methods keep the plain answer.
+    if ((request.method === "GET" || request.method === "HEAD") && !/^\/_next\//.test(pathname) && !/\.[a-z0-9]+$/i.test(pathname)) {
+      const url = request.nextUrl.clone();
+      url.pathname = PUBLIC_SITE_LOST;
+      url.search = "";
+      return NextResponse.rewrite(url, { status: 404 });
     }
     return new NextResponse("Not found", {
       status: 404,

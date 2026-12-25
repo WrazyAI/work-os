@@ -7,6 +7,7 @@ import type { ProposedOperation, ToolCallResult } from "./interpretation";
 import type { MascotAgentActivity, MascotWorkdayState } from "./mascotState";
 import type { RecapNextStepState, RecapNextStepsMoment } from "./RecapNextStepsCard";
 import { overdueSummary } from "./notificationsLogic";
+import { holidayTitle } from "./sessionGate";
 import { isOverdueTask } from "./taskWorkspace";
 
 export interface CompanionDayFacts {
@@ -37,6 +38,8 @@ export interface CompanionDayFacts {
    * the check-in mention. Older payloads simply carry no tasks. */
   taskOptions?: Array<{ id: string; title: string; dueDate?: string | null; completed?: boolean }>;
   eodSubmitted?: boolean;
+  /** The company holiday today falls on. Every prompt and nudge rests. */
+  holiday?: string | null;
 }
 
 export type CompanionNudgeKind = "hourly" | "clock_in" | "eod";
@@ -64,7 +67,7 @@ export type BubbleActionKind = "open_eod" | "open_plan";/** The one direct actio
  * step for the two prompts with an obvious destination. */
 export function bubbleAction(kind: AvatarPromptKind): { kind: BubbleActionKind; label: string } | null {
   if (kind === "eod") return { kind: "open_eod", label: "Open EOD review" };
-  if (kind === "agenda") return { kind: "open_plan", label: "Set today's goal" };
+  if (kind === "agenda") return { kind: "open_plan", label: "Set today's focus" };
   return null;
 }
 
@@ -188,6 +191,14 @@ export function snoozeUntil(now: number, snoozeCount: number): number | null {
   return delay === null ? null : now + delay;
 }
 
+/** What happens when a wait after a snooze runs out. The check-in returns once
+ * and waits again; only a second silence, or a used-up snooze, marks it missed.
+ * `count` stays the number of times the person pressed Snooze, so the check-in
+ * that returns still offers the longer one. */
+export function snoozeRanOut(snooze: { count: number; returned: boolean }, now: number): number | null {
+  return snooze.returned ? null : snoozeUntil(now, snooze.count);
+}
+
 function minutesSince(iso: string | null, now: number): number | null {
   if (!iso) return null;
   const t = new Date(iso).getTime();
@@ -246,8 +257,9 @@ export function eodAlertDue(input: {
   shiftEndsAt?: string | null;
   promptKind?: string | null;
   sessionState?: string | null;
+  holiday?: string | null;
 }, now: number): boolean {
-  if (input.eodSubmitted) return false;
+  if (input.eodSubmitted || input.holiday) return false;
   const serverDue = input.promptKind === "eod" || input.sessionState === "eod_due";
   const end = input.shiftEndsAt ? Date.parse(input.shiftEndsAt) : Number.NaN;
   if (!Number.isFinite(end)) return serverDue;
@@ -265,6 +277,18 @@ export function overdueTasks(facts: CompanionDayFacts): Array<{ id: string; titl
   });
 }
 
+/** On a holiday the companion says so and asks for nothing. */
+function holidayPrompt(facts: CompanionDayFacts, name: string, now: number): AvatarPrompt {
+  const title = holidayTitle(name);
+  if (facts.sessionState === "paused") {
+    return { kind: "paused", heading: "Shift paused", body: `${title}. Check-ins rest today.`, compact: title, action: null };
+  }
+  if (!isOnShift(facts, now)) {
+    return { kind: "off_shift", heading: title, body: "Reminders rest today. If you choose to work, you can still clock in from Work OS.", compact: "Reminders rest today.", action: null };
+  }
+  return { kind: "available", heading: "On shift", body: `${title}. Check-ins rest, so share progress whenever you like.`, compact: title, action: null };
+}
+
 /** Builds one truthful, action-specific companion message from the current day.
  * It intentionally describes employee-authored updates and task state separately. */
 export function avatarPrompt(facts: CompanionDayFacts, now: number): AvatarPrompt {
@@ -272,6 +296,8 @@ export function avatarPrompt(facts: CompanionDayFacts, now: number): AvatarPromp
   const focusContext = focus ? `Today's focus: ${focus}.` : null;
   const lastUpdate = timeLabel(facts.lastSubstantiveUpdateAt, facts.timezone);
   const tasks = taskContext(facts);
+
+  if (facts.holiday) return holidayPrompt(facts, facts.holiday, now);
 
   if (eodAlertDue(facts, now)) {
     const endLabel = timeLabel(facts.shiftEndsAt, facts.timezone);
@@ -425,7 +451,7 @@ export function avatarBubble(input: {
  * prompt never requested its interval recap, and the generic check-in stood
  * in for the recap the employee was waiting for. */
 export function promptNudgeDue(facts: CompanionDayFacts, now: number): boolean {
-  if (!isOnShift(facts, now) || !facts.promptRequired) return false;
+  if (facts.holiday || !isOnShift(facts, now) || !facts.promptRequired) return false;
   const due = facts.nextPromptAt ? Date.parse(facts.nextPromptAt) : Number.NaN;
   return Number.isFinite(due) && due <= now;
 }
@@ -435,7 +461,7 @@ export function promptNudgeDue(facts: CompanionDayFacts, now: number): boolean {
  * follow-up — has passed. The first run after that asks for the interval
  * recap, which writes the suggested goal before it synthesizes. */
 export function planHoldExpired(facts: CompanionDayFacts, now: number): boolean {
-  if (!isOnShift(facts, now) || facts.promptKind !== "plan") return false;
+  if (facts.holiday || !isOnShift(facts, now) || facts.promptKind !== "plan") return false;
   const holdAt = facts.nextPromptAt ? Date.parse(facts.nextPromptAt) : Number.NaN;
   return Number.isFinite(holdAt) && holdAt <= now;
 }
@@ -443,7 +469,7 @@ export function planHoldExpired(facts: CompanionDayFacts, now: number): boolean 
 /** Hourly prompt nudge: the server marked an update required and we have not
  * fired for this prompt instance yet. Only while on shift. */
 export function hourlyNudge(facts: CompanionDayFacts, now: number, notifiedKeys: Set<string>): CompanionNudge | null {
-  if (!isOnShift(facts, now) || !facts.promptRequired) return null;
+  if (facts.holiday || !isOnShift(facts, now) || !facts.promptRequired) return null;
   const dueAt = facts.nextPromptAt ? Date.parse(facts.nextPromptAt) : now;
   if (!Number.isFinite(dueAt) || dueAt > now) return null;
   const key = `hourly:${facts.shiftDate}:${facts.nextPromptAt ?? "now"}`;
@@ -462,7 +488,7 @@ export function hourlyNudge(facts: CompanionDayFacts, now: number, notifiedKeys:
  * effect depends on this boundary, so the nudge fires when the window opens
  * even if no server field changes. */
 export function clockInAlertDue(facts: CompanionDayFacts, now: number): boolean {
-  if (facts.clockedInAt || facts.sessionState === "clocked_out") return false;
+  if (facts.holiday || facts.clockedInAt || facts.sessionState === "clocked_out") return false;
   const start = minutesSince(facts.shiftStartsAt, now);
   return start !== null && start >= 0 && start <= 15;
 }
@@ -587,6 +613,8 @@ export interface AvatarChatEntryState {
   /** UI-only reminders (plan, check-in, EOD). Ephemeral: never persisted, never
    * sent as conversation history, and removed once the prompt is answered. */
   kind?: "prompt";
+  /** A failed send: the message to repeat and the turn that shows it. Local only. */
+  resend?: { text: string; turnId: string };
 }
 
 /** Reminder turns are scaffolding, not conversation: the avatar injects the
@@ -655,7 +683,7 @@ export function serializeAvatarChatEntry(entry: AvatarChatEntryState): AvatarSto
  * dropped so conversation clears propagate. */
 export function mergeAvatarChatEntries(current: AvatarChatEntryState[], incoming: AvatarStoredTurn[]): AvatarChatEntryState[] {
   const localById = new Map(current.map((entry) => [entry.id, entry]));
-  return incoming.map((turn) => {
+  const merged: AvatarChatEntryState[] = incoming.map((turn) => {
     const local = localById.get(turn.id);
     return {
       id: turn.id,
@@ -673,6 +701,12 @@ export function mergeAvatarChatEntries(current: AvatarChatEntryState[], incoming
         : turn.nextSteps ?? local?.nextSteps,
     };
   });
+  // A failed send is never stored, so a save from the other window would erase
+  // the notice and its retry. It stays while the message it belongs to is still
+  // the last thing said.
+  const failed = current.at(-1);
+  if (failed?.resend && merged.at(-1)?.id === failed.resend.turnId) merged.push(failed);
+  return merged;
 }
 
 const NEXT_STEP_STATE_RANK: Record<RecapNextStepState, number> = { pending: 0, processing: 1, failed: 2, skipped: 3, applied: 3 };

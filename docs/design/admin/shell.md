@@ -39,9 +39,14 @@ actions; the web masthead keeps the title, meta line, and utilities. The old
 deliberate revision of the earlier horizontal-in-masthead nav: the sidebar
 already lists those destinations, and a second nav only duplicated them.
 
+Below 900px the companion's page name and its actions share one line. The way back to
+the employee view shows only its icon and keeps its name for hover and assistive
+technology. The actions drop under the name at 480px. The header scrolls away with
+the page at every width; nothing in it is pinned.
+
 The People destination carries a separate concern count badge when an
 administrator has unresolved employee concerns. The row still opens the
-roster; the badge is its own control and opens the concern ledger. It is amber
+roster; the badge is its own control and opens the concern queue. It is amber
 for one to nine and red for ten or more, and absent at zero. The count is
 text, so color is never the only signal. The People masthead entry carries the same
 count and is the persistent destination after the notification row is dismissed.
@@ -92,7 +97,8 @@ Every section keeps one header rhythm: the section's name (and, in the
 companion, its guide mark) owns the first row, and its filters and toolbar
 controls sit in grouped rows beneath it (`.admin-controls`, [inputs, search, and filters](../patterns/controls.md#inputs-search-and-filters)). The task record keeps
 segmented views, search, selects, and the primary Add task on one compact
-controls row that wraps deliberately at narrow widths. Overview stays quiet meta
+controls row; below 900px its filters move into the shared
+[Filters sheet](../patterns/controls.md#narrow-filters). Overview stays quiet meta
 only; Settings gives each field group its own gutter section instead of a
 header. Insights is the deliberate exception to the card title row: its range
 and person controls sit in one toolbar above the instrument, and the matrix
@@ -119,6 +125,36 @@ On a cold read, the companion uses the employee workspace's shared skeleton
 and shimmer. Placeholders follow the incoming rows, metrics, or charts; row
 groups offset the beam slightly so they don't all brighten at once. Reduced
 motion keeps the same layout with a static fill.
+
+## Returning to a section
+
+**Where you left it.** Every section comes back as it was left: search,
+filters, sorting, view or tab, open record, and scroll position. This covers
+Overview, People and its Concerns page, Tasks and Recaps, EOD Review, Payroll,
+Insights, and Evidence. The rail, the menus and the workspace tour all open a
+section this way.
+
+- **One memory.** `admin/sectionMemory.ts` holds it, and the shell owns one per
+  organization, account and role. A page keeps a value with `useKept` in place
+  of `useState`. Never add a second store, a module-level cache, or a write to
+  disk or browser storage.
+- **When it goes.** Signing out, switching to the employee view, or a change of
+  account, organization or role drops all of it at once.
+- **A link wins.** A visit with a focus (a person, a report, an overdue count)
+  starts from that focus alone, at the top, and becomes what is remembered. A
+  count with no filter of its own passes `fresh`, so it never lands on filters
+  that hide what it counted.
+- **A missing record closes quietly.** If the remembered record no longer
+  exists, the section opens without it and says nothing. A record someone asked
+  for on this visit still reports that it is missing, and a failed read still
+  offers Retry.
+- **A new day.** Dates chosen on an earlier day return to their defaults, so
+  today's records are never hidden. Other filters hold.
+- **Not kept.** Dialogs, menus, an armed delete, receipts and unsaved forms.
+  Unsent EOD notes have their own rule in [EOD Review](eod-review.md).
+
+Scroll is held while a section loads and released at the reader's first touch,
+wheel or key press.
 
 ## Data and authorization
 

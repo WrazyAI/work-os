@@ -1,8 +1,8 @@
 # First run and setup
 
-**Use when:** Changing the connect screen, welcome stage, setup steps, or completion handoff.
+**Use when:** Changing sign-in, either setup, its steps, its ending, or what happens when part of it breaks.
 
-**Owns:** First-run composition, spoken copy, journey rail, controls, and motion.
+**Owns:** First-run composition, copy, saving, custom-role suggestions, setting up Administration, the hand-off to My Day or Overview, and motion.
 
 **Requires:** [Shared foundations](../foundations.md) (read each once per task).
 
@@ -11,84 +11,120 @@
 - Changing workspace choice or device connection: [Workspace identity and device connection](workspace-identity.md).
 - Changing profile or arrangement setup: [Profile, connected accounts, and work arrangements](profile-and-schedule.md).
 - Changing first-login theme sequencing: [Appearance and first-login theme choice](appearance.md).
+- Changing what plays over the page at start-up: [Start-up](startup.md).
 
-**Implementation starting points:** [Onboarding.tsx](../../../desktop/work-os-companion/src/Onboarding.tsx), [OnboardingStage.tsx](../../../desktop/work-os-companion/src/OnboardingStage.tsx), [OnboardingSetupModal.tsx](../../../src/modules/work-os/employee/OnboardingSetupModal.tsx).
+**Implementation starting points:** [FirstRun.tsx](../../../desktop/work-os-companion/src/welcome/FirstRun.tsx), [useFirstRunGate.ts](../../../desktop/work-os-companion/src/welcome/useFirstRunGate.ts), [useFirstRun.ts](../../../desktop/work-os-companion/src/welcome/useFirstRun.ts), [firstRunDraft.ts](../../../desktop/work-os-companion/src/welcome/firstRunDraft.ts), [Assembly2.tsx](../../../desktop/work-os-companion/src/welcome/assembly2/Assembly2.tsx), [Still.tsx](../../../desktop/work-os-companion/src/welcome/assembly2/Still.tsx) (the same pages standing still), [Desk.tsx](../../../desktop/work-os-companion/src/welcome/desk/Desk.tsx) and [useDeskSetup.ts](../../../desktop/work-os-companion/src/welcome/desk/useDeskSetup.ts) (Administration), [OnboardingSetupModal.tsx](../../../src/modules/work-os/employee/OnboardingSetupModal.tsx).
 
-The employee has not met the product yet, so first run is the one surface where
-the companion carries the experience instead of annotating it. Otto is on stage
-from the first frame to the last, and the panel beside him stays in the quiet
-product language: personality on the stage, discipline in the panel.
+## The scene
 
-- **The connect screen.** The stage's first frame, before any session exists:
-  one statement, Otto's line carrying the secure browser sign-in in his own
-  voice, and one `Connect workspace` action with a short `About a minute.`
-  note. The advanced server override stays a quiet disclosure in the bubble,
-  beside the action it changes, and the screen carries no journey rail; the
-  sign-in round-trip returns to the same world setup opens on.
-- **The welcome.** A full-width stage holding one statement, Otto, and his
-  spoken line, with one `Start setup` action and a short `Six short steps.`
-  note. It appears only for a draft that has never been written
-  (`draft.updatedAt` is null and the draft is on the first step). Any other
-  entry — a resumed draft, a returning employee — lands directly on the step
-  the draft holds, and no welcome is shown or replayed.
-- **The step screen.** A split view. The stage carries the step's purpose as
-  one eyebrow and one statement, then what Otto says; the panel carries exactly
-  one heading, which is the concrete instruction, and the work itself. Neither
-  column repeats the other: the reasoning lives in the spoken line, the
-  instruction lives in the panel, and the truth-bearing copy (the consent
-  sentence, the schedule precedence note, the attendance status) stays where it
-  can be read in full.
-- **The journey rail.** Six stops under the stage: completed, current (wider,
-  in signal), and upcoming. It is absent from the welcome, since nothing has
-  started. Its accessible name states the position and the step
-  (`Setup progress: step N of M, <label>`), and one polite live region
-  announces the same sentence once per step rather than reading the stage aloud.
-- **What Otto says.** The spoken line is the only place the step's reasoning
-  lives, and it is spoken in his voice, not explained in the interface's. The
-  full sentence is exposed to assistive technology once, prefixed with the
-  configured name; the resolving words are `aria-hidden`. Nothing in a line
-  may overstate what the step does.
-- **Poses.** Attending while the employee answers, working while the workspace
-  is really being prepared, and celebrating at the completion. Each recipe
-  names a genuine agent/workday pair through the shared state layer; the stage
-  opts out of the application runtime because there is no workspace state for
-  it to mirror yet.
-- **The hand-off.** The completion states the truthful attendance status and
-  offers one `Enter My Day`. Choosing it puts Otto in his working pose and
-  shows the inline wait, and that state lasts exactly as long as the transition
-  takes — never a fixed or invented delay.
-- **Leaving.** Session controls sit in the same top-right corner on the welcome
-  and on the step masthead, so `Sign out` is reachable from the first screen and
-  never moves between them. A first run that cannot complete is never a dead
-  end. Session controls appear once: the stage owns them, and the step panel's
-  masthead carries only its label.
-- **The controls.** The panel is the instrument to the stage's personality, so
-  its craft is depth and state rather than decoration. One raised field tier
-  (white, 12px radius, a top highlight, a hairline) and one inset tier for the
-  values the workspace supplied, so a supplied fact never looks like an empty
-  field waiting for input. Field labels are sentence case 11–12px: an uppercase
-  tracked label is an eyebrow, not a label. Selection is a real control —
-  archetype cards, specialty chips, and the weekday track carry `aria-pressed`
-  and a selected treatment that reads without colour. Validation is inline: the
-  unanswered control takes `aria-invalid` and a message beside it in a live
-  region, and `Continue` moves focus to it; an answer that is a set rather than
-  a field (the archetype cards, the weekday track) puts the message in the flow
-  and takes focus itself. The save state names the state and never an internal
-  revision number.
-- **Narrow setup actions.** At 720px and below the stage and setup content may
-  scroll as one page, but Back, save state, and Continue remain anchored to the
-  viewport bottom before any scrolling. Reserve the bar's height and safe-area
-  inset beneath the content so the last field remains reachable. The narrow
-  panel skips its container-transform entrance (which would capture the fixed
-  bar); step-content entrances remain, with the existing reduced-motion rule.
+Signing in and setting up are one scene. My Day is a blueprint on a table, and
+the person and Otto put four parts into it: name tag, work, week and privacy.
+The finished board then becomes the real My Day.
 
-## Step motion
+- **One scene, one gate.** `useFirstRunGate` puts it up wherever someone has to
+  sign in or set up, and keeps it up through the loading in between, so the
+  start-up cards don't return halfway. It covers the page and never the title
+  bar, which offers only Diagnostics and Quit until setup ends. Nothing else opens by itself
+  while it is up.
+- **Before connecting.** "Some assembly required." to someone new, "Welcome
+  back." on a computer that has opened a workspace before, and "Came loose."
+  with the reason when a session ended. Waiting, slow, stopped and each kind of
+  failure say what happened and what to do next. A sign-in link can be copied
+  when the browser doesn't open.
+- **Someone already set up** only signs in. The scene fades to their page.
+- **Four pages.** Each asks only what is missing or theirs to choose, can be
+  taken in any order, and has an ordinary control for everything that can be
+  dragged. Workspace facts are shown, not asked. Hours are always "a proposal"
+  an administrator reviews. Breaks appear only where Worktivity isn't the record.
+- **Agreement.** Policy wording comes from the server unchanged. The box is never
+  ticked for anyone, and an agreement is sent only with the finished setup.
+- **The ending.** "Open My Day" waits for the real page before it plays. Any key
+  or click ends it, and focus lands on the page. An administrator whose app opens
+  on Administration ends on Overview instead (below).
 
-First run adds exactly one entrance per step and nothing else: the step
-statement and the spoken bubble each arrive over at most 260ms with a 6px
-translation, and the spoken line resolves word by word at 26ms per word, capped
-at 48 words, then stops. The reveal is CSS with no timer, so it cannot outlive
-its line, replay on its own, or compete with anything else animating. Reduced
-motion renders every one of those states flat. A step change moves in the
-direction the employee moved (forward or back) so the panel's arrival explains
-what changed.
+## Saving
+
+- Nothing is written until an answer changes or a page is finished. Drafts are
+  sent 700ms after the last change, one at a time. Half an answer (hours without
+  an end, a role without a name) is left out so the rest is still kept.
+- The draft remembers the first unfinished page. Coming back opens it.
+- Offline, failed and changed elsewhere are different states with different
+  words. "Load latest" is the only thing that replaces what someone typed.
+- A finished setup whose reply was lost is looked up before it is called failed.
+
+## A role described by hand
+
+"Something else" asks `POST /api/work-os/me/onboarding/suggest` for six
+specialties, then for daily details from the ones picked. Only the description
+and the picks are sent. What someone picked, typed or removed survives a new
+suggestion. If nothing comes, their own words become the list, so no page waits
+on the service. A server that doesn't offer this (`catalog.customSpecialties`)
+gets the description alone.
+
+## Motion
+
+The board, parts and Otto are moved by `stage.ts`. Answers never wait for them.
+Otto's corner is the app's own launcher (`LauncherFace`), never a redrawn copy, and
+`geometry.ts` holds its measured size and place. Change both together. In a small
+window the page's launcher is a 48px button while the scene still shows the full
+one; the page covers the whole card as it lands.
+Reduced motion places everything at once and fades to My Day.
+
+## Setting up Administration
+
+An administrator's app opens on Administration, so that is what they set up
+first. It follows signing in directly: the lime floor covers the table, Overview's
+folder lands on it, and Otto looks out from behind. Their own workday is set up
+when they first open My Day. Never make them do that first.
+
+- **Who gets it.** An account with no Administration page marked as opened, that
+  didn't know the look before the redesign (`newToAdministration` in
+  `launch.ts`). Finishing or leaving marks `welcome_overview`, so it holds on
+  every computer. Someone who leaves halfway comes back to the same page.
+- **Three pages, in this order.** Who's on the team, who manages whom, and what
+  should be recorded. Nothing else can work without the first two, and the third
+  has to be known before people agree to it.
+- **Nothing is required.** "Go to Overview" is on the first screen and every page
+  can be passed. Each change is sent as it is made, one at a time, to the same
+  routes Settings uses, so there is no draft and nothing to submit.
+- **Say what the server enforces.** Someone needs an account before they can be
+  added. A team's manager sees that team only if their own role is Manager, so
+  the page says so and offers to change it. Never promise an invitation.
+- **The ending.** The folder has filled as pages were passed. "Still to do" lists
+  what the readiness check found, and the same folder becomes Overview's own.
+- It shares `Desk.tsx`, `score.ts` and the page furniture with the redesign
+  welcome and setup. Never copy them.
+
+## When part of it breaks
+
+There is one setup. Never keep a second set of screens for it: they go out of
+date unseen, and nobody checks them.
+
+- **It is part of the app,** not loaded afterwards, so there is no wait to time out.
+- **The answers live above the drawing.** If the drawing can't start, or its
+  motion stops at any point, the same pages carry on standing still, on the same
+  step, with everything typed still there. This is also how a window with no
+  title bar of its own works.
+- **A page that breaks** says so in the scene, with `Try again` and `Sign out`.
+  Nothing in Administration's setup is required, so there it also offers
+  `Go to Overview`, which counts as leaving it: the kept page is forgotten and it
+  doesn't come back.
+- **Nothing behind it can be reached,** stopped or not. The page is inert, and
+  notification cards wait until the scene has gone, with their full time left.
+- **Motion runs outside React,** so every frame, timer and pointer handler reports
+  its own errors (`broken`, `guarded`). A new one must too.
+- **Offline, refused and not loaded** are said on the page they concern, and what
+  was typed stays.
+
+## Looking at it
+
+In a development build, `/?scenario=first_launch` plays the whole setup and
+`/?admin-shell&scenario=admin_setup` plays Administration's. Add
+`&window-chrome` for the title bar. Any preset in the scenario debugger works
+the same way. None of them signs in, saves or completes anything.
+
+## Text size
+
+The board is My Day drawn at its real size, so it follows the text size setting
+as well as the window. `geometry.ts` holds both sets of measurements. Measure
+both again when My Day's title, day panel or focus card changes.

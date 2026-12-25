@@ -5,10 +5,19 @@
  */
 export const MAIN_WINDOW_CLOSED_EVENT = "work-os://main-window-closed";
 
-const OPEN_PANELS = "dialog[open], [role='dialog']:not(dialog), [role='alertdialog']:not(dialog)";
+/** A setup or a welcome counts too: it plays over the page it ends on. */
+const OPEN_PANELS = "dialog[open], [role='dialog']:not(dialog), [role='alertdialog']:not(dialog), [data-welcome]";
 const FIELDS = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 
 const edited = new WeakSet<Element>();
+const unsent = new Set<() => boolean>();
+
+/** For writing that is kept while its page is not on screen, where no field
+ * shows it. Returns the way to stop asking. */
+export function keepPageWhile(waiting: () => boolean): () => void {
+  unsent.add(waiting);
+  return () => { unsent.delete(waiting); };
+}
 
 /** Remembers which fields the person changed. Text the app fills in itself
  * raises no input event, so it never counts. */
@@ -28,9 +37,10 @@ function holdsWork(field: Element): boolean {
   return (field.textContent ?? "").trim() !== "";
 }
 
-/** An open panel or dialog, or a changed field that still holds its value. A
- * sent message empties its field, so it no longer counts. */
+/** An open panel or dialog, writing kept for later, or a changed field that
+ * still holds its value. A sent message empties its field, so it no longer
+ * counts. */
 export function hasUnfinishedWork(): boolean {
-  if (document.querySelector(OPEN_PANELS)) return true;
+  if (document.querySelector(OPEN_PANELS) || [...unsent].some((waiting) => waiting())) return true;
   return [...document.querySelectorAll(FIELDS)].some((field) => edited.has(field) && holdsWork(field));
 }

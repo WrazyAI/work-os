@@ -1,3 +1,4 @@
+import { holidayTitle } from "./sessionGate";
 import { formatWorkOsDateTime } from "./dateFormat";
 import type { AttendanceProjection, DayData, OnboardingSchedule, WorkSession } from "./types";
 import type { ShiftPulse } from "./shiftPulse";
@@ -12,6 +13,8 @@ export interface WorkdayDashboardModel {
   state: DashboardState;
   stateLabel: string;
   stateDetail: string;
+  /** Today's company holiday. The schedule shown is then the next shift. */
+  holiday?: string | null;
   stateTone: DashboardTone;
   schedule: {
     startsAt: string | null;
@@ -51,6 +54,7 @@ export interface DashboardModelInput {
   session?: WorkSession | null;
   schedule?: OnboardingSchedule | null;
   arrangement?: DayData["arrangement"];
+  holiday?: DayData["holiday"];
   timezone?: string | null;
   attendance?: AttendanceProjection | null;
   pulse: ShiftPulse;
@@ -256,13 +260,17 @@ export function buildWorkdayDashboardModel(input: DashboardModelInput, now = Dat
 
   const focusText = safeTaskText(input.focus, "Your open tasks define today’s work.");
   const focusSource = safeTaskText(input.focusSource, "Task record");
-  const meta = flexible && (state === "off_shift" || state === "ready") && !input.observedOnly && !input.active
+  const waiting = (state === "off_shift" || state === "ready") && !input.observedOnly && !input.active;
+  const meta = waiting && input.holiday
+    ? { stateLabel: "Holiday", stateDetail: `${holidayTitle(input.holiday.name)}. Reminders rest, and you can still clock in if you work.`, stateTone: "quiet" as const }
+    : flexible && waiting
     ? { stateLabel: "Flexible hours", stateDetail: "Choose when to begin. Your fixed workdays have no required start time.", stateTone: "quiet" as const }
     : stateMeta[state];
   return {
     asOf: now,
     state,
     ...meta,
+    holiday: input.holiday?.name ?? null,
     schedule: {
       startsAt: flexible ? null : input.shift?.startsAt ?? null,
       endsAt: flexible ? null : input.shift?.endsAt ?? null,

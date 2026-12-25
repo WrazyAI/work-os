@@ -19,15 +19,16 @@ the Tasks & Recaps view switch, and the read-only recap ledger with deep links.
 ## Tasks & Recaps views
 
 The administration destination is **Tasks & Recaps**. A two-tab switch opens
-either the organization task record or the activity-recap ledger. It sits in the
-masthead title row while there is room, and returns to the top of the page
-content when there is not. On this page the compact switch keeps its words. The
-switch writes `?view=recaps` (plus `?recap=<id>` while a recap is open) to the
+either the organization task record or the activity-recap ledger. The switch
+writes `?view=recaps` (plus `?recap=<id>` while a recap is open) to the
 URL. Tasks stays the default when no recap query is present.
 
 The companion page is the **Docket**. One control row under the masthead holds
-the **List | Calendar** switch and Add task. The two layouts show the same
-records and never stack:
+all three controls: **Tasks | Recaps** first, then the **List | Calendar** switch
+and Add task at the far end. They share that row at every width. Under 460px
+List, Calendar, and Add task show only their icons and keep their names for
+assistive technology; Tasks and Recaps keep their words. The two layouts show
+the same records and never stack:
 
 - **List** (default) opens with a lime summary: the open count for the whole
   record in the current scope, and one button that opens the overdue tasks it
@@ -39,8 +40,15 @@ records and never stack:
   whole week. Tasks sit on their effective due date, recaps on their recorded
   local date.
 
+Below 900px the views and search stay on the page and person, project and order (or a
+recap's person, status and dates) open from one
+[Filters button](../patterns/controls.md#narrow-filters). When that window is also 700px
+tall or less, the lime summary becomes one line without its drawing, so tasks start in
+the upper half of the window.
+
 Search, person, project, status, and sort belong to the page and survive a
 layout change. A day filter does not: it is cleared on leaving the calendar.
+Leaving the section keeps all of it; see [Returning to a section](shell.md#returning-to-a-section).
 
 **Meaning of color.** Lime is the summary and finished work, cobalt is the
 calendar and work in progress, orange is only ever overdue. Faces are the shared
@@ -72,10 +80,14 @@ Selecting a row opens a read-only detail panel beside the ledger on wide
 screens and as a slide-over on narrower layouts. It leads with the person,
 state, window, headline, detail, observed activity, flow, employee correction,
 and noted gaps, then keeps evidence behind plain disclosures: Screenshots,
-GitHub, GoHighLevel, and Provenance. Screenshot retention and usage are called
+GitHub, GoHighLevel, and How this recap was made. On the reader's own recap, Screenshots is
+the shared [sideways strip and preview](../areas/recaps.md#screenshot-strip-and-preview).
+A teammate's picture opens only in [Evidence](evidence.md#screenshots), for a
+disputed or flagged record and with a reason, so a teammate's recap here lists
+each shot's description, says where such a picture opens, and requests none. Screenshot retention and usage are called
 out only when exceptional (`Not used in recap`, `Image expired`), coverage is
 one quiet line, provider activity keeps its Performed / Triggered relation and
-safe external link, and Provenance carries reviewed/generated times, coverage,
+safe external link, and How this recap was made carries reviewed/generated times, coverage,
 payroll auto-approval, retention, and the context-not-completion note.
 Unnecessary section chrome is omitted. Previous/next and close controls are
 icon-only with accessible names and follow the ledger's order; the panel closes
@@ -84,7 +96,9 @@ the ledger as a focus-trapped layer.
 
 Recap details are read-only and never add employee review or admin decision
 controls. The floating companion's `View in app` action opens this ledger on
-Recaps filtered to the signed-in administrator's own person. A direct link
+Recaps filtered to the signed-in administrator's own person. `Open record` on a
+recap in Otto, floating or in the app, closes the in-app Otto and opens that
+recap's detail here; it never reopens the recap inside Otto. A direct link
 resolves its one recap even when it sits outside the visible ledger range, so
 links from Otto always land on the named recap. The shared pure model in
 `packages/work-os-shared/src/admin-recap-ledger.ts` owns status words,

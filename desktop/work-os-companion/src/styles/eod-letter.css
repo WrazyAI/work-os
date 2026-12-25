@@ -753,7 +753,12 @@
   gap: 9px;
   margin-top: 14px;
 }
-.paper-eod .eod-shot-tile {
+/* Outranks the drawer's own button rule, which set the time beside the picture. */
+.paper-eod .eod-shot-carousel button.eod-shot-tile {
+  display: grid;
+  justify-items: start;
+  min-height: 0;
+  padding: 0;
   width: 96px;
   font-size: calc(11px * var(--text-scale, 1));
   color: var(--pe-soft);
@@ -765,35 +770,15 @@
   border-color: var(--pe-rule);
   background: var(--pe-paper);
 }
-.paper-eod .eod-shot-more {
+.paper-eod .eod-shot-carousel button.eod-shot-tile:hover { background: none; }
+.paper-eod .eod-shot-carousel button.eod-shot-more {
+  justify-items: center;
   height: 59px;
   border-color: var(--pe-rule-strong);
   color: var(--pe-ink);
 }
-.paper-eod .eod-shot-modal-panel {
-  background: var(--pe-sheet);
-  color: var(--pe-ink);
-  border-color: var(--pe-rule-strong);
-  border-radius: 15px;
-  font-family: var(--pe-face);
-}
 .paper-eod .eod-shot-modal-panel > header strong {
-  color: var(--pe-ink);
   font-size: calc(13px * var(--text-scale, 1));
-}
-.paper-eod .eod-shot-modal-panel .icon {
-  border-color: var(--pe-rule);
-  background: var(--pe-paper);
-  color: var(--pe-ink);
-}
-.paper-eod .eod-shot-grid-image {
-  border-radius: 6px;
-  border-color: var(--pe-rule);
-  background: var(--pe-paper);
-}
-.paper-eod .eod-shot-lightbox figcaption {
-  font-family: var(--pe-face);
-  font-size: calc(12px * var(--text-scale, 1));
 }
 
 /* ---------- Loading / waiting / small state cards in Letter ---------- */
@@ -2291,28 +2276,6 @@
 .paper-eod .delete-confirmation.is-draft button:focus-visible {
   outline: 2px solid var(--pe-focus);
   outline-offset: 2px;
-}
-
-/* Screenshot viewer controls stay inside the narrow viewport. */
-@media (max-width: 600px) {
-  .paper-eod .eod-shot-lightbox {
-    padding: 50px 14px 24px;
-  }
-  .paper-eod .eod-shot-lightbox-nav {
-    position: static;
-    justify-content: center;
-    gap: 16px;
-    padding-top: 2px;
-    transform: none;
-    pointer-events: auto;
-  }
-  .paper-eod .eod-shot-lightbox-close {
-    top: -38px;
-    right: 0;
-  }
-  .paper-eod .eod-shot-lightbox figcaption {
-    padding-inline: 4px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

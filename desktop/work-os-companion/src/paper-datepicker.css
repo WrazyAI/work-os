@@ -46,7 +46,7 @@
   color: var(--pd-ink);
   font-family: var(--pd-face);
   box-shadow: 0 18px 46px rgba(18, 22, 14, .18), 0 2px 6px rgba(18, 22, 14, .08);
-  animation: paper-datepicker-in 140ms cubic-bezier(.2, .8, .2, 1) both;
+  animation: paper-datepicker-in 140ms var(--motion-ease-out) both;
 }
 .paper-datepicker.is-sheet {
   width: auto;
@@ -57,7 +57,7 @@
   box-shadow: 0 -10px 50px rgba(18, 22, 14, .26);
   animation-name: paper-datepicker-sheet-in;
 }
-.paper-datepicker.is-closing { animation: paper-datepicker-out 110ms ease-in both; }
+.paper-datepicker.is-closing { animation: paper-datepicker-out var(--motion-fast) var(--motion-ease-out) both; }
 :root[data-theme="dark"] .paper-datepicker {
   --pd-sheet: var(--pt-sheet, #232422);
   --pd-raised: var(--pt-raised, #2c2d2b);

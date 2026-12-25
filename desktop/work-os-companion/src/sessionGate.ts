@@ -11,6 +11,9 @@ export interface SessionGate {
   persistentMessage?: string;
 }
 
+/** The one line every employee surface uses for a holiday. */
+export const holidayTitle = (name: string) => `Today is a holiday: ${name}`;
+
 export function sessionGate(day: DayData | null): SessionGate {
   const state = day?.session?.state;
   if (state && ACTIVE_STATES.has(state)) {
@@ -23,6 +26,9 @@ export function sessionGate(day: DayData | null): SessionGate {
   }
   if (state === "clocked_out") {
     return { active: false, canClockIn: false, message: "Today’s Work OS session is closed.", worktivitySynced: false, persistentTitle: "Workday closed", persistentMessage: "Today’s Work OS session is closed." };
+  }
+  if (day?.holiday) {
+    return { active: false, canClockIn: true, message: "Clock in with Worktivity before sending session-based updates.", worktivitySynced: false, persistentTitle: holidayTitle(day.holiday.name), persistentMessage: "Reminders rest today. If you choose to work, you can still clock in." };
   }
   if (!day?.shift) {
     return { active: false, canClockIn: true, message: "No scheduled shift is active. Start an exception session before sending session-based updates.", worktivitySynced: false, persistentTitle: "No scheduled shift", persistentMessage: "Start an exception session only if you are working outside your configured schedule. Work OS will not invent an end time." };

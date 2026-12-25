@@ -1,11 +1,10 @@
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { Cable, Camera, Check, ChevronLeft, ChevronRight, Github, Image as ImageIcon, Pencil, Square, StickyNote, Volume2, X } from "lucide-react";
-import { ScreenshotImage, type PreviewResolver } from "./ScreenshotGallery";
-import { useModalScrollLock } from "./modalScrollLock";
+import { Cable, Camera, Check, Github, Image as ImageIcon, Pencil, Square, StickyNote, Volume2 } from "lucide-react";
+import type { PreviewResolver } from "./ScreenshotImage";
+import { ScreenshotReel, type ScreenshotFrame } from "./ScreenshotViewer";
 import { RecapSaveFeedback, type SaveRecap } from "./RecapSaveFeedback";
 import { isEmployeeReviewedRecap } from "@wrazy/work-os-shared/recap-review";
-import type { ActivityIntervalCard as ActivityIntervalCardData, ActivityIntervalEvidence } from "./types";
+import type { ActivityIntervalCard as ActivityIntervalCardData } from "./types";
 
 /** The Tasks stream and the prompt turn both send the full disclosure now;
  * older compact payloads without the evidence fields still render. */
@@ -178,6 +177,7 @@ function ListenControl({ listening, onListen, label }: { listening: boolean; onL
     onClick={onListen}
   >
     {listening ? <Square size={13} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
+    <span className="chat-activity-action-label">{listening ? "Stop" : "Listen"}</span>
   </button>;
 }
 
@@ -204,11 +204,16 @@ export function ActivityIntervalCard({
   // The same interval can render in the chat card and the Tasks stream at once,
   // so panel ids are scoped per card instance instead of per interval.
   const panelScope = useId();
-  const [lightbox, setLightbox] = useState<ActivityIntervalEvidence | null>(null);
-  const restoreFocusRef = useRef<HTMLElement | null>(null);
-  useModalScrollLock(lightbox !== null);
 
   const evidence = useMemo(() => (interval.evidence ?? []).filter((entry) => entry.usedInModel), [interval.evidence]);
+  // A shot whose image has expired stays in the strip: its details are kept.
+  const frames = useMemo<ScreenshotFrame[]>(() => evidence.map((entry, index) => ({
+    key: entry.summaryId ?? `${entry.capturedAt}-${index}`,
+    summaryId: entry.retained ? entry.summaryId ?? null : null,
+    time: clockLabel(entry.capturedAt, timezone),
+    app: entry.visibleApp || null,
+    summary: entry.frameSummary || null,
+  })), [evidence, timezone]);
   const recordedActivity = interval.recordedActivity ?? [];
   // Provider-recording is the fact; which provider it came from is what the
   // icon says. A legacy payload without a source is GitHub.
@@ -232,24 +237,6 @@ export function ActivityIntervalCard({
   // inferred recap keeps the button even when it has no gaps to list.
   const showNotes = (interval.uncertainties?.length ?? 0) > 0 || interval.reviewStatus === "inferred";
   const showDate = !!currentDate && localDateKey(interval.windowStart, timezone) !== currentDate;
-
-  const closeLightbox = useCallback(() => {
-    setLightbox(null);
-    restoreFocusRef.current?.focus?.();
-  }, []);
-
-  useEffect(() => {
-    if (!lightbox) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); closeLightbox(); return; }
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      const index = retained.findIndex((entry) => entry.summaryId === lightbox.summaryId);
-      const next = event.key === "ArrowLeft" ? index - 1 : index + 1;
-      if (next >= 0 && next < retained.length) setLightbox(retained[next] ?? null);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [closeLightbox, lightbox, retained]);
 
   const submitFeedback = useCallback(async () => {
     const note = feedback.trim();
@@ -319,9 +306,11 @@ export function ActivityIntervalCard({
             <div className="chat-activity-actions">
               <button type="button" className="chat-activity-confirm is-icon" aria-label="Looks good" title="Looks good" disabled={deciding} onClick={() => void onDecide(interval.id, "confirm", undefined, interval.reviewVersion)}>
                 <Check size={16} aria-hidden="true" />
+                <span className="chat-activity-action-label">Looks good</span>
               </button>
               <button type="button" className="chat-activity-quiet is-icon" aria-label="Edit" title="Edit" disabled={deciding} onClick={onEdit}>
                 <Pencil size={14} aria-hidden="true" />
+                <span className="chat-activity-action-label">Edit</span>
               </button>
               {onListen && <ListenControl listening={listening} onListen={() => onListen(interval.id, interval.revision ?? null)} label={interval.label} />}
             </div>
@@ -336,6 +325,7 @@ export function ActivityIntervalCard({
               placeholder="Anything the recap missed or got wrong?"
               maxLength={4000}
               rows={3}
+              autoFocus
               disabled={deciding}
             />
             <div className="chat-activity-actions">
@@ -350,9 +340,11 @@ export function ActivityIntervalCard({
             {deciding && showSavingFeedback ? <RecapSaveFeedback phase="saving" /> : null}
             <button type="button" className="chat-activity-confirm is-icon" aria-label="Looks right" title="Looks right" disabled={deciding} onClick={() => void onDecide(interval.id, "confirm", undefined, interval.reviewVersion)}>
               <Check size={16} aria-hidden="true" />
+              <span className="chat-activity-action-label">Looks right</span>
             </button>
             <button type="button" className="chat-activity-quiet is-icon" aria-label="Add or correct" title="Add or correct" disabled={deciding} onClick={() => setAmending(true)}>
               <Pencil size={14} aria-hidden="true" />
+              <span className="chat-activity-action-label">Add or correct</span>
             </button>
             {onListen && <ListenControl listening={listening} onListen={() => onListen(interval.id, interval.revision ?? null)} label={interval.label} />}
           </div>
@@ -422,43 +414,7 @@ export function ActivityIntervalCard({
                 <span className="chat-activity-panel-count">{screenshotCount}</span>
               </header>
               {evidence.length > 0 ? (
-                <ul>
-                  {evidence.map((entry, index) => {
-                    const viewable = !!(entry.summaryId && entry.retained);
-                    const copy = (
-                      <>
-                        <time>{clockLabel(entry.capturedAt, timezone)}</time>
-                        <span className="chat-activity-frame-copy">
-                          {entry.frameSummary || "No frame summary was recorded."}
-                          {entry.visibleApp ? <small>{entry.visibleApp}</small> : null}
-                        </span>
-                      </>
-                    );
-                    return (
-                      <li key={entry.summaryId ?? `${entry.capturedAt}-${index}`}>
-                        {viewable ? (
-                          <button
-                            type="button"
-                            className="chat-activity-frame"
-                            onClick={(event) => { restoreFocusRef.current = event.currentTarget; setLightbox(entry); }}
-                            aria-label={`Open screenshot captured at ${clockLabel(entry.capturedAt, timezone)}`}
-                          >
-                            <ScreenshotImage
-                              summaryId={entry.summaryId as string}
-                              size="thumb"
-                              srcOverride={resolveSrc?.(entry.summaryId as string, "thumb")}
-                              alt={`Screenshot captured at ${clockLabel(entry.capturedAt, timezone)}${entry.visibleApp ? ` in ${entry.visibleApp}` : ""}`}
-                              className="eod-shot-thumb"
-                            />
-                            {copy}
-                          </button>
-                        ) : (
-                          <span className="chat-activity-frame is-static eod-shot-hour-row no-thumb">{copy}</span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
+                <ScreenshotReel frames={frames} resolveSrc={resolveSrc} label={`Screenshots from ${interval.label}`} />
               ) : (
                 <p className="chat-activity-evidence-note">Screenshot details are not available in this recap view.</p>
               )}
@@ -528,31 +484,6 @@ export function ActivityIntervalCard({
       ) : null}
         </div>
       ) : null}
-
-      {lightbox && createPortal(
-        <div className="eod-shot-lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" onPointerDown={(event) => { if (event.target === event.currentTarget) closeLightbox(); }}>
-          <figure>
-            <ScreenshotImage
-              summaryId={lightbox.summaryId as string}
-              size="preview"
-              srcOverride={resolveSrc?.(lightbox.summaryId as string, "preview")}
-              alt={`Screenshot captured at ${clockLabel(lightbox.capturedAt, timezone)}${lightbox.visibleApp ? ` in ${lightbox.visibleApp}` : ""}`}
-              className="eod-shot-lightbox-image"
-            />
-            <figcaption>
-              <time>{clockLabel(lightbox.capturedAt, timezone)}</time>
-              {lightbox.visibleApp ? ` · ${lightbox.visibleApp}` : ""}
-              {lightbox.frameSummary ? ` — ${lightbox.frameSummary}` : ""}
-            </figcaption>
-            <div className="eod-shot-lightbox-nav">
-              <button type="button" className="icon" aria-label="Previous screenshot" disabled={retained.findIndex((entry) => entry.summaryId === lightbox.summaryId) <= 0} onClick={() => setLightbox(retained[Math.max(0, retained.findIndex((entry) => entry.summaryId === lightbox.summaryId) - 1)] ?? lightbox)}><ChevronLeft size={16} /></button>
-              <button type="button" className="icon" aria-label="Next screenshot" disabled={retained.findIndex((entry) => entry.summaryId === lightbox.summaryId) >= retained.length - 1} onClick={() => setLightbox(retained[Math.min(retained.length - 1, retained.findIndex((entry) => entry.summaryId === lightbox.summaryId) + 1)] ?? lightbox)}><ChevronRight size={16} /></button>
-            </div>
-            <button type="button" className="icon eod-shot-lightbox-close" aria-label="Close screenshot" autoFocus onClick={closeLightbox}><X size={16} /></button>
-          </figure>
-        </div>,
-        document.body,
-      )}
     </article>
   );
 }

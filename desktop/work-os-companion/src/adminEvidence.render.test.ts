@@ -26,21 +26,19 @@ function pageFilters(overrides: Record<string, string> = {}) {
 }
 
 describe("admin evidence record", () => {
-  it("shows a retained Worktivity frame and the provider occurrence time", () => {
+  it("shows the provider occurrence time and never a frame in the queue", () => {
     const { markup } = renderEvidence();
 
     // The email is an individual row with its provider occurrence time, not
     // the mirror write that copied it into Work OS. The fixture's latest
     // workday is Friday on weekends, so assert the recorded time rather than
     // assuming today is the last workday.
-    expect(markup).toContain('class="evidence-time"');
     expect(markup).toMatch(/dateTime="\d{4}-\d{2}-\d{2}T13:05:00\.000Z"/);
     expect(markup).toContain("Email sent");
-    // Worktivity rows reserve a real frame tile; the server render is the
-    // skeleton, never a broken image.
-    expect(markup).toContain("evidence-kind-tile is-worktivity");
-    expect(markup.match(/evidence-thumb/g)?.length).toBe(2);
-    expect(markup.match(/eod-shot-skeleton/g)?.length).toBe(2);
+    // Worktivity rows carry a source tile. A retained frame is only ever
+    // asked for inside the record, so the queue holds no picture of one.
+    expect(markup).toContain('data-source="worktivity"');
+    expect(markup).not.toMatch(/evidence-thumb|eod-shot|screenshots\//);
   });
 
   it("names an assigned-only GHL owner without crediting them as the actor", () => {

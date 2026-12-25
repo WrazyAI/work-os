@@ -24,7 +24,7 @@ type ScopeOption = { id: string; label: string };
 
 const SURFACE_COPY = {
   employee: {
-    bandTitle: "Scoped tokens",
+    bandTitle: "Access tokens",
     bandDetail: "Let external agents read your tasks, log progress, and attach completion evidence. Secrets are shown once.",
     emptyTitle: "No active agent tokens",
     emptyCopy: "Create one when an external agent needs to work on your tasks.",
@@ -291,6 +291,7 @@ export function AgentAccessSettings({ surface, apiBase, adminEnabled = true }: {
   return (
     <div className="agent-access-view" data-agent-access-view={surface}>
       {error ? <p className="agent-access-error" role="alert">{errorText(error, "Agent tokens could not be loaded.")}</p> : null}
+      {create.isPaused || revoke.isPaused ? <p className="agent-access-waiting" role="status">You’re offline. This change isn’t saved yet; it will be sent when you reconnect.</p> : null}
 
       {secret ? (
         <div className="agent-access-secret" role="status">

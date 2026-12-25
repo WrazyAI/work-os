@@ -81,9 +81,9 @@ export function AvatarThinking({
         onClick={() => setManualExpanded((current) => !(current ?? working))}
         className="avatar-thinking-head"
       >
-        <MascotMark pose={MASCOT.thinkingPose} animated={working} className="chat-thinking-mark" />
-        <span className="avatar-thinking-copy">
-          <span className="avatar-thinking-kicker">{working ? "Working now" : "Completed"}</span>
+        {working
+          ? <MascotMark pose={MASCOT.thinkingPose} animated className="chat-thinking-mark" />
+          : <span className="tool-mark" aria-hidden="true"><Check size={13} strokeWidth={2.4} /></span>}
           {working ? (
             <span className="avatar-thinking-active">{activeLabel}</span>
           ) : (
@@ -92,7 +92,6 @@ export function AvatarThinking({
               {result ? ` · ${result}` : ""}
             </span>
           )}
-        </span>
         {working && (
           <span ref={elapsedRef} className="avatar-thinking-elapsed" aria-hidden="true">
             {formatElapsed(Math.max(0, Date.now() - startedAt))}

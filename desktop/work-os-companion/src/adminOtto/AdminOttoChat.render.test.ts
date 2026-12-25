@@ -26,7 +26,8 @@ describe("admin Otto chat", () => {
     expect(html).toContain("Recaps");
     // The employee header is the authority: one row with the shared pane title,
     // presence dot, quiet admin subtitle, peer tabs, and close action.
-    expect(html).toContain("workos-chat-head admin-otto-head");
+    expect(html.match(/<header/g)).toHaveLength(1);
+    expect(html.match(/<header.*?<\/header>/s)?.[0]).toContain('role="tablist"');
     expect(html).toContain("conversation-pane-title");
     expect(html).toContain("Administration");
     expect(html).not.toContain("WORK OS · ADMINISTRATION");
@@ -113,12 +114,12 @@ describe("admin Otto chat", () => {
     expect(html).toContain("Original recap");
     expect(html).toContain("Employee correction");
     expect(html).not.toMatch(/Looks right|Looks good|Add or correct|Clock in|Clock out|Confirm recap/);
-    // A recap record uses the administration focus target, never a fake EOD
-    // report id.
+    // Open record lands on the recap's own detail in Tasks & Recaps, never a
+    // fake EOD report id.
     expect(parseAdminRecordHref(`/work-os/admin/people/${FIXTURE_REVIEWED_RECAP.person.id}?recap=${FIXTURE_REVIEWED_RECAP.intervalId}`))
       .toEqual({
-        section: "people",
-        focus: { personId: FIXTURE_REVIEWED_RECAP.person.id, recapId: FIXTURE_REVIEWED_RECAP.intervalId },
+        section: "tasks",
+        focus: { taskRecordView: "recaps", recapId: FIXTURE_REVIEWED_RECAP.intervalId },
       });
   });
 

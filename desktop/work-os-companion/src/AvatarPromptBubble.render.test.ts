@@ -30,20 +30,23 @@ describe("AvatarPromptBubble", () => {
     }));
     expect(markup).toContain("What are you working on today?");
     expect(markup).toContain("Set today");
-    expect(markup).toContain("goal");
+    expect(markup).toContain("Set today&#x27;s focus");
     expect(markup).toContain("avatar-prompt-action");
   });
 
-  it("omits the action for prompts without a direct destination", () => {
+  it("sends a check-in to the composer and offers its snooze as the quieter choice", () => {
     const markup = renderToStaticMarkup(createElement(AvatarPromptBubble, {
       kind: "check_in",
       heading: "Check-in due",
       compact: "Tell Work OS what changed.",
       onOpen: noop,
       onAction: noop,
+      onSnooze: noop,
+      snoozeLabel: "Snooze 10 min",
     }));
     expect(markup).toContain("Check-in due");
-    expect(markup).not.toContain("avatar-prompt-action");
+    expect(markup).toMatch(/class="avatar-prompt-action">Share update</);
+    expect(markup).toMatch(/class="avatar-bubble-quiet">Snooze 10 min</);
   });
 
   it("offers a dismiss control when the surface can dismiss it", () => {
@@ -55,7 +58,6 @@ describe("AvatarPromptBubble", () => {
       onAction: noop,
       onDismiss: noop,
     }));
-    expect(markup).toContain(">Dismiss</button>");
     expect(markup).toContain('aria-label="Dismiss reminder"');
   });
 
@@ -67,6 +69,7 @@ describe("AvatarPromptBubble", () => {
       onOpen: noop,
       onAction: noop,
     }));
-    expect(markup).not.toContain(">Dismiss</button>");
+    expect(markup).not.toContain("avatar-reminder-dismiss");
+    expect(markup).not.toContain("Snooze");
   });
 });

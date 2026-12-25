@@ -23,6 +23,10 @@ visible hover/focus target.
 Button labels name the result: Add task, Clock in, Save focus, Review change,
 Archive task. Every icon-only button has a plain-language aria-label and title.
 
+A small control keeps its drawn size and grows its click area with a transparent
+`::after`, to about 40px, at every window size. Stop the area short of the next
+control so two never overlap.
+
 ## Inputs, search, and filters
 
 Inputs have persistent labels where the field is not self-evident, visible
@@ -40,6 +44,18 @@ action keeps a 40px target (`.admin-controls`, grouped by
 `.admin-controls-group`). Date range stays a peer control or popover, with
 clear/reset behavior and a result count when active. Filtered empty says No
 tasks match these filters, never No tasks.
+
+### Narrow filters
+
+Below 900px every administration page with more than one filter uses the shared
+`FilterSheet` (`admin/FilterSheet.tsx`). Search and the page's own views stay on the
+page beside one **Filters** button. The button shows how many filters are applied and
+says it in its accessible name (`Filters, 2 applied`); search is visible, so it is not
+counted. The sheet is the shared side panel. It names each control, applies a choice
+at once, and ends with **Clear filters** (only when one is applied) and **Done**. Dates
+unfold inside the sheet, and Escape closes them before it closes the sheet. Widening
+the window puts the same controls back in the toolbar with their values. Never write a
+second narrow layout for a filter row.
 
 ## Menus and detached surfaces
 
@@ -69,6 +85,7 @@ Shortcut inventory:
 | Shortcut | Action | Scope |
 |---|---|---|
 | `Ctrl + ,` (`Cmd + ,` on macOS) | Open Settings — the administration workspace's own Settings section while that workspace is on screen | Either companion window while it is focused; never system-wide |
+| `Ctrl + K` (`Cmd + K` on macOS) | Find a setting | Companion main window while Settings is open and no dialog is; unassigned elsewhere |
 | `Ctrl + Q` (`Cmd + Q` on macOS) | Quit Work OS completely | Companion main window while focused; the app menu exposes the same action |
 | `Ctrl + B` (`Cmd + B` on macOS) | Toggle the sidebar rail | Companion main window while focused, except text fields |
 | Hold `Ctrl + M` | Hold-to-talk | System-wide in the companion; in the browser while the page has focus ([voice input](../areas/voice.md)) |

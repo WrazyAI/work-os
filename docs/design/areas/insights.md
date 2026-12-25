@@ -105,6 +105,10 @@ carry-over for the same reason as the companion's. Admin Insights is unchanged.
     freshness line names attendance, because that is what the timestamp records.
     Missing timestamps are reported without inferring a disconnected account.
 - **States and accessibility.** Loading uses a Press-shaped ticket/plan skeleton.
+  An empty range and a failed load share the administration empty state's layout:
+  a centred printed illustration (`InsightsStatePrint.tsx`), a heading, one line,
+  and one action. A failed load reads "Insights couldn't load", "Check your
+  connection." and Try again.
   Empty periods, unavailable retry, stale data, offline fixture data and
   synthesis failure/evidence states use honest copy. All controls meet 40px
   touch targets where appropriate, have visible focus, and use sentence-case
@@ -176,45 +180,66 @@ it. A quiet earlier window with older history still compares, as zero.
 
 ## Administration Insights
 
-**Insights** is the Control room: one instrument, not a card wall. A range and
-person toolbar scopes the payload server-side; the masthead keeps the page
-title. The instrument leads with the selected range and four range facts
-(completed tasks, commitments landed, people with recorded work, EOD submitted), then
-the people × days/weeks matrix.
+**Insights** is Signal: one bold lime chart beside the people behind it, then
+the period's totals and the full team grid. Code lives in
+`desktop/work-os-companion/src/admin/insights/`; its styles use the `sg-`
+prefix and the docket shell's tokens. One payload answers the page, so every
+label is written from the answer on screen, never from the control just pressed.
 
-- **Matrix measures.** Session time (default), completed tasks, updates, and evidence.
-  A cell is the selected measure for one teammate in one day (7d) or one
-  Monday-based week (30/90d). Session time is clock-in to clock-out minus
-  pauses; it is not app/site tracking and never a productivity score. Completed
-  tasks are recorded task completions, updates are recorded check-ins, and evidence
-  counts output + activity evidence rows.
-- **Exact facts.** The row header keeps the teammate's range completed tasks and
-  commitment rate; the right total is the selected measure's total over the
-  displayed buckets. Hovering or focusing a cell always shows the full record
-  for that bucket — session time, completed tasks, updates, EOD reports, and evidence —
-  regardless of the active measure. The tooltip sits beside the cell, stays
-  inside the viewport, and follows the material. Keyboard focus gets the same
-  readout through the cell's accessible name.
-- **Range fidelity.** 7d renders the range's workdays; 30/90d group the same
-  workdays into Monday-based weeks. The matrix never shows a fixed 14-day slice
-  unrelated to the selected range. Person/team scoping follows the server
-  filter; the person drawer carries the day-level record, commitment, and the
-  session/app-site/evidence distinction.
-- **Supporting record.** The attention rail, update mix, observed session-time
-  chart, plan reliability, person record (including app/site tracked minutes),
-  and app/site context share the instrument. Green is progress and state only;
-  session time and activity context stay cool observation ink. Evidence counts
-  rows, not minutes, and tracked context is app/site minutes, distinct from
-  session time.
-- **People excluded from Insights.** Settings → Insights exclusions marks test
+- **Frame.** Activity, Trends, People and Apps & sites on the left; 7, 30 or 90
+  days and one employee filter on the right; the exact dates and the time of the
+  answer under them.
+- **Signal.** Tasks completed, Session time, Check-ins or Reports submitted. The
+  metric moves the headline, comparison, bars, reading and people together.
+  Seven days shows workdays; longer ranges show Monday-based weeks, with partial
+  weeks labelled by their real dates. Bars that do not fit scroll whole, and the
+  selected one stays in view. Lime belongs to this surface; lavender belongs to
+  one employee (portrait, record, plan completion).
+- **People keep their colour.** The slot follows the person's id through every
+  range, metric, filter and sort. Past eight people a pattern joins the colour.
+  Pointing at, focusing or pinning a name dims the rest of the chart. Work by
+  accounts the page does not list is a hatched segment with its own row.
+- **What the bars leave out is stated.** Totals cover every day; bars and the
+  grid hold workdays. Weekend work is named beside the headline.
+- **Nothing is not zero.** A zero is a line on the baseline, a missing daily
+  record says so, no session reads "No session", and a period without any record
+  is never compared with. No plan means no rate. No tracking reads "Not
+  tracked".
+- **Team activity.** Session time, tasks, check-ins or evidence for each person
+  by day or week. Every cell prints its value, so shade is only a guide. One tab
+  stop, arrow keys, Home and End; focus gives the same reading as the pointer.
+- **Employee record.** Opens on the day or week that was clicked, or the full
+  range. Late tasks, plans, approvals and app time exist for the full range
+  only and are never set against one day.
+- **Links to records.** A dashed underline means the records behind that exact
+  figure open: one person, the same dates. No records, no underline. Each source
+  view hands on to its owning page with the same person, and with the same dates
+  where that page filters by them. Tasks and People do not, so they open on the
+  person. **Back to Insights** restores range, section, record, scroll and focus.
+  The rail restores the same, except focus
+  ([Returning to a section](../admin/shell.md#returning-to-a-section)).
+- **Words.** Tasks completed, Check-ins, Reports submitted, Planned items
+  completed. Session time is clock-in to clock-out without pauses; it is not
+  app and site time, and neither shows that work was finished. Submitted is not
+  approved. There is no score.
+- **Motion.** Presses 110ms, metric and section changes 160ms, bars 190ms, drawer 200ms.
+  Bars change height from where they are and never replay. Reduced motion
+  removes movement.
+- **People excluded from Insights.** Settings → People turns off test
   accounts, shared inboxes, and service identities. The Insights query excludes
   them before counts, so they disappear from the person list, matrix, totals,
   and denominator, while the roster keeps them for mapping and restoration. The
   default is included; each switch saves immediately and names the person and
   state in its receipt.
-- **States.** Loading reserves the instrument's geometry; empty ranges name the
-  missing record and the next action; errors stay local. Empty, loading, and
-  degraded states follow the data-truth matrix.
+- **States.** Loading keeps the spread's shape. While another range loads, the
+  last answer stays readable under its own dates and cannot be acted on. A failed
+  refresh keeps the figures and says when they are from. An empty range offers a
+  longer one.
+- **Preview.** `?preview-admin&section=insights` runs the production page over a
+  scripted backend whose totals are counted from the same rows it lists. Add
+  `&state=` with `sparse`, `empty`, `first`, `partial`, `loading`, `error`,
+  `stale`, `denied`, `large`, `long` or `slow`, and `&theme=dark` or
+  `&person=p-2`. It ships in no build.
 
 ## Administration chart provenance and states
 

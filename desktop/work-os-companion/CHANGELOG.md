@@ -25,10 +25,84 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.80 — 2026-12-24
+
+- Admins: Concerns now matches the new People page, and resolving one opens the next.
+- Admins: Refresh on People now reloads concerns too.
+- The Admin label now stays right under Otto, even when he's set to small.
+- Setup and the redesign welcome now show Otto's new green bar, exactly as it looks in the app.
+
+## 0.5.79 — 2026-12-24
+
+- Move Otto by dragging him, even while he's showing a notification. A click still opens him, and the small drag pill is gone.
+- Otto's close button now sits right beside his head.
+- Your shift time under Otto is now a tube of lime juice that fills through the day and sloshes when you drag him.
+- Screenshots in a recap are now a strip you scroll sideways, with the time under each one.
+- Opening a screenshot shows a sharper picture with its time, app and description together.
+- Opening a screenshot in the floating window no longer breaks the panel.
+- The Recaps tab no longer shows the message box.
+- Pages now fade softly into the title bar as you scroll, instead of being cut off at a hard edge.
+- Work OS now finds new updates while it is minimised on a Mac, and soon after your computer wakes from sleep.
+- Today's holiday is shown by name, and check-ins, recaps and report reminders rest. You can still clock in if you work.
+- Admins: Evidence now opens as a casefile, with records by day on the left and the full record on the right.
+- Admins: Switch Evidence to Employees to browse a folder for each person. Your filters come with you.
+- Admins: GitHub bots are no longer offered as people when you map accounts.
+- Admins: People now shows your whole team beside the chosen teammate's day, with their portrait, recaps, tasks and schedule.
+- Admins: Open a person's record to find Today, Workdays, Reports, Activity and Profile in separate tabs.
+- Admins: In Tasks & Recaps, List / Calendar and Add task now sit beside Tasks / Recaps, so your records start higher on the page.
+- Admins: Screenshots in your own recaps now show the pictures in Tasks & Recaps, not only their descriptions.
+- Admins: Open record in Otto now takes you to that recap in Tasks & Recaps, instead of opening it in Otto again.
+- Admins: add, edit and remove company holidays in Settings, under Workspace.
+- Scenario debugger: Play first launch, sign-in and setup problems, and both welcomes without touching a real account.
+- Scenario debugger: The window now matches the rest of the app, and you can search the presets.
+
+## 0.5.78 — 2026-12-24
+
+- Suggestion review and the day's screenshots now match the redesigned pages, in light and dark.
+- Design your own illustrated portrait in Settings → Profile. It shows beside your name across Work OS.
+- Choose what coworkers see in Settings → Profile: your portrait, your photo, or your initials.
+- If you uploaded a photo and have no portrait, coworkers now see your photo.
+- Setting up Work OS is new: you and Otto put your name, work, week and privacy choices in place, and they become My Day.
+- If your role isn’t listed, describe it and get suggestions for what you focus on and produce.
+- Setup picks up where you left it, and tells you plainly what happened when signing in doesn’t finish.
+- Otto has a new look in the app and on your desktop, with more room for the conversation.
+- When Otto needs you, he says so in a clear bubble, and he stays put while it is open.
+- Check-in bubbles now have Share update and Snooze. A snoozed check-in stays quiet, then comes back once before it counts as missed.
+- If a message does not send from the floating window, press Try again instead of typing it twice.
+- A new arrow takes you to the latest message when you have scrolled up.
+- Clocking in late no longer asks for a reason. You are clocked in, then told you started late today.
+- Plan your day has a new look: a clear space for the day's focus and an easier plan to read.
+- The clock-in, clock-out and plan confirmed messages match the redesigned pages, in light and dark.
+- The first time you open the new look, Otto shows you what changed, and you can check your setup or skip straight in.
+- Settings has a new look that matches the rest of the app, in light and dark.
+- Press Ctrl+K (Cmd+K on a Mac) in Settings to find any setting by name.
+- Your profile is split into short sections, with one Save for all of them.
+- Signing out and restarting setup now ask you to confirm first.
+- Winter snow now stays on its card when you scroll, and gathers on the Settings page too.
+- Admins: EOD Review now opens as a daybook, with reports by day on the left and the full report on the right.
+- Admins: Notes you start on a report are kept until you send them, even if you visit another page.
+- Admins: Drafting a report now tells you when that person already has one for the day.
+- Admins: Insights has a new look, with one clear chart for tasks, session time, check-ins and reports, and the people behind each bar.
+- Admins: Select any person, day or week in Insights to open their record for exactly those dates.
+- Admins: Underlined figures open the records they count, and Back to Insights returns you to the same place.
+- Otto now wears his winter beanie and scarf in the Administration view too.
+- Admins: Payroll opens with total approved hours and the audits still waiting for your review.
+- Admins: Each audit is now a timecard. Pick any day on the chart to see its hours, and move to the next audit without going back.
+- Admins: New audit tells you when that employee and period already have one.
+- Admins: Settings now shows how many Otto memories are waiting for your review, as it does for employees.
+- Admins can design a portrait for any teammate in Settings → Members.
+- If you open on Administration, you see where each part of the old Overview went.
+- Admins: Personal and Workspace settings now sit behind one switch in the same place.
+
+## 0.5.77 — 2026-12-23
+
 - Otto has a new hand-drawn look, moves smoothly between moods, and breathes and glances around while he floats on your screen.
 - Otto reacts to you: he dangles when you move him, waves when your shift starts and ends, and holds up a recap that is ready.
 - The bar at the top and its Work OS menu have a new look on Windows and Mac, with your pages on one side and everything else beside them.
 - Scrolling is smoother in task panels, search, your profile and other dialogs, because the page behind them is now dimmed instead of blurred.
+- Read the day's screenshots panel and Suggestion review in dark mode: both now have dark backgrounds instead of pale text on cream.
+- From December 15 to January 7, snow gathers on your pages. Brush it off with your pointer, or turn it off with the snowflake at the top.
+- Otto wears a beanie and scarf for the season.
 
 ## 0.5.76 — 2026-12-23
 

@@ -27,9 +27,10 @@ const totals = (value: unknown): PayrollTotals => {
 };
 // Read-only projection also covers rows reopened before the write-side fix.
 // The active approval columns, not old JSON, determine approved minutes.
-const liveReviewTotals = `jsonb_set(r.totals,'{approved}',to_jsonb(CASE
+const liveApprovedMinutes = `CASE
   WHEN r.status='approved' AND r.current_approval_id IS NOT NULL THEN coalesce(r.approved_minutes,0)
-  ELSE 0 END),true)`;
+  ELSE 0 END`;
+const liveReviewTotals = `jsonb_set(r.totals,'{approved}',to_jsonb(${liveApprovedMinutes}),true)`;
 function encodeCursor(value: unknown): string { return Buffer.from(JSON.stringify(value), "utf8").toString("base64url"); }
 function decodeCursor(value: string | null): { name?: string; id?: string; date?: string; key?: string } | null {
   if (!value) return null;
@@ -245,7 +246,8 @@ export async function listPayrollAudits(
   const countQuery = auditWhere(access.organizationId, filters, false);
   const counts = await queryRows<PayrollStatusCountRow>(
     getPool(),
-    `SELECT r.status,count(*)::int AS n FROM work_payroll_reviews r
+    `SELECT r.status,count(*)::int AS n,coalesce(sum(${liveApprovedMinutes}),0)::float8 AS approved_minutes
+      FROM work_payroll_reviews r
       JOIN work_people p ON p.organization_id=r.organization_id AND p.id=r.person_id
       WHERE ${countQuery.where} GROUP BY r.status`,
     countQuery.values,
@@ -267,6 +269,7 @@ export async function listPayrollAudits(
       name: String(last.display_name ?? ""), person: String(last.person_id), review: String(last.review_id),
     }) : null,
     counts: Object.fromEntries(counts.map((row) => [String(row.status), Number(row.n)])),
+    approvedMinutes: counts.reduce((sum, row) => sum + Number(row.approved_minutes ?? 0), 0),
     ...(period ? { period } : {}),
   };
 }

@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPool } from "@/lib/db/pool";
+import { queryOne, type Queryable } from "@/lib/db/typed";
 import { WorkOsConflictError, type WorkOsAccess } from "@/lib/work-os-api";
 import { worktivityAuthoritativeBreaks } from "@/lib/work-os-policy";
 import { validateWorkOsTimezone } from "@/lib/work-os-schedule-validation";
@@ -404,14 +405,16 @@ export async function getEmployeeOnboarding(access: WorkOsAccess) {
     status: onboarding?.status ?? "not_started",
     reviewNote: onboarding?.review_note ?? null,
     submittedAt: onboarding?.employee_submitted_at ?? null,
-    draft: { step: onboarding?.draft_step ?? "seen", updatedAt: onboarding?.draft_updated_at ?? null, revision: Number(onboarding?.draft_revision ?? 0) },
+    draft: { step: onboarding?.draft_step ?? "seen", updatedAt: onboarding?.draft_updated_at ?? null, revision: Number(onboarding?.draft_revision ?? 0), preferredName: onboarding?.preferred_name ?? null },
     breakPolicy: { worktivityAuthoritative: authoritativeBreaks },
     screenshotPolicy: WORK_OS_SCREENSHOT_POLICY,
     catalog: workProfileCatalog(),
   };
 }
 
-export async function saveEmployeeAccountSettings(access: WorkOsAccess, body: Json) {
+/** Checks the account settings and returns the write that saves them, so a
+ * profile save can make it part of one transaction. */
+export async function prepareEmployeeAccountSettings(access: WorkOsAccess, body: Json): Promise<(tx: Queryable) => Promise<void>> {
   if (!access.personId) throw new Error("Work OS person mapping required");
   const supabase = db();
   const [{ data: existing, error: existingError }, { data: person, error: personError }] = await Promise.all([
@@ -424,7 +427,7 @@ export async function saveEmployeeAccountSettings(access: WorkOsAccess, body: Js
   if (personError) throw new Error(`load account settings person: ${personError.message}`);
 
   const mutationKey = text(body.clientMutationKey, 160) ?? crypto.randomUUID();
-  if (existing?.draft_client_mutation_key === mutationKey) return getEmployeeOnboarding(access);
+  if (existing?.draft_client_mutation_key === mutationKey) return async () => {};
   const currentRevision = Number(existing?.draft_revision ?? 0);
   const expectedRevision = body.revision == null ? currentRevision : Number(body.revision);
   if (!Number.isInteger(expectedRevision) || expectedRevision < 0) throw new Error("A valid account settings revision is required.");
@@ -500,20 +503,20 @@ export async function saveEmployeeAccountSettings(access: WorkOsAccess, body: Js
   }
 
   if (!changed) throw new Error("at least one account setting is required");
-  const { data: saved, error: saveError } = await supabase.rpc("work_save_employee_account_settings", {
-    p_organization_id: access.organizationId,
-    p_person_id: access.personId,
-    p_expected_revision: expectedRevision,
-    p_mutation_key: mutationKey,
-    p_onboarding_patch: updates,
-    p_person_patch: personUpdate,
-  }).single();
-  if (saveError) {
-    if (/another device|40001/i.test(saveError.message)) throw new WorkOsConflictError("These account settings changed on another device. Refresh before saving again.");
-    throw new Error(`save account settings atomically: ${saveError.message}`);
-  }
-  if (!saved) throw new WorkOsConflictError("These account settings changed on another device. Refresh before saving again.");
-  return getEmployeeOnboarding(access);
+  const changedElsewhere = () => new WorkOsConflictError("These account settings changed on another device. Refresh before saving again.");
+  return async (tx) => {
+    let saved: unknown;
+    try {
+      saved = await queryOne(tx, `
+        select * from work_save_employee_account_settings($1::uuid, $2::uuid, $3::integer, $4::text, $5::jsonb, $6::jsonb)
+      `, [access.organizationId, access.personId, expectedRevision, mutationKey, JSON.stringify(updates), JSON.stringify(personUpdate)]);
+    } catch (error) {
+      const { code, message = String(error) } = error as { code?: string; message?: string };
+      if (code === "40001" || /another device|40001/i.test(message)) throw changedElsewhere();
+      throw new Error(`save account settings atomically: ${message}`);
+    }
+    if (!saved) throw changedElsewhere();
+  };
 }
 
 export async function saveEmployeeOnboardingDraft(access: WorkOsAccess, body: Json) {

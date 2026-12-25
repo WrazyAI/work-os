@@ -22,7 +22,7 @@ export function overviewStaleMessage(generatedAt: string | null | undefined, now
   const parsed = Date.parse(String(generatedAt ?? ""));
   if (!Number.isFinite(parsed)) return null;
   if (now - parsed < ADMIN_OVERVIEW_STALE_AFTER_MS) return null;
-  return `This snapshot was generated ${relativeTime(String(generatedAt), now)} and may not reflect the current record.`;
+  return `These numbers are from ${relativeTime(String(generatedAt), now)} and may have changed since.`;
 }
 
 /** The standing workspace-degradation notice the status endpoint supports:
@@ -31,8 +31,8 @@ export function workspaceDegradedNotice(status: SystemStatusResponse | null | un
   if (!status) return null;
   if (!status.schema?.ready) {
     return {
-      title: "Work OS schema is not ready",
-      message: "The required migration has not run, so parts of the record may be missing until it does.",
+      title: "Work OS needs a database update",
+      message: "A required database update has not run yet, so some records may be missing until it does.",
     };
   }
   return null;

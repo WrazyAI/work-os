@@ -209,7 +209,7 @@ export function TaskDrawer({ detail, loading, refreshing, error, roster, today, 
               </li>
             ))}
           </ul>
-          <p className="admin-quiet">Recorded provider actions for this task&apos;s assignees. Context, not completion evidence.</p>
+          <p className="admin-quiet">What connected services recorded for this task&apos;s assignees. It is context, not proof the task is done.</p>
         </section>
       ) : null}
     </div>

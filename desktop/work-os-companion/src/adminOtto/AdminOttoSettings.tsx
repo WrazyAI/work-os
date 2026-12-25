@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type ReactElement } from "react";
 import { Search } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { PersonInk } from "../PersonInk";
 import { Setting } from "../Setting";
 import { SettingsChoice } from "../SettingsChoice";
 import type {
@@ -522,7 +523,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
   return (
     <section className="settings-group" aria-labelledby="settings-follow-title">
       <header className="settings-group-head">
-        <h3 id="settings-follow-title">Recap follows</h3>
+        <h3 id="settings-follow-title">Inbox alerts</h3>
       </header>
       <section className="settings-panel" aria-busy={state.loadingPreferences || (state.draft.mode === "selected" && state.loadingDirectory)}>
         <div className="settings-follow">
@@ -629,7 +630,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
 
                   {state.savedPeopleError ? (
                     <div className="settings-follow-error" role="alert">
-                      <p>Saved employee names could not be loaded. Your saved choices are still retained.</p>
+                      <p>Saved employee names could not be loaded. Your choices are still saved.</p>
                       <p className="settings-follow-quiet">{state.savedPeopleError}</p>
                       <button type="button" className="quiet-action" onClick={() => void controller.retrySavedPeople()}>
                         Retry saved names
@@ -654,6 +655,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                         {inactiveSaved.map((person) => (
                           <li key={person.id} className="is-inactive">
                             <label className="settings-follow-person">
+                              <PersonInk name={person.displayName || "Saved employee"} personId={person.id} />
                               <input type="checkbox" checked disabled onChange={() => undefined} />
                               <span>
                                 <b>{person.displayName || "Saved employee"}</b>
@@ -665,6 +667,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                         {activeMatches.map((person) => (
                           <li key={person.id}>
                             <label className="settings-follow-person">
+                              <PersonInk name={person.displayName || "Unnamed employee"} personId={person.id} />
                               <input
                                 type="checkbox"
                                 checked={state.draft.selectedPersonIds.includes(person.id)}
@@ -703,7 +706,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                       </div>
                       {state.directoryError && state.directory.length ? (
                         <div className="settings-follow-error" role="alert">
-                          <p>The next directory page could not be loaded. The employees already shown and your follows are unchanged.</p>
+                          <p>More employees could not be loaded. The ones already shown and your follows are unchanged.</p>
                           <p className="settings-follow-quiet">{state.directoryError}</p>
                           <button type="button" className="quiet-action" onClick={() => void controller.retryDirectory()}>Retry directory</button>
                         </div>
@@ -713,8 +716,8 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                 </div>
               ) : (
                 <p className="settings-follow-note">
-                  Choosing Selected saves only the people you tick. Choosing none saves an explicit
-                  empty list, never All.
+                  With Selected, you follow only the people you tick. If you tick no one, you
+                  follow no one.
                 </p>
               )}
 

@@ -138,3 +138,17 @@ describe("buildWorkdayDashboardModel", () => {
     expect(buildWorkdayDashboardModel(input(), Date.parse("2026-09-20T12:00:00Z")).activityWatch).toBeNull();
   });
 });
+
+describe("dashboard on a holiday", () => {
+  const holiday = { date: "2026-09-20", name: "Founders Day" };
+
+  it("names the holiday instead of a shift that is waiting", () => {
+    const model = buildWorkdayDashboardModel(input({ holiday, pulse: { ...pulse, schedulePhase: "upcoming" } }));
+    expect(model).toMatchObject({ stateLabel: "Holiday", stateTone: "quiet" });
+    expect(model.stateDetail).toContain("Today is a holiday: Founders Day.");
+  });
+
+  it("keeps the real state for someone who is working", () => {
+    expect(buildWorkdayDashboardModel(input({ holiday, active: true, attendance })).stateLabel).toBe("On shift");
+  });
+});

@@ -43,6 +43,21 @@ describe("ProgressComposer post-approve state", () => {
     expect(markup).toContain("Some random task");
   });
 
+  it("asks for the update type only when Otto has not answered", () => {
+    const render = (history: Array<{ id: string; role: "user" | "assistant"; text: string; createdAt: string }>, aiUnavailable: string | null) => renderToStaticMarkup(createElement(ProgressComposer, {
+      input: "", open: true, panel: "update", pending: "Copy is done", receipt: null, history,
+      busy: false, required: false, goal: "", goalProvenance: null, goalSuggestion: null, saveState: "saved",
+      interpretation: null, aiUnavailable,
+      onInput: noop, onOpen: noop, onOpenGoal: noop, onClose: noop, onSubmit: noop,
+      onClassify: noop, onApplyGoal: noop,
+    }));
+    const sent = { id: "u-1", role: "user" as const, text: "Copy is done", createdAt: "2026-11-18T09:00:00.000Z" };
+    const answer = { id: "a-1", role: "assistant" as const, text: "One change to check.", createdAt: "2026-11-18T09:00:02.000Z" };
+    expect(render([sent, answer], null)).not.toContain("What kind of update is this?");
+    expect(render([sent], null)).toContain("What kind of update is this?");
+    expect(render([sent, answer], "The assistant is unavailable right now.")).toContain("The assistant is unavailable right now.");
+  });
+
   it("renders one card when the assistant returns the same task view twice", () => {
     const firstDisplay: ProposedOperation = { op: "display_pending_tasks", statement: "Show.", enabled: false };
     const secondDisplay: ProposedOperation = { op: "display_pending_tasks", statement: "Show again.", enabled: false };
@@ -90,7 +105,8 @@ describe("ProgressComposer simplified chrome", () => {
     expect(markup).not.toContain("Continue the conversation below.");
     expect(markup).toContain("chat-welcome-hero");
     expect(markup).toContain("David");
-    expect(markup).not.toContain("chat-mascot-mark");
+    // Otto introduces himself once in the thread; the header keeps his mark.
+    expect(markup.split("</header>")[1]).not.toContain("chat-mascot-mark");
   });
 
   it("keeps the thread and composer in the shared bounded edge frame", () => {
@@ -106,9 +122,17 @@ describe("ProgressComposer simplified chrome", () => {
           mode: "employee", employeeAvailable: true, adminAvailable: true, onSwitch: noop,
         }),
       }));
-      const header = markup.match(/<header class="workos-chat-head">(.*?)<\/header>/s)?.[1];
+      const header = markup.match(/<header class="otto-bar[^"]*"[^>]*>(.*?)<\/header>/s)?.[1];
       expect(header).toContain('aria-haspopup="menu"');
       expect(header).toContain("Employee");
+    }
+  });
+
+  it("calls Otto's first tab Chat on and off shift, as every other window does", () => {
+    for (const mode of ["progress", "agenda"] as const) {
+      const markup = renderToStaticMarkup(createElement(ProgressComposer, { ...base, mode }));
+      const tabs = [...markup.matchAll(/role="tab"[^>]*>(.*?)<\/button>/gs)].map(([, inner]) => inner!.split(/<[^>]*>/).join(""));
+      expect(tabs).toEqual(["Chat", "Recaps"]);
     }
   });
 
@@ -129,7 +153,7 @@ describe("ProgressComposer simplified chrome", () => {
 
   it("still surfaces the due state when an update is required", () => {
     const markup = renderToStaticMarkup(createElement(ProgressComposer, { ...base, required: true }));
-    expect(markup).toContain("An update is due");
+    expect(markup.match(/<header.*?<\/header>/s)?.[0]).toContain("Update due");
   });
 
   it("shows the live thinking trace while the interpretation is loading", () => {
@@ -169,15 +193,21 @@ describe("ProgressComposer focus panel goal card", () => {
     onClassify: noop, onApplyGoal: noop,
   };
 
-  it("shows the editor with an explicit Apply goal when no goal is set", () => {
+  it("shows the editor with an explicit Apply focus when no goal is set", () => {
     const markup = renderToStaticMarkup(createElement(ProgressComposer, { ...focusBase }));
     expect(markup).toContain("daily-focus-input");
-    expect(markup).toContain("Apply goal");
+    expect(markup).toContain("Apply focus");
     expect(markup).not.toContain("goal-card");
     expect(markup).not.toContain(">Apply<");
     // The empty "Optional context · Saved" line no longer sits above Today's focus.
     expect(markup).not.toContain("Optional context");
     expect(markup).not.toContain("workos-chat-sub");
+  });
+
+  it("shows the message field on Update and never on Recaps", () => {
+    const field = "progress-input-shell";
+    expect(renderToStaticMarkup(createElement(ProgressComposer, { ...focusBase }))).not.toContain(field);
+    expect(renderToStaticMarkup(createElement(ProgressComposer, { ...focusBase, panel: "update" as const }))).toContain(field);
   });
 
   it("renders the in-window next-steps toast while Recaps is open", () => {
@@ -249,7 +279,7 @@ describe("ProgressComposer focus panel goal card", () => {
     expect(markup).toContain("Edit today’s focus");
     expect(markup).toContain("Ship the focus card.");
     expect(markup).not.toContain("daily-focus-input");
-    expect(markup).not.toContain("Apply goal");
+    expect(markup).not.toContain("Apply focus");
   });
 
   it("keeps the Focus panel in the shared scroll region so the goal and activity scroll under the edge fade", () => {
@@ -264,7 +294,7 @@ describe("ProgressComposer focus panel goal card", () => {
     const empty = renderToStaticMarkup(createElement(ProgressComposer, { ...focusBase, goalSuggestion: suggestion }));
     expect(empty).toContain("Suggested from today’s tasks");
     expect(empty).toContain("Use suggestion");
-    expect(empty).toContain("Apply goal");
+    expect(empty).toContain("Apply focus");
     const set = renderToStaticMarkup(createElement(ProgressComposer, { ...focusBase, goal: "Ship the focus card.", goalSuggestion: suggestion }));
     expect(set).not.toContain("Suggested from today’s tasks");
   });
@@ -276,7 +306,7 @@ describe("ProgressComposer focus panel goal card", () => {
       saveState: "offline" as const,
       onRetryGoalSave: noop,
     }));
-    expect(markup).toContain("Retry saving the goal");
+    expect(markup).toContain("Retry saving today’s focus");
     expect(markup).toContain("Queued offline");
   });
 

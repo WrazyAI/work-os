@@ -19,8 +19,9 @@ reopening starts on home instead of the last page.
   last chosen mode.
 - Closing the window hides it to the tray and counts as closing the app: it
   returns to home, in the last chosen mode, while out of sight. It keeps the
-  page when something is unfinished: an open panel or dialog, a changed field
-  that still holds its value, unsaved profile changes, work in progress, a
+  page when something is unfinished: a setup or welcome still playing, an open
+  panel or dialog, a changed field that still holds its value, an unsent review
+  note, unsaved profile changes, work in progress, a
   pending approval, or audio playing or recording. Minimizing changes nothing.
 - Only a deliberate switch (sidebar, title-bar menu, page header, Otto's view
   switch) changes the saved mode. Reminders and record links never do.

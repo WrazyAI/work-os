@@ -1,5 +1,7 @@
 # Admin People design review
 
+> Superseded for the directory and record by [the shipped People index](admin-people-index.md). [Concerns](admin-people-concerns.md) shipped after it. Those previews were removed. The rest of this page is the original review.
+
 ## Baseline and direction
 
 At c1a75565 the eight-person roster fills 2,645px at 390px. A record takes 2,427px on desktop and 3,822px on a phone. Account mappings and write controls come before the current workday. The roster can show an Engineering role while its own Unmapped filter selects that person. The preview only seeds some concern query keys, so typing a name can drop the list.

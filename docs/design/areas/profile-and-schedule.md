@@ -24,6 +24,15 @@ and control rules also apply when that form is hosted in an existing modal.
 The web Settings page keeps its own grouped layout; the work-arrangement
 contract below applies across surfaces.
 
+- **Portrait, photo, or initials.** **Design portrait** opens the person's own
+  [portrait editor](../admin/settings.md#members-and-portrait-studio) in place of
+  the form, and keeps everything typed in the form. An administrator can also
+  draw one for them. With a portrait or a photo, **Show in Work OS** offers each
+  picture that exists, plus **Initials**, as radio cards with the real picture.
+  Until the person chooses, the portrait shows, then the photo, then initials. A
+  new upload preselects Photo in the draft; nothing changes until **Save
+  changes**. Removing the photo ends a Photo choice. Coworkers see an uploaded
+  photo when there is no portrait, and the page says so before the upload.
 - **Work profile signals.** Responsibilities, Outputs, and Evidence sources are
   picked, never typed. Each group lists its picked signals as solid green pills
   with one remove control, the selected work scope's remaining suggestions as

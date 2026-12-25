@@ -26,67 +26,17 @@ function renderPage(page: ReactElement) {
   );
 }
 
-/** The card that owns a title, sliced out of the page markup. */
-function cardOf(markup: string, title: string) {
-  const at = markup.indexOf(title);
-  expect(at, `card title not found: ${title}`).toBeGreaterThan(-1);
-  const start = markup.lastIndexOf("<section", at);
-  const end = markup.indexOf("</section>", at);
-  expect(start).toBeGreaterThan(-1);
-  expect(end).toBeGreaterThan(start);
-  return markup.slice(start, end);
-}
-
-/** The card's first row: its title marker up to the controls band it leads. */
-function titleRow(card: string) {
-  const start = card.indexOf("admin-card-title");
-  const end = card.indexOf("admin-card-controls");
-  expect(start).toBeGreaterThan(-1);
-  expect(end).toBeGreaterThan(start);
-  return card.slice(start, end);
-}
-
-/** The card's controls band: its controls marker up to the body it precedes. */
-function controlsBand(card: string) {
-  const start = card.indexOf("admin-card-controls");
-  const end = card.indexOf("admin-card-body");
-  expect(start).toBeGreaterThan(-1);
-  expect(end).toBeGreaterThan(start);
-  return card.slice(start, end);
-}
-
-function expectCleanTitleRow(card: string, title: string) {
-  const row = titleRow(card);
-  expect(row).toContain(title);
-  // These pages keep filters and extra controls off the title row; the Tasks
-  // record is the documented exception with one primary Add task action.
-  expect(row).not.toMatch(/<(button|input|select|textarea)\b/);
-  expect(row).not.toContain('role="group"');
-  expect(row).not.toContain('role="button"');
-  expect(row).not.toContain('role="tablist"');
-}
-
 describe("administration page headers", () => {
-  it("keeps the review queue's title row text-only and its tabs, range cone, and people on one controls row", () => {
+  it("keeps the review queue's views, range, people and drafting in one toolbar above its days", () => {
     const markup = renderPage(createElement(ReviewPage, {}));
-    const card = cardOf(markup, "Review queue");
-    expectCleanTitleRow(card, "Review queue");
-    const controls = controlsBand(card);
-    expect(controls).toContain('aria-label="Report status"');
-    expect(controls).toContain('aria-label="Filter by person"');
-    // One controls row now: the status views first, the range filter cone
-    // next to them, the person filter after (right-aligned while there is
-    // room). The range names itself on the icon button and in the popup the
-    // button opens; no visible range text rides the row.
-    const rows = controls.split('class="admin-controls"').slice(1);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].indexOf('aria-label="Report status"')).toBeLessThan(rows[0].indexOf("admin-range-button"));
-    expect(rows[0].indexOf("admin-range-button")).toBeLessThan(rows[0].indexOf('aria-label="Filter by person"'));
-    expect(rows[0]).toContain('class="admin-controls-group is-range"');
-    expect(rows[0]).toContain('class="admin-controls-group is-end"');
-    expect(rows[0]).toContain(`aria-label="Filter reports by date range: ${formatWorkOsFullDate(isoDaysAgo(30))} – ${formatWorkOsFullDate(todayIso())}"`);
-    expect(controls).not.toContain('aria-label="Reports from date"');
-    expect(controls).not.toContain(`>${formatWorkOsFullDate(isoDaysAgo(30))} – ${formatWorkOsFullDate(todayIso())}<`);
+    const toolbar = markup.slice(markup.indexOf('class="db-tools"'), markup.indexOf('class="db-book"'));
+    const positions = ['aria-label="Report status"', "admin-range-button", 'aria-label="Filter by person: All people"', 'aria-label="Draft report"', 'aria-label="Report day"']
+      .map((needle) => toolbar.indexOf(needle));
+    for (const position of positions) expect(position).toBeGreaterThan(-1);
+    expect(positions).toEqual([...positions].sort((left, right) => left - right));
+    expect(toolbar).toContain(`aria-label="Filter reports by date range: ${formatWorkOsFullDate(isoDaysAgo(30))} – ${formatWorkOsFullDate(todayIso())}"`);
+    // The range opens in its own popup; its calendars never sit in the row.
+    expect(toolbar).not.toContain('aria-label="Reports from date"');
   });
 
   it("keeps the docket's views, search, filters and sort in one toolbar, with Add task beside the layout switch", () => {
@@ -105,63 +55,38 @@ describe("administration page headers", () => {
     expect(markup).not.toContain('class="dk-week"');
   });
 
-  it("keeps the roster's search, role, and attendance filters grouped under the title", () => {
+  it("keeps the People search, role and attendance filters above the team index", () => {
     const markup = renderPage(createElement(PeoplePage, {}));
-    const card = cardOf(markup, "Roster");
-    expectCleanTitleRow(card, "Roster");
-    const controls = controlsBand(card);
-    expect(controls).toContain('aria-label="Search people"');
-    expect(controls).toContain('aria-label="Filter by role profile"');
-    expect(controls).toContain('aria-label="Filter by attendance"');
-    // One row, filters before the attendance views.
-    expect(controls.split('class="admin-controls"').slice(1)).toHaveLength(1);
-    expect(controls.indexOf('aria-label="Search people"')).toBeLessThan(controls.indexOf('aria-label="Filter by attendance"'));
+    const order = ['aria-label="Search people"', 'aria-label="Filter by role profile: All roles"', 'aria-label="Filter by attendance"', 'aria-label="Choose a teammate"'].map((label) => markup.indexOf(label));
+    expect(order.every((at) => at > -1)).toBe(true);
+    expect(order).toEqual([...order].sort((left, right) => left - right));
   });
 
-  it("gives the insights control room one toolbar for range and person and one matrix measure strip", () => {
+  it("gives Insights one toolbar for section, range and employee, and one measure strip for its team grid", () => {
     const markup = renderPage(createElement(InsightsPage, {}));
-    expect(markup).toContain("Control room");
-    expect(markup).toContain("People × days");
-    expect(markup).toContain('aria-label="Insight range"');
-    expect(markup).toContain('aria-label="Filter insights by person"');
-    expect(markup).toContain('aria-label="Matrix measure"');
-    for (const label of ["Session time", "Completed tasks", "Check-ins", "Evidence"]) expect(markup).toContain(label);
-    expect(markup).toContain("Session time runs clock-in to clock-out");
-    expect(markup).toContain("24 on time · 3 late");
-    expect(markup).toContain("Completed tasks on time: 89%");
+    for (const label of ["Insights", "Range", "Employee: Everyone", "Measure", "Team activity measure"]) expect(markup.split(`aria-label="${label}"`), label).toHaveLength(2);
+    expect(markup.indexOf('aria-label="Range"')).toBeLessThan(markup.indexOf('aria-label="Measure"'));
+    expect(markup.indexOf('aria-label="Measure"')).toBeLessThan(markup.indexOf('aria-label="Team activity measure"'));
+    for (const label of ["Session time", "Tasks completed", "Check-ins", "Reports submitted", "Evidence"]) expect(markup).toContain(label);
+    expect(markup).toContain("Clock-in to clock-out, without pauses.");
+    expect(markup).toContain("3 late");
+    expect(markup).not.toMatch(/Control room|Outcomes|Output records/);
   });
 
-  it("keeps the hybrid view switch at the top, above the record filters", () => {
+  it("keeps the evidence sections above the record filters", () => {
     const markup = renderPage(createElement(EvidencePage, {}));
-    expect(markup).toContain('class="evidence-viewbar"');
-    expect(markup).toContain('class="evidence-view-toggle"');
-    expect(markup).toContain("Record");
-    expect(markup).toContain("Coverage");
-    expect(markup).toContain('aria-label="Evidence from date"');
-    expect(markup).toContain('aria-label="Evidence to date"');
-    expect(markup).toContain('aria-label="Person"');
-    expect(markup).toContain('aria-label="Source"');
-    expect(markup).toContain("Disputed only");
-    const toggle = markup.indexOf('class="evidence-view-toggle"');
-    const from = markup.indexOf('aria-label="Evidence from date"');
-    const query = markup.indexOf('class="evidence-query"');
-    expect(toggle).toBeGreaterThan(-1);
-    expect(from).toBeGreaterThan(toggle);
-    expect(query).toBeGreaterThan(from);
+    const order = ['aria-label="Evidence sections"', 'aria-label="Show records as"', 'aria-label="Filter evidence"', 'aria-label="Evidence kind"', 'aria-label="Records"'].map((label) => markup.indexOf(label));
+    expect(order.every((at) => at > -1)).toBe(true);
+    expect(order).toEqual([...order].sort((left, right) => left - right));
+    for (const section of ["Records", "Coverage", "Recaps", "Connections", "List", "By person", "Disputed only"]) expect(markup).toContain(section);
+    for (const label of ["Search evidence\"", "Employee: All people", "Source: All sources"]) expect(markup).toContain(`aria-label="${label}`);
+    expect(markup).toContain('aria-label="Dates: ');
   });
 
-  it("keeps the card pages' controls out of the title action slot and the evidence controls in their own bar", () => {
-    for (const page of ["ReviewPage", "PeoplePage"]) {
-      const source = readText(resolve(root, `src/admin/${page}.tsx`));
-      expect(source, page).toContain("controls={");
-      expect(source, page).toMatch(/<AdminControls[\s>]/);
-      expect(source, page).toContain("<AdminControlsGroup");
-      expect(source, page).not.toContain('className="admin-toolbar"');
-    }
+  it("keeps the evidence controls in their own bar", () => {
     const evidence = readText(resolve(root, "src/admin/EvidencePage.tsx"));
     expect(evidence).not.toContain("controls={");
-    expect(evidence).toContain("evidence-viewbar");
-    expect(readText(resolve(root, "src/admin/EvidenceRecordView.tsx"))).toContain("evidence-query");
+    expect(evidence).toContain("<EvidenceToolbar");
   });
 
   it("keeps the overview and the settings page quiet", () => {

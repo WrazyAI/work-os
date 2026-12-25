@@ -438,23 +438,22 @@
   color: #5b8f2e;
 }/* Floating selection annotator + annotation review card */.selection-annotator {
   position: fixed;
-  z-index: 70;
+  z-index: 1200;
   display: grid;
   gap: 8px;
   width: 344px;
   padding: 12px;
-  border: 1px solid #d8dcd2;
-  border-radius: 13px;
-  background: #ffffff;
-  box-shadow: 0 18px 44px rgba(18, 27, 17, 0.18);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--pt-raised);
+  box-shadow: 0 18px 44px rgba(12, 14, 9, .26);
   animation: annotation-pop-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }.selection-annotator-quote {
   display: -webkit-box;
   overflow: hidden;
   color: var(--muted);
-  font-size: 10.5px;
-  font-style: italic;
-  line-height: 1.4;
+  font-size: 12px;
+    line-height: 1.4;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -468,9 +467,9 @@
   min-height: 34px;
   max-height: 96px;
   padding: 7px 10px;
-  border: 1px solid #cfd5c9;
+  border: 1px solid var(--line-strong);
   border-radius: 9px;
-  background: #fff;
+  background: transparent;
   color: var(--ink);
   font: inherit;
   font-size: 12.5px;
@@ -478,8 +477,8 @@
   resize: none;
 }.selection-annotator-row textarea:focus {
   outline: none;
-  border-color: var(--signal-strong);
-  box-shadow: 0 0 0 3px rgba(124, 201, 54, 0.22);
+  border-color: var(--pt-focus);
+  box-shadow: 0 0 0 1px var(--pt-focus);
 }.selection-annotator-save,
 .selection-annotator-cancel {
   display: grid;
@@ -490,31 +489,31 @@
   border-radius: 9px;
   cursor: pointer;
 }.selection-annotator-save {
-  border: 1px solid #a6e852;
-  background: var(--signal);
-  color: #141611;
+  border: 1px solid var(--pt-ticket-ink);
+  background: var(--pt-ticket);
+  color: var(--pt-ticket-ink);
 }.selection-annotator-save:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }.selection-annotator-cancel {
   border: 1px solid var(--line);
-  background: #fff;
+  background: transparent;
   color: var(--muted);
 }.selection-annotator-cancel:hover {
   color: var(--ink);
 }.annotation-popover {
   position: fixed;
-  z-index: 71;
+  z-index: 1201;
   display: grid;
   gap: 2px;
   width: 328px;
   max-height: 340px;
   overflow-y: auto;
   padding: 6px;
-  border: 1px solid #d8dcd2;
-  border-radius: 13px;
-  background: #ffffff;
-  box-shadow: 0 18px 44px rgba(18, 27, 17, 0.18);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--pt-raised);
+  box-shadow: 0 18px 44px rgba(12, 14, 9, .26);
   animation: annotation-pop-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }.annotation-entry {
   display: grid;
@@ -524,9 +523,8 @@
   border-top: 1px solid var(--line);
 }.annotation-quote {
   color: var(--muted);
-  font-size: 10.5px;
-  font-style: italic;
-  line-height: 1.4;
+  font-size: 12px;
+    line-height: 1.4;
   overflow-wrap: anywhere;
 }.annotation-comment {
   margin: 0;
@@ -535,9 +533,9 @@
 }.annotation-popover textarea {
   min-height: 56px;
   padding: 7px 9px;
-  border: 1px solid #cfd5c9;
+  border: 1px solid var(--line-strong);
   border-radius: 9px;
-  background: #fff;
+  background: transparent;
   color: var(--ink);
   font: inherit;
   font-size: 12.5px;
@@ -545,8 +543,8 @@
   resize: vertical;
 }.annotation-popover textarea:focus {
   outline: none;
-  border-color: var(--signal-strong);
-  box-shadow: 0 0 0 3px rgba(124, 201, 54, 0.22);
+  border-color: var(--pt-focus);
+  box-shadow: 0 0 0 1px var(--pt-focus);
 }.annotation-actions {
   display: flex;
   gap: 6px;
@@ -558,19 +556,19 @@
   padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: transparent;
   color: var(--ink);
   font-size: 11.5px;
   font-weight: 650;
   cursor: pointer;
 }.annotation-actions button.primary {
-  border-color: #a6e852;
-  background: var(--signal);
-  color: #141611;
+  border-color: var(--pt-ticket-ink);
+  background: var(--pt-ticket);
+  color: var(--pt-ticket-ink);
 }.annotation-actions button.danger {
-  border-color: #ecd0ca;
-  background: #fff5f3;
-  color: #a33d35;
+  border-color: transparent;
+  background: var(--pt-danger-soft);
+  color: var(--pt-danger-text);
 }.annotation-actions button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -578,8 +576,9 @@
   cursor: pointer;
 }.planning-annotation-mark:hover,
 .planning-annotation-mark:focus-visible {
-  background: #d9f0bd;
-  outline: none;
+  background: var(--pt-ticket, #d2fc64);
+  color: var(--pt-ticket-ink, #171914);
+  outline: 2px solid currentColor;
 }@keyframes annotation-pop-in {
   from {
     opacity: 0;
@@ -840,9 +839,8 @@
    counts stay truthful and the escape hatch is always visible. */.eod-screenshot-preparing { display: flex; align-items: center; gap: 10px; margin: 12px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }.eod-screenshot-preparing > span { display: grid; gap: 2px; flex: 1; min-width: 0; }.eod-screenshot-preparing strong { font-size: 12px; }.eod-screenshot-preparing small { color: var(--muted); font-size: 11px; }.eod-screenshot-preparing button { flex: none; }@media (prefers-reduced-motion: reduce) {
   .eod-shot-skeleton { animation: none; background: var(--surface); }
   .eod-shot-modal,
-  .eod-shot-modal-panel,
-  .eod-shot-lightbox { animation: none; }
-}.eod-shot-unavailable { display: inline-grid; place-items: center; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); font-size: 9px; }.eod-shot-modal { position: fixed; inset: var(--app-frame-top, 0px) 0 0; z-index: 1100; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; padding: 24px; background: var(--scrim); overscroll-behavior: none; touch-action: pan-y; animation: modalFade 0.18s ease both; }.eod-shot-modal-panel { display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(760px, 100%); max-height: min(640px, 100%); border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: 0 30px 90px rgba(0, 0, 0, 0.38); overflow: hidden; touch-action: auto; animation: modalRise 0.24s ease both; }.eod-shot-modal-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }.eod-shot-modal-panel > header strong { font-size: 12px; }.eod-shot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(128px, 100%), 1fr)); gap: 10px; padding: 14px; overflow-y: auto; overflow-x: clip; }.eod-shot-grid-item { display: grid; gap: 5px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 9px; text-align: left; cursor: zoom-in; }.eod-shot-grid-item > span { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; font-variant-numeric: tabular-nums; }.eod-shot-grid-item > span small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.eod-shot-grid-image, .eod-shot-tile-image, .eod-shot-thumb { display: block; max-width: 100%; }.eod-shot-grid-image { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }.eod-shot-lightbox { position: fixed; inset: var(--app-frame-top, 0px) 0 0; z-index: 1200; display: grid; place-items: center; padding: 48px 24px; /* The photo and its caption sit straight on this tint, so it is darker than --scrim. */ background: rgba(8, 10, 8, 0.9); overscroll-behavior: none; touch-action: pan-y; animation: modalFade 0.18s ease both; }.eod-shot-lightbox figure { position: relative; display: grid; gap: 10px; width: min(880px, 100%); margin: 0; touch-action: auto; }.eod-shot-lightbox-image { width: 100%; max-height: min(72vh, 700px, calc(100vh - var(--app-frame-top, 0px) - 180px)); object-fit: contain; border-radius: 12px; background: #0c0e0c; }.eod-shot-lightbox figcaption { color: rgba(255, 255, 255, 0.82); font-size: 11px; line-height: 1.4; text-align: center; }.eod-shot-lightbox-nav { position: absolute; top: 50%; left: -52px; right: -52px; display: flex; justify-content: space-between; transform: translateY(-50%); pointer-events: none; }.eod-shot-lightbox-nav button { pointer-events: auto; }.eod-shot-lightbox-close { position: absolute; top: -40px; right: 0; }.eod-shot-lightbox .icon, .eod-shot-modal .icon { border-color: rgba(255, 255, 255, 0.24); background: rgba(255, 255, 255, 0.12); color: #fff; }.eod-shot-modal .icon { border-color: var(--line); background: var(--surface); color: var(--ink); }.eod-shot-lightbox button:disabled { opacity: 0.35; }.eod-shot-unavailable.eod-shot-lightbox-image { min-height: 220px; color: rgba(255, 255, 255, 0.7); }.eod-screenshot-unavailable { margin: 0 22px 18px; color: var(--muted); font-size: 10px; line-height: 1.45; }.eod-loading { gap: 14px; }.eod-loading-status { display: flex; align-items: flex-start; gap: 12px; color: var(--ink); }.eod-loading-status > div { display: grid; gap: 3px; min-width: 0; }.eod-loading-status strong { font-size: 15px; }.eod-loading-status small { color: var(--muted); font-size: 11px; line-height: 1.45; }.eod-loading-progress { font-variant-numeric: tabular-nums; }.eod-loading-skeleton { display: grid; gap: 10px; padding: 4px 0 2px; }.eod-loading-line { display: block; height: 11px; border-radius: 6px; }.eod-loading-line.is-heading { height: 15px; width: min(240px, 60%); }.eod-loading-line.is-short { width: min(420px, 78%); }.eod-loading-line.is-tiny { width: min(280px, 46%); }.eod-loading-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 12px; border-top: 1px solid var(--line); }.eod-loading-footer small { color: var(--muted); font-size: 10px; line-height: 1.45; }.eod-shot-hour-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 9px; align-items: center; width: 100%; padding: 5px; border: 1px solid transparent; border-radius: 8px; color: inherit; font-size: 10px; line-height: 1.4; }.eod-shot-hour-row.no-thumb { grid-template-columns: minmax(0, 1fr); }.eod-loom { margin: 0 22px 14px; }.eod-loom-toggle { display: inline-flex; align-items: center; gap: 7px; border: 1px dashed var(--line); border-radius: 9px; background: transparent; color: var(--muted); padding: 7px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }.eod-loom-toggle.active { border-style: solid; border-color: var(--signal-strong); color: var(--ink); background: var(--surface-raised); }.eod-loom-panel { display: grid; gap: 8px; margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-raised); }.eod-loom-hint { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.45; }.eod-loom-row { display: flex; gap: 8px; align-items: stretch; }.eod-loom-row input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--inset); color: var(--ink); padding: 8px 10px; font: 400 12px Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }.eod-loom-row button { border: 1px solid var(--signal-strong); border-radius: 9px; background: transparent; color: var(--ink); padding: 0 12px; font-size: 11px; font-weight: 600; cursor: pointer; }.eod-loom-row button:disabled { opacity: 0.45; cursor: not-allowed; }.eod-loom-panel textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--inset); color: var(--ink); padding: 8px 10px; font: 400 12px/1.5 Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; resize: vertical; }.eod-loom-readback { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.45; }.eod-loom-readback.is-warning { color: var(--warning-ink); }.eod-loom-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }.eod-loom-actions small { color: var(--muted); font-size: 9px; line-height: 1.4; }.eod-loom-error { margin: 0; color: var(--warning-ink); font-size: 10px; line-height: 1.45; }.progress-input-shell.has-loom { flex-direction: column; align-items: stretch; }.loom-attach { display: grid; gap: 6px; width: 100%; margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-raised); }.loom-attach header { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ink); font-size: 11px; font-weight: 700; }.loom-attach header span { display: inline-flex; align-items: center; gap: 6px; }.loom-attach header span svg { color: var(--signal-deep); }.loom-attach header button { display: grid; place-items: center; border: none; background: transparent; color: var(--muted); cursor: pointer; }.loom-attach input, .loom-attach textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--inset); color: var(--ink); padding: 8px 10px; font: 400 12px/1.5 Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; resize: vertical; }.loom-attach small { color: var(--muted); font-size: 10px; line-height: 1.45; }.focus-dock-button.active { border-color: var(--signal-strong); background: var(--surface-raised); color: var(--ink); }.eod-report {
+  .eod-shot-modal-panel { animation: none; }
+}.eod-shot-unavailable { display: inline-grid; place-items: center; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); font-size: 9px; }.eod-shot-modal { position: fixed; inset: var(--app-frame-top, 0px) 0 0; z-index: 1100; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; padding: 24px; background: var(--scrim); overscroll-behavior: none; touch-action: pan-y; animation: modalFade 0.18s ease both; }.eod-shot-modal-panel { display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(760px, 100%); max-height: min(640px, 100%); border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: 0 30px 90px rgba(0, 0, 0, 0.38); overflow: hidden; touch-action: auto; animation: modalRise 0.24s ease both; }.eod-shot-modal-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }.eod-shot-modal-panel > header strong { font-size: 12px; }.eod-shot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(128px, 100%), 1fr)); gap: 10px; padding: 14px; overflow-y: auto; overflow-x: clip; }.eod-shot-grid-item { display: grid; gap: 5px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 9px; text-align: left; cursor: zoom-in; }.eod-shot-grid-item > span { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; font-variant-numeric: tabular-nums; }.eod-shot-grid-item > span small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.eod-shot-grid-image, .eod-shot-tile-image, .eod-shot-thumb { display: block; max-width: 100%; }.eod-shot-grid-image { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }.eod-shot-modal .icon { border-color: var(--line); background: var(--surface); color: var(--ink); }.eod-screenshot-unavailable { margin: 0 22px 18px; color: var(--muted); font-size: 10px; line-height: 1.45; }.eod-loading { gap: 14px; }.eod-loading-status { display: flex; align-items: flex-start; gap: 12px; color: var(--ink); }.eod-loading-status > div { display: grid; gap: 3px; min-width: 0; }.eod-loading-status strong { font-size: 15px; }.eod-loading-status small { color: var(--muted); font-size: 11px; line-height: 1.45; }.eod-loading-progress { font-variant-numeric: tabular-nums; }.eod-loading-skeleton { display: grid; gap: 10px; padding: 4px 0 2px; }.eod-loading-line { display: block; height: 11px; border-radius: 6px; }.eod-loading-line.is-heading { height: 15px; width: min(240px, 60%); }.eod-loading-line.is-short { width: min(420px, 78%); }.eod-loading-line.is-tiny { width: min(280px, 46%); }.eod-loading-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 12px; border-top: 1px solid var(--line); }.eod-loading-footer small { color: var(--muted); font-size: 10px; line-height: 1.45; }.eod-shot-hour-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 9px; align-items: center; width: 100%; padding: 5px; border: 1px solid transparent; border-radius: 8px; color: inherit; font-size: 10px; line-height: 1.4; }.eod-shot-hour-row.no-thumb { grid-template-columns: minmax(0, 1fr); }.eod-loom { margin: 0 22px 14px; }.eod-loom-toggle { display: inline-flex; align-items: center; gap: 7px; border: 1px dashed var(--line); border-radius: 9px; background: transparent; color: var(--muted); padding: 7px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }.eod-loom-toggle.active { border-style: solid; border-color: var(--signal-strong); color: var(--ink); background: var(--surface-raised); }.eod-loom-panel { display: grid; gap: 8px; margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-raised); }.eod-loom-hint { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.45; }.eod-loom-row { display: flex; gap: 8px; align-items: stretch; }.eod-loom-row input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--inset); color: var(--ink); padding: 8px 10px; font: 400 12px Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }.eod-loom-row button { border: 1px solid var(--signal-strong); border-radius: 9px; background: transparent; color: var(--ink); padding: 0 12px; font-size: 11px; font-weight: 600; cursor: pointer; }.eod-loom-row button:disabled { opacity: 0.45; cursor: not-allowed; }.eod-loom-panel textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--inset); color: var(--ink); padding: 8px 10px; font: 400 12px/1.5 Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; resize: vertical; }.eod-loom-readback { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.45; }.eod-loom-readback.is-warning { color: var(--warning-ink); }.eod-loom-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }.eod-loom-actions small { color: var(--muted); font-size: 9px; line-height: 1.4; }.eod-loom-error { margin: 0; color: var(--warning-ink); font-size: 10px; line-height: 1.45; }.progress-input-shell.has-loom { flex-direction: column; align-items: stretch; }.loom-attach { display: grid; gap: 6px; width: 100%; margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-raised); }.loom-attach header { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ink); font-size: 11px; font-weight: 700; }.loom-attach header span { display: inline-flex; align-items: center; gap: 6px; }.loom-attach header span svg { color: var(--signal-deep); }.loom-attach header button { display: grid; place-items: center; border: none; background: transparent; color: var(--muted); cursor: pointer; }.loom-attach input, .loom-attach textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--inset); color: var(--ink); padding: 8px 10px; font: 400 12px/1.5 Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; resize: vertical; }.loom-attach small { color: var(--muted); font-size: 10px; line-height: 1.45; }.focus-dock-button.active { border-color: var(--signal-strong); background: var(--surface-raised); color: var(--ink); }.eod-report {
   display: grid;
   gap: 8px;
 }.eod-report-head {
@@ -2046,184 +2044,7 @@
 }.eod-attention-pill:focus-visible {
   outline: 2px solid var(--signal-strong, #7cc936);
   outline-offset: 2px;
-}/* Batch task card: several tasks and steps, one decision. It borrows the plan
-   draft's document language (numbered entries, hairlines, an editable canvas)
-   because it shows the same kind of structured change, but it is its own card:
-   it files through the batches endpoint and approves in two steps. */.task-batch-card {
-  display: grid;
-  gap: 10px;
-  margin: 10px 0;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fdfdf9;
-}.task-batch-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}.task-batch-head > div:first-child { display: grid; gap: 2px; min-width: 0; }.task-batch-head small { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }.task-batch-head strong { font-size: 13px; }.task-batch-head-actions { display: flex; align-items: center; gap: 6px; }.task-batch-collapsed-mark { transform: rotate(-90deg); }.task-batch-hint { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }.task-batch-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-}.task-batch-list > li > article {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
-  padding: 11px 0;
-  border-top: 1px solid var(--line);
-}.task-batch-list > li:first-child > article { border-top: 0; padding-top: 2px; }.task-batch-list > li > article > div { display: grid; gap: 5px; min-width: 0; }.task-batch-list h3 { margin: 0; font-size: 12.5px; line-height: 1.35; }.task-batch-list p { margin: 0; color: #55584f; font-size: 11px; line-height: 1.5; }.task-batch-entry-head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  min-width: 0;
-}.task-batch-chip {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: #eceada;
-  color: #5f6358;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}.task-batch-outcome {
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}.task-batch-outcome.ok { background: #ddf6bf; color: #34591a; }.task-batch-outcome.pending { background: #f6e3b5; color: #6d4d0c; }.task-batch-outcome.failed { background: #f7d3cb; color: #8e3a2f; }.task-batch-title,
-.task-batch-description {
-  width: 100%;
-  border: 0;
-  border-bottom: 1px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  padding: 1px 0;
-  font: inherit;
-  color: inherit;
-  resize: vertical;
-}.task-batch-title { font-size: 12.5px; font-weight: 600; }.task-batch-description { font-size: 11px; line-height: 1.5; color: #55584f; }.task-batch-card.is-editing .task-batch-title:hover,
-.task-batch-card.is-editing .task-batch-description:hover { border-bottom-color: #d9d8cc; }.task-batch-card.is-editing .task-batch-title:focus,
-.task-batch-card.is-editing .task-batch-description:focus { border-bottom-color: var(--signal); outline: none; }.task-batch-card.is-editing .task-batch-title:focus-visible,
-.task-batch-card.is-editing .task-batch-description:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }.task-batch-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--muted);
-  font-size: 10.5px;
-}.task-batch-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 10.5px;
-  color: var(--muted);
-}.task-batch-status select {
-  min-height: 30px;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #fff;
-  font-size: 10.5px;
-  color: var(--ink);
-}.task-batch-entry-message { color: #8e3a2f !important; }.task-batch-steps {
-  margin: 2px 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-}.task-batch-steps > li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px;
-  padding: 7px 0;
-  border-top: 1px solid #efeee4;
-}.task-batch-steps > li > div { display: grid; gap: 4px; min-width: 0; }.task-batch-steps strong { font-size: 11.5px; font-weight: 600; }.task-batch-step-mark { color: var(--muted); font-size: 11px; line-height: 1.4; }.task-batch-error {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  margin: 0;
-  padding: 9px 11px;
-  border: 1px solid #e6c7bd;
-  border-radius: 10px;
-  background: #fdf3ef;
-  color: #5f342c;
-  font-size: 11px;
-  line-height: 1.5;
-}.task-batch-details { font-size: 10.5px; color: var(--muted); }.task-batch-details summary { cursor: pointer; }.task-batch-details code { display: block; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #f2f1ea; font-size: 10px; overflow-wrap: anywhere; }.task-batch-foot {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}.task-batch-back-mark { transform: rotate(90deg); }.task-batch-foot button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  font-size: 11.5px;
-}.task-batch-foot button.primary {
-  border-color: #6ea32c;
-  background: #6ea32c;
-  color: #fff;
-  font-weight: 650;
-}.task-batch-foot button.secondary { background: #f0efe7; }.task-batch-foot button:disabled { opacity: 0.55; }.task-batch-card.is-filed { background: #fbfbf5; }@media (max-width: 560px) {
-  .task-batch-list > li > article { grid-template-columns: minmax(0, 1fr); }
-  .task-batch-list > li > article > b { display: none; }
-  .task-batch-foot { justify-content: stretch; }
-  .task-batch-foot button { flex: 1 1 auto; justify-content: center; }
-}@media (prefers-reduced-motion: reduce) {
-  .task-batch-collapsed-mark,
-  .task-batch-back-mark { transition: none; }
-}/* Destructive batches (archive, delete) take the danger tone: the edge, the
-   heading, and the confirm button all say the change removes work. */.task-batch-card.is-destructive {
-  border-color: #e6c7bd;
-  background: #fdf9f6;
-}.task-batch-card.is-destructive .task-batch-head small { color: #8e3a2f; }.task-batch-card.is-destructive .task-batch-foot button.primary {
-  border-color: #b04434;
-  background: #b04434;
-}.task-batch-card.is-destructive .task-batch-state { color: var(--tool-danger); }[data-workos-tool-surface="batch"].is-destructive summary { color: var(--tool-muted); }.task-batch-import {
-  display: grid;
-  gap: 4px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fff;
-}.task-batch-import p { margin: 0; font-size: 11.5px; }.task-batch-import-note { color: var(--muted); font-size: 10.5px; line-height: 1.5; }/* Batch entry pills: what each entry does — a new task or step, an edit, a
-   status move, or the tool's own verb. They replace the old generic
-   "Existing task" chip wherever a more specific label applies. */.task-batch-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: #eceada;
-  color: #5f6358;
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}.task-batch-pill.new { background: #ddf6bf; color: #34591a; }.task-batch-pill.edit { background: #e2ecf8; color: #2f4f74; }.task-batch-pill.status { background: #f0e6f9; color: #5c3b78; }.task-batch-pill.state { background: #e7e6dd; color: #4c4f45; }.task-batch-pill.tool { background: #f6e3b5; color: #6d4d0c; }/* A skipped item is deliberately quiet, never a failure and never a success. */.task-batch-outcome.skipped { background: #eceada; color: #5f6358; }.task-batch-receipt {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 650;
-  white-space: nowrap;
-}.task-batch-status-arrow {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 750;
-  line-height: 1;
-}/* Settled cards read as a record, not a form: the surface flattens, the heading
-   quiets, and nothing inside invites another action. */.task-batch-card.is-settled { background: #fbfbf5; }.task-batch-card.is-skipped { background: #f7f7f1; }.task-batch-card.is-settled .task-batch-head small { color: var(--muted); }
+}
 
 /* Structured EOD reading view
    The submitted employee report and the admin review use this hierarchy, not

@@ -20,9 +20,12 @@ import { ClearPrint, LedgerPrint } from "./DocketArt";
 import { formatDay, shiftDay, weekLabel, weekStart } from "./docketDates";
 import { WeekCalendar, type DayCount, type DocketLayout } from "./DocketWeek";
 import { PersonPrint } from "./DispatchArt";
+import { FilterField, FilterSheet, useCompactAdmin } from "./FilterSheet";
 import { Picker } from "./Picker";
+import { useCloseIfGone, useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { ActivityIntervalView } from "./types";
 import { AdminButton, cycleFocus, Notice } from "./ui";
+import { ScreenshotReel } from "../ScreenshotViewer";
 import "./docket.css";
 import "./recap-ledger.css";
 
@@ -108,14 +111,14 @@ function dateOnlyLabel(value: string | null | undefined): string {
   return new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
-function toneClass(recap: AdminRecapRow): string {
+export function toneClass(recap: AdminRecapRow): string {
   const key = adminRecapStatusKey(recap);
   return key === "awaiting" ? "tone-awaiting"
     : key === "auto" ? "tone-auto"
       : key === "amended" ? "tone-amended" : "tone-confirmed";
 }
 
-function toRecapRow(row: ActivityIntervalView & { personId: string; personName: string | null }): AdminRecapRow {
+export function toRecapRow(row: ActivityIntervalView & { personId: string; personName: string | null }): AdminRecapRow {
   return {
     id: row.id,
     personId: row.personId,
@@ -200,13 +203,16 @@ export type RecapLedgerViewProps = {
   onPrev?: () => void;
   onNext?: () => void;
   onRetry?: () => void;
+  /** Who is reading: only a recap of their own shows its pictures. */
+  viewerPersonId?: string;
 };
 
 /** Pure ledger and reading panel. The wrapper below owns fetching and selection. */
-export function RecapLedgerView({ rows, selected, today, filters, people, banner, hideRange = false, period, day = "", loading = false, error = null, stale = null, selectedLoading = false, selectedId = null, onFilters, onSelect, onClose, onDay, onPrev, onNext, onRetry }: RecapLedgerViewProps) {
+export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, filters, people, banner, hideRange = false, period, day = "", loading = false, error = null, stale = null, selectedLoading = false, selectedId = null, onFilters, onSelect, onClose, onDay, onPrev, onNext, onRetry }: RecapLedgerViewProps) {
   const visible = useMemo(() => rows.filter((row) => row.generationStatus === "ready" && adminRecapMatches(row, filters)), [rows, filters]);
   const groups = useMemo(() => groupAdminRecaps(visible), [visible]);
   const narrow = useNarrow();
+  const compact = useCompactAdmin();
   const panelRef = useRef<HTMLElement>(null);
   const over = narrow && !!selectedId;
   const filtersActive = Boolean(filters.search.trim() || filters.personId || filters.status !== "all" || (!hideRange && filters.range !== "30"));
@@ -231,7 +237,7 @@ export function RecapLedgerView({ rows, selected, today, filters, people, banner
       onKeyDown={(event) => { if (over && event.key === "Tab") cycleFocus(event.nativeEvent, panelRef.current); }}
     >
       {selected ? (
-        <RecapFolio recap={selected} today={today} onClose={onClose} onPrev={onPrev} onNext={onNext} />
+        <RecapFolio recap={selected} viewerPersonId={viewerPersonId} today={today} onClose={onClose} onPrev={onPrev} onNext={onNext} />
       ) : <>
         <header className="admin-recap-folio-head">
           <span />
@@ -250,26 +256,28 @@ export function RecapLedgerView({ rows, selected, today, filters, people, banner
   ) : narrow ? null : (
     <aside className="admin-recap-empty-panel" aria-label="Recap details">
       <h2>Select a recap</h2>
-      <p>Choose a recap from the ledger to see its evidence.</p>
+      <p>Choose a recap to see its evidence.</p>
     </aside>
   );
 
   return <>
     {banner}
-    <div className="dk-toolbar is-recaps" role="search" aria-label="Filter recaps">
+    <div className={`dk-toolbar is-recaps${compact ? " is-compact" : ""}`} role="search" aria-label="Filter recaps">
       <label className="dk-search">
         <Search size={16} aria-hidden />
         <input type="search" value={filters.search} onChange={(event) => onFilters({ search: event.target.value })} placeholder="Search recaps" aria-label="Search recaps" autoComplete="off" />
       </label>
-      <Picker
+      <FilterSheet compact={compact} count={[filters.personId, filters.status !== "all", !hideRange && filters.range !== "30"].filter(Boolean).length} onClear={clearFilters}>
+      <FilterField label="Person"><Picker
         ariaLabel="Filter recaps by person"
         searchLabel="Find a person"
         value={filters.personId}
         options={[{ value: "", label: "All people" }, ...people.map((person) => ({ value: person.id, label: person.name, lead: <PersonPrint personId={person.id} name={person.name} /> }))]}
         onChange={(personId) => onFilters({ personId })}
-      />
-      <Picker ariaLabel="Filter recaps by status" value={filters.status} className={filters.status === "all" ? "is-default" : undefined} options={STATUS_OPTIONS} onChange={(status) => onFilters({ status })} />
-      {hideRange ? null : <Picker ariaLabel="Recap date range" align="right" value={filters.range} className={filters.range === "30" ? "is-default" : undefined} options={RANGE_OPTIONS} onChange={(range) => onFilters({ range })} />}
+      /></FilterField>
+      <FilterField label="Status"><Picker ariaLabel="Filter recaps by status" value={filters.status} className={filters.status === "all" ? "is-default" : undefined} options={STATUS_OPTIONS} onChange={(status) => onFilters({ status })} /></FilterField>
+      {hideRange ? null : <FilterField label="Dates"><Picker ariaLabel="Recap date range" align="right" value={filters.range} className={filters.range === "30" ? "is-default" : undefined} options={RANGE_OPTIONS} onChange={(range) => onFilters({ range })} /></FilterField>}
+      </FilterSheet>
     </div>
 
     {loading || error ? null : (
@@ -344,7 +352,7 @@ export function RecapLedgerView({ rows, selected, today, filters, people, banner
   </>;
 }
 
-function EvidenceLine({ recap }: { recap: AdminRecapRow }) {
+export function EvidenceLine({ recap }: { recap: AdminRecapRow }) {
   const counts = adminRecapEvidenceCounts(recap);
   if (!counts.total) return null;
   return (
@@ -356,13 +364,34 @@ function EvidenceLine({ recap }: { recap: AdminRecapRow }) {
   );
 }
 
-function RecapFolio({ recap, today, onClose, onPrev, onNext }: {
+function RecapFolio({ recap, viewerPersonId, today, onClose, onPrev, onNext }: {
   recap: AdminRecapRow;
+  viewerPersonId: string;
   today: string;
   onClose: () => void;
   onPrev?: () => void;
   onNext?: () => void;
 }) {
+  return (
+    <>
+      <header className="admin-recap-folio-head">
+        <div>
+          <button type="button" className="admin-recap-icon-button" aria-label="Previous recap" title="Previous recap" disabled={!onPrev} onClick={onPrev}><ChevronLeft size={17} aria-hidden /></button>
+          <button type="button" className="admin-recap-icon-button" aria-label="Next recap" title="Next recap" disabled={!onNext} onClick={onNext}><ChevronRight size={17} aria-hidden /></button>
+        </div>
+        <span>{adminRecapDayLabel(adminRecapDayKey(recap), today)}</span>
+        <button type="button" className="admin-recap-icon-button" aria-label="Close recap details" title="Close recap details" onClick={onClose}><X size={17} aria-hidden /></button>
+      </header>
+      <RecapReading key={recap.id} recap={recap} pictures={viewerPersonId && recap.personId === viewerPersonId ? "own" : "withheld"} />
+    </>
+  );
+}
+
+/** Everything a recap records, in reading order. Evidence sets its headline on
+ * a printed cover; Tasks & Recaps reads it as plain text and, on the reader's
+ * own recap, shows the pictures. A teammate's keep their descriptions: Evidence
+ * is where one is opened, for a disputed or flagged record and with a reason. */
+export function RecapReading({ recap, cover, pictures }: { recap: AdminRecapRow; cover?: ReactNode; pictures?: "own" | "withheld" }) {
   const frames = recap.evidence ?? [];
   const recorded = recap.recordedActivity ?? [];
   const github = recorded.filter((entry) => entry.source !== "ghl");
@@ -377,100 +406,100 @@ function RecapFolio({ recap, today, onClose, onPrev, onNext }: {
   if (recap.generatedAt) provenance.push(["Generated", fullStamp(recap.generatedAt, recap.timezone)]);
   if (coverage) provenance.push(["Coverage", coverage]);
   if (recap.reviewSource === "payroll_auto" && recap.payrollDate) provenance.push(["Payroll approval", dateOnlyLabel(recap.payrollDate)]);
-  if (recap.evidenceExpired) provenance.push(["Retention", "Screenshots expired after 30 days; the recap text is kept."]);
+  if (recap.evidenceExpired) provenance.push(["Screenshots", "Deleted after 30 days; the recap text is kept."]);
 
   return (
-    <>
-      <header className="admin-recap-folio-head">
-        <div>
-          <button type="button" className="admin-recap-icon-button" aria-label="Previous recap" title="Previous recap" disabled={!onPrev} onClick={onPrev}><ChevronLeft size={17} aria-hidden /></button>
-          <button type="button" className="admin-recap-icon-button" aria-label="Next recap" title="Next recap" disabled={!onNext} onClick={onNext}><ChevronRight size={17} aria-hidden /></button>
-        </div>
-        <span>{adminRecapDayLabel(adminRecapDayKey(recap), today)}</span>
-        <button type="button" className="admin-recap-icon-button" aria-label="Close recap details" title="Close recap details" onClick={onClose}><X size={17} aria-hidden /></button>
-      </header>
-      <div className="admin-recap-folio-body">
-        <div className="admin-recap-folio-person">
-          <PersonPrint personId={recap.personId ?? ""} name={recap.personName ?? "Unmapped person"} />
-          <span><b className="admin-recap-person">{recap.personName ?? "Unmapped person"}</b><small>{recap.label}{recap.timezone ? ` · ${recap.timezone.replaceAll("_", " ")}` : ""}</small></span>
-          <span className={`admin-recap-status ${toneClass(recap)}`}>{adminRecapStatusLabel(recap)}</span>
-        </div>
-        {notReady ? (
-          <p className="admin-recap-folio-detail" role="status">
-            {recap.failureReason || (recap.generationStatus === "preparing" ? "This recap is still being prepared." : "This recap is not ready yet.")}
-          </p>
-        ) : (
-          <>
-            <h2 className="admin-recap-folio-headline">{recap.headline ?? "No headline recorded"}</h2>
-            {recap.detail ? <p className="admin-recap-folio-detail">{recap.detail}</p> : null}
-            {activities.length ? (
-              <ul className="admin-recap-activities" aria-label="Observed activity">
-                {activities.map((activity, index) => <li key={`${index}-${activity.slice(0, 24)}`}>{activity}</li>)}
-              </ul>
-            ) : null}
-            {workflow.length > 1 ? <p className="admin-recap-meta-line"><strong>Flow</strong> · {workflow.join(" → ")}</p> : null}
-            {recap.employeeFeedback ? (
-              <div className="admin-recap-correction">
-                <strong>Employee correction</strong>
-                <p>{recap.employeeFeedback}</p>
-              </div>
-            ) : null}
-            {uncertainties.length ? (
-              <div className="admin-recap-gaps">
-                <strong>Gaps noted</strong>
-                <ul>{uncertainties.map((note) => <li key={note}>{note}</li>)}</ul>
-              </div>
-            ) : null}
-            {frames.length ? (
-              <Disclosure title="Screenshots" count={frames.length} defaultOpen>
-                <ul className="admin-recap-frames">
-                  {frames.map((frame, index) => {
-                    const expired = frame.retained === false;
-                    return (
-                      <li key={`${frame.summaryId ?? frame.id ?? index}-${frame.capturedAt}`} className="admin-recap-frame">
-                        <span className="admin-recap-frame-time">{formatFrameTime(frame.capturedAt, recap.timezone)}</span>
-                        <span className="admin-recap-frame-copy">
-                          <span className="admin-recap-frame-meta">
-                            {frame.visibleApp ? <span className="admin-recap-frame-app">{frame.visibleApp}</span> : null}
-                            {frame.usedInModel === false ? <span className="admin-recap-frame-warning">Not used in recap</span> : null}
-                            {expired ? <span className="admin-recap-frame-warning">Image expired</span> : null}
-                          </span>
-                          <span className="admin-recap-frame-summary">{frame.frameSummary ?? frame.summary ?? "Frame retained without a text summary."}</span>
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-                {coverage ? <p className="admin-recap-section-note">{coverage}</p> : null}
-              </Disclosure>
-            ) : null}
-            {github.length ? (
-              <Disclosure title="GitHub" count={github.length} defaultOpen>
-                <RecordedList entries={github} />
-              </Disclosure>
-            ) : null}
-            {ghl.length ? (
-              <Disclosure title="GoHighLevel" count={ghl.length}>
-                <RecordedList entries={ghl} />
-              </Disclosure>
-            ) : null}
-            {provenance.length ? (
-              <Disclosure title="Provenance">
-                <dl className="admin-recap-provenance">
-                  {provenance.map(([label, value]) => (
-                    <div key={label} style={{ display: "contents" }}>
-                      <dt>{label}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className="admin-recap-provenance-note">Observed activity is context, not task completion or attendance.</p>
-              </Disclosure>
-            ) : null}
-          </>
-        )}
+    <div className="admin-recap-folio-body">
+      <div className="admin-recap-folio-person">
+        <PersonPrint personId={recap.personId ?? ""} name={recap.personName ?? "Unmapped person"} />
+        <span><b className="admin-recap-person">{recap.personName ?? "Unmapped person"}</b><small>{recap.label}{recap.timezone ? ` · ${recap.timezone.replaceAll("_", " ")}` : ""}</small></span>
+        <span className={`admin-recap-status ${toneClass(recap)}`}>{adminRecapStatusLabel(recap)}</span>
       </div>
-    </>
+      {notReady ? (
+        <p className="admin-recap-folio-detail" role="status">
+          {recap.failureReason || (recap.generationStatus === "preparing" ? "This recap is still being prepared." : "This recap is not ready yet.")}
+        </p>
+      ) : (
+        <>
+          {cover ?? <h2 className="admin-recap-folio-headline">{recap.headline ?? "No headline recorded"}</h2>}
+          {recap.detail ? <p className="admin-recap-folio-detail">{recap.detail}</p> : null}
+          {activities.length ? (
+            <ul className="admin-recap-activities" aria-label="Observed activity">
+              {activities.map((activity, index) => <li key={`${index}-${activity.slice(0, 24)}`}>{activity}</li>)}
+            </ul>
+          ) : null}
+          {workflow.length > 1 ? <p className="admin-recap-meta-line"><strong>Flow</strong> · {workflow.join(" → ")}</p> : null}
+          {recap.employeeFeedback ? (
+            <div className="admin-recap-correction">
+              <strong>Employee correction</strong>
+              <p>{recap.employeeFeedback}</p>
+            </div>
+          ) : null}
+          {uncertainties.length ? (
+            <div className="admin-recap-gaps">
+              <strong>Gaps noted</strong>
+              <ul>{uncertainties.map((note) => <li key={note}>{note}</li>)}</ul>
+            </div>
+          ) : null}
+          {frames.length ? (
+            <Disclosure title="Screenshots" count={frames.length} defaultOpen>
+              {pictures === "own" ? <ScreenshotReel
+                label={`Screenshots from ${recap.label}`}
+                frames={frames.map((frame, index) => ({
+                  key: `${frame.summaryId ?? index}-${frame.capturedAt}`,
+                  summaryId: frame.retained === false ? null : frame.summaryId ?? null,
+                  time: formatFrameTime(frame.capturedAt, recap.timezone),
+                  app: frame.visibleApp ?? null,
+                  summary: [frame.usedInModel === false ? "Not used in recap." : null, frame.frameSummary ?? frame.summary].filter(Boolean).join(" ") || null,
+                }))}
+              /> : <ul className="admin-recap-frames">
+                {frames.map((frame, index) => {
+                  const expired = frame.retained === false;
+                  return (
+                    <li key={`${frame.summaryId ?? frame.id ?? index}-${frame.capturedAt}`} className="admin-recap-frame">
+                      <span className="admin-recap-frame-time">{formatFrameTime(frame.capturedAt, recap.timezone)}</span>
+                      <span className="admin-recap-frame-copy">
+                        <span className="admin-recap-frame-meta">
+                          {frame.visibleApp ? <span className="admin-recap-frame-app">{frame.visibleApp}</span> : null}
+                          {frame.usedInModel === false ? <span className="admin-recap-frame-warning">Not used in recap</span> : null}
+                          {expired ? <span className="admin-recap-frame-warning">Image expired</span> : null}
+                        </span>
+                        <span className="admin-recap-frame-summary">{frame.frameSummary ?? frame.summary ?? "This screenshot has no text summary."}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>}
+              {pictures === "withheld" ? <p className="admin-recap-section-note">Pictures from someone else’s recap aren’t shown here. A disputed or flagged one can be opened in Evidence.</p> : null}
+              {coverage ? <p className="admin-recap-section-note">{coverage}</p> : null}
+            </Disclosure>
+          ) : null}
+          {github.length ? (
+            <Disclosure title="GitHub" count={github.length} defaultOpen>
+              <RecordedList entries={github} />
+            </Disclosure>
+          ) : null}
+          {ghl.length ? (
+            <Disclosure title="GoHighLevel" count={ghl.length}>
+              <RecordedList entries={ghl} />
+            </Disclosure>
+          ) : null}
+          {provenance.length ? (
+            <Disclosure title="How this recap was made">
+              <dl className="admin-recap-provenance">
+                {provenance.map(([label, value]) => (
+                  <div key={label} style={{ display: "contents" }}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="admin-recap-provenance-note">Observed activity is context, not task completion or attendance.</p>
+            </Disclosure>
+          ) : null}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -510,26 +539,32 @@ async function fetchAllAdminIntervals(filters: Record<string, string>): Promise<
 
 /** Fetching wrapper for the Tasks & Recaps ledger. Every figure it shows counts
  * the whole period: the read above pages until the period is complete. */
-export default function RecapLedger({ layout = "list", initialRecapId = null, initialPersonId = "", onRecapChange }: {
+export default function RecapLedger({ viewerPersonId = "", layout = "list", initialRecapId = null, initialPersonId = "", onRecapChange, memory, returning = false }: {
+  viewerPersonId?: string;
   layout?: DocketLayout;
   initialRecapId?: string | null;
   initialPersonId?: string;
   onRecapChange?: (recapId: string | null) => void;
+  memory?: SectionMemory;
+  returning?: boolean;
 }) {
+  const { slot } = useSection(memory);
   const today = todayIso();
   const calendar = layout === "calendar";
-  const [filters, setFilters] = useState<RecapLedgerFilters>({ search: "", personId: initialPersonId, status: "all", range: "30" });
-  const [week, setWeek] = useState(() => weekStart(today));
-  const [day, setDay] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(initialRecapId);
+  const [filters, setFilters] = useKept<RecapLedgerFilters>(slot, "filters", { search: "", personId: initialPersonId, status: "all", range: "30" });
+  const [week, setWeek] = useKept(slot, "week", () => weekStart(today));
+  const [day, setDay] = useKept(slot, "day", "");
+  const [selectedId, setSelectedId] = useKept<string | null>(slot, "selectedId", initialRecapId);
   const [previousRecapProp, setPreviousRecapProp] = useState(initialRecapId);
   if (initialRecapId !== previousRecapProp) {
     setPreviousRecapProp(initialRecapId);
     setSelectedId(initialRecapId ?? null);
   }
-  useEffect(() => {
-    setFilters((current) => current.personId === initialPersonId ? current : { ...current, personId: initialPersonId });
-  }, [initialPersonId]);
+  const [previousPersonProp, setPreviousPersonProp] = useState(initialPersonId);
+  if (initialPersonId !== previousPersonProp) {
+    setPreviousPersonProp(initialPersonId);
+    setFilters((current) => ({ ...current, personId: initialPersonId }));
+  }
 
   const people = useQuery({ queryKey: adminKeys.people(), queryFn: fetchPeople, select: normalizePeople, staleTime: 60_000 });
   const from = calendar ? week : rangeFrom(today, filters.range);
@@ -556,6 +591,9 @@ export default function RecapLedger({ layout = "list", initialRecapId = null, in
   });
   const looked = selectedLookup.data?.intervals.find((row) => row.id === selectedId);
   const selected = loaded.find((row) => row.id === selectedId) ?? (looked ? toRecapRow(looked) : null);
+
+  const missing = needsRecap && selectedLookup.isFetchedAfterMount && selectedLookup.isSuccess && !looked;
+  useCloseIfGone(returning, selectedId, selected ? "here" : missing ? "gone" : "unknown", () => setSelectedId(null));
 
   const rows = useMemo(() => (calendar && day ? loaded.filter((row) => adminRecapDayKey(row) === day) : loaded), [calendar, day, loaded]);
   // In the order the ledger reads, so Previous and Next follow the page.
@@ -662,6 +700,7 @@ export default function RecapLedger({ layout = "list", initialRecapId = null, in
 
   return (
     <RecapLedgerView
+      viewerPersonId={viewerPersonId}
       rows={rows}
       selected={selected}
       today={today}

@@ -1,0 +1,173 @@
+/* Plan your day (docs/design/patterns/workflow-dialogs.md). A paper sheet that
+ * collects the day's focus, then shows the drafted commitments. The frame,
+ * header, tint and footer buttons come from paper-sheets.css. */
+.planning-session { width: min(640px, 100%); max-height: min(800px, 100%); }
+.planning-session > header { justify-content: flex-start; gap: 10px; padding: 24px 22px 0 26px; }
+.planning-session > header > div { margin-right: auto; }
+.planning-session > header p { color: var(--pt-muted); font-size: 13.5px; }
+.planning-back { margin: -4px 0 0 -10px; }
+.planning-session-body { padding: 20px 26px 12px; }
+.planning-session-body.is-compose { animation: planning-compose-enter 210ms var(--ease-product, cubic-bezier(.2, .8, .2, 1)) both; }
+.planning-session-body.is-review { animation: planning-review-enter 210ms var(--ease-product, cubic-bezier(.2, .8, .2, 1)) both; }
+@keyframes planning-compose-enter { from { opacity: 0; transform: translateX(-7px); } }
+@keyframes planning-review-enter { from { opacity: 0; transform: translateX(7px); } }
+
+/* The day's focus is cobalt here, on My Day and in the focus dialog. */
+.planning-focus { border-radius: 14px; background: var(--pt-blue); color: #ffffff; }
+.planning-brief-prompt { display: block; padding: 18px 20px 0; font: 650 calc(21px * var(--text-scale, 1))/1.2 var(--pt-face); letter-spacing: -.035em; }
+.planning-focus textarea {
+  display: block;
+  width: 100%;
+  min-height: 132px;
+  max-height: 320px;
+  padding: 10px 20px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: 450 calc(16px * var(--text-scale, 1))/1.55 var(--pt-face);
+  resize: none;
+  field-sizing: content;
+}
+.planning-focus textarea::placeholder { color: #e6eaff; opacity: 1; }
+.planning-focus textarea:focus { outline: none; box-shadow: none; }
+.planning-focus:has(textarea:focus-visible) { outline: 2px solid var(--pt-focus); outline-offset: 2px; }
+
+/* Loom source */
+.planning-loom { margin-top: 14px; }
+.planning-loom-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: calc(100% + 20px);
+  min-height: 52px;
+  margin-inline: -10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pt-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.planning-loom-toggle:hover:not(:disabled) { background: color-mix(in srgb, var(--pt-ink) 6%, transparent); }
+.planning-loom-toggle:disabled { color: var(--pt-muted); cursor: not-allowed; }
+.planning-loom-toggle-label { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.planning-loom-toggle-label > svg { flex: none; }
+.planning-loom-toggle-label > span { display: grid; gap: 2px; min-width: 0; }
+.planning-loom-toggle strong { font: 620 14px/1.35 var(--pt-face); }
+.planning-loom-toggle small { color: var(--pt-muted); font: 450 12.5px/1.4 var(--pt-face); }
+.planning-loom-toggle-action { flex: none; font: 630 13px/1 var(--pt-face); }
+.planning-loom-panel { display: grid; gap: 10px; padding: 8px 0 4px; }
+.planning-loom-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.planning-session :is(.planning-loom-row input, .planning-loom-transcript textarea, .planning-clarifications textarea) {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid var(--pt-rule-strong);
+  border-radius: 10px;
+  background: var(--pt-raised);
+  color: var(--pt-ink);
+  font: 450 14px/1.45 var(--pt-face);
+}
+.planning-session :is(.planning-loom-row input, .planning-loom-transcript textarea)::placeholder { color: var(--pt-muted); opacity: 1; }
+.planning-session :is(.planning-loom-row input, .planning-loom-transcript textarea, .planning-clarifications textarea):focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 1px; box-shadow: none; }
+:is(.planning-loom-row button, .planning-loom-use) {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--pt-rule-strong);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pt-ink);
+  font: 630 13px/1.3 var(--pt-face);
+  cursor: pointer;
+}
+:is(.planning-loom-row button, .planning-loom-use):hover:not(:disabled) { background: color-mix(in srgb, var(--pt-ink) 7%, transparent); }
+:is(.planning-loom-row button, .planning-loom-use):disabled { opacity: .45; cursor: not-allowed; }
+.planning-loom-use { justify-self: start; }
+.planning-loom-use span { margin-left: 4px; color: var(--pt-muted); font-weight: 450; }
+.planning-loom-transcript summary { width: max-content; max-width: 100%; padding-block: 8px; font: 600 13px/1.4 var(--pt-face); cursor: pointer; }
+.planning-loom-transcript textarea { min-height: 76px; resize: vertical; }
+
+/* What the assistant is doing, or what went wrong */
+:is(.planning-loom-readback, .planning-loom-message, .planning-notice, .planning-loading, .planning-feedback-hint) {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  font: 450 13.5px/1.5 var(--pt-face);
+}
+:is(.planning-loom-readback, .planning-loom-message, .planning-notice, .planning-feedback-hint) > svg { flex: none; margin-top: 3px; }
+.planning-loom-readback > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.planning-loom-readback strong { font-weight: 620; }
+.planning-loom-readback :is(small, em) { color: var(--pt-muted); font: 450 12.5px/1.5 var(--pt-face); }
+:is(.planning-notice, .planning-loom-readback.is-warning) { padding: 11px 13px; border-radius: 10px; background: var(--pt-warning-soft); color: var(--pt-warning-text); }
+.planning-loom-readback.is-warning :is(small, em) { color: inherit; }
+.planning-notice { margin-top: 16px; }
+.planning-loom-message.is-error { color: var(--pt-danger-text); }
+.planning-loading { align-items: center; margin-block: 16px 4px; font-weight: 600; }
+.planning-loading .loading-wave { width: 58px; height: 22px; }
+.planning-review .planning-delete-notice { background: var(--pt-danger-soft); color: var(--pt-danger-text); }
+
+/* Drafted plan */
+.planning-review:focus { outline: none; }
+.planning-review-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.planning-review h3 { margin: 0; font: 670 calc(17px * var(--text-scale, 1))/1.3 var(--pt-face); letter-spacing: -.025em; }
+.planning-review-actions { display: flex; flex: none; gap: 2px; margin-right: -8px; }
+.planning-session .planning-icon-button { width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--pt-ink); }
+.planning-session .planning-icon-button:hover:not(:disabled, .is-active, .is-armed) { background: color-mix(in srgb, var(--pt-ink) 8%, transparent); }
+.planning-session .planning-icon-button:disabled { opacity: .45; }
+.planning-session .planning-icon-button.is-active { background: var(--pt-ticket); color: var(--pt-ticket-ink); }
+.planning-session .planning-icon-button.is-armed { display: flex; align-items: center; gap: 6px; width: auto; padding: 0 12px; background: var(--pt-danger-soft); color: var(--pt-danger-text); font: 630 13px/1 var(--pt-face); }
+.planning-feedback-hint { margin-top: 2px; color: var(--pt-muted); font-size: 13px; }
+.planning-document-summary-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; padding: 16px 20px 18px; }
+:is(.planning-document-summary, .planning-document-title, .planning-document-objective, .planning-document-criteria) { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.planning-document-summary { flex: 1; font: 600 calc(16px * var(--text-scale, 1))/1.42 var(--pt-face); letter-spacing: -.015em; }
+.planning-review article { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; margin-top: 26px; }
+.planning-review article > b { display: grid; align-content: start; justify-items: center; gap: 6px; }
+.planning-session .planning-review-index { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--pt-ticket); color: var(--pt-ticket-ink); font: 680 13px/1 var(--pt-face); font-variant-numeric: tabular-nums; }
+.planning-document-title { padding-top: 3px; font: 640 calc(15.5px * var(--text-scale, 1))/1.4 var(--pt-face); letter-spacing: -.02em; }
+.planning-document-objective { margin-top: 4px; color: var(--pt-ink-soft); font: 450 calc(14px * var(--text-scale, 1))/1.55 var(--pt-face); }
+.planning-review article small { display: block; margin-top: 12px; color: var(--pt-muted); font: 560 12.5px/1.4 var(--pt-face); }
+.planning-document-criteria { margin-top: 4px; color: var(--pt-ink-soft); font: 450 calc(13.5px * var(--text-scale, 1))/1.55 var(--pt-face); }
+.planning-document-line { position: relative; display: block; padding-left: 18px; }
+.planning-document-line + .planning-document-break + .planning-document-line { margin-top: 3px; }
+.planning-document-line::before { content: "✓"; position: absolute; left: 0; color: var(--pt-muted); }
+.planning-document-break { display: none; }
+.planning-review.is-editing [data-annotate-target] { min-height: 1.45em; border-radius: 5px; cursor: text; }
+.planning-review.is-editing [data-annotate-target]:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.planning-review.is-editing [data-annotate-target]:focus { outline: 2px solid currentColor; outline-offset: 4px; }
+
+/* Feedback on the draft */
+.planning-session .planning-annotation-mark { border-radius: 3px; background: var(--pt-ticket); box-shadow: none; color: var(--pt-ticket-ink); }
+:is(.planning-annotation-bubble, .planning-refine-count) { display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 6px; background: var(--pt-ink); color: var(--pt-sheet); font: 680 11.5px/1 var(--pt-face); font-variant-numeric: tabular-nums; }
+.planning-focus .planning-annotation-bubble { background: #ffffff; color: #1d2f9f; }
+.planning-annotation-pill { display: inline-flex; align-items: center; gap: 2px; color: var(--pt-ink-soft); font: 560 13px/1 var(--pt-face); white-space: nowrap; }
+.planning-annotation-pill button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+.planning-annotation-pill button:hover { background: color-mix(in srgb, var(--pt-ink) 8%, transparent); }
+.planning-clarifications { display: grid; gap: 14px; margin-top: 30px; }
+.planning-clarifications > strong { font: 670 calc(15.5px * var(--text-scale, 1))/1.3 var(--pt-face); letter-spacing: -.02em; }
+.planning-clarifications label { display: grid; gap: 8px; color: var(--pt-ink-soft); font: 500 calc(14px * var(--text-scale, 1))/1.5 var(--pt-face); letter-spacing: 0; }
+.planning-clarifications strong + label { margin-top: -8px; }
+.planning-clarifications textarea { min-height: 64px; resize: vertical; }
+
+.planning-session > .paper-sheet-actions { padding: 14px 26px 22px; }
+.planning-brief-hint { flex: 1 1 180px; margin: 0; color: var(--pt-muted); font: 450 13px/1.45 var(--pt-face); text-wrap: pretty; }
+/* The draft scrolls under its decisions, so one edge marks where it stops. */
+.planning-session-body.is-review + .paper-sheet-actions { border-top: 1px solid var(--pt-rule); }
+.paper-sheet-actions:has(.planning-annotation-pill) .planning-brief-hint { flex-basis: 100%; }
+.planning-annotation-pill { margin-right: auto; }
+
+@media (max-width: 560px) {
+  .paper-sheet-backdrop:has(> :is(.planning-session, .attendance-sheet, .checked-confirmation)) { padding: 12px; }
+  .planning-session > header { padding: 18px 14px 0 18px; }
+  .planning-session-body { padding: 16px 18px 10px; }
+  .planning-session > .paper-sheet-actions { padding: 12px 18px 18px; }
+  .planning-brief-hint { flex-basis: 100%; }
+  .planning-session > .paper-sheet-actions > button { flex: 1 1 auto; }
+  .planning-loom-row { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .planning-session, .planning-session-body { animation: none; }
+}

@@ -38,7 +38,7 @@
   margin-bottom: 26px;
 }
 .my-day .masthead h1 {
-  font: 720 clamp(32px, 3.2vw, 50px)/1.1 var(--trail-face);
+  font: 720 calc(clamp(32px, 3.2vw, 50px) * var(--text-scale, 1))/1.1 var(--trail-face);
   letter-spacing: -0.066em;
   color: var(--print);
 }
@@ -133,7 +133,7 @@
 }
 .my-day .up-next .dashboard-task-row-copy strong {
   color: var(--ticket-ink);
-  font: 640 clamp(19px, 1.8vw, 27px)/1.2 var(--trail-face);
+  font: 640 calc(clamp(19px, 1.8vw, 27px) * var(--text-scale, 1))/1.2 var(--trail-face);
   letter-spacing: -0.045em;
 }
 .my-day .up-next .dashboard-task-check:not(.is-complete) {
@@ -173,7 +173,7 @@
 .my-day .workday-band-detail.dashboard-status-danger { color: var(--dash-danger); }
 .my-day .day-context .dashboard-pulse-line i { background: var(--trail-orange); }
 .my-day .day-context .band-reading strong {
-  font-size: clamp(17px, 1.6vw, 24px);
+  font-size: calc(clamp(17px, 1.6vw, 24px) * var(--text-scale, 1));
   letter-spacing: -0.055em;
 }
 
@@ -210,7 +210,7 @@
 }
 .my-day .day-context .day-focus-copy {
   max-width: 100%;
-  font-size: clamp(17px, 1.4vw, 21px);
+  font-size: calc(clamp(17px, 1.4vw, 21px) * var(--text-scale, 1));
   font-weight: 550;
   line-height: 1.28;
   letter-spacing: -0.035em;

@@ -11,6 +11,7 @@
     "./eod-document": "./src/eod-document.ts",
     "./task-finder": "./src/task-finder.ts",
     "./onboarding": "./src/onboarding.ts",
+    "./role-suggestions": "./src/role-suggestions.ts",
     "./admin-readiness": "./src/admin-readiness.ts",
     "./shift-gate": "./src/shift-gate.ts",
     "./timezones": "./src/timezones.ts",
@@ -32,6 +33,9 @@
     "./ui/ArrangementReview": "./src/ui/ArrangementReview.tsx",
     "./eod-structured": "./src/eod-structured.ts",
     "./engagement": "./src/engagement.ts",
-    "./admin-concerns": "./src/admin-concerns.ts"
+    "./admin-concerns": "./src/admin-concerns.ts",
+    "./portrait": "./src/portrait.ts",
+    "./ui/Portrait": "./src/ui/Portrait.tsx",
+    "./holidays": "./src/holidays.ts"
   }
 }

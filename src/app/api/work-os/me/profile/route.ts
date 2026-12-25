@@ -29,6 +29,7 @@ async function parseUpdate(req: Request): Promise<WorkOsProfileUpdate> {
     return {
       settings,
       displayName: settings.displayName,
+      picture: form.get("picture") ?? undefined,
       removeAvatar: form.get("removeAvatar") === "true",
       avatarBytes: avatar instanceof File ? new Uint8Array(await avatar.arrayBuffer()) : undefined,
       avatarContentType: avatar instanceof File ? avatar.type : undefined,
@@ -38,7 +39,7 @@ async function parseUpdate(req: Request): Promise<WorkOsProfileUpdate> {
   const body = await req.json();
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("profile settings must be an object");
   const settings = body as Record<string, unknown>;
-  return { settings, displayName: settings.displayName, removeAvatar: settings.removeAvatar === true };
+  return { settings, displayName: settings.displayName, picture: settings.picture, removeAvatar: settings.removeAvatar === true };
 }
 
 export async function GET(req: Request) {

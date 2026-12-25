@@ -55,12 +55,6 @@ describe("native Payroll navigation", () => {
     expect(render({ section: "payroll", session: { ...session, role: "employee" } })).not.toContain("Loading payroll audits");
   });
 
-  it("keeps the synthetic payroll ledger behind the same admin boundary", () => {
-    const payrollPreview = { page: "Sample ledger", refresh: noop };
-    expect(render({ section: "payroll", payrollPreview })).toContain("Sample ledger");
-    expect(render({ section: "payroll", payrollPreview, session: { ...session, role: "employee" } })).not.toContain("Sample ledger");
-  });
-
   it("offers New audit on the single audits view, without an approval action", () => {
     const markup = render({ section: "payroll" });
     expect(markup).toContain("New audit");
@@ -189,22 +183,10 @@ describe("administration masthead profile entry", () => {
 });
 
 describe("administration Tasks & Recaps switch", () => {
-  it("renders the labeled switch beside the page title in the masthead and measures it off-flow", () => {
+  it("sits on the page's own control row, once, and not in the masthead", () => {
     const markup = render({ section: "tasks", guideView: "admin_tasks", onOpenGuide: noop });
-    const titleRow = markup.indexOf('class="masthead-title-row"');
-    const firstSwitch = markup.indexOf('aria-label="Tasks and recaps view"');
-    const probe = markup.indexOf('class="admin-record-view-probe"');
-    const main = markup.indexOf("<main");
-    expect(firstSwitch).toBeGreaterThan(titleRow);
-    expect(firstSwitch).toBeLessThan(probe);
-    expect(probe).toBeLessThan(main);
-    expect(markup.slice(main)).not.toContain('aria-label="Tasks and recaps view"');
-  });
-
-  it("keeps the narrow fallback off the accessibility tree until it is needed", () => {
-    const markup = render({ section: "tasks" });
-    expect(markup).toContain('class="admin-record-view-probe" aria-hidden="true"');
-    expect(markup).not.toContain("admin-record-views-fallback");
+    expect(markup.split('aria-label="Tasks and recaps view"')).toHaveLength(2);
+    expect(markup.slice(markup.indexOf("<main"))).toContain('aria-label="Tasks and recaps view"');
   });
 });
 
@@ -303,8 +285,7 @@ describe("administration masthead copy and floating notices", () => {
   });
 });
 
-it("keeps the Insights prototype inside the admin role gate", () => {
-  const insightsPreview = { page: "Sample insights", refresh: noop };
-  expect(render({ section: "insights", insightsPreview })).toContain("Sample insights");
-  expect(render({ section: "insights", insightsPreview, session: { ...session, role: "employee" } })).not.toContain("Sample insights");
+it("keeps Insights inside the admin role gate", () => {
+  expect(render({ section: "insights" })).toContain("Loading insights");
+  expect(render({ section: "insights", session: { ...session, role: "employee" } })).not.toContain("Loading insights");
 });

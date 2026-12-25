@@ -99,7 +99,7 @@ stays for actions, progress, and confirmed states.
 | Standard card shadow | 0 1px 2px rgba(20,30,18,.035), 0 10px 28px rgba(20,30,18,.045) |
 | Raised shadow | 0 16px 48px rgba(20,30,18,.08) |
 | Floating shadow | 0 18px 64px rgba(18,27,17,.16) |
-| Product easing | cubic-bezier(.2,.8,.2,1) |
+| Product easing | cubic-bezier(.2,.8,.2,1), as `--motion-ease-out` ([motion tokens](patterns/motion.md#tokens)) |
 
 Use 1px borders for structure. A 2px edge may communicate a keyboard focus
 state or danger state, but never use it as a decorative selection rail.

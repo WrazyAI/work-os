@@ -1,11 +1,12 @@
 import { useRef, type KeyboardEvent } from "react";
-import { Activity, Bot, ChevronDown, Clock, Download, Gauge, Layers, ShieldAlert, UserRound } from "lucide-react";
+import { Activity, Bot, ChevronDown, Clapperboard, Clock, Download, Gauge, Layers, ShieldAlert, UserRound } from "lucide-react";
 import { DEBUG_SECTION_GROUPS, DEBUG_SECTIONS, nextDebugSection, sectionsInGroup, type DebugSectionId } from "./debugSections";
 
 const ICONS = {
   overview: Gauge,
   presets: Layers,
   session: UserRound,
+  scenes: Clapperboard,
   workday: Clock,
   companion: Bot,
   backend: ShieldAlert,
@@ -16,15 +17,13 @@ const ICONS = {
 type Props = {
   active: DebugSectionId;
   onSelect: (section: DebugSectionId) => void;
-  scenarioEnabled: boolean;
-  presetLabel: string;
   exportState: "ok" | "error" | null;
 };
 
 /** The debugger's section rail. Mirrors Settings: grouped destinations, one
  * roving tab stop, and a section picker instead of a second column when the
  * window is narrow. */
-export function DebugSidebar({ active, onSelect, scenarioEnabled, presetLabel, exportState }: Props) {
+export function DebugSidebar({ active, onSelect, exportState }: Props) {
   const navRef = useRef<HTMLElement | null>(null);
 
   const move = (event: KeyboardEvent<HTMLButtonElement>, current: DebugSectionId) => {
@@ -52,7 +51,7 @@ export function DebugSidebar({ active, onSelect, scenarioEnabled, presetLabel, e
       onClick={() => onSelect(id)}
       onKeyDown={(event) => move(event, id)}
     >
-      <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
+      <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
       <span>{section.label}</span>
       {id === "trace" ? <span className="debug-rail-live" title="Live events" aria-hidden="true" /> : null}
       {id === "export" && exportState ? <span className={`debug-rail-badge ${exportState}`} aria-hidden="true">{exportState === "ok" ? "Saved" : "Failed"}</span> : null}
@@ -61,15 +60,8 @@ export function DebugSidebar({ active, onSelect, scenarioEnabled, presetLabel, e
   };
 
   return <aside className="debug-rail" aria-label="Debugger sections">
-    <div className="debug-rail-head">
-      <span className="debug-rail-label">Active preset</span>
-      <strong title={presetLabel}>{presetLabel}</strong>
-      <small><span className={`debug-dot${scenarioEnabled ? " is-on" : ""}`} aria-hidden="true" />{scenarioEnabled ? "Overrides applied" : "Overrides off"}</small>
-    </div>
-
     <label className="debug-rail-select">
-      <span>Section</span>
-      <span className="debug-rail-select-control">
+      <span className="debug-select">
         <select value={active} onChange={(event) => onSelect(event.target.value as DebugSectionId)} aria-label="Debugger section">
           {DEBUG_SECTION_GROUPS.map((group) => <optgroup key={group} label={group}>
             {sectionsInGroup(group).map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}

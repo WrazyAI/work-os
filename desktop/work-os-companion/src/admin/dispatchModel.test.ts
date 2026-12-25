@@ -96,12 +96,13 @@ describe("selection after a refresh", () => {
 });
 
 describe("team now", () => {
-  it("agrees with the workspace counts and counts a paused person as on shift", () => {
+  it("counts a paused person as paused, never as on shift too", () => {
     const data = previewOverview("dense");
     const team = teamNow(data.people);
-    expect(team.counts).toEqual({ all: data.counts.people, on_shift: data.counts.onShift, paused: data.counts.paused, off_shift: data.counts.offShift, unknown: data.counts.unknown });
-    expect(team.counts.on_shift + team.counts.off_shift + team.counts.unknown).toBe(team.total);
-    expect(inTeamFilter("paused", "on_shift")).toBe(true);
+    expect(team.counts).toEqual({ all: data.counts.people, on_shift: data.counts.onShift - data.counts.paused, paused: data.counts.paused, off_shift: data.counts.offShift, unknown: data.counts.unknown });
+    expect(team.counts.on_shift + team.counts.paused + team.counts.off_shift + team.counts.unknown).toBe(team.total);
+    expect(inTeamFilter("paused", "on_shift")).toBe(false);
+    expect(team.onShift.map((person) => person.attendance.state)).not.toContain("paused");
   });
   it("never turns missing attendance into off shift", () => {
     const team = teamNow(previewOverview("unobserved").people);

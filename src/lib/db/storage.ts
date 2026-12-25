@@ -118,12 +118,14 @@ const r2: StorageBackend = {
     if (!ctx) return { data: null, error: { message: "R2 credentials are not configured" } };
     if (!objectPaths.length) return { data: { message: "Nothing to delete" }, error: null };
     try {
-      await ctx.client.send(
+      // The request succeeds even when some files could not be deleted.
+      const { Errors: [failed] = [] } = (await ctx.client.send(
         new ctx.mod.DeleteObjectsCommand({
           Bucket: bucket,
           Delete: { Objects: objectPaths.map((Key) => ({ Key })) },
         }),
-      );
+      )) as { Errors?: { Code?: string; Message?: string }[] };
+      if (failed) return { data: null, error: { message: failed.Message || failed.Code || "a file could not be deleted" } };
       return { data: { message: "Deleted" }, error: null };
     } catch (err) {
       return { data: null, error: { message: err instanceof Error ? err.message : String(err) } };

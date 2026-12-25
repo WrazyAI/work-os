@@ -1,0 +1,11 @@
+{
+  "id": "admin-filters-fit-small-windows",
+  "type": "fix",
+  "summary": "Administration pages fit the smallest window: one Filters button with a count, a one-line header, and records near the top.",
+  "verification": "Ledger 84abeaa0-3972-4d7d-b408-4058b9f2e509. FilterSheet.interaction.test.tsx and the affected admin suites; checked in Chromium light, dark and 720x600 with sample data. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "Admins: in a small window, filters now sit behind one Filters button that shows how many are on.",
+    "Admins: the page header takes one line in a small window and scrolls out of the way, so records start much higher."
+  ]
+}

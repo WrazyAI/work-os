@@ -98,7 +98,8 @@ function buildRecaps(today: string, count: number): Row[] {
   return Array.from({ length: count }, (_, index) => {
     const day = shiftDay(today, -Math.floor(index / 8));
     const hour = 16 - (index % 8);
-    const person = PEOPLE[(index * 3) % 8]!;
+    // The linked recap is the viewer's own, so its pictures open as they do live.
+    const person = index === 1 ? { id: "p-admin", name: "Kwame Asante" } : PEOPLE[(index * 3) % 8]!;
     const [headline, detail] = HEADLINES[index % HEADLINES.length]!;
     const kind = index % 5;
     const at = (minute: number) => `${day}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00.000Z`;
@@ -251,6 +252,14 @@ export function installDocketPreview(scenario: DocketScenario) {
     const request = input instanceof Request ? input : null;
     const url = new URL(request?.url ?? String(input), location.href);
     const owned = /^\/api\/work-os\/(tasks|projects|people|admin\/tasks|admin\/activity-intervals)(\/|$)/.test(url.pathname);
+    const frame = /^\/api\/work-os\/evidence\/screenshots\/(\d+)-\d+\/preview$/.exec(url.pathname);
+    if (frame) {
+      // Recaps asks only for the viewer's own pictures; refuse any other so a slip shows.
+      const own = recaps[Number(frame[1])]?.personId === "p-admin";
+      log.push({ method: "GET", path: url.pathname + url.search, status: own ? 200 : 403 });
+      return own ? new Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#e6e8f7"/><rect x="28" y="28" width="180" height="304" rx="10" fill="#324ce0"/><rect x="230" y="28" width="382" height="120" rx="10" fill="#fff"/><rect x="230" y="168" width="382" height="164" rx="10" fill="#d4fc69"/></svg>', { headers: { "Content-Type": "image/svg+xml" } })
+        : new Response(JSON.stringify({ error: "This picture is private." }), { status: 403, headers: { "Content-Type": "application/json" } });
+    }
     if (!owned) return passthrough(input, init);
     const method = init?.method ?? request?.method ?? "GET";
     const support = /\/(people|projects)$/.test(url.pathname);

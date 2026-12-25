@@ -222,7 +222,7 @@ export function AdminRecapInbox({
                 const listening = activePlaying && activeIntervalId === recap.intervalId;
                 return (
                   <li key={item.deliveryId}>
-                    <article className="admin-otto-inbox-item" aria-label={`Reviewed recap for ${recap.person.displayName}`}>
+                    <article className="admin-otto-inbox-item" data-unread={item.seenAt ? undefined : "true"} aria-label={`Reviewed recap for ${recap.person.displayName}`}>
                       <header className="admin-otto-inbox-item-head">
                         <strong>{recap.person.displayName}</strong>
                         <span className={`admin-otto-review-status is-${recap.reviewStatus}`}>

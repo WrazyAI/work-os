@@ -1,5 +1,6 @@
 import type { WorkOsAccess } from "@/lib/work-os-api";
 import { db, loadShiftData } from "@/lib/work-os-internal";
+import { holidayOnDate } from "@/lib/work-os-holidays";
 import { EOD_SHIFT_OPEN_SERVER_MESSAGE, eodDraftBlocked, eodDraftDateBlocked, flexibleEodDraftBlocked } from "@/lib/work-os-shift-gate";
 import { localDateForTimezone, resolveShiftWindowForDate } from "@/modules/work-os/companion";
 
@@ -58,7 +59,9 @@ export async function eodDraftShiftGate(
     .eq("arrangement", "flexible").lte("effective_from", date)
     .or(`effective_to.is.null,effective_to.gte.${date}`).limit(1).maybeSingle();
   if (flexibleResult.error) throw new Error(`load EOD flexible arrangement: ${flexibleResult.error.message}`);
-  if (flexibleResult.data) {
+  // A holiday has no expected end to wait for, so the day opens like a
+  // flexible one: once the person has actually worked.
+  if (flexibleResult.data || await holidayOnDate(access.organizationId, date)) {
     const closed = Boolean(sessionResult.data?.clocked_out_at) || ["clocked_out", "closed"].includes(String(sessionResult.data?.state ?? ""));
     const started = Boolean(sessionResult.data?.clocked_in_at)
       || Boolean(attendance && !attendance.stale && ["active", "paused"].includes(String(attendance.state ?? "")));

@@ -55,41 +55,19 @@ assert.doesNotMatch(debugHost, /\?debug=1/);
 const frontend = read("src/main.tsx");
 assert.doesNotMatch(frontend, /getCurrentWindow\(\)\.label === "debug"/);
 
-const adminReview = read("src/admin/ReviewPage.tsx");
+const adminReview = read("src/admin/ReportReader.tsx");
 assert.match(adminReview, /EodSectionIcon/);
 assert.match(adminReview, /document\.appendix/);
-assert.match(adminReview, /AdminAccordion/);
-assert.match(adminReview, /ReportEvidencePanel/);
-assert.match(adminReview, /ReportRecapsPanel/);
-assert.match(adminReview, /More Evidence/);
+assert.match(adminReview, /See all evidence/);
 assert.match(adminReview, /See all recaps/);
-assert.match(adminReview, /mounted \? children : null/, "evidence and recap panels mount only when opened");
-assert.match(read("src/admin/admin.css"), /grid-template-rows 220ms/, "the drawer accordions animate");
+assert.match(adminReview, /section === "Evidence" \? <EvidenceBody/, "evidence is read only when its section opens");
+assert.match(adminReview, /section === "Recaps" \? <RecapsBody/, "recaps are read only when their section opens");
+assert.doesNotMatch(read("src/admin/ReviewPage.tsx"), /daybookPreview|reviewSamples/, "the production page never imports sample reports");
 assert.match(read("src/admin/admin.css"), /admin-shot-modal/, "evidence images expand in a dialog");
 assert.match(read("src/admin/AdminWorkspace.tsx"), /initialPersonId=\{focus\.personId\}/);
 assert.match(read("src/admin/EvidencePage.tsx"), /initialPersonId/);
 assert.match(read("src/admin/adminFixtures.ts"), /previewUrl/);
 
-const onboarding = read("src/Onboarding.tsx");
-assert.match(onboarding, /aria-busy=\{busy\}/);
-assert.match(onboarding, /onNotify\("error"/);
-assert.doesNotMatch(onboarding, /onboarding-error/);
-assert.match(onboarding, /Sign out/);
-assert.match(onboarding, /onLogout/);
-assert.match(onboarding, /Seen/);
-assert.match(onboarding, /Understood/);
-assert.match(onboarding, /In control/);
-assert.match(onboarding, /Connected/);
-assert.match(onboarding, /onSaveDraft/);
-assert.match(onboarding, /shouldHydrateOnboardingForm/);
-assert.match(onboarding, /aria-activedescendant/);
-assert.match(onboarding, /ArrowDown/);
-assert.match(onboarding, /ArrowUp/);
-assert.match(onboarding, /e\.key==="Home"/);
-assert.match(onboarding, /e\.key==="End"/);
-assert.match(onboarding, /createCoalescedDraftQueue/);
-assert.match(onboarding, /I accept Work OS tracking and the sampled screenshot-analysis policy/);
-assert.doesNotMatch(onboarding, /Allow neutral screenshot summaries/);
 const styles = [read("src/styles/tokens-base.css"), read("src/styles/notifications.css"), read("src/styles/legacy-surfaces.css")].join("\n");
 assert.match(styles, /prefers-reduced-motion/);
 // Page-level rubber-banding stays off, but containment must not be universal:
@@ -125,55 +103,11 @@ const taskSurfaces = read("src/taskSurfaces.tsx");
 const settingsSections = read("src/settingsSections.tsx");
 const sessionSettings = read("src/SessionSettings.tsx");
 
-// First run is the one place the employee meets the product, so the companion
-// hosts it: the stage carries Otto and his spoken line, and the loading screen
-// carries the same figure in a real state instead of a logo badge.
-const onboardingStage = read("src/OnboardingStage.tsx");
-assert.match(onboarding, /import \{ OnboardingStage, STAGE_POSE/);
-assert.match(onboarding, /data-stage=\{stage\}/);
-assert.match(onboarding, /<OnboardingStage/);
-assert.doesNotMatch(onboarding, /phase-path|phase-art|story-copy/);
-assert.match(onboardingStage, /import \{ MascotPet \} from "\.\/MascotPet"/);
-assert.match(onboardingStage, /export const STAGE_POSE/);
-assert.match(onboardingStage, /import \{ MASCOT \} from "\.\/mascot"/);
-assert.match(onboardingStage, /aria-live="polite"/);
-assert.match(onboardingStage, /topRight\?: ReactNode/);
-assert.match(onboardingStage, /\{topRight\}/);
-// Sign out lives in the stage's top-right corner, so it is reachable before
-// setup starts and does not move when the panel opens.
-assert.match(onboarding, /topRight=\{<SessionControls/);
-assert.match(onboarding, /if \(!hydrated\.current \|\| stage !== "form"/);
-assert.doesNotMatch(onboardingStage, /studio-otto\.svg|work-os-companion\.png/);
-assert.match(read("src/onboarding-stage.css"), /prefers-reduced-motion: reduce/);
-// `main` is read further down this file; read the entrypoint locally here.
-assert.match(read("src/entries/appEntry.tsx"), /import "\.\.\/onboarding-stage\.css"/);
-assert.match(read("src/entries/appEntry.tsx"), /import "\.\.\/onboarding-form\.css"/);
-// The panel's form language: one raised field tier, one inset tier for supplied
-// values, selection that reads without colour, and validation beside the field.
-const onboardingForm = read("src/onboarding-form.css");
-assert.match(onboardingForm, /--ob-field:/);
-assert.match(onboardingForm, /--ob-inset:/);
-assert.match(onboardingForm, /input\[readonly\]/);
-assert.match(onboardingForm, /\.field-error/);
-assert.match(onboardingForm, /\[aria-invalid="true"\]:focus-visible/);
-assert.match(onboardingForm, /\.guided-toggle input\[type="checkbox"\]/);
-assert.match(onboardingForm, /prefers-reduced-motion: reduce/);
-// Sentence case, not an uppercase tracked label: that is an eyebrow, not a
-// field label (§3.3).
-assert.match(onboardingForm, /text-transform: none/);
-assert.match(onboarding, /function FieldError/);
-assert.match(onboarding, /aria-pressed=\{form\.archetypeId === entry\.id\}/);
-assert.match(onboarding, /aria-pressed=\{form\.specialtyIds\.includes\(specialty\.id\)\}/);
-assert.match(onboarding, /specialtySelectionIssue\(archetype, form\.specialtyIds\)/);
-assert.match(onboarding, /problem\?\.field === "specialty"/);
-assert.match(onboarding, /className="phase-scroll"[\s\S]{0,80}className="phase-content"/);
-assert.match(styles, /\.phase-scroll\s*\{[^}]*overflow-y:\s*auto/);
-assert.match(onboarding, /WorkArrangementFields/);
-assert.match(onboarding, /setProblem\(issue\)/);
-assert.match(onboarding, /\[aria-invalid="true"\], \[data-invalid="true"\]/);
-assert.doesNotMatch(onboarding, /Saved · revision/);
-// The panel masthead is a label only; session controls live on the stage once.
-assert.match(onboarding, /<header><span>Workspace setup<\/span><\/header>/);
+// There is one setup, it ships inside the app, and nothing older stands behind it.
+for (const gone of ["Onboarding.tsx", "OnboardingStage.tsx", "onboarding-stage.css", "onboarding-form.css", "app/views/ConnectScreen.tsx", "app/views/SetupUnavailable.tsx", "styles/connect-sheet.css"]) assert.equal(existsSync(resolve(root, `src/${gone}`)), false, `${gone} was the old setup`);
+assert.match(app, /^import FirstRun from "\.\/welcome\/FirstRun";/m);
+assert.doesNotMatch(app, /renderOnboarding|renderConnect|lazy\(\(\) => import\("\.\/welcome\/FirstRun"\)/);
+assert.doesNotMatch(read("src/scenarios.ts") + read("src/DebugWindow.tsx"), /plainSetup|Plain screens/);
 assert.match(boot, /<PaperTrail/);
 // Recovery uses the shared stop surface, with the main window's crash screen.
 assert.match(app, /<StopScreen/);
@@ -190,7 +124,8 @@ assert.match(app, /dayFailed: !!dayLoadFailed/);
 assert.doesNotMatch(app, /loading-wave-large/);
 assert.match(bootModel, /!input\.dayReady && !input\.dayFailed/);
 assert.doesNotMatch(app, /wordmark-badge/);
-assert.match(app, /useMemo\(\(\) => applyOnboardingScenario/);
+assert.match(app, /useRehearsal\(debugScenario, onboarding\)/);
+assert.match(read("src/welcome/useRehearsal.ts"), /useMemo\(\(\) => applyOnboardingScenario/);
 assert.match(app, /finally \{ setBusy\(false\); \}/);
 assert.match(app, /openDebuggerWindow/);
 assert.match(app, /onboardingState: "complete"/);
@@ -206,7 +141,7 @@ assert.match(app, /worktivityControlTransport/);
 assert.match(app, /worktivity_control/);
 assert.match(app, /performWorktivityControl\("clock_in"/);
 assert.match(app, /exception_acknowledged: true/);
-assert.match(app, /late_acknowledged: true/);
+assert.match(read("src/clockInTiming.ts"), /late_acknowledged: true/);
 assert.match(app, /Confirm extended shift/);
 assert.match(app, /extendedAcknowledged \? \{ extended_acknowledged: true \} : \{\}/);
 assert.doesNotMatch(app, /action: "clock_out", extended_acknowledged: true/);
@@ -230,9 +165,9 @@ assert.match(app, /<TaskFocusDetails/);
 assert.match(read("src/TaskFocusDetails.tsx"), /task-agenda-strip/);
 assert.match(app, /formatWorkOsDate\(task\.due_date\)/);
 assert.match(app, /Suggested from your tasks/);
-assert.match(app, /What is the goal for today\?/);
+assert.match(app, /What is today’s focus\?/);
 assert.match(app, /goal-card-edit/);
-assert.match(app, /Apply goal/);
+assert.match(app, /Apply focus/);
 assert.match(app, /seedInput=\{planningSeed/);
 assert.match(read("src/PlanningSession.tsx"), /seedInput\?: string/);
 assert.doesNotMatch(app, /onGoal=\{/, "the Focus editor commits on Apply, never per keystroke");
@@ -259,7 +194,7 @@ assert.match(app, /onOpenGoal/);
 assert.match(app, /onEditFocus/);
 assert.match(app, /Queued offline/);
 // The composer row keeps only the add menu, the field, and the send/record
-// control; the day's goal lives in the Focus tab, never as a third control.
+// control; today’s focus has its own editor, never a third control.
 assert.doesNotMatch(app, /focus-dock-button/);
 assert.match(app, /Review unfinished work/);
 assert.match(app, /function TaskLifecycleMenu/);
@@ -271,7 +206,9 @@ assert.match(app, /onOpenTask\(task, historical\)/);
 assert.match(taskSurfaces, /Saving…/);
 const queries = read("src/workOsQueries.ts");
 assert.match(queries, /\/api\/work-os\/me\/insights\?range=/);
-assert.match(app, /Restart onboarding/);
+// The reset is destructive, so Settings may only reach it through a confirmation.
+assert.match(settingsSections, /<SettingsConfirmAction[^>]*title="Restart onboarding\?"[\s\S]*?onConfirm=\{props\.onResetOnboarding\}/);
+assert.doesNotMatch(settingsSections, /onClick=\{props\.onResetOnboarding\}/);
 assert.match(app, /\/api\/work-os\/me\/onboarding[\s\S]*method: "DELETE"/);
 // Sign-out waits for any in-flight cache save, clears reads/cache, then erases
 // every account store. The ordered helper owns the secureState.clearAccount call.
@@ -363,7 +300,7 @@ assert.match(archiveSource, /onSelectOutstandingDay/, "earlier days stay reachab
 const eodPreview = read("src/EodPreview.tsx");
 assert.match(eodPreview, /EodStructuredComposer/, "the dev fixture renders the production desk composer");
 assert.match(eodPreview, /EodLetterPreview/, "the dev fixture keeps the Letter study states");
-const adminReviewPage = read("src/admin/ReviewPage.tsx");
+const adminReviewPage = read("src/admin/ReportReader.tsx");
 assert.match(adminReviewPage, /EodStructuredReadingView/, "the admin review renders the structured brief");
 assert.match(read("src/admin/data.ts"), /structured_report/, "the admin row keeps the structured payload");
 assert.match(read("src/EodSubmittedReport.tsx"), /EodLetterReadingView/, "the submitted report renders the employee Letter document");
@@ -441,10 +378,10 @@ assert.match(taskSurfaces, /stripPlaceholderBottleneck/);
 const screenshotGallery = read("src/ScreenshotGallery.tsx");
 assert.match(screenshotGallery, /eod-shot-carousel/);
 assert.match(screenshotGallery, /eod-shot-grid/);
-assert.match(screenshotGallery, /eod-shot-lightbox/);
+assert.match(screenshotGallery, /<ScreenshotViewer /);
 assert.match(screenshotGallery, /flagged as sensitive \(images deleted\)/);
 assert.doesNotMatch(screenshotGallery, /excluded by privacy policy/);
-assert.match(screenshotGallery, /apiRequestBlob/);
+assert.match(read("src/ScreenshotImage.tsx"), /apiRequestBlob/);
 assert.match(taskSurfaces, /EodScreenshotPanel/);
 assert.match(app, /useEodScreenshotsQuery/);
 assert.match(app, /task-row-line/);
@@ -531,7 +468,7 @@ assert.match(app, /shouldPlayRecordedOutcomeCue/);
 assert.match(avatarAppSource, /shouldPlayRecordedOutcomeCue/);
 assert.match(app, /work-os:\/\/sound-feedback-setting/);
 assert.match(avatarAppSource, /work-os:\/\/sound-feedback-setting/);
-assert.match(settingsSections, /<Setting title="Sound feedback" detail="Play a quiet tone after confirmed tasks and approvals, and when a new assistant reply arrives\.">[\s\S]*?<SettingsSwitch label="Sound feedback" checked=\{props\.soundFeedbackEnabled\} onChange=\{props\.onSoundFeedback\} \/>/);
+assert.match(settingsSections, /<Setting title="Sound feedback" (?:icon=\{[^}]*\} )?detail="Play a quiet tone after confirmed tasks and approvals, and when a new assistant reply arrives\.">[\s\S]*?<SettingsSwitch label="Sound feedback" checked=\{props\.soundFeedbackEnabled\} onChange=\{props\.onSoundFeedback\} \/>/);
 assert.match(settingsSections, /aria-label="Preview sound feedback" disabled=\{!props\.soundFeedbackEnabled\} onClick=\{props\.onPreviewSoundFeedback\}/);
 assert.match(app, /soundFeedback\.preview\(\)/);
 assert.match(app, /if \(completed\) soundFeedback\.play\("success"/);
@@ -552,8 +489,8 @@ assert.match(updateNotice, /Try again, or quit Work OS from the system tray and 
 assert.match(updateNotice, /primary: \{ label: "Try again", action: "install" \}/);
 assert.match(app, /publishFlow\(\{ status: "downloaded", update: flow\.update, installError: message \}\)/);
 assert.doesNotMatch(app, /To recover, quit Work OS/);
-assert.match(app, /UPDATE_CHECK_INTERVAL_MS/);
-assert.match(app, /setInterval\(\(\) => \{/);
+// The timer looks every minute; the clock decides whether a check is due.
+assert.match(app, /setInterval\(\(\) => \{\s*if \(!isUpdateCheckDue\(lastCheckAtRef\.current, Date\.now\(\)\)\) return;[\s\S]{0,200}\}, UPDATE_DUE_TICK_MS\);/);
 assert.match(updateNotice, /primary: \{ label: "Restart and update", action: "install" \}/);
 assert.match(updateStrip, /update-strip-later/);
 assert.match(app, /locked: true/);
@@ -796,9 +733,11 @@ assert.doesNotMatch(avatar, /Late start — add a reason/);
 assert.doesNotMatch(app, /lateReasonMissing|saveLateReason|late-attention-pill/);
 assert.doesNotMatch(app, /action: "late_reason"/);
 assert.doesNotMatch(app, /late_reason: confirmation\.reason/);
-assert.match(app, /title=\{clockInConfirmation\.kind === "late" \? "Clock in late\?"/);
-assert.match(app, /confirmLabel=\{clockInConfirmation\.kind === "late" \? "Clock in anyway"/);
-assert.match(app, /confirmation\.kind === "late"\s*\? \{ late_acknowledged: true \}/);
+// It clocks in first and tells the employee afterwards; nothing stops to ask.
+assert.doesNotMatch(app, /Clock in late\?|Clock in anyway/);
+assert.match(app, /sendClockIn\(\(sent, id\) => performWorktivityControl\("clock_in", sent, id\)/);
+assert.match(app, /<LateClockInNotice/);
+assert.match(app, /if \(themePromptOpen \|\| !themePromptSeen \|\| lateClockIn\) return;/);
 assert.doesNotMatch(planner, /lateReason|planning-late-reason|Late-start reason/);
 assert.equal(existsSync(resolve(root, "src/lateStart.ts")), false);
 

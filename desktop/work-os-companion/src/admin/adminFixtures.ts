@@ -140,7 +140,8 @@ function overview(): AdminOverview {
     generatedAt: `${DATES[DATES.length - 1]}T09:42:00.000Z`,
     counts: {
       people: PEOPLE.length,
-      onShift: 4,
+      // The server counts a paused person here too.
+      onShift: 5,
       paused: 1,
       offShift: 2,
       unknown: 1,
@@ -924,7 +925,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
       const tasks = Array.from({ length: row.tasksCompletedToday }, (_, index) => ({
         id: `done-${person.id}-${index}`, completed: true, updated_at: row.lastUpdateAt,
         title: index ? "Review release checklist" : "Confirm workspace settings",
-        assignees: [{ displayName: person.name }], assignee_person_ids: [person.id],
+        assignees: [{ personId: person.id, displayName: person.name }], assignee_person_ids: [person.id],
       }));
       const filters = { filter: "completed", personId: person.id, projectId: "", limit: "100", completed: "true", date: today };
       queryClient.setQueryData(adminKeys.tasks(filters), { pages: [{ tasks, nextOffset: null }], pageParams: [0] });
@@ -1153,7 +1154,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
     {
       id: "i-3", person: "p-2", label: "9:00–10:00", reviewStatus: "amended", reviewSource: "employee" as const,
       headline: "Matched the billing contact fields with the CRM export.",
-      detail: "Frames show the CRM export, a mapping spreadsheet, and a short Slack thread.",
+      detail: "Screenshots show the CRM export, a mapping spreadsheet, and a short Slack thread.",
       activities: ["9:08 AM Compared CRM columns with the mapping sheet", "9:42 AM Posted the mapping question in Slack"],
       workflow: ["Compare export", "Note mapping gaps"], uncertainties: [], evidenceCount: 1,
       evidence: [{ summaryId: "s-4", capturedAt: `${reportDate}T09:08:00.000Z`, visibleApp: "Chrome", frameSummary: "Mapping spreadsheet with three highlighted fields.", usedInModel: true, rawImageShown: false, selectionReason: null, retained: true }],
@@ -1163,7 +1164,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
     },
     {
       id: "i-4", person: "p-1", label: "9:00–10:00", reviewStatus: "confirmed", reviewSource: "payroll_auto" as const,
-      headline: "Prepared the payout runbook updates.", detail: "Frames show the payout runbook and the incident checklist.",
+      headline: "Prepared the payout runbook updates.", detail: "Screenshots show the payout runbook and the incident checklist.",
       activities: ["9:12 AM Reviewed the payout retry section"], workflow: [], uncertainties: [], evidenceCount: 1,
       evidence: [{ summaryId: "s-5", capturedAt: `${reportDate}T09:12:00.000Z`, visibleApp: "Chrome", frameSummary: "Payout runbook with the retry section highlighted.", usedInModel: true, rawImageShown: false, selectionReason: null, retained: true }],
       coverage: { framesRecorded: 4, framesAnalyzed: 2 }, recordedActivity: [],
@@ -1342,7 +1343,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
         project: index % 3 === 0 ? { id: "proj-1", name: "Platform" } : index % 3 === 1 ? { id: "proj-2", name: "Product" } : { id: "proj-3", name: "Operations" },
         assignee_person_ids: [PEOPLE[index % PEOPLE.length].id],
         assigned_by_person_id: index === 0 ? "p-2" : "p-1",
-        assignees: [{ displayName: PEOPLE[index % PEOPLE.length].name }],
+        assignees: [{ personId: PEOPLE[index % PEOPLE.length].id, displayName: PEOPLE[index % PEOPLE.length].name }],
         updated_at: `${DATES[DATES.length - 1]}T08:${String(40 - index).padStart(2, "0")}:00.000Z`,
         completion_evidence: index === 0 ? PREVIEW_ATTACHMENTS : [],
       };

@@ -45,7 +45,7 @@ describe("page guide state", () => {
   it("registers the employee pages and the administration sections as separate guided views", () => {
     expect([...EMPLOYEE_GUIDE_VIEWS]).toEqual(["day", "tasks", "review", "insights", "settings"]);
     expect([...ADMIN_GUIDE_VIEWS]).toEqual([
-      "admin_overview", "admin_people", "admin_tasks", "admin_review", "admin_insights", "admin_evidence", "admin_settings",
+      "admin_overview", "admin_people", "admin_tasks", "admin_review", "admin_payroll", "admin_insights", "admin_evidence", "admin_settings",
     ]);
     expect([...GUIDE_VIEWS]).toEqual([...EMPLOYEE_GUIDE_VIEWS, ...ADMIN_GUIDE_VIEWS]);
     expect(isGuideView("day")).toBe(true);
@@ -58,7 +58,7 @@ describe("page guide state", () => {
   });
 
   it("gives every guided administration section its own guide flag", () => {
-    const sections: Exclude<AdminSection, "payroll">[] = ["overview", "people", "tasks", "review", "insights", "evidence", "settings"];
+    const sections: AdminSection[] = ["overview", "people", "tasks", "review", "payroll", "insights", "evidence", "settings"];
     const views = sections.map((section) => guideViewForAdminSection(section));
     expect(new Set(views).size).toBe(sections.length);
     // An administration guide key can never collide with an employee page's,
@@ -70,7 +70,6 @@ describe("page guide state", () => {
     }
     expect(adminSectionForGuideView("day")).toBe(null);
     expect(adminSectionForGuideView("settings")).toBe(null);
-    expect(guideViewForAdminSection("payroll")).toBe(null);
   });
 
   it("auto-opens only an unseen guide while automatic guides are on", () => {
@@ -187,5 +186,13 @@ describe("page guide state", () => {
     expect(optedIn.pushAutoOpen).toBe(true);
     const settled = reconcileGuideState({ guides: {}, autoOpen: false }, cache({ guides: {}, autoOpen: false }, null), org);
     expect(settled.pushAutoOpen).toBeNull();
+  });
+
+  it("keeps the redesign welcomes without counting them as guides", () => {
+    const at = "2026-12-23T10:00:00.000Z";
+    const state = normalizeGuideState({ guides: { welcome_day: at, welcome_overview: at, welcome_other: at }, autoOpen: true });
+    expect(state.guides).toEqual({ welcome_day: at, welcome_overview: at });
+    // Seen offline: sent when the server is next there.
+    expect(reconcileGuideState({ guides: {}, autoOpen: true }, { organizationId: "org", state, pendingAutoOpen: null, savedAt: at }, "org").pushGuides).toEqual(["welcome_day", "welcome_overview"]);
   });
 });

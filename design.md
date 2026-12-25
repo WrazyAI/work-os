@@ -43,6 +43,7 @@ affected. Reopen an already-read guide when its content or the task scope change
 | Task suggestions after an approved recap | [Next steps](docs/design/areas/next-steps.md) |
 | Notification bell, flyouts, review reminders | [Notifications](docs/design/areas/notifications.md) |
 | Settings category navigation and page layout | [Settings](docs/design/areas/settings.md) |
+| Seasonal snow, its off button, Otto's winter outfit | [Winter season](docs/design/areas/winter-season.md) |
 | Theme, text/mascot size, first-login theme choice | [Appearance](docs/design/areas/appearance.md) |
 | Profile signals, connected accounts, scheduled/flexible hours | [Profile and work arrangements](docs/design/areas/profile-and-schedule.md) |
 | What Otto remembers, proposed/retained facts | [Work Memory](docs/design/areas/memory.md) |
@@ -70,6 +71,7 @@ own [record and access contract](docs/design/admin/evidence.md).
 | Provenance, loading/error/queued states, dates, pagination | [Data and state](docs/design/patterns/data-and-state.md) |
 | Layout, breakpoints, density, overlays, zoom | [Responsive matrix](docs/design/patterns/responsive.md) |
 | Animation, transitions, automatic playback | [Motion](docs/design/patterns/motion.md) |
+| Names of pages, tabs, counts, fields, and actions | [Wording](docs/design/patterns/wording.md) |
 | Shared components, state ownership, subscriptions, budgets | [Implementation seams](docs/design/implementation.md) |
 
 ## Keep the guides coherent

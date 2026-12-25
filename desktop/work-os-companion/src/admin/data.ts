@@ -1,3 +1,4 @@
+import { parseHoliday, type CompanyHoliday } from "@wrazy/work-os-shared/holidays";
 import { apiRequest } from "../api";
 import { shiftWorkOsDate } from "../dateFormat";
 import { workOsQueryClient } from "../queryClient";
@@ -133,7 +134,12 @@ export const adminKeys = {
   overview: (date: string) => ["work-os", "admin", "overview", date] as const,
   concernSummary: () => ["work-os", "admin", "concerns", "summary"] as const,
   concerns: (filters: Record<string, string>) => ["work-os", "admin", "concerns", "list", filters] as const,
-  insights: (range: AdminInsightRange, personId: string) => ["work-os", "admin", "insights", range, personId] as const,
+  insights: (range: AdminInsightRange, personId: string, through?: string) =>
+    ["work-os", "admin", "insights", range, personId, ...(through ? [through] : [])] as const,
+  /** Records opened from Insights. Nested under it so the page's own refresh
+   * covers the records on screen as well as the totals. */
+  insightRecords: (kind: string, personId: string, from: string, to: string) =>
+    ["work-os", "admin", "insights", "records", kind, personId, from, to] as const,
   people: () => ["work-os", "admin", "people"] as const,
   projects: () => ["work-os", "admin", "projects"] as const,
   person: (personId: string) => ["work-os", "admin", "person", personId] as const,
@@ -158,6 +164,7 @@ export const adminKeys = {
   organization: () => ["work-os", "admin", "organization"] as const,
   connections: () => ["work-os", "admin", "connections"] as const,
   blueprints: () => ["work-os", "admin", "blueprints"] as const,
+  holidays: () => ["work-os", "admin", "holidays"] as const,
   schedules: (personId: string) => ["work-os", "admin", "schedules", personId] as const,
   status: () => ["work-os", "admin", "status"] as const,
 };
@@ -201,6 +208,10 @@ export const fetchAdminReadiness = () => get<AdminReadiness>("/api/work-os/readi
 export const adminReadinessQueryOptions = () => readinessQueryOptions(fetchAdminReadiness);
 export const fetchAdminInsights = (range: AdminInsightRange, personId: string, through?: string) =>
   getNormalized(`/api/work-os/admin/insights${buildQuery({ range, personId, through })}`, normalizeAdminInsights);
+/** One page of the read-only record projection. A server that does not know
+ * `source` yet returns every kind, so the caller still filters. */
+export const fetchInsightRecords = (input: { personId: string; from: string; through: string; source: "task" | "update"; cursor?: string }) =>
+  getNormalized(`/api/work-os/admin/otto/records${buildQuery({ personIds: input.personId, from: input.from, through: input.through, source: input.source, cursor: input.cursor })}`, normalizeInsightRecords);
 export const fetchPeople = () => getNormalized("/api/work-os/people", normalizePeople);
 export const fetchAdminConcernSummary = () =>
   getNormalized("/api/work-os/admin/concerns/summary", normalizeAdminConcernSummary);
@@ -232,6 +243,7 @@ export const fetchGhlStatus = () => getNormalized("/api/work-os/admin/integratio
 export const fetchOrganization = () => getNormalized("/api/work-os/organization", normalizeOrganization);
 export const fetchConnections = () => getNormalized("/api/work-os/integrations/connections", normalizeConnections);
 export const fetchBlueprints = () => getNormalized("/api/work-os/blueprints", normalizeBlueprints);
+export const fetchHolidays = () => getNormalized("/api/work-os/admin/holidays", normalizeHolidays);
 export const fetchSystemStatus = () => getNormalized("/api/work-os/status", normalizeSystemStatus);
 
 export const completeAdminTask = (taskId: string, completed: boolean) =>
@@ -281,6 +293,15 @@ export const sendOrganizationMemberPasswordReset = (membershipId: string) =>
   send<MemberPasswordResetResponse>(`/api/work-os/organization/members/${encodeURIComponent(membershipId)}/password-reset`, "POST", {});
 export const requestScreenshotAccess = (summaryId: string, reason: string) =>
   send<{ url: string }>(`/api/work-os/evidence/screenshots/${encodeURIComponent(summaryId)}/access`, "POST", { reason });
+
+/** What the change did to the flag queue: cleared by the holiday, or back
+ * because their day is an ordinary one again. */
+export type HolidayFlagChange = { cleared: number; restored: number };
+export type HolidayDraft = { name: string; startsOn: string; endsOn: string };
+const holidayPath = (id: string) => `/api/work-os/admin/holidays/${encodeURIComponent(id)}`;
+export const createHoliday = (body: HolidayDraft) => send<{ holiday: CompanyHoliday; flags?: HolidayFlagChange }>("/api/work-os/admin/holidays", "POST", body);
+export const updateHoliday = (id: string, body: HolidayDraft) => send<{ holiday: CompanyHoliday; flags?: HolidayFlagChange }>(holidayPath(id), "PUT", body);
+export const deleteHoliday = (id: string) => send<{ flags?: HolidayFlagChange }>(holidayPath(id), "DELETE");
 
 /* --- Response normalizers ------------------------------------------------
  *
@@ -657,6 +678,27 @@ export function normalizeAdminInsights(raw: unknown): AdminInsights {
   };
 }
 
+export interface InsightRecordPage {
+  items: Array<{ id: string; personId: string; source: string; occurredAt: string | null; localDate: string; text: string; recordUrl: string }>;
+  nextCursor: string | null;
+}
+
+export function normalizeInsightRecords(raw: unknown): InsightRecordPage {
+  const source = asRecord(raw);
+  return {
+    items: asRows(source.items).map((row) => ({
+      id: asText(row.id),
+      personId: asText(row.personId),
+      source: asText(row.source),
+      occurredAt: asIsoOrNull(row.occurredAt),
+      localDate: asText(row.localDate).slice(0, 10),
+      text: asText(row.text),
+      recordUrl: asText(row.recordUrl),
+    })),
+    nextCursor: asTextOrNull(source.nextCursor),
+  };
+}
+
 export function normalizePeople(raw: unknown): PeopleResponse {
   const source = asRecord(raw);
   return {
@@ -965,6 +1007,12 @@ export function normalizeEvidence(raw: unknown): EvidenceResponse {
                 })),
               }
             : undefined,
+          folders: Array.isArray(summary.folders)
+            ? asRows(summary.folders).map((entry) => ({
+                personId: asTextOrNull(entry.personId),
+                counts: asRows(entry.counts).map((count) => ({ source: asText(count.source, "unknown"), kind: asText(count.kind, "other") as EvidenceKind, count: asNumber(count.count) })),
+              }))
+            : undefined,
         }
       : undefined,
   };
@@ -1118,9 +1166,8 @@ export function attachAdminAssigneeNames(
     if (Array.isArray(task.assignees) && task.assignees.length) return task;
     const ids: unknown[] = Array.isArray(task.assignee_person_ids) ? task.assignee_person_ids : [];
     const assignees = ids
-      .map((id) => nameById.get(String(id)))
-      .filter((name): name is string => !!name)
-      .map((displayName) => ({ displayName }));
+      .map((id) => ({ personId: String(id), displayName: nameById.get(String(id)) ?? "" }))
+      .filter((person) => person.displayName);
     return assignees.length ? { ...task, assignees } : task;
   });
 }
@@ -1418,4 +1465,15 @@ export function todayIso(now = new Date()) {
 export function isoDaysAgo(days: number, now = new Date()) {
   // Calendar days, not 24-hour steps: a day is 23 or 25 hours when clocks change.
   return shiftWorkOsDate(todayIso(now), -days);
+}
+
+/** A record without an id or a readable date cannot be shown or changed. */
+export function normalizeHolidays(raw: unknown): { holidays: CompanyHoliday[] } {
+  const rows = (raw as { holidays?: unknown } | null)?.holidays;
+  return {
+    holidays: (Array.isArray(rows) ? rows as Array<Record<string, unknown>> : []).flatMap((row) => {
+      const parsed = parseHoliday(row);
+      return parsed.ok && typeof row.id === "string" ? [{ id: row.id, ...parsed.holiday }] : [];
+    }),
+  };
 }

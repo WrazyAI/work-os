@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   clockInNudge, clockInAlertDue, collectNudges, composerSendTarget, composerVisible, bubbleAction, eodAlertDue, eodNudge, hasOpenShiftSession, hourlyNudge, isHeaderDragStart, isOnShift, isPromptReminderTurn, mergeAvatarChatEntries, mergeConversationTurns, mergeNextStepsMoment, nextStepState, nextStepsSettleMs, planHoldExpired, promptNudgeDue, prunePromptReminderTurns, replaceUndecidedRecapTurns, scheduledShiftEnd, serializeAvatarChatEntry, stripPromptReminderTurns,
   NEXT_STEPS_SETTLE_MS,
-  avatarBubble, avatarPrompt, clearRecordedUpdatePrompt, dismissPrompt, isPromptDismissed, modeScopedMascot, nextSnoozeDelayMs, promptDismissalToken, shiftElapsedFraction, snoozeUntil,
+  avatarBubble, avatarPrompt, clearRecordedUpdatePrompt, dismissPrompt, isPromptDismissed, modeScopedMascot, nextSnoozeDelayMs, promptDismissalToken, shiftElapsedFraction, snoozeRanOut, snoozeUntil,
   agendaAutoExpandKey, nextAgendaAutoExpand, overdueTasks,
   type CompanionDayFacts,
 } from "./avatarLogic";
@@ -344,7 +344,24 @@ describe("collectNudges", () => {
   });
 });
 
+describe("snoozeRanOut", () => {
+  it("returns the check-in once, then marks it missed", () => {
+    expect(snoozeRanOut({ count: 1, returned: false }, NOW)).toBe(NOW + 1_200_000);
+    expect(snoozeRanOut({ count: 1, returned: true }, NOW)).toBeNull();
+    expect(snoozeRanOut({ count: 2, returned: false }, NOW)).toBeNull();
+  });
+});
+
 describe("mergeAvatarChatEntries", () => {
+  it("keeps a failed send through another window's save, and drops it once the thread moves on or is cleared", () => {
+    const sent = { id: "u-1", role: "user" as const, text: "What is left?" };
+    const failed = { id: "e-1", role: "system" as const, text: "No answer.", resend: { text: "What is left?", turnId: "u-1" } };
+    const stored = { ...sent, createdAt: "2026-11-18T09:00:00.000Z" };
+    expect(mergeAvatarChatEntries([sent, failed], [stored]).at(-1)).toEqual(failed);
+    expect(mergeAvatarChatEntries([sent, failed], [stored, { ...stored, id: "u-2" }])).toHaveLength(2);
+    expect(mergeAvatarChatEntries([sent, failed], [])).toEqual([]);
+  });
+
   const op = { op: "complete_task", statement: "Done.", taskId: "t-1", enabled: true } as const;
   const result = { op, status: "recorded", message: "Recorded." } as const;
 
@@ -510,7 +527,7 @@ describe("bubbleAction", () => {
   });
 
   it("offers the SOD planning shortcut only for the agenda prompt", () => {
-    expect(bubbleAction("agenda")).toEqual({ kind: "open_plan", label: "Set today's goal" });
+    expect(bubbleAction("agenda")).toEqual({ kind: "open_plan", label: "Set today's focus" });
   });
 });
 
@@ -724,5 +741,28 @@ describe("recap next-steps moment settles back to the orb", () => {
   it("uses one settle beat after the moment is fully decided", () => {
     expect(nextStepsSettleMs()).toBe(NEXT_STEPS_SETTLE_MS);
     expect(NEXT_STEPS_SETTLE_MS).toBeGreaterThanOrEqual(3_000);
+  });
+});
+
+describe("a holiday", () => {
+  const holiday = { ...base, holiday: "Founders Day" };
+
+  it("rests every nudge, even when an older payload still carries one", () => {
+    const due = { ...holiday, promptRequired: true, promptKind: "follow_up" as const, nextPromptAt: "2026-08-31T09:00:00Z" };
+    expect(collectNudges(due, NOW, new Set())).toEqual([]);
+    expect(promptNudgeDue(due, NOW)).toBe(false);
+    expect(planHoldExpired({ ...due, promptKind: "plan" as const }, NOW)).toBe(false);
+    const start = Date.parse("2026-08-31T08:05:00Z");
+    expect(clockInAlertDue({ ...holiday, clockedInAt: null, sessionState: null }, start)).toBe(false);
+    const end = Date.parse("2026-08-31T16:00:00Z");
+    expect(eodAlertDue({ ...holiday, promptKind: "eod" }, end)).toBe(false);
+  });
+
+  it("names the holiday, whether or not they are working", () => {
+    const off = avatarPrompt({ ...holiday, clockedInAt: null, sessionState: null, promptKind: "plan" }, NOW);
+    expect(off).toMatchObject({ kind: "off_shift", heading: "Today is a holiday: Founders Day" });
+    expect(avatarPrompt(holiday, NOW)).toMatchObject({ kind: "available", heading: "On shift" });
+    expect(avatarPrompt(holiday, NOW).body).toContain("Today is a holiday: Founders Day.");
+    expect(avatarPrompt({ ...holiday, sessionState: "paused" }, NOW).kind).toBe("paused");
   });
 });

@@ -167,6 +167,9 @@ export interface DayData {
    * wrap-up window is anchored to this end and must survive clock-out and the
    * roll to tomorrow's shift. Null when the day has no scheduled window. */
   dayShift?: { startsAt: string; endsAt: string } | null;
+  /** The company holiday this workday falls on. Reminders rest, and `shift` is
+   * the next working one. Older servers omit it. */
+  holiday?: { date: string; name: string } | null;
   prompt: { kind: PromptKind; nextPromptAt: string | null; required: boolean; reason: string };
   niftySync?: { fresh: boolean; syncing?: boolean; syncedAt: string | null; error?: string };
   signals?: {
@@ -307,10 +310,12 @@ export interface OnboardingData {
   };
   status: string;
   submittedAt: string | null;
-  draft: { step: string; updatedAt: string | null; revision: number };
+  /** `preferredName`: typed during setup and not yet submitted. Older servers leave it out. */
+  draft: { step: string; updatedAt: string | null; revision: number; preferredName?: string | null };
   breakPolicy: { worktivityAuthoritative: boolean };
   screenshotPolicy: { retention: string; limitation: string; sensitiveCapture: string };
-  catalog: { version: string; archetypes: WorkArchetype[] };
+  /** `customSpecialties`: this server keeps and suggests specialties for a described role. */
+  catalog: { version: string; archetypes: WorkArchetype[]; customSpecialties?: boolean };
 }
 
 export type DebugOnboardingDetail = OnboardingRequirement | "roleAssigned" | "teamAssigned" | "managerAssigned" | "officialScheduleConfigured";
@@ -332,6 +337,19 @@ export interface DebugScenario extends MascotDebugOverrides {
   emptyEvidence: boolean;
   emptyProposals: boolean;
   queuedUpdates: number;
+  /** What "Connect" does. Real sign-in is never started from a scenario. */
+  signIn: "works" | "no_answer" | "browser" | "expired" | "mismatch" | "server" | "offline";
+  /** The setup page the person left at. "start" is someone new. */
+  setupLeftAt: "start" | "work" | "week" | "privacy";
+  setupTrouble: "none" | "offline" | "save_fails" | "conflict" | "submit_fails" | "lost_reply" | "wrong_email";
+  /** Otto's ideas for a role described by hand. Always samples here. */
+  suggestions: "works" | "slow" | "down" | "none";
+  /** They have used Work OS on this computer before. */
+  returning: boolean;
+  /** Plays the redesign welcome over the page it belongs to, or an administrator's setup. */
+  welcome: "employee" | "admin" | "setup" | null;
+  /** Counts starts, so the same scenario can be played again. */
+  run: number;
 }
 
 export interface OfflineAction {

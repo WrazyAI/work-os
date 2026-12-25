@@ -1,6 +1,6 @@
 {
   "name": "@wrazy/work-os-companion",
-  "version": "0.5.76",
+  "version": "0.5.80",
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DashboardSkeleton, FadeArc, InsightsSkeleton, TaskDetailSkeleton, TaskListSkeleton, Wave } from "./LoadingUi";
+import { DashboardSkeleton, EodSkeleton, FadeArc, InsightsSkeleton, TaskDetailSkeleton, TaskListSkeleton, Wave } from "./LoadingUi";
 
 describe("loading language", () => {
   it("wave renders a status with five animated bars", () => {
@@ -22,8 +22,18 @@ describe("loading language", () => {
   it("dashboard skeleton mirrors the dashboard anatomy", () => {
     const markup = renderToStaticMarkup(createElement(DashboardSkeleton));
     expect(markup).toContain('aria-busy="true"');
-    expect(markup).toContain("skeleton-kpi-row");
-    expect((markup.match(/skeleton-card\b/g) || []).length).toBeGreaterThanOrEqual(3);
+    // Today's page: one ticket, a tab row and task rows, with the day beside
+    // them. The number tiles and cards belonged to the old dashboard.
+    for (const part of ["day-skeleton-ticket", "day-skeleton-tabs", "day-skeleton-side"]) expect(markup.split(part).length - 1, part).toBe(1);
+    expect((markup.match(/class="skeleton-task-row"/g) || []).length).toBeGreaterThanOrEqual(3);
+    expect(markup).not.toMatch(/skeleton-(kpi|card|hero)/);
+  });
+
+  it("EOD skeleton draws the step rail beside the report", () => {
+    const markup = renderToStaticMarkup(createElement(EodSkeleton));
+    expect(markup).toContain('aria-label="Loading your EOD report"');
+    expect((markup.match(/eod-skeleton-step/g) || []).length).toBe(4);
+    expect(markup).toContain("eod-skeleton-sheet");
   });
 
   it("list, detail, and insights skeletons render their rows", () => {

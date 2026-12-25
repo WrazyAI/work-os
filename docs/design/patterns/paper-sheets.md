@@ -35,6 +35,13 @@ opens, administration included.
   column that stays in view while its notes scroll, notes on the right. Forty
   pixels of space separate releases, and the version is the only bold text. On
   narrow windows the version sits above its notes and sticks to the top.
+- Memory, Suggestion review, and the day's screenshots panel ask for input or show images,
+  so they keep their own layout, but take the same tint, lettering, and focus ring
+  wherever they open. Add a panel to the token lists in `paper-tasks.css` rather
+  than giving it colours of its own.
+- Plan your day and the clock-in and clock-out dialogs collect a decision, but are
+  built on the same sheet. Their buttons sit in `.paper-sheet-actions`: quiet
+  outlines and at most one lime action.
 - Escape, the backdrop, and the close button all close it, and focus returns to
   what opened it. Reduced motion removes the entrance.
 
@@ -48,8 +55,8 @@ card.
 
 - Use `background: var(--scrim)` for new scrims, native `::backdrop` included.
   Do not add a dark-theme variant or a per-page override.
-- The screenshot viewer is the one darker tint, because its photo and caption sit
-  straight on the scrim. Existing drawers with a lighter plain tint may keep it.
+- The screenshot viewer is a sheet on the shared scrim like any other. Existing
+  drawers with a lighter plain tint may keep it.
 - The panel separates itself with its hairline border and shadow, not with blur.
 - Small surfaces that cover only themselves (a menu, the caption bar, a short fade
   at a scroll edge) may keep a blur. `scrims.test.ts` checks every full-window layer.

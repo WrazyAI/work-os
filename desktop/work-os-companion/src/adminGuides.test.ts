@@ -49,6 +49,22 @@ describe("administration page guides", () => {
     expect(app).toContain("navigateAdminGuide");
   });
 
+  it("holds a guide back while setup or a welcome is over the page", () => {
+    expect(app).toMatch(/const openPageGuide = sceneBusy \? null : pageGuide;/);
+    expect(app).toMatch(/\n    open: pageGuide,/);
+    expect(app.match(/\bpageGuide\b/g)).toHaveLength(2);
+    // State, not a ref: the end of a scene has to draw again, or the guide never comes.
+    expect(app).toMatch(/if \(scenePlaying !== sceneBusy\) setScenePlaying\(sceneBusy\);/);
+    expect(app).toMatch(/blocked: [^\n]*\|\| scenePlaying,/);
+  });
+
+  it("counts every page a tour shows as seen, so its guide does not open again", () => {
+    for (const name of ["navigateAdminGuide", "navigateEmployeeGuide"]) {
+      const body = app.slice(app.indexOf(`const ${name} = useCallback`)).split("}, [")[0];
+      expect(body, name).toContain("markSeen(guide);");
+    }
+  });
+
   it("films the administration sections like the employee pages", () => {
     // Every administration guide carries one clip per step, shot through the
     // admin-shell fixtures boot, and the drawn scene vocabulary is gone.

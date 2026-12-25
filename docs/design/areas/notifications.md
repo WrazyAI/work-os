@@ -39,7 +39,7 @@ keeps the live workspace decision count.
   and no tablist.
 - **Summary** — one card above the rows states the total they add up to, and
   never restates a row: lime with `N unread` for the person, blue with `N need
-  attention` and today's pulse (on shift, recaps, completed tasks, evidence) for
+  attention` and today's pulse (on shift, paused, recaps, tasks completed, evidence) for
   the workspace. A read list says `All read` with the number still open; only an
   empty list says the employee is caught up.
 - **Read state** — the employee badge is unread, not total workload. A row is
@@ -200,6 +200,14 @@ dark, from `styles/notifications.css`. Do not restyle them per page.
 - **Place** — bottom right, above Otto's closed launcher; beside the open chat;
   bottom left while a side panel is open; top left when the window is too narrow
   to sit beside the chat; full width under the title bar at 560px and below.
+- **Dialogs** — cards wait while a centred dialog is open, with their timers
+  stopped, and return when it closes. Only a failure raised while it is open
+  shows, at the top centre, so no card covers a dialog's buttons. Side panels
+  keep the bottom-left rule above.
+- **Setup and welcomes** — every card waits, failures too, until the scene has
+  gone. It covers the whole page, so a card under it could be reached but not seen.
+- **Settings** — while cards are up, a settings page can scroll its last row
+  clear of them.
 - **Focus** — closing a card from the keyboard moves to its neighbour.
 
 ## Administration notifications

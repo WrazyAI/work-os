@@ -60,27 +60,9 @@ describe("soft ash theme tokens", () => {
   });
 
   it("overrides every surface group so no group keeps a light-only palette", () => {
-    for (const token of ["dash-ink", "sidebar-ink", "conversation-ink", "tool-ink", "ob-line", "avatar-ink", "wc-bar"]) {
+    for (const token of ["dash-ink", "sidebar-ink", "conversation-ink", "tool-ink", "avatar-ink", "wc-bar"]) {
       expect(darkNames.has(token), `--${token} missing from the dark block`).toBe(true);
     }
-  });
-
-  it("re-materializes every onboarding surface that carries a light literal", () => {
-    for (const selector of [
-      ".guided-onboarding",
-      ".onboarding-workspace > header",
-      ".profile-board section > header",
-      ".phase-actions",
-      ".day-selector button[aria-pressed=\"true\"]",
-      ".archetype-grid button[aria-pressed=\"true\"]",
-      ".provider-line .ok",
-      ".suggestion-note",
-      ".consent-box",
-      ".consent-box small",
-    ]) {
-      expect(darkBlock).toContain(selector);
-    }
-    expect(darkBlock).toContain("background: var(--canvas)");
   });
 
   it("defines all eight chart hues in both materials", () => {
@@ -125,10 +107,25 @@ describe("soft ash theme tokens", () => {
 describe("screenshots panel and suggestion review", () => {
   const read = (file: string) => readFileSync(resolve(root, file), "utf8").replace(/\r\n/g, "\n");
   const surfaces = read("styles/workspace-surfaces.css").replace(/\/\*[\s\S]*?\*\//g, "");
-  // The light palette is layered: each sheet's :root overrides the one before.
-  const light = new Map(["styles/tokens-base.css", "styles/workspace-shell.css", "theme.css"].flatMap((file) => [
-    ...tokens(read(file).match(/:root\s*\{([\s\S]*?)\n\}/)?.[1] ?? ""),
-  ]));
+  const paper = read("styles/paper-tasks.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const sheets = read("styles/paper-sheets.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const panels = [".suggestion-modal-panel", ".eod-shot-modal-panel"];
+  const darkRoot = ':root[data-theme="dark"] ';
+
+  /** Every declaration from rules whose selector list names both panels. */
+  function shared(source: string, prefix = ""): string {
+    return [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((rule) => panels.every((panel) => rule[1]!.split(",").some((selector) => selector.trim() === `${prefix}${panel}`)))
+      .map((rule) => rule[2]!).join("\n");
+  }
+  /** The overhaul's tint: each token the panels use, resolved to its paper colour. */
+  function palette(theme: "light" | "dark"): Map<string, string> {
+    const colours = new Map([...tokens(shared(paper)), ...(theme === "dark" ? tokens(shared(paper, darkRoot)) : [])]);
+    for (const [, name, target] of (shared(paper) + shared(sheets)).matchAll(/--([\w-]+):\s*var\(--(pt-[\w-]+)\)/g)) {
+      if (colours.has(target!)) colours.set(name!, colours.get(target!)!);
+    }
+    return colours;
+  }
   const rules = [...surfaces.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({
     selectors: match[1]!.split(",").map((selector) => selector.trim()),
     body: match[2]!,
@@ -154,6 +151,7 @@ describe("screenshots panel and suggestion review", () => {
     [".suggestion-group-head h3", ".suggestion-modal-panel"],
     [".suggestion-group-head span", ".suggestion-group-head span"],
     [".suggestion-card h4", ".suggestion-card"],
+    [".suggestion-card-icon", ".suggestion-card-icon"],
     [".suggestion-card-kind", ".suggestion-card"],
     [".suggestion-fields dt", ".suggestion-card"],
     [".suggestion-fields dd", ".suggestion-card"],
@@ -167,13 +165,37 @@ describe("screenshots panel and suggestion review", () => {
     [".suggestion-card-actions button.primary", ".suggestion-card-actions button.primary"],
   ];
 
-  it.each([["light", light], ["dark", dark]] as const)("keeps every label at 4.5:1 or better in %s", (_, palette) => {
+  it("wears the overhaul's sheet in both themes, wherever it opens", () => {
+    expect(palette("light").get("paper")).toBe("#f3f1e9");
+    expect(palette("dark").get("paper")).toBe("#232422");
+    // The EOD evidence drawer opens this panel too, and must not recolour it.
+    const letter = read("styles/eod-letter.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, selector, body] of letter.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (/eod-shot-(?:modal-panel|grid)/.test(selector!)) expect(body, selector!.trim()).not.toMatch(/(?:background|color|border)[\w-]*:/);
+    }
+  });
+
+  it("gives Memory the same sheet, and lets Settings add only size and layout", () => {
+    for (const source of [paper, sheets]) {
+      const lists = [...source.matchAll(/([^{}]+)\{/g)].map((rule) => rule[1]!).filter((list) => panels.every((panel) => list.includes(panel)));
+      expect(lists.length).toBeGreaterThan(0);
+      for (const list of lists) expect(list).toContain(".memory-modal-panel");
+    }
+    const folio = read("styles/folio-settings.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const owned = [...folio.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((rule) => !rule[1]!.includes("folio-settings-open") && /\.(?:memory|suggestion)-modal/.test(rule[1]!));
+    expect(owned.length).toBeGreaterThan(20);
+    for (const [, selector, body] of owned) expect(body, selector!.trim()).not.toMatch(/--fs-|#[0-9a-f]{3,8}\b|rgba?\(/i);
+    expect(folio).not.toContain("whats-new-modal");
+  });
+
+  it.each(["light", "dark"] as const)("keeps every label at 4.5:1 or better in %s", (theme) => {
+    const colours = palette(theme);
     for (const [label, surface] of text) {
       const foreground = label ? token(label, "color") : "ink";
       const background = token(surface, "background");
-      expect(palette.get(foreground), `--${foreground} has no value`).toBeDefined();
-      expect(palette.get(background), `--${background} has no value`).toBeDefined();
-      expect(contrast(palette.get(foreground)!, palette.get(background)!), `${label ?? "heading"} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+      expect(colours.get(foreground), `--${foreground} has no value`).toBeDefined();
+      expect(colours.get(background), `--${background} has no value`).toBeDefined();
+      expect(contrast(colours.get(foreground)!, colours.get(background)!), `${label ?? "heading"} on ${surface}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
@@ -183,5 +205,22 @@ describe("screenshots panel and suggestion review", () => {
       .filter((rule) => rule.selectors.some((selector) => owned.test(selector)))
       .flatMap((rule) => [...rule.body.matchAll(/(?:^|;)\s*((?:background|color|border)[\w-]*:[^;]*(?:#[0-9a-f]{3,8}\b|rgba?\()[^;]*)/gi)].map((match) => `${rule.selectors.join(", ")} { ${match[1]!.trim()} }`));
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("administration status labels", () => {
+  const admin = readFileSync(resolve(root, "admin/admin.css"), "utf8").replace(/\r\n/g, "\n");
+  const rule = (selector: string) => admin.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
+  const light = tokens(block(":root"));
+
+  it.each([".admin-pill.info", ".admin-pill.observed"])("%s follows the theme and stays readable", (selector) => {
+    expect(rule(selector)).toContain("color: var(--observed);");
+    expect(rule(selector)).toContain("background: var(--observed-soft);");
+    for (const theme of [light, dark]) expect(contrast(theme.get("observed")!, theme.get("observed-soft")!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("prints the clear Concerns button in ink and keeps green for its icon", () => {
+    expect(rule(".admin-concerns-button.is-clear")).toMatch(/\n\s*color: var\(--ink\);/);
+    expect(rule(".admin-concerns-button.is-clear svg")).toContain("color: var(--signal-deep);");
   });
 });

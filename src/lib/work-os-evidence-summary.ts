@@ -25,17 +25,25 @@ export type EvidenceSummaryPayload = {
       days: Array<{ date: string; count: number; emails: number }>;
     }>;
   };
+  /** One entry per person, and one with no person for everything the record
+   * does not credit to an employee. Counts are split by source and kind so a
+   * reader can apply a kind filter without asking again. */
+  folders?: Array<{
+    personId: string | null;
+    counts: Array<{ source: string; kind: EvidenceKind; count: number }>;
+  }>;
 };
 
 /** Summarize linked evidence and uncredited provider context together, so a
  * source count, pulse, kind chip, and coverage cell can never disagree. */
-export function summarizeEvidence(rows: EvidenceSummaryInput[], coverageRequested = false): EvidenceSummaryPayload {
+export function summarizeEvidence(rows: EvidenceSummaryInput[], coverageRequested = false, foldersRequested = false): EvidenceSummaryPayload {
   const sources = new Map<string, number>();
   const days = new Map<string, number>();
   const kinds = new Map<EvidenceKind, number>();
   const people = new Set<string>();
   const peopleByBucket = new Map<EvidenceKindBucket, Set<string>>();
   const coverage = new Map<string, Map<string, { count: number; emails: number }>>();
+  const folders = new Map<string | null, Map<string, { source: string; kind: EvidenceKind; count: number }>>();
 
   for (const row of rows) {
     const source = String(row.source || "unknown");
@@ -50,6 +58,13 @@ export function summarizeEvidence(rows: EvidenceSummaryInput[], coverageRequeste
       const bucketPeople = peopleByBucket.get(bucket) ?? new Set<string>();
       bucketPeople.add(row.person_id);
       peopleByBucket.set(bucket, bucketPeople);
+    }
+    if (foldersRequested) {
+      const folder = folders.get(row.person_id) ?? new Map<string, { source: string; kind: EvidenceKind; count: number }>();
+      const entry = folder.get(`${source}\n${kind}`) ?? { source, kind, count: 0 };
+      entry.count += 1;
+      folder.set(`${source}\n${kind}`, entry);
+      folders.set(row.person_id, folder);
     }
     if (!day) continue;
     days.set(day, (days.get(day) ?? 0) + 1);
@@ -83,6 +98,12 @@ export function summarizeEvidence(rows: EvidenceSummaryInput[], coverageRequeste
         days: [...dayCounts.entries()].map(([date, counts]) => ({ date, count: counts.count, emails: counts.emails })).sort((left, right) => left.date.localeCompare(right.date)),
       })),
     };
+  }
+  if (foldersRequested) {
+    summary.folders = [...folders.entries()].map(([personId, counts]) => ({
+      personId,
+      counts: [...counts.values()].sort((left, right) => right.count - left.count),
+    }));
   }
   return summary;
 }

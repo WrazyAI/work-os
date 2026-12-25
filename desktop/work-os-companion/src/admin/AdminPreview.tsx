@@ -1,14 +1,11 @@
 import { TaskPreview } from "./TaskPreview";
-import { ReviewPreview, useReviewDrafts } from "./ReviewPreview";
-import { reviewSamples, seedReviewRecaps } from "./reviewSamples";
-import { PayrollLedger } from "./payroll/PayrollLedger";
-import { sources, type SourceScope } from "./insightSources";
-import { InsightsPreview } from "./InsightsPreview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setDebugSession } from "../api";
+import { portraitFixtureTransport } from "../portraitFixtures";
+import { WorkOsPortraits } from "../portraits";
 import { useNotifications } from "../NotificationFlyouts";
-import { peoplePreview } from "./PeoplePreview";
+import { concernPreviewSummary, concernScenario, installConcernsPreview } from "./concernsPreview";
 import AdminWorkspace, { type AdminNotifications } from "./AdminWorkspace";
 import { AdminOttoChat } from "../adminOtto/AdminOttoChat";
 import { AdminOttoSettings } from "../adminOtto/AdminOttoSettings";
@@ -25,7 +22,11 @@ import { parseAdminRecordHref } from "../adminOtto/recordLinks";
 import { useOverviewPreview } from "./OverviewPreview";
 import { seedOverviewRecords } from "./overviewPreviewData";
 import { dispatchScenario, installDispatchPreview, previewConcerns, previewOverview } from "./dispatchPreview";
+import { daybookReports, daybookScenario, installDaybookPreview } from "./daybookPreview";
 import { docketScenario, installDocketPreview } from "./docketPreview";
+import { insightsScenario, installInsightsPreview } from "./insights/insightsPreview";
+import { installPayrollPreview, payrollScenario } from "./payrollPreview";
+import { evidenceScenario, installEvidencePreview } from "./evidencePreview";
 import { seedPayrollPreview } from "./payroll/preview";
 
 const PREVIEW_SESSION: SessionResponse = {
@@ -79,25 +80,31 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   const requested = params.get("section");
   const requestedPeopleView = params.get("people-view") === "concerns" ? "concerns" : undefined;
   const initialSection = SECTIONS.find((value) => value === requested) ?? "overview";
-  const directory = params.has("directory");
   const queue = params.has("queue");
-  const reading = params.has("reader");
-  const ledger = params.has("ledger");
-  const pulse = params.has("pulse");
+  const [concernsResolved, setConcernsResolved] = useState(0);
   const [requestedState, setRequestedState] = useState(params.get("state"));
   const [revision, setRevision] = useState(0);
   const [taskNavigation, setTaskNavigation] = useState(0);
-  const [refresh, setRefresh] = useState(0);
-  const reviewDrafts = useReviewDrafts();
-  const [navigation, setNavigation] = useState(0);
-  const [ledgerRefresh, setLedgerRefresh] = useState(0);
-  const [snapshot, setSnapshot] = useState(() => ({ scenario: params.get("state"), at: new Date() }));
-  const refreshSnapshot = () => setSnapshot(current => ({
-    scenario: ["loading", "stale", "error"].includes(current.scenario ?? "") ? null : current.scenario,
-    at: new Date(),
-  }));
   const docketPage = initialSection === "tasks" && !queue && !shellPreview && params.get("api") !== "stub";
-  const dark = (directory || queue || reading || ledger || pulse || docketPage) && params.get("theme") === "dark";
+  /* `&section=review` renders the shipped Daybook over a scripted backend (see
+     daybookPreview.ts). */
+  const daybook = initialSection === "review" && !shellPreview && params.get("api") !== "stub" ? daybookScenario(params.get("state")) : null;
+  /* `&section=insights` renders the shipped Insights over a scripted backend
+     whose totals and records are counted from the same rows (see
+     insights/insightsPreview.ts). */
+  const signal = initialSection === "insights" && !shellPreview && params.get("api") !== "stub" ? insightsScenario(params.get("state")) : null;
+  const payrollRebuilding = params.get("payroll") === "rebuilding";
+  /* `&section=payroll` renders the shipped Register over a scripted backend
+     (see payrollPreview.ts). */
+  const payroll = initialSection === "payroll" && !shellPreview && params.get("api") !== "stub"
+    ? payrollScenario(payrollRebuilding ? "rebuilding" : params.get("state")) : null;
+  /* `&section=evidence` renders the shipped Casefile over a scripted backend
+     (see evidencePreview.ts). */
+  const casefile = initialSection === "evidence" && !shellPreview && params.get("api") !== "stub" ? evidenceScenario(params.get("state")) : null;
+  /* `&section=people&people-view=concerns` renders the shipped Concerns over a
+     scripted backend (see concernsPreview.ts). */
+  const concerns = initialSection === "people" && requestedPeopleView && !shellPreview && params.get("api") !== "stub" ? concernScenario(params.get("state")) : null;
+  const dark = (initialSection === "people" || queue || daybook || payroll || casefile || signal || docketPage) && params.get("theme") === "dark";
   useEffect(() => {
     if (!dark) return;
     const root = document.documentElement;
@@ -114,12 +121,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
     setRequestedState(value => value === "loading" || value === "error" ? "dense" : value);
     setRevision(value => value + 1);
   }
-  function refreshReview() {
-    setRequestedState(value => value === "loading" || value === "error" ? "dense" : value);
-    setRefresh(value => value + 1);
-  }
   const state = requestedState === "empty" ? "empty" : requestedState === "sparse" ? "sparse" : "dense";
-  const payrollRebuilding = params.get("payroll") === "rebuilding";
   const ottoState = params.get("otto") ?? "";
   const requestedSettings = params.get("settings");
   const settingsState: AdminOttoFollowFixtureScenario = ADMIN_OTTO_FOLLOW_SCENARIOS.find((state) => state === requestedSettings) ?? "all";
@@ -135,23 +137,24 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
     userId: settingsAccount === "two" ? "user-preview-two" : SCOPE.userId,
   }));
   const stubApi = params.get("api") === "stub";
-  const [section, selectSection] = useState<AdminSection>(initialSection);
-  const [source, setSource] = useState<SourceScope | null>(null);
-  const setSection = (next: AdminSection) => {
-    setSource(null);
-    selectSection(next);
-  };
+  const [section, setSection] = useState<AdminSection>(initialSection);
   const [focus, setFocus] = useState<AdminSectionFocus>(() => {
     const reportId = params.get("report")?.trim();
     const recapId = params.get("recap");
     const personId = params.get("person")?.trim();
-    if (directory && initialSection === "people") {
-      return { peopleView: requestedPeopleView, personId: personId ?? undefined };
-    }
+    if (initialSection === "people") return { peopleView: requestedPeopleView, ...(personId ? { personId } : {}) };
     if (requestedPeopleView) return { peopleView: requestedPeopleView };
     if (initialSection === "tasks" && (recapId || params.get("view") === "recaps")) {
       return { taskRecordView: "recaps", ...(recapId ? { recapId } : {}) };
     }
+    if (initialSection === "evidence") return {
+      ...(personId ? { personId } : {}),
+      ...(params.get("source") ? { evidenceSource: params.get("source")! } : {}),
+      ...(params.has("disputed") ? { evidenceCorrection: "disputed" as const } : {}),
+      ...(params.get("date") ? { evidenceDate: params.get("date")! } : {}),
+      ...(params.get("view") === "recaps" ? { evidenceTab: "recaps" as const } : {}),
+    };
+    if (initialSection === "insights" && personId) return { personId };
     if (initialSection !== "review") return {};
     return {
       ...(reportId ? { reportId } : {}),
@@ -324,29 +327,40 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   // Install while rendering, before the page's first read; the effect owns removal.
   const deskBackend = useRef<(() => void) | null>(null);
   const install = () => {
-    const removers = [desk ? installDispatchPreview(desk) : null, docket ? installDocketPreview(docket) : null];
+    const removers = [desk ? installDispatchPreview(desk) : null, docket ? installDocketPreview(docket) : null, daybook ? installDaybookPreview(daybook) : null,
+      payroll ? installPayrollPreview(payroll) : null, casefile ? installEvidencePreview(casefile) : null, signal ? installInsightsPreview(signal) : null, concerns ? installConcernsPreview(concerns, () => setConcernsResolved((count) => count + 1)) : null];
     return () => { for (const remove of removers.reverse()) remove?.(); };
   };
-  if ((desk || docket) && !deskBackend.current) deskBackend.current = install();
+  if ((desk || docket || daybook || payroll || casefile || signal || concerns) && !deskBackend.current) deskBackend.current = install();
   useEffect(() => {
-    if ((desk || docket) && !deskBackend.current) deskBackend.current = install();
+    if ((desk || docket || daybook || payroll || casefile || signal || concerns) && !deskBackend.current) deskBackend.current = install();
     return () => { deskBackend.current?.(); deskBackend.current = null; };
-  }, [desk, docket]);
+  }, [desk, docket, daybook, payroll, casefile, signal, concerns]);
+  /** Reports answer from the scripted backend, never from a seed. */
+  const releaseDaybookReads = () => {
+    if (!daybook) return;
+    for (const key of ["reports", "report-evidence", "report-intervals"]) queryClient.removeQueries({ queryKey: ["work-os", "admin", key] });
+  };
   /** Tasks and recaps answer from the scripted backend, never from a seed. */
   const releaseDocketReads = () => {
     if (!docket) return;
     for (const key of ["tasks", "task", "people", "projects", "intervals"]) queryClient.removeQueries({ queryKey: ["work-os", "admin", key] });
   };
-  const refreshDirectory = () => {
-    setRequestedState(current => current === "loading" || current === "error" ? "dense" : current);
-    seedAdminFixtures(queryClient, state, true);
+  /** Evidence answers from the scripted backend, never from a seed. */
+  const releaseEvidenceReads = () => {
+    if (!casefile) return;
+    for (const key of ["evidence", "intervals", "people", "connections", "github", "ghl"]) queryClient.removeQueries({ queryKey: ["work-os", "admin", key] });
+  };
+  /** Insights and the records it opens answer from the scripted backend. */
+  const releaseSignalReads = () => {
+    if (!signal) return;
+    for (const key of ["insights", "reports", "evidence", "tasks", "task", "people", "person"]) queryClient.removeQueries({ queryKey: ["work-os", "admin", key] });
   };
   function navigate(next: AdminSection, target?: AdminSectionFocus) {
-    if (directory) refreshDirectory();
     // The preview has no connected session. Re-prime the seeded reads before
     // entering another section, even after a long pause on the Overview.
     if (prototype?.snapshot && next !== section) {
-      seedAdminFixtures(queryClient, state, directory);
+      seedAdminFixtures(queryClient, state, initialSection === "people");
       seedOverviewRecords(queryClient, prototype.snapshot);
     }
     if (deskRecord && next !== section) {
@@ -356,10 +370,21 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
       queryClient.setQueryData(adminKeys.overview(todayIso()), kept);
       releaseDocketReads();
     }
+    if (daybook && next !== section && next !== "review") {
+      seedAdminFixtures(queryClient, state);
+      releaseDaybookReads();
+    }
+    if (casefile && next !== section && next !== "evidence") seedAdminFixtures(queryClient, state);
+    if (casefile && next !== section) releaseEvidenceReads();
+    if (signal && next !== section && next !== "insights") {
+      const kept = queryClient.getQueriesData({ queryKey: ["work-os", "admin", "insights"] });
+      seedAdminFixtures(queryClient, state);
+      releaseSignalReads();
+      for (const [key, value] of kept) if (value !== undefined) queryClient.setQueryData(key, value);
+    }
     setSection(next);
     setFocus(target ?? {});
     if (queue && next === "tasks") setTaskNavigation(value => value + 1);
-    if (reading && next === "review") setNavigation(value => value + 1);
   }
   const previewActive = Boolean(prototype);
   const previousSection = useRef(section);
@@ -371,8 +396,8 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
     if (document.activeElement === document.body) document.getElementById("work-os-main")?.focus();
   }, [previewActive, section]);
   const overview = adminPreviewOverview(state);
-  const samples = useMemo(() => reading ? reviewSamples(state) : [], [reading, state, refresh]);
-  if (reading && state === "dense") overview.counts.reportsPendingReview = samples.filter(row => row.status === "pending_review").length;
+  const pendingReports = useMemo(() => daybook ? daybookReports(daybook).filter(row => row.status === "pending_review").length : null, [daybook]);
+  if (pendingReports !== null) overview.counts.reportsPendingReview = pendingReports;
   const notifications: AdminNotifications = {
     ...adminPreviewNotifications(state),
     loading: false,
@@ -412,18 +437,21 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   };
   const previewSnapshot = prototype?.snapshot;
   useMemo(() => {
-    if (requestedState === "loading" && !params.has("triage") && !params.has("paper") && !docketPage) return;
-    seedAdminFixtures(queryClient, state, directory);
+    if (requestedState === "loading" && !params.has("triage") && !params.has("paper") && !docketPage && !daybook && !payroll && !casefile && !signal && !concerns) return;
+    seedAdminFixtures(queryClient, state, initialSection === "people");
     if (deskRecord) {
       seedOverviewRecords(queryClient, deskRecord);
       // The page must earn its own snapshot from the scripted backend.
       queryClient.removeQueries({ queryKey: ["work-os", "admin", "overview"] });
     }
     releaseDocketReads();
+    releaseDaybookReads();
+    releaseEvidenceReads();
+    releaseSignalReads();
+    if (concerns) queryClient.removeQueries({ queryKey: ["work-os", "admin", "concerns", "list"] });
     if (previewSnapshot) seedOverviewRecords(queryClient, previewSnapshot);
-    seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
-    if (reading && state === "dense") seedReviewRecaps(queryClient);
-  }, [directory, payrollRebuilding, queryClient, reading, refresh, requestedState, revision, state, params, previewSnapshot, deskRecord]);
+    if (!payroll) seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
+  }, [payrollRebuilding, queryClient, requestedState, revision, state, params, previewSnapshot, deskRecord]);
   useEffect(() => {
     if (!stubApi) return;
     setDebugSession({
@@ -437,47 +465,22 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   const startChat = () => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); };
   const page = (
     <>
-      {section === "payroll" && !ledger ? (
-        <p role="note" style={{
-          position: "fixed", right: 16, bottom: 16, zIndex: 40, margin: 0, padding: "6px 10px",
-          border: "1px solid var(--line)", borderRadius: 8, background: "var(--paper)",
-          color: "var(--muted)", font: "600 10.5px/1.3 Manrope, Inter, sans-serif",
-        }}>Synthetic payroll preview</p>
-      ) : null}
       <AdminWorkspace
         overviewPreview={prototype && { content: prototype.render(navigate), refresh: prototype.refresh, busy: prototype.busy }}
-        peoplePreview={directory ? peoplePreview(requestedState ?? "dense", refreshDirectory, params.get("record")) : undefined}
         taskPreview={queue ? { refresh: refreshTasks, page: <TaskPreview
           key={taskNavigation} state={requestedState} retry={refreshTasks} initialId={focus.taskId ?? (taskNavigation ? null : params.get("task"))}
           initialView={focus.taskView ?? (taskNavigation ? null : params.get("view"))} initialPerson={focus.personId}
           initialRecapId={focus.taskRecordView === "recaps" ? focus.recapId ?? null : null}
           openEvidence={personId => navigate("evidence", { personId, evidenceSource: "ghl" })}
         /> } : undefined}
-        reviewPreview={reading ? { refresh: refreshReview, page: <ReviewPreview
-          key={navigation} drafts={reviewDrafts} samples={samples} scenario={requestedState} retry={refreshReview}
-          initialId={focus.reportId} initialPerson={focus.personId} initialView={navigation ? null : params.get("view")}
-          openEvidence={personId => navigate("evidence", { personId })}
-          openConcerns={(personId, personName) => navigate("people", { peopleView: "concerns", personId, personName })}
-          openRecaps={openRecaps}
-        /> } : undefined}
-        payrollPreview={ledger ? {
-          page: <PayrollLedger scenario={requestedState} initialId={params.get("audit")} rebuilding={payrollRebuilding}
-            refresh={ledgerRefresh} retry={() => setRequestedState(null)} />,
-          refresh: () => { setRequestedState(current => current === "loading" || current === "error" ? null : current); setLedgerRefresh(value => value + 1); },
-        } : undefined}
-        insightsPreview={pulse ? {
-          showSource: !!source,
-          page: <InsightsPreview source={source} setSource={setSource} key={focus.personId} snapshot={snapshot} retry={refreshSnapshot}
-            initialPerson={focus.personId ?? params.get("person")} initialRange={params.get("range")} initialView={params.get("view")}/>,
-          refresh: refreshSnapshot,
-        } : undefined}
+        writesDisabled={!!daybook || !!signal}
         session={PREVIEW_SESSION}
         notifications={notifications}
-        concernSummary={desk ? desk === "loading" ? null : previewConcerns(desk) : adminPreviewConcernSummary(state)}
-        section={source ? sources[source.metric][1] : section}
+        concernSummary={desk ? desk === "loading" ? null : previewConcerns(desk) : concerns ? concernPreviewSummary(concerns, concernsResolved, adminPreviewConcernSummary("dense")) : adminPreviewConcernSummary(state)}
+        section={section}
         focus={focus}
         onNavigate={navigate}
-        onSwitchToEmployee={prototype || directory || queue || reading || (ledger && section === "payroll") || (pulse && section === "insights") ? undefined : () => undefined}
+        onSwitchToEmployee={prototype || queue || daybook || signal ? undefined : () => undefined}
         onNewChat={startChat}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={openRecaps}
@@ -533,5 +536,9 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
       ) : null}
     </>
   );
-  return frame ? frame({ page, section, navigate, chat: startChat, overview: prototype?.snapshot ?? overview }) : page;
+  return (
+    <WorkOsPortraits scope={SCOPE} transport={portraitFixtureTransport}>
+      {frame ? frame({ page, section, navigate, chat: startChat, overview: prototype?.snapshot ?? overview }) : page}
+    </WorkOsPortraits>
+  );
 }

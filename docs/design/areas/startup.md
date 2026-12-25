@@ -2,7 +2,7 @@
 
 **Use when:** Changing launch loading, vault open/failure/retry/reset, the crash screen, or the ready-content handoff.
 
-**Owns:** Truthful boot phases, bounded recovery actions, and Paper Trail motion.
+**Owns:** Truthful boot phases, bounded recovery actions, Paper Trail motion, and the one-time redesign welcomes.
 
 **Requires:** [Shared foundations](../foundations.md) (read each once per task).
 
@@ -100,8 +100,9 @@ After a refresh the splash lifts onto the page and mode that were on screen,
 never My Day or Overview first. Quitting and reopening starts on My Day or
 Overview, in the mode last chosen, and so does closing the window to the tray
 and opening it again. Closing keeps the page only when leaving it could lose
-something: an open panel or dialog, a changed field, work in progress, a
-pending approval, or audio in use
+something: a setup or welcome still playing, an open panel or dialog, a changed
+field, an unsent review note, work in progress, a pending approval, or audio in
+use
 ([closeToHome.ts](../../../desktop/work-os-companion/src/closeToHome.ts)). Only a deliberate switch changes that saved
 mode: a reminder that opens the other workspace does not. A refresh restores
 the page and its tab, not the record, date, filter or draft. Signing out or a
@@ -121,3 +122,45 @@ if neither happens. Keep icon work off the window's UI thread.
 
 The standalone paper-trail.html preview simulates the two readiness events.
 The installed app gets them only from the existing boot state.
+
+## Redesign welcomes
+
+Someone who used the old look is shown the new one once, over the real page this
+launch opened. The page decides which, not the role: opening on Overview plays
+the administrator's welcome, opening on My Day plays the employee's. An
+administrator who later opens on the other page gets that one then. Code:
+[welcome/](../../../desktop/work-os-companion/src/welcome).
+
+**When one plays.** All of these hold; otherwise the page opens as usual:
+
+- The app was opened, not refreshed, and landed on My Day or Overview with
+  nothing over it. A reminder that opens a record is never interrupted.
+- The account was in use before the redesign first shipped, or this computer
+  last ran a build from before it (`REDESIGNED` in `launch.ts`).
+- Setup was not part of this run.
+- The account has not seen it. The mark is kept with the page guides, so it
+  holds on every computer, and this computer keeps its own note as well.
+
+**No flash of the page.** While the account's record or the scene's code is still
+arriving, Paper Trail stays up: at most 1.5 seconds for the record
+(`HOLD_LIMIT_MS`), then at most 3 for the scene, a local file that is late only
+on a busy computer (`SCENE_LIMIT_MS`). Someone whose computer has a note never
+waits. When the time runs out, the page opens and the next launch tries again.
+
+**Over the page, not instead of it.** The page is mounted and loading underneath,
+and `inert` until the welcome ends. The scene lies in two layers, one behind the
+page and one in front, and moves the page itself between them. At the end, on
+Skip, and if the scene fails, the page gets back its style, scroll and focus.
+Page guides, the theme prompt and the planning prompt wait for it to finish.
+
+**Skip** is always there and always leads straight to the page. Reduced motion
+shows the same choices without the scenes between them.
+
+**Check my setup first** (employee only) reads the person's saved answers and
+saves one part at a time through the route Settings uses. It never submits setup
+again and never asks for an agreement again. Working hours stay a proposal for
+an administrator. If a save fails the answer is kept with `Try again`; if the
+record changed elsewhere, `Load latest` reads it again.
+
+In development, `?welcome=day` or `?welcome=overview` plays one without
+recording it.

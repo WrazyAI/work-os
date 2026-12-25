@@ -113,13 +113,15 @@ describe("boot gate wiring", () => {
 
   it("sends the debugger's incomplete-onboarding replay through the seam", () => {
     expect(app).toMatch(/onboardingPreview:\s*debugOnboardingPreview/);
-    expect(app).toMatch(/debugScenario\.enabled[\s\S]{0,120}debugScenario\.onboardingState === "missing"/);
+    expect(app).toMatch(/debugScenario\.enabled[\s\S]{0,120}rehearsal\.scenario\.onboardingState === "missing"/);
     expect(app).toMatch(/visibleOnboarding\?\.onboardingRequired === true/);
   });
 
   it("renders every content surface through the one boot overlay", () => {
     expect(app).toMatch(/<BootOverlay/);
-    for (const surface of ["connect", "onboarding", "admin", "workspace"]) {
+    // Signing in and setting up are first run's, laid over it (welcome/FirstRun.tsx).
+    expect(app).toMatch(/\{firstRun\.up && <FirstRun /);
+    for (const surface of ["admin", "workspace"]) {
       expect(app).toMatch(new RegExp(`case "${surface}": bootContent = render`));
     }
   });
