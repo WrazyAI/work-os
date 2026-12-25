@@ -1199,10 +1199,11 @@ export default function App() {
   /** The guide that answers for the page on screen: the administration
    * sections have their own guides, keyed and worded for that surface. */
   const pageGuideView = adminWorkspaceBranch ? guideViewForAdminSection(adminSection) : guideViewForSidebar(view);
-  const welcomeBusyRef = useRef(true);
+  /** Setup or a welcome is up. It is worked out further down, from what the guides know. */
+  const [scenePlaying, setScenePlaying] = useState(true);
   const pageGuideLabel = views.find((item) => item.id === view)?.label ?? "this page";
   const {
-    open: openPageGuide,
+    open: pageGuide,
     autoOpen: pageGuideAutoOpen,
     firstVisit: pageGuideFirstVisit,
     openGuide,
@@ -1217,7 +1218,7 @@ export default function App() {
     enabled: (!!session || ADMIN_SHELL_BOOT) && !syncBypass,
     organizationId: session?.organizationId ?? (ADMIN_SHELL_BOOT ? ADMIN_SHELL_SESSION.organizationId : null),
     activeView: pageGuideView,
-    blocked: activeOverlaysOpen || themePromptOpen || !themeSettingsLoaded || welcomeBusyRef.current,
+    blocked: activeOverlaysOpen || themePromptOpen || !themeSettingsLoaded || scenePlaying,
     fixture: ADMIN_SHELL_GUIDE_STATE ?? undefined,
   });
   /** Someone who knew the old look is shown the new one, once, over the page
@@ -1238,7 +1239,9 @@ export default function App() {
   });
   /** A scene is over the page, so nothing else opens by itself. */
   const sceneBusy = welcome.busy || firstRun.up;
-  welcomeBusyRef.current = sceneBusy;
+  if (scenePlaying !== sceneBusy) setScenePlaying(sceneBusy);
+  /** A guide due during the scene waits, and shows once the page is theirs. */
+  const openPageGuide = sceneBusy ? null : pageGuide;
   const pageRef = useRef<HTMLDivElement>(null);
   const navigateAdmin = useCallback((next: AdminSection, focus?: AdminSectionFocus) => {
     setAdminSection(next);

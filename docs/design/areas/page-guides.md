@@ -53,6 +53,8 @@ there is never more than one guide per page.
     between steps. Hovering never plays anything.
   - The film is hidden from assistive technology: the steps say it all in words.
   - The footer offers the tour, the opt-out, or a note about automatic guides.
+- **During setup or a welcome** — no guide shows. One that is due opens once the
+  scene has ended and the page is theirs.
 - **The tour** — `GuideTour` plays all five films as one pass, started either by
   the first guide a new workspace shows (`Show me the whole workspace`) or by
   `Replay the full tour` in Settings. Choosing a page in its rail navigates the
