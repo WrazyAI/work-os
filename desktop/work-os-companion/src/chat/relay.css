@@ -9,18 +9,16 @@
 :is(.conversation-surface, .avatar-shell, .otto-view-menu, .admin-recap-filter-menu, .chat-glide-menu, .a2-launch, .shot-viewer) {
   --relay-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   --relay-shadow: 0 28px 70px color-mix(in srgb, var(--ui-ink) 20%, transparent), 0 4px 14px color-mix(in srgb, var(--ui-ink) 7%, transparent);
-  --relay-lift: 0 10px 28px var(--ui-hover);
+  --relay-lift: 0 10px 28px color-mix(in srgb, var(--ui-ink) 10%, transparent);
   --relay-ease: cubic-bezier(0.2, 0.75, 0.2, 1);
-  --conversation-shadow: var(--relay-shadow);
   --conversation-radius: 26px;
   --tool-radius: 18px;
-  --tool-shadow: none;
   --tool-shadow-hover: none;
 }
 
 :root[data-theme="dark"] :is(.conversation-surface, .avatar-shell, .otto-view-menu, .admin-recap-filter-menu, .chat-glide-menu, .a2-launch, .shot-viewer) {
   --relay-shadow: 0 28px 70px color-mix(in srgb, var(--ui-ink) 50%, transparent), 0 4px 14px color-mix(in srgb, var(--ui-ink) 24%, transparent);
-  --relay-lift: 0 10px 28px color-mix(in oklab, var(--ui-ink) 125%, var(--ui-white));
+  --relay-lift: 0 10px 28px color-mix(in srgb, var(--ui-ink) 30%, transparent);
 }
 
 .conversation-surface {

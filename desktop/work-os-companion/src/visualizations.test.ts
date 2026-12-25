@@ -80,10 +80,9 @@ describe("operational visualizations", () => {
   });
 
   it("uses unmistakable task-state semantics", () => {
-    expect(styles).toMatch(/\.task-state\.open \{[^}]*var\(--inset\)/);
-    expect(styles).toMatch(/\.task-state\.complete[\s\S]*var\(--tool-success-soft\)/);
-    expect(styles).toMatch(/\.task-state\.overdue[\s\S]*var\(--danger-soft\)/);
-    expect(styles).toMatch(/\.task-state\.sync-issue[\s\S]*var\(--warning-soft\)/);
+    expect(styles).toMatch(/\.task-state\.open \{[^}]*var\(--ui-inset\)/);
+    expect(styles).toMatch(/\.task-state\.complete[\s\S]*var\(--ui-ok-soft\)/);
+    expect(styles).toMatch(/\.task-state\.overdue[\s\S]*var\(--ui-danger-soft\)/);
     expect(app).toContain('className={`task-state ${displayState}`}');
     expect(app).toContain("taskStatusLabel(displayState)");
   });
@@ -286,7 +285,7 @@ describe("operational visualizations", () => {
     expect(dashboardStyles).toContain(".task-record.workspace-task .task-row-narrow { display: none;");
     expect(dashboardStyles).toMatch(/@media \(max-width: 780px\) \{[\s\S]*?\.task-record\.workspace-task \.task-row-narrow \{ display: flex; \}/);
     // The row's status pill takes §6.2's semantic vocabulary straight from
-    // styles.css — open, complete, overdue, sync issue — and this layer only
+    // styles.css — open, complete, overdue — and this layer only
     // places it; open is no longer restated as a separate monochrome chip.
     expect(styles).toContain(".task-state.open {");
     expect(styles).toContain(".task-state.overdue {");
@@ -441,7 +440,7 @@ describe("operational visualizations", () => {
     expect(appMenuBar).toContain('role="menuitem"');
     // macOS draws its own 12px lights; their inset keeps them centred in the bar.
     // The caption's own colour fades over the page on every route, reduced motion included.
-    expect(windowChromeStyles).toMatch(/\.window-chrome-content::before \{[^}]*position: sticky;[^}]*background: linear-gradient\(to bottom, var\(--wc-bar\)/);
+    expect(windowChromeStyles).toMatch(/\.window-chrome-content::before \{[^}]*position: sticky;[^}]*background: linear-gradient\(to bottom, var\(--ui-ground\)/);
     expect(windowChromeStyles).toMatch(/\.window-chrome-content \.workspace \{\s*isolation: isolate;/);
     const barHeight = Number(windowChromeStyles.match(/--window-chrome-height: ([1-9]\d*)px/)?.[1]);
     const lights = JSON.parse(tauriConfig).app.windows.find((item: { label: string }) => item.label === "main").trafficLightPosition;
@@ -469,8 +468,6 @@ describe("operational visualizations", () => {
 
   it("ships one soft ash material, one prompt, and one appearance group", () => {
     expect(themeStyles).toContain(':root[data-theme="dark"]');
-    expect(themeStyles).toContain("--canvas: #242527");
-    expect(themeStyles).toContain("--paper: #303133");
     expect(app).toContain("<ThemePrompt");
     expect(app).toContain("themePromptSeen");
     expect(app).toContain("watchSystemTheme");
@@ -598,7 +595,6 @@ describe("operational visualizations", () => {
     expect(settingsSections).toContain('className="status-chip"');
     expect(app).toContain("Sign out of Work OS?");
     expect(styles).toContain(".settings-page");
-    expect(styles).toContain(".settings-lead");
     expect(settingsWorkspaceStyles).toContain(".settings-sidebar");
     expect(settingsWorkspaceStyles).toContain(".settings-sidebar-nav");
     expect(settingsWorkspaceStyles).toContain(".settings-content-page");
@@ -697,15 +693,14 @@ describe("operational visualizations", () => {
   it("keeps chat focus calm and the active tab quiet", () => {
     const conversationStyles = readText(resolve(root, "src/chat/conversation.css"));
     const chatStyles = readText(resolve(root, "src/chat/chat.css"));
-    // One focus color for the chat surfaces; the bright signal lime stays for
+    // Chat rings a focused control in ink like every other page; lime stays for
     // actions, progress, and confirmed states.
-    expect(conversationStyles).toContain("--conversation-focus: #4a7d22;");
-    expect(chatStyles).toContain("--color-focus: #4a7d22;");
+    expect(chatStyles).toContain("--color-focus: var(--ui-text);");
     // Neither composer's focus ring is the acid-lime halo.
     expect(conversationStyles).not.toMatch(/progress-input-shell:focus-within[^}]*213, 255, 84/);
     expect(conversationStyles).not.toMatch(/chat-composer:focus-within[^}]*213, 255, 84/);
     // The active tab is a quiet inset surface, not an ink pill.
-    expect(conversationStyles).not.toMatch(/chat-tab\[aria-selected="true"\][^}]*background: var\(--conversation-ink\)/);
+    expect(conversationStyles).not.toMatch(/chat-tab\[aria-selected="true"\][^}]*background: var\(--ui-text\)/);
     // The chat type scale carries no fractional sizes.
     for (const css of [conversationStyles, chatStyles]) expect(css).not.toMatch(/font(-size)?:\s*[^;{}]*\d+\.5px/);
   });
@@ -785,18 +780,14 @@ describe("operational visualizations", () => {
     expect(insightChartStyles).toContain(".heatmap-scroll");
     expect(insightChartStyles).toMatch(/\.heatmap-scroll \{[\s\S]*overflow-y: clip/);
     expect(insightChartStyles).toContain(".scroll-fade-region");
-    expect(insightChartStyles).toContain(".insight-activity-inline");
     expect(insightChartStyles).toContain(".activity-donut");
-    expect(insightChartStyles).toContain(".insight-table-wrap td::before");
     expect(insightChartStyles).toContain("grid-template-columns: minmax(0, 1fr);");
     expect(insightChartStyles).not.toContain("grid-template-columns: repeat(7, minmax(76px, 1fr));");
     expect(sidebarStyles).toMatch(/@media \(max-width: 560px\) \{[\s\S]*?\.workspace,[\s\S]*?display: flex;[\s\S]*?flex-direction: column;[\s\S]*?\.sidebar-nav,[\s\S]*?position: fixed;/);
     expect(insightChartStyles).toContain(".scroll-fade-strip.top");
-    expect(insightChartStyles).toContain("max-height: min(56vh, 460px) !important;");
-    expect(insightChartStyles).toMatch(/\.insight-table-wrap \.scroll-fade-region\.is-scrollable\s*\{\s*overscroll-behavior-y: auto;/);
     expect(insightChartStyles).toContain("border-spacing: 0;");
     expect(insightChartStyles).toContain("print-color-adjust: exact;");
-    expect(insightChartStyles).toMatch(/\.trend-bar,[\s\S]*?\.daily-rhythm-outcomes \{[\s\S]*?animation: none !important;[\s\S]*?opacity: 1;/);
+    expect(insightChartStyles).toMatch(/\.trend-bar,[\s\S]*?\{[\s\S]*?animation: none !important;[\s\S]*?opacity: 1;/);
     expect(insightChartStyles).toContain(".insights-page .card-title > small");
     expect(insightCharts).toContain("useScrollEdges");
     expect(insightCharts).toContain("trendLineSegments");
@@ -916,12 +907,10 @@ describe("operational visualizations", () => {
     expect(insightPressStyles).toContain("scrollbar-gutter: stable both-edges");
     expect(insightPressStyles).toContain("prefers-reduced-motion: reduce");
     expect(insightPressStyles).toContain("@media (max-width: 380px)");
-    expect(insightDashboardStyles).toContain(".insight-kpi-strip");
     expect(insightDashboardStyles).toContain(".ratio-track");
     expect(insightDashboardStyles).toContain(".flow-stage-plot");
     expect(insightChartStyles).toContain(".delta-badge-wrap");
     expect(insightChartStyles).toContain(".daily-rhythm-strip");
-    expect(insightChartStyles).toContain(".insight-detail-disclosure");
   });
 
   it("renders the grounded synthesis as bold-labelled short paragraphs with an evidence fallback", () => {

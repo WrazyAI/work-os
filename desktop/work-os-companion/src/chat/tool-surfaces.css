@@ -10,7 +10,6 @@
 
 :root:not([data-theme="dark"]) {
   --tool-radius: 16px;
-  --tool-shadow: 0 1px 2px color-mix(in srgb, var(--ui-ink) 4%, transparent), 0 12px 28px color-mix(in srgb, var(--ui-ink) 5.5%, transparent);
   --tool-shadow-hover: 0 2px 4px color-mix(in srgb, var(--ui-ink) 5%, transparent), 0 16px 32px color-mix(in srgb, var(--ui-ink) 8%, transparent);
 }
 

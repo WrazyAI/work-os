@@ -6,7 +6,6 @@
  * editorial measure, restrained cobalt/lime airmail, and quiet controls. */
 
 .paper-eod {
-  --pe-sky: var(--ui-cobalt);
   --pe-sun: var(--ui-lime);
   --pe-stamp-sky: var(--ui-cobalt);
   --pe-stamp-ink: var(--ui-on-lilac);

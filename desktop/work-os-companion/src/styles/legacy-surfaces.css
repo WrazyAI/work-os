@@ -83,7 +83,7 @@ summary {
   font-size: var(--type-note);
   font-style: normal;
   letter-spacing: .02em;
-}.workspace-task > svg { color: color-mix(in oklab, var(--ui-ink) 39%, var(--ui-white)); }.workspace-task:hover > svg { color: var(--ui-text); transform: translateX(2px); }.subtask-menu,
+}.workspace-task > svg { color: var(--ui-muted); }.workspace-task:hover > svg { color: var(--ui-text); transform: translateX(2px); }.subtask-menu,
 .move-target-menu {
   transform-origin: top right;
   animation: menuEnter 0.16s var(--ease-product) both;

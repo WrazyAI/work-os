@@ -10,7 +10,6 @@
   /* One focus color for the chat surfaces: a deep signal green that reaches
    * 4.5:1 on paper, so keyboard focus is always visible. The bright signal
    * lime stays reserved for actions, progress, and confirmed states. */
-  --conversation-shadow: 0 24px 70px color-mix(in srgb, var(--ui-ink) 18%, transparent);
   --conversation-radius: 18px;
   /* The closed launcher's height and its distance from the window's corner. A
      page under it ends --dock-clearance early, so its last row scrolls clear. */
@@ -87,7 +86,7 @@
   border: 1px solid var(--ui-rule);
   border-radius: var(--conversation-radius);
   background: var(--ui-sheet);
-  box-shadow: var(--shadow-raised);
+  box-shadow: var(--relay-shadow);
 }
 
 [data-conversation-surface="in-app"].progress-dock.open > .chat-surface {
@@ -160,7 +159,7 @@
   border: 1px solid var(--ui-rule);
   border-radius: var(--conversation-radius);
   background: var(--ui-sheet);
-  box-shadow: var(--shadow-raised);
+  box-shadow: var(--relay-shadow);
 }
 
 [data-conversation-surface="in-app"] .chat-surface.is-open .progress-flyout {

@@ -1174,7 +1174,7 @@
 .activity-tone-2 { stroke: var(--ui-chart-5); background: var(--ui-chart-5); }
 .activity-tone-3 { stroke: var(--ui-chart-2); background: var(--ui-chart-2); }
 .activity-tone-4 { stroke: var(--ui-accent); background: var(--ui-accent); }
-.activity-tone-5 { stroke: color-mix(in oklab, var(--ui-ink) 32%, var(--ui-white)); background: var(--ui-rule); }
+.activity-tone-5 { stroke: var(--ui-faint); background: var(--ui-rule); }
 
 .activity-donut-center {
   position: absolute;

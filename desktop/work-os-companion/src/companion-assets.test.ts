@@ -166,8 +166,8 @@ describe("floating companion integration", () => {
     expect(chatPreview).toContain("<ShiftTube");
     expect(avatarStyles).not.toContain(".avatar-orb-state");
     // One ink outline and flat juice, like the figure above it.
-    expect(avatarStyles).toMatch(/\.avatar-day-time\s*\{[^}]*border:\s*2px solid #191b16;[^}]*background:\s*#fffef8;[^}]*color:\s*#191b16;/);
-    expect(avatarStyles).toMatch(/\.avatar-day-time-juice-front\s*\{\s*fill:\s*#d4fb65;/);
+    expect(avatarStyles).toMatch(/\.avatar-day-time\s*\{[^}]*border:\s*2px solid var\(--ui-ink\);[^}]*color:\s*var\(--ui-ink\);/);
+    expect(avatarStyles).toMatch(/\.avatar-day-time-juice-front\s*\{\s*fill:\s*var\(--ui-lime\);/);
     expect(avatarStyles).toMatch(/\.avatar-day-time-label\s*\{[^}]*font-weight:\s*800;/);
     expect(avatarStyles).toMatch(/\.avatar-hide\s*\{[^}]*top:\s*73px;[^}]*right:\s*12px;[^}]*width:\s*21px;[^}]*height:\s*21px;/);
     const conversationStyles = readFileSync(resolve(root, "src/chat/conversation.css"), "utf8");

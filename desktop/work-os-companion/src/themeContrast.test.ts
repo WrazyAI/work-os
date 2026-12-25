@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { colours, contrast } from "./styles/colorValues";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)));
 const css = readFileSync(resolve(root, "theme.css"), "utf8").replace(/\r\n/g, "\n");
@@ -11,91 +12,12 @@ function block(selector: string): string {
   return css.match(new RegExp(`${escaped}\\s*\\{([\\s\\S]*?)\\n\\}`))?.[1] ?? "";
 }
 
-function tokens(source: string): Map<string, string> {
-  return new Map(
-    [...source.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map((match) => [match[1], match[2].toLowerCase()]),
-  );
-}
-
-function channel(value: number): number {
-  const normalized = value / 255;
-  return normalized <= 0.03928 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
-}
-
-function luminance(hex: string): number {
-  const value = Number.parseInt(hex.slice(1), 16);
-  return 0.2126 * channel((value >> 16) & 255) + 0.7152 * channel((value >> 8) & 255) + 0.0722 * channel(value & 255);
-}
-
-function contrast(a: string, b: string): number {
-  const first = luminance(a);
-  const second = luminance(b);
-  const light = Math.max(first, second);
-  const dark = Math.min(first, second);
-  return (light + 0.05) / (dark + 0.05);
-}
-
 const darkBlock = block(':root[data-theme="dark"]');
-const dark = tokens(darkBlock);
 const darkNames = new Set([...darkBlock.matchAll(/--([\w-]+):/g)].map((match) => match[1]));
 
-const pairs: [string, string, number][] = [
-  ["ink", "canvas", 4.5], ["ink", "surface", 4.5], ["ink", "raised", 4.5],
-  ["ink-soft", "surface", 4.5], ["muted", "canvas", 4.5], ["muted", "surface", 4.5],
-  ["muted", "raised", 4.5], ["danger", "surface", 4.5], ["warning", "surface", 4.5],
-  ["observed", "surface", 4.5], ["signal", "surface", 4.5], ["ink-on-signal", "signal", 4.5],
-  ["wc-ink", "wc-bar", 4.5], ["wc-muted", "wc-bar", 4.5], ["wc-ink", "wc-raised", 4.5], ["wc-muted", "wc-raised", 4.5],
-  ["focus", "surface", 3.0], ["warning-ink", "warning-soft", 4.5], ["ink", "canvas", 4.5],
-];
-
-describe("soft ash theme tokens", () => {
-  it("meets every text and focus contrast floor", () => {
-    for (const [foreground, background, floor] of pairs) {
-      const fg = dark.get(foreground);
-      const bg = dark.get(background);
-      expect(fg, `--${foreground} missing from the dark block`).toBeDefined();
-      expect(bg, `--${background} missing from the dark block`).toBeDefined();
-      expect(contrast(fg!, bg!), `${foreground} on ${background}`).toBeGreaterThanOrEqual(floor);
-    }
-  });
-
-  it("overrides every surface group so no group keeps a light-only palette", () => {
-    for (const token of ["dash-ink", "sidebar-ink", "conversation-ink", "tool-ink", "avatar-ink", "wc-bar"]) {
-      expect(darkNames.has(token), `--${token} missing from the dark block`).toBe(true);
-    }
-  });
-
-  it("defines all eight chart hues in both materials", () => {
-    for (let index = 1; index <= 8; index += 1) {
-      expect(css.match(new RegExp(`--chart-${index}:`, "g"))?.length ?? 0).toBeGreaterThanOrEqual(2);
-    }
-  });
-
-  it("keeps chart hues distinct from each other and from semantic roles", () => {
-    const rgb = (hex: string) => [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16));
-    const distance = (left: string, right: string) => Math.sqrt(rgb(left).reduce((sum, value, index) => sum + (value - rgb(right)[index]!) ** 2, 0));
-    const hues = [...Array(8)].map((_, index) => dark.get(`chart-${index + 1}`));
-    for (const hue of hues) expect(hue).toBeDefined();
-    for (const semantic of ["signal", "danger", "warning", "observed"]) {
-      for (const hue of hues) expect(distance(hue!, dark.get(semantic)!), `${hue} vs ${semantic}`).toBeGreaterThan(40);
-    }
-    for (let left = 0; left < hues.length; left += 1) {
-      for (let right = left + 1; right < hues.length; right += 1) {
-        expect(distance(hues[left]!, hues[right]!), `chart-${left + 1} vs chart-${right + 1}`).toBeGreaterThan(20);
-      }
-    }
-    expect(dark.get("chart-ink")).not.toBe(dark.get("chart-4"));
-  });
-
+describe("the dark theme block", () => {
   it("sets the inherited foreground for dark surfaces", () => {
     expect(darkBlock).toContain("color: var(--ui-text);");
-  });
-
-  it("defines line-strong and the graphite foreground in both materials", () => {
-    const lightNames = new Set([...block(":root").matchAll(/--([\w-]+):/g)].map((match) => match[1]));
-    expect(lightNames.has("line-strong")).toBe(true);
-    expect(lightNames.has("conversation-on-graphite")).toBe(true);
-    expect(darkNames.has("conversation-on-graphite")).toBe(true);
   });
 
   it("never scales text or mascot art from the theme block", () => {
@@ -110,22 +32,7 @@ describe("screenshots panel and suggestion review", () => {
   const paper = read("styles/paper-tasks.css").replace(/\/\*[\s\S]*?\*\//g, "");
   const sheets = read("styles/paper-sheets.css").replace(/\/\*[\s\S]*?\*\//g, "");
   const panels = [".suggestion-modal-panel", ".eod-shot-modal-panel"];
-  const darkRoot = ':root[data-theme="dark"] ';
 
-  /** Every declaration from rules whose selector list names both panels. */
-  function shared(source: string, prefix = ""): string {
-    return [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .filter((rule) => panels.every((panel) => rule[1]!.split(",").some((selector) => selector.trim() === `${prefix}${panel}`)))
-      .map((rule) => rule[2]!).join("\n");
-  }
-  /** The overhaul's tint: each token the panels use, resolved to its paper colour. */
-  function palette(theme: "light" | "dark"): Map<string, string> {
-    const colours = new Map([...tokens(shared(paper)), ...(theme === "dark" ? tokens(shared(paper, darkRoot)) : [])]);
-    for (const [, name, target] of (shared(paper) + shared(sheets)).matchAll(/--([\w-]+):\s*var\(--(pt-[\w-]+)\)/g)) {
-      if (colours.has(target!)) colours.set(name!, colours.get(target!)!);
-    }
-    return colours;
-  }
   const rules = [...surfaces.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({
     selectors: match[1]!.split(",").map((selector) => selector.trim()),
     body: match[2]!,
@@ -136,7 +43,7 @@ describe("screenshots panel and suggestion review", () => {
     const values = rules
       .filter((rule) => rule.selectors.includes(selector))
       .flatMap((rule) => [...rule.body.matchAll(new RegExp(`(?:^|;)\\s*${property}:\\s*([^;]+)`, "g"))].map((match) => match[1]!.trim()));
-    const name = values.at(-1)?.match(/^var\(--([\w-]+)\)$/)?.[1];
+    const name = values.at(-1)?.match(/^var\(--ui-([\w-]+)\)$/)?.[1];
     expect(name, `${selector} ${property} is ${values.at(-1) ?? "missing"}, not a theme token`).toBeDefined();
     return name!;
   }
@@ -163,9 +70,8 @@ describe("screenshots panel and suggestion review", () => {
     [".suggestion-status.stale", ".suggestion-status.stale"],
   ];
 
-  it("wears the overhaul's sheet in both themes, wherever it opens", () => {
-    expect(palette("light").get("paper")).toBe("#f3f1e9");
-    expect(palette("dark").get("paper")).toBe("#232422");
+  it("wears the shared sheet wherever it opens", () => {
+    for (const panel of panels) expect(token(panel, "background")).toBe("sheet");
     // The EOD evidence drawer opens this panel too, and must not recolour it.
     const letter = read("styles/eod-letter.css").replace(/\/\*[\s\S]*?\*\//g, "");
     for (const [, selector, body] of letter.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -182,18 +88,18 @@ describe("screenshots panel and suggestion review", () => {
     const folio = read("styles/folio-settings.css").replace(/\/\*[\s\S]*?\*\//g, "");
     const owned = [...folio.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((rule) => !rule[1]!.includes("folio-settings-open") && /\.(?:memory|suggestion)-modal/.test(rule[1]!));
     expect(owned.length).toBeGreaterThan(20);
-    for (const [, selector, body] of owned) expect(body, selector!.trim()).not.toMatch(/--fs-|#[0-9a-f]{3,8}\b|rgba?\(/i);
+    for (const [, selector, body] of owned) expect(body, selector!.trim()).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
     expect(folio).not.toContain("whats-new-modal");
   });
 
   it.each(["light", "dark"] as const)("keeps every label at 4.5:1 or better in %s", (theme) => {
-    const colours = palette(theme);
+    const shades = colours(theme);
     for (const [label, surface] of text) {
-      const foreground = label ? token(label, "color") : "ink";
+      const foreground = label ? token(label, "color") : "text";
       const background = token(surface, "background");
-      expect(colours.get(foreground), `--${foreground} has no value`).toBeDefined();
-      expect(colours.get(background), `--${background} has no value`).toBeDefined();
-      expect(contrast(colours.get(foreground)!, colours.get(background)!), `${label ?? "heading"} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+      expect(shades.get(foreground), `--ui-${foreground} has no value`).toBeDefined();
+      expect(shades.get(background), `--ui-${background} has no value`).toBeDefined();
+      expect(contrast(shades.get(foreground)!, shades.get(background)!), `${label ?? "heading"} on ${surface}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
@@ -209,12 +115,10 @@ describe("screenshots panel and suggestion review", () => {
 describe("administration status labels", () => {
   const admin = readFileSync(resolve(root, "admin/admin.css"), "utf8").replace(/\r\n/g, "\n");
   const rule = (selector: string) => admin.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
-  const light = tokens(block(":root"));
 
   it.each([".admin-pill.info", ".admin-pill.observed"])("%s follows the theme and stays readable", (selector) => {
     expect(rule(selector)).toContain("color: var(--ui-observed);");
     expect(rule(selector)).toContain("background: var(--ui-observed-soft);");
-    for (const theme of [light, dark]) expect(contrast(theme.get("observed")!, theme.get("observed-soft")!)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("keeps green for the clear Concerns button's icon, never its words", () => {

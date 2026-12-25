@@ -29,7 +29,7 @@
   border: 1px solid var(--ui-rule);
   border-radius: var(--conversation-radius);
   background: var(--ui-sheet);
-  box-shadow: var(--shadow-raised);
+  box-shadow: var(--relay-shadow);
 }
 
 /* Entering Administration deserves the same entrance the employee chat gets.

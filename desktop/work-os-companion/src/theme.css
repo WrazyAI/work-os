@@ -9,13 +9,12 @@
   --shadow-raised: 0 16px 48px color-mix(in srgb, var(--ui-ink) 40%, transparent);
   --shadow-soft: 0 8px 30px color-mix(in srgb, var(--ui-ink) 32%, transparent);
 
-  --dash-shadow-raised: 0 16px 48px color-mix(in srgb, var(--ui-ink) 40%, transparent);
+  --dash-shadow: 0 1px 2px color-mix(in srgb, var(--ui-ink) 28%, transparent), 0 10px 28px color-mix(in srgb, var(--ui-ink) 24%, transparent);
 
   /* Tool cards */
   /* Card geometry is material-independent; without it the dark theme's
      `var(--tool-radius)` computes to 0 and every tool card squares off. */
   --tool-radius: 16px;
-  --tool-shadow: 0 1px 2px color-mix(in srgb, var(--ui-ink) 28%, transparent), 0 12px 28px color-mix(in srgb, var(--ui-ink) 24%, transparent);
   --tool-shadow-hover: 0 2px 4px color-mix(in srgb, var(--ui-ink) 30%, transparent), 0 16px 32px color-mix(in srgb, var(--ui-ink) 28%, transparent);
 
   /* Title bar (used by window-chrome.css) */

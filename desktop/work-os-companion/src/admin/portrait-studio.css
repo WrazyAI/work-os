@@ -1,7 +1,7 @@
 /* Settings → Members → Edit portrait. The pass keeps its own paper palette in
  * both themes; the artwork's colours never change with the theme. */
 .mp {
-  --base: var(--ui-ground); --leaf: var(--ui-sheet); --print: var(--ui-text); --soft: var(--ui-muted); --tint: var(--ui-hover);
+  --leaf: var(--ui-sheet); --print: var(--ui-text); --soft: var(--ui-muted); --tint: var(--ui-hover);
   --mp-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   container-type: inline-size;
   min-width: 0;
@@ -114,7 +114,7 @@ body.folio-settings-open .settings-content-page .settings-content-body:has(> .mp
 .mp .mp-cut { flex: 1; flex-direction: column; gap: 3px; padding: 5px 3px; border: 1px solid var(--ui-rule); border-radius: 11px; font-size: var(--type-note); }
 .mp .mp-cut svg { max-width: 48px; }
 /* Dark hair needs a light ground to stay legible as a thumbnail. */
-[data-theme="dark"] .mp .mp-cut:not([aria-pressed="true"]) svg { border-radius: 8px; background: color-mix(in oklab, var(--ui-ink) 17%, var(--ui-white)); }
+[data-theme="dark"] .mp .mp-cut:not([aria-pressed="true"]) svg { border-radius: 8px; background: var(--ui-faint); }
 .mp .mp-cut[aria-pressed="true"] { border-color: var(--ui-ink); background: var(--ui-lime); color: var(--ui-ink); font-weight: var(--weight-semibold); }
 .mp .mp-color { width: 41px; padding: 3px; border: 2px solid transparent; }
 .mp-color span { width: 31px; height: 31px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-ink) 25%, transparent); }

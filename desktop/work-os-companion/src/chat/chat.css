@@ -640,7 +640,7 @@
 .chat-task-filters button:hover { background: var(--ui-hover); color: var(--ui-text); }
 .chat-task-filters button[aria-pressed="true"] { background: var(--ui-raised); color: var(--ui-text); box-shadow: 0 1px 3px color-mix(in srgb, var(--ui-ink) 12%, transparent), inset 0 0 0 1px var(--ui-rule); }
 .chat-task-filters em { min-width: 17px; border-radius: 5px; padding: 2px 4px; background: var(--ui-inset); color: var(--ui-muted); font-size: var(--type-note); font-style: normal; text-align: center; font-variant-numeric: tabular-nums; }
-.task-filter-dot { width: 6px; height: 6px; border-radius: 50%; background: color-mix(in oklab, var(--ui-ink) 41%, var(--ui-white)); }
+.task-filter-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ui-faint); }
 .task-filter-dot.is-overdue { background: var(--ui-late); }
 
 .chat-task-table { min-width: 510px; }

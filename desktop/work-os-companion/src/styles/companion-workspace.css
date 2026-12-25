@@ -1,9 +1,6 @@
 /* Workspace rules the floating companion inherited from stylesheets that load
- * *after* theme.css in production: the light-theme token overrides (these
- * win over theme.css's light defaults, exactly as in the main window), the
- * 14px body text and ink, the shared overflow-pan line, and the chat header
- * action row. theme.css's dark tokens still win through their higher
- * specificity.
+ * *after* theme.css in production: the light card shadow, the 14px body text
+ * and ink, the shared overflow-pan line, and the chat header action row.
  *
  * Each block is copied from the file named above it; companionGlobals.test.ts
  * fails when a source changes, so the copy cannot drift. */
@@ -20,8 +17,6 @@
 body {
   font-size: var(--type-body);
 }
-
-/* tokens from styles/dashboard.css (light defaults; theme.css sets the dark ones) */
 
 /* from styles/dashboard.css */
 body {

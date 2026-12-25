@@ -1,6 +1,5 @@
 :root {
   --dash-shadow: 0 1px 2px color-mix(in srgb, var(--ui-ink) 3.5%, transparent), 0 10px 28px color-mix(in srgb, var(--ui-ink) 4.5%, transparent);
-  --dash-shadow-raised: 0 16px 48px color-mix(in srgb, var(--ui-ink) 8%, transparent);
   --dash-radius: 16px;
 }
 
@@ -82,7 +81,7 @@ body {
   border: 1px solid var(--ui-rule);
   border-radius: var(--dash-radius);
   background: var(--ui-sheet);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--dash-shadow);
 }
 
 .work-queue-header {
@@ -331,9 +330,9 @@ button.task-focus-plan-row:hover { background: var(--ui-inset); }
 .task-search:focus-within { border-color: var(--ui-rule); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-lime) 13%, transparent); }
 .task-filters-toggle { border-color: var(--ui-rule); background: color-mix(in srgb, var(--ui-white) 84%, transparent); color: var(--ui-muted); }
 .task-filters-toggle.active { border-color: var(--ui-rule); background: var(--ui-ground); color: var(--ui-ok); }
-.task-filters-popover { border-color: var(--ui-rule); border-radius: 14px; box-shadow: var(--shadow-card); }
+.task-filters-popover { border-color: var(--ui-rule); border-radius: 14px; box-shadow: var(--dash-shadow); }
 
-.task-list-panel { --task-list-inset: 16px; padding: 0; border-color: var(--ui-rule); border-radius: 16px; background: var(--ui-sheet); box-shadow: var(--shadow-card); }
+.task-list-panel { --task-list-inset: 16px; padding: 0; border-color: var(--ui-rule); border-radius: 16px; background: var(--ui-sheet); box-shadow: var(--dash-shadow); }
 /* The narrow workspace rule in styles.css re-pads every .panel; the task list
    owns its header's edge-to-edge treatment, so keep that one panel flush. */
 .tasks-workspace .task-list-panel { padding: 0; }
@@ -434,7 +433,7 @@ button.task-focus-plan-row:hover { background: var(--ui-inset); }
 .work-os-side-panel .ellipsis-button:hover { border-color: transparent; background: var(--ui-inset); color: var(--ui-text); }
 .workspace-task-menu.open .ellipsis-button,
 .work-os-side-panel .ellipsis-button[aria-expanded="true"] { border-color: transparent; background: var(--ui-inset); color: var(--ui-text); }
-.workspace-task-menu .menu { min-width: 190px; border-color: var(--ui-rule); border-radius: 13px; box-shadow: var(--shadow-card); }
+.workspace-task-menu .menu { min-width: 190px; border-color: var(--ui-rule); border-radius: 13px; box-shadow: var(--dash-shadow); }
 .task-history-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 2px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--ui-danger) 40%, transparent); border-radius: 10px; background: var(--ui-danger-soft); color: var(--ui-text); font-size: var(--type-note); }
 
 @media (max-width: 780px) {

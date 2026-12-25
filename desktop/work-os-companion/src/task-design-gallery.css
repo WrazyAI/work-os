@@ -87,7 +87,7 @@
   padding: 0 8px 13px;
 }
 
-.task-design-gallery-options > article > header > span { color: color-mix(in oklab, var(--ui-ink) 38%, var(--ui-white)); font-size: 11px; }
+.task-design-gallery-options > article > header > span { color: var(--ui-muted); font-size: 11px; }
 .task-design-gallery-options > article > header h2 { margin: 0; font-size: 21px; letter-spacing: -0.04em; }
 .task-design-gallery-options > article > header p { grid-column: 2; margin: 4px 0 0; color: var(--ui-muted); font-size: 12px; line-height: 1.4; }
 
@@ -153,7 +153,7 @@
 .task-gallery-list-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 13px 11px; border-bottom: 1px solid var(--ui-inset); }
 .task-gallery-list-panel > header strong { display: block; margin-top: 4px; color: var(--ui-text-soft); font-size: 11px; letter-spacing: -0.02em; }
 .task-gallery-list-panel > header > span { display: inline-flex; align-items: center; gap: 3px; color: var(--ui-muted); font-size: 8px; white-space: nowrap; }
-.task-gallery-column-labels { display: grid; grid-template-columns: minmax(0, 1fr) 44px 48px 22px; gap: 7px; padding: 8px 10px; border-bottom: 1px solid var(--ui-inset); color: color-mix(in oklab, var(--ui-ink) 38%, var(--ui-white)); font-size: 8px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.task-gallery-column-labels { display: grid; grid-template-columns: minmax(0, 1fr) 44px 48px 22px; gap: 7px; padding: 8px 10px; border-bottom: 1px solid var(--ui-inset); color: var(--ui-muted); font-size: 8px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 .task-gallery-column-labels span:not(:first-child) { text-align: right; }
 .task-gallery-line { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto 21px; align-items: center; gap: 7px; min-width: 0; padding: 12px 10px; border-bottom: 1px solid var(--ui-inset); }
 .task-gallery-line:last-child { border-bottom: 0; }
@@ -163,7 +163,7 @@
 .task-gallery-line-copy { display: grid; min-width: 0; gap: 3px; }
 .task-gallery-line-copy strong { overflow: hidden; color: var(--ui-text-soft); font-size: 10px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .task-gallery-line-copy span, .task-gallery-line-copy small { overflow: hidden; color: var(--ui-muted); font-size: 8px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
-.task-gallery-line-copy small { color: color-mix(in oklab, var(--ui-ink) 34%, var(--ui-white)); }
+.task-gallery-line-copy small { color: var(--ui-muted); }
 .task-gallery-due { color: var(--ui-muted); font-size: 8px; font-weight: 750; white-space: nowrap; }
 .task-gallery-priority { display: inline-flex; align-items: center; gap: 4px; color: var(--ui-muted); font-size: 8px; font-weight: 750; white-space: nowrap; }
 .task-gallery-priority i { width: 5px; height: 5px; border-radius: 50%; background: var(--ui-rule); }
@@ -171,7 +171,7 @@
 .task-gallery-priority.medium i { background: var(--ui-amber); }
 .task-gallery-priority.low i { background: var(--ui-accent); }
 .task-gallery-progress { padding: 3px 5px; border-radius: 5px; background: var(--ui-paper); color: var(--ui-muted); font-size: 8px; font-weight: 800; white-space: nowrap; }
-.task-gallery-more { display: grid; width: 21px; height: 21px; place-items: center; border: 1px solid transparent; border-radius: 6px; background: transparent; color: color-mix(in oklab, var(--ui-ink) 36%, var(--ui-white)); }
+.task-gallery-more { display: grid; width: 21px; height: 21px; place-items: center; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ui-muted); }
 .task-gallery-more:hover { border-color: var(--ui-inset); background: var(--ui-paper); color: var(--ui-muted); }
 .task-gallery-callout { display: flex; align-items: center; gap: 9px; margin-top: 12px; padding: 10px; border: 1px dashed var(--ui-rule); border-radius: 12px; background: var(--ui-paper); }
 .task-gallery-callout-icon { display: grid; width: 27px; height: 27px; flex: 0 0 auto; place-items: center; border-radius: 8px; background: var(--ui-ok-soft); color: var(--ui-ok); }
@@ -196,7 +196,7 @@
 .task-gallery-lane > header button { display: grid; width: 19px; height: 19px; margin-left: auto; place-items: center; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ui-muted); }
 .task-gallery-lane > header button:hover { border-color: var(--ui-inset); background: var(--ui-white); }
 .lane-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ui-chart-1); }
-.lane-dot.today { background: var(--ui-chart-1); }.lane-dot.next { background: var(--ui-amber); }.lane-dot.done { background: color-mix(in oklab, var(--ui-ink) 41%, var(--ui-white)); }
+.lane-dot.today { background: var(--ui-chart-1); }.lane-dot.next { background: var(--ui-amber); }.lane-dot.done { background: var(--ui-faint); }
 .task-gallery-card { display: grid; gap: 7px; min-height: 125px; margin-bottom: 7px; padding: 9px; border: 1px solid var(--ui-inset); border-radius: 10px; background: var(--ui-white); box-shadow: 0 3px 8px color-mix(in srgb, var(--ui-ink) 3.5%, transparent); }
 .task-gallery-card:last-child { margin-bottom: 0; }
 .task-gallery-card.selected { border-color: var(--ui-rule); background: var(--ui-paper); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-lime) 22%, transparent); }

@@ -341,7 +341,7 @@ body.avatar-window {
 
 /* Expanded Work OS companion. It shares the in-app conversation primitives but
  * keeps a denser, task-forward shell for the 400px always-on-top window. */
-.avatar-live-dot { display: inline-block; width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: color-mix(in oklab, var(--ui-ink) 42%, var(--ui-white)); font-style: normal; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-warning) 12%, transparent); }
+.avatar-live-dot { display: inline-block; width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: var(--ui-faint); font-style: normal; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-warning) 12%, transparent); }
 .avatar-live-dot.is-live { background: var(--ui-live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-ok) 13%, transparent); }
 .avatar-live-dot.is-paused { background: var(--ui-amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-orange) 13%, transparent); }
 .avatar-live-dot.is-due { background: var(--ui-late); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-orange) 12%, transparent); }

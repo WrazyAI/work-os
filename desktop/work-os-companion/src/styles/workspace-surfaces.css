@@ -1711,10 +1711,10 @@
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
 }
-.eod-reading-section-icon { display: inline-flex; flex: none; color: color-mix(in oklab, var(--ui-ink) 39%, var(--ui-white)); }
+.eod-reading-section-icon { display: inline-flex; flex: none; color: var(--ui-muted); }
 .eod-reading-section-count {
   margin-left: auto;
-  color: color-mix(in oklab, var(--ui-ink) 39%, var(--ui-white));
+  color: var(--ui-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--type-note);
 }
@@ -1764,7 +1764,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--type-note);
 }
-.eod-reading-sources button svg { transition: transform 160ms ease; color: color-mix(in oklab, var(--ui-ink) 39%, var(--ui-white)); }
+.eod-reading-sources button svg { transition: transform 160ms ease; color: var(--ui-muted); }
 .eod-reading-sources button[aria-expanded="true"] { border-color: var(--ui-text); color: var(--ui-text); }
 .eod-reading-sources button[aria-expanded="true"] b { background: var(--ui-text); color: var(--ui-on-fill); }
 .eod-reading-sources button[aria-expanded="true"] svg { transform: rotate(180deg); color: var(--ui-muted); }
@@ -1810,7 +1810,7 @@
   text-decoration: none;
 }
 .eod-reading-evidence-panel li a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.eod-reading-evidence-panel li a svg { color: color-mix(in oklab, var(--ui-ink) 39%, var(--ui-white)); }
+.eod-reading-evidence-panel li a svg { color: var(--ui-muted); }
 .eod-reading-evidence-panel li p { margin: 0; color: var(--ui-muted); font-size: var(--type-note); line-height: 1.5; }
 .eod-reading-evidence-panel li small { color: var(--ui-muted); font-size: var(--type-note); line-height: 1.45; }
 .eod-reading-evidence-panel time {

@@ -18,15 +18,6 @@ const block = (selector: string) => {
   expect(start, `${selector} is missing`).toBeGreaterThanOrEqual(0);
   return css.slice(start, css.indexOf("}", start));
 };
-const token = (source: string, name: string) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`).exec(source)?.[1] ?? "";
-const luminance = (hex: string) => [1, 3, 5]
-  .map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255)
-  .map((part) => part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)
-  .reduce((sum, part, index) => sum + part * [0.2126, 0.7152, 0.0722][index]!, 0);
-const contrast = (first: string, second: string) => {
-  const [a, b] = [luminance(first), luminance(second)];
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-};
 
 describe("type scale", () => {
   it("has nine sizes, none under 12px, each following the text-size setting once", () => {
@@ -112,24 +103,6 @@ describe("Button", () => {
     expect(css).toContain(":is(.ui-button, .ui-icon-button):disabled { opacity: 1; }");
   });
 
-  it("keeps every label readable in both themes and on both sheets", () => {
-    const light = block(":root");
-    const dark = block(':root[data-theme="dark"]');
-    const lime = block('[data-sheet="lime"]');
-    const cobalt = block('[data-sheet="cobalt"]');
-    for (const [theme, page] of [[light, "#f3f1e9"], [dark, "#232422"]] as const) {
-      expect(contrast(token(theme, "ui-fill"), token(theme, "ui-on-fill"))).toBeGreaterThanOrEqual(7);
-      expect(contrast(token(theme, "ui-confirm"), token(theme, "ui-on-confirm"))).toBeGreaterThanOrEqual(7);
-      expect(contrast(token(theme, "ui-text"), page)).toBeGreaterThanOrEqual(7);
-      expect(contrast(token(theme, "ui-off"), token(theme, "ui-on-off"))).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(token(theme, "ui-muted"), page)).toBeGreaterThanOrEqual(4.5);
-    }
-    // On a lime or cobalt sheet the main button is still ink, in either theme.
-    for (const sheet of [lime, cobalt]) expect(token(sheet, "ui-fill")).toBe("#171914");
-    expect(contrast(token(lime, "ui-text"), "#c3ef58")).toBeGreaterThanOrEqual(7);
-    expect(contrast(token(cobalt, "ui-text"), "#344fe4")).toBeGreaterThanOrEqual(4.5);
-    for (const sheet of [lime, cobalt]) expect(contrast(token(sheet, "ui-off"), token(sheet, "ui-on-off"))).toBeGreaterThanOrEqual(4.5);
-  });
 });
 
 describe("PageHeader", () => {

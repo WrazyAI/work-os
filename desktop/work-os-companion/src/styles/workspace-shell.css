@@ -354,7 +354,7 @@
   white-space: nowrap;
 }.pulse-window strong i {
   margin: 0 3px;
-  color: color-mix(in oklab, var(--ui-ink) 41%, var(--ui-white));
+  color: var(--ui-muted);
   font-style: normal;
   font-weight: var(--weight-medium);
 }.pulse-compact-track > div {
@@ -1408,7 +1408,7 @@
 }.workspace-task > svg:last-child {
   flex: 0 0 auto;
   margin-top: 4px;
-  color: color-mix(in oklab, var(--ui-ink) 31%, var(--ui-white));
+  color: var(--ui-muted);
 }/* Date-range filters live in a compact popover beside search. */.task-filters-wrap {
   position: relative;
 }.task-filters-toggle {
@@ -1822,7 +1822,7 @@
   color: var(--ui-muted);
 }.workspace-task.is-completed h3 {
   text-decoration: line-through;
-  text-decoration-color: color-mix(in oklab, var(--ui-ink) 61%, var(--ui-white));
+  text-decoration-color: var(--ui-faint);
   text-decoration-thickness: 1px;
 }.workspace-task small {
   display: block;
@@ -1886,7 +1886,7 @@
 }.subtask-list article.completed strong {
   color: var(--ui-muted);
   text-decoration: line-through;
-  text-decoration-color: color-mix(in oklab, var(--ui-ink) 61%, var(--ui-white));
+  text-decoration-color: var(--ui-faint);
   text-decoration-thickness: 1px;
 }.task-loading {
   padding: 26px 0;
