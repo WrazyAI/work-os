@@ -26,9 +26,11 @@ export function useSize<T extends HTMLElement>(): [RefObject<T | null>, { width:
 const live = (root: HTMLElement | null, selector: string) => [...(root?.querySelectorAll<HTMLElement>(selector) ?? [])].find((node) => !node.closest("[inert]"));
 
 /** Moves the reading position when the step changes, and to a field that needs
- *  an answer. Never on first paint, which would steal the window's focus. */
-export function useStepFocus(j: Pick<Journey, "problem"> & { step: string }, root: RefObject<HTMLElement | null>) {
-  const first = useRef(true);
+ *  an answer. Never on first paint, which would steal the window's focus, unless
+ *  this took over from a page that had it (`taking`) and that page is gone. */
+export function useStepFocus(j: Pick<Journey, "problem"> & { step: string }, root: RefObject<HTMLElement | null>, taking = false) {
+  // Asked while drawing, when the page being replaced is still there.
+  const [had] = useState(() => taking && !!document.activeElement?.closest(".wl")), first = useRef(!had);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     const frame = requestAnimationFrame(() => live(root.current, "[data-step-heading]")?.focus({ preventScroll: true }));

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Issue, SaveState } from "../setup";
-import { DESK_PAGES, gapsIn, keepAt, leftAt, teamsOf, whyNot, type DeskPage, type DeskStep, type DeskStore, type Role, type Workspace } from "./setup";
+import { DESK_PAGES, gapsIn, keepAt, leftAt, teamsOf, whyNot, HalfDone, type DeskPage, type DeskStep, type DeskStore, type Role, type Workspace } from "./setup";
 
 /** What the app gives an administrator's setup. */
 export interface DeskHost {
@@ -21,6 +21,7 @@ export interface DeskSetup {
   workspace: Workspace | null;
   workspaceName: string;
   simulated: boolean;
+  /** The workspace couldn't be read. What is shown, if anything, is from before. */
   failed: boolean;
   /** What is being changed now, so only its own control waits. */
   busy: string | null;
@@ -52,7 +53,9 @@ const shelf = () => { try { return typeof window === "undefined" ? null : window
 export function useDeskSetup(host: DeskHost, open: boolean): DeskSetup {
   const latest = useRef(host); latest.current = host;
   const { account, simulated } = host, remembers = !simulated && account !== null;
-  const [step, setStep] = useState<DeskStep>("hello"), [done, setDone] = useState<DeskPage[]>([]);
+  // Whose place it is goes with it, so one account's is never kept as another's.
+  const [place, setPlace] = useState<{ step: DeskStep; of: string | null }>({ step: "hello", of: account }), { step } = place, setStep = useCallback((to: DeskStep) => setPlace({ step: to, of: latest.current.account }), []);
+  const [done, setDone] = useState<DeskPage[]>([]);
   const [workspace, setWorkspace] = useState<Workspace | null>(null), [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null), [save, setSave] = useState<SaveState>("saved");
   const [problem, setProblem] = useState<DeskSetup["problem"]>(null), [said, setSaid] = useState("");
@@ -65,37 +68,41 @@ export function useDeskSetup(host: DeskHost, open: boolean): DeskSetup {
     const mine = ++asked.current; setFailed(false);
     try { const next = await latest.current.store.load(); if (alive.current && mine === asked.current) setWorkspace(next); } catch { if (alive.current && mine === asked.current) setFailed(true); }
   }, []);
-  const begun = useRef(false);
+  const begun = useRef<{ of: string | null } | null>(null), working = useRef<object | null>(null);
   useEffect(() => {
-    if (!open || begun.current) return;
-    begun.current = true; void load();
+    if (!open || begun.current?.of === account) return;
+    // Someone else has signed in: nothing of the last person's stays.
+    if (begun.current) { working.current = null; setStep("hello"); setDone([]); setWorkspace(null); setBusy(null); setSave("saved"); setProblem(null); setSaid(""); setGaps("checking"); setDraft({ email: "", role: "employee", team: "" }); }
+    begun.current = { of: account }; void load();
     const at = remembers ? leftAt(shelf(), account) : null;
     if (at && at !== "hello") { setStep(at); setDone(DESK_PAGES.slice(0, at === "done" ? DESK_PAGES.length : DESK_PAGES.indexOf(at as DeskPage))); }
-  }, [account, load, open, remembers]);
-  useEffect(() => { if (open && begun.current && remembers && step !== "myday") keepAt(shelf(), account!, step); }, [account, open, remembers, step]);
+  }, [account, load, open, remembers, setStep]);
+  useEffect(() => { if (open && remembers && place.of === account && place.step !== "myday") keepAt(shelf(), account!, place.step); }, [account, open, place, remembers]);
 
+  const checked = useRef(0);
   const check = useCallback(() => {
+    const mine = ++checked.current, answer = (found: DeskSetup["gaps"]) => { if (alive.current && mine === checked.current) setGaps(found); };
     setGaps("checking");
-    latest.current.store.check().then(({ issues }) => { if (alive.current) setGaps(gapsIn(issues)); }, () => { if (alive.current) setGaps("unknown"); });
+    latest.current.store.check().then(({ issues }) => answer(gapsIn(issues)), () => answer("unknown"));
   }, []);
   useEffect(() => { if (open && step === "done") check(); }, [check, open, step]);
 
   const move = useCallback((to: DeskStep) => {
     setProblem(null); setSaid(""); setSave("saved"); setStep(to);
     if (to === "myday") { if (latest.current.account && !latest.current.simulated) keepAt(shelf(), latest.current.account, null); latest.current.finish(); }
-  }, []);
+  }, [setStep]);
 
   /** One change at a time: what is on the page is always what the workspace said last. */
-  const working = useRef(false);
   const change = (key: string, field: string, act: () => Promise<unknown>, then: { said: string; after?: () => void }) => {
     if (working.current) return;
-    working.current = true; setBusy(key); setSave("saving"); setProblem(null); setSaid("");
+    const mine = {}, still = () => alive.current && working.current === mine;
+    working.current = mine; setBusy(key); setSave("saving"); setProblem(null); setSaid("");
     void act().then(async () => {
-      if (!alive.current) return;
+      if (!still()) return;
       then.after?.(); await load();
-      if (alive.current) { setSave("saved"); setSaid(then.said); }
-    }, (error: unknown) => { if (alive.current) { setSave("failed"); setProblem({ field, message: whyNot(error), at: Date.now() }); void load(); } })
-      .finally(() => { working.current = false; if (alive.current) setBusy(null); });
+      if (still()) { setSave("saved"); setSaid(then.said); }
+    }, (error: unknown) => { if (still()) { setSave("failed"); setProblem({ field, message: whyNot(error), at: Date.now() }); void load(); } })
+      .finally(() => { if (still()) { working.current = null; setBusy(null); } });
   };
   const missing = (field: string, message: string) => setProblem({ field, message, at: Date.now() });
 
@@ -110,13 +117,13 @@ export function useDeskSetup(host: DeskHost, open: boolean): DeskSetup {
     addMember: () => {
       const email = draft.email.trim();
       if (!/^\S+@\S+\.\S+$/.test(email)) return missing("email", "Add their full email address.");
-      change("member", "email", () => latest.current.store.change({ type: "membership", email, role: draft.role }), { said: `${email} was added.`, after: () => setDraft((now) => ({ ...now, email: "", role: "employee" })) });
+      change("member", "email", () => latest.current.store.change({ type: "membership", email, role: draft.role }), { said: `${email} was added.`, after: () => setDraft((now) => (now.email === draft.email ? { ...now, email: "", role: now.role === draft.role ? "employee" : now.role } : now)) });
     },
     addTeam: () => {
       const name = draft.team.trim();
       if (!name) return missing("team", "Give the team a name.");
       if (workspace && teamsOf(workspace).some((team) => team.name.toLowerCase() === name.toLowerCase())) return missing("team", "There’s already a team with that name.");
-      change("team", "team", () => latest.current.store.change({ type: "team", name }), { said: `${name} was created.`, after: () => setDraft((now) => ({ ...now, team: "" })) });
+      change("team", "team", () => latest.current.store.change({ type: "team", name }), { said: `${name} was created.`, after: () => setDraft((now) => (now.team === draft.team ? { ...now, team: "" } : now)) });
     },
     join: (personId, teamId, name) => change(`join:${personId}`, `join:${personId}`, () => latest.current.store.change({ type: "team_member", team_id: teamId, person_id: personId, is_manager: false }), { said: `${name} is in the team.` }),
     lead: (teamId, personId, name) => {
@@ -124,7 +131,8 @@ export function useDeskSetup(host: DeskHost, open: boolean): DeskSetup {
       // The new manager first, so the team is never left without one halfway.
       change(`lead:${teamId}`, `lead:${teamId}`, async () => {
         await latest.current.store.change({ type: "team_member", team_id: teamId, person_id: personId, is_manager: true });
-        if (before && before.id !== personId) await latest.current.store.change({ type: "team_member", team_id: teamId, person_id: before.id, is_manager: false });
+        if (before && before.id !== personId) await latest.current.store.change({ type: "team_member", team_id: teamId, person_id: before.id, is_manager: false })
+          .catch(() => { throw new HalfDone(`${name} manages the team now, and ${before.name} still does too. Choose ${name} again to finish.`); });
       }, { said: `${name} manages the team.` });
     },
     promote: (membershipId, teamId, name) => change(`promote:${membershipId}`, `lead:${teamId}`, () => latest.current.store.promote(membershipId), { said: `${name} is a Manager.` }),

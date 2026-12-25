@@ -56,7 +56,7 @@ it("asks the same questions standing still when the board can't be drawn", async
 
 it("keeps what was typed when a move between pages breaks", async () => {
   trouble.when = "cue"; await show();
-  await type(name(), "Sam Rivera"); await press(/Place it|Next|Continue|Hand/i);
+  await type(name(), "Sam Rivera"); name().focus(); await press(/Place it|Next|Continue|Hand/i);
   expect(still()).toBe(true); expect(heading()).toBe("What’s your line of work?");
   await press(/You/); expect(name().value).toBe("Sam Rivera");
 });
@@ -87,6 +87,12 @@ const wait = (ms: number) => act(async () => { await new Promise((done) => setTi
 const tap = (text: RegExp) => act(async () => { [...box.querySelectorAll<HTMLButtonElement>(".wd button")].find((each) => text.test(each.textContent ?? ""))!.click(); });
 const administrator = (over: Partial<FirstRunHost["desk"]> = {}): Partial<FirstRunHost> => ({ surface: "admin", data: null, desk: { fresh: true, account: "org:me", workspaceName: "Wrazy", simulated: false, store: simulatedStore(), finish: () => { finished += 1; }, ...over } });
 let finished = 0;
+
+it("puts the keyboard back in the page when the board breaks under it", async () => {
+  document.body.append(box); await show(); name().focus(); expect(document.activeElement).toBe(name());
+  await act(async () => { trouble.report(new Error("frame")); }); await wait(30);
+  expect(still()).toBe(true); expect(document.activeElement?.hasAttribute("data-step-heading")).toBe(true);
+});
 
 it("sets up Administration for someone new to it, and keeps their place", async () => {
   localStorage.clear(); finished = 0;

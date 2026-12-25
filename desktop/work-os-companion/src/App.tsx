@@ -582,7 +582,7 @@ export default function App() {
    *  the employee starts over. The connect screen keeps asking for the browser
    *  approval instead of reverting to the idle first frame. */
   const [awaitingApproval, setAwaitingApproval] = useState(false);
-  /** Why the last sign-in stopped. The first-run scene says it; the plain screen uses a notice. */
+  /** Why the last sign-in stopped. Setup says it. */
   const [signInFailure, setSignInFailure] = useState<AuthFailure | null>(null);
   const authResolutionHandledRef = useRef(false);
   /** The Evidence page's day; empty follows the current shift day. */
@@ -1232,7 +1232,7 @@ export default function App() {
     canSetUp: !syncBypass && !debugScenario.enabled && !ADMIN_SHELL_BOOT,
   });
   /** Signing in and setting up, drawn as one scene that ends on the page itself. */
-  const firstRun = useFirstRunGate({ surface: surfaceNow, available: !ADMIN_SHELL_BOOT || debugScenario.welcome === "setup", desk: welcome.setup, take: rehearsal.take });
+  const firstRun = useFirstRunGate({ surface: surfaceNow, available: !ADMIN_SHELL_BOOT || debugScenario.welcome === "setup" || debugScenario.authState === "unauthenticated" || debugScenario.onboardingState === "missing", desk: welcome.setup, take: rehearsal.take });
   const firstRunRef = useRef(firstRun.up); firstRunRef.current = firstRun.up;
   // An administrator's setup ends on Overview, so that is what loads behind it.
   useEffect(() => { if (welcome.setup) setAdminSection("overview"); }, [welcome.setup]);

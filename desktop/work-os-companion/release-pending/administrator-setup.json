@@ -1,0 +1,11 @@
+{
+  "id": "administrator-setup",
+  "type": "feature",
+  "summary": "A new administrator sets up people, teams and what gets recorded, then lands on Overview.",
+  "verification": "Ledger eb3264e0-b614-4622-9836-7de33c1bf6db. Played start to finish in Chromium against a stand-in server, light, dark and at 720x600, with fifteen checks covering refused changes, offline, a workspace that doesn't load, a restart halfway, broken drawing and motion, reduced motion, keyboard and no title bar. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "The first time an administrator opens Work OS, Otto walks them through people, teams and what gets recorded. Skip it whenever you like.",
+    "In the administrator welcome, the folder is drawn at its full size again."
+  ]
+}

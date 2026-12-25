@@ -87,12 +87,16 @@ export function gapsIn(issues: AdminReadiness["issues"], most = 3): { lines: str
   return { lines: said.map((issue) => GAPS[issue.code]!(issue.count)), more: issues.length - said.length };
 }
 
+/** Part of a change went through. The message says which part. */
+export class HalfDone extends Error {}
+
 /** Why a change didn't go through, and what to do about it. */
 export function whyNot(error: unknown): string {
+  if (error instanceof HalfDone) return error.message;
   const status = (error as { status?: number | null } | null)?.status, message = error instanceof Error ? error.message : "";
   if (/must sign up first/i.test(message)) return "There’s no Wrazy HQ account with that email yet. Ask them to sign up, then add them here.";
   if (status === 401 || status === 403) return "Your account can’t change this any more. Ask another administrator.";
-  if (status === null || status === undefined) return "Work OS couldn’t be reached, so nothing changed. Check your connection, then try again.";
+  if (status === null || status === undefined) return "Work OS couldn’t be reached, so that may not have been saved. Check your connection, then try again.";
   return "That wasn’t saved, so nothing changed. Try again.";
 }
 

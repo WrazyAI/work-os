@@ -14,7 +14,7 @@ import { useSuggestions } from "./useSuggestions";
  */
 export function Still({ j, leaving = false, onEnd }: { j: Journey; leaving?: boolean; onEnd?: () => void }) {
   const root = useRef<HTMLDivElement>(null);
-  useStepFocus(j, root);
+  useStepFocus(j, root, true);
   const ideas = useSuggestions(j), at = PART_IDS.find((id) => id === j.step) as PartId | undefined;
   const [asked, setAsked] = useState(false), waits = j.dayReady === false, open = j.step === "myday";
   const latest = useRef({ j, onEnd }); latest.current = { j, onEnd };

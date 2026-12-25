@@ -48,6 +48,7 @@ export function DeskSheet({ s, at }: { s: DeskSetup; at: DeskPage }) {
         {s.simulated && <p className="a2-resumed" role="status"><b>Scenario mode.</b> Nothing here changes a workspace.</p>}
         <h1 data-step-heading tabIndex={-1}>{page.title}</h1>
         <p className="a2-says">{page.says(nameOf(s))}</p>
+        {s.workspace && s.failed && !s.problem && <div className="wd-note" role="alert"><span>This page couldn’t be refreshed, so it may not show your last change.</span><button type="button" className="b-text" onClick={s.reload}>Refresh</button></div>}
         {s.workspace ? <Body s={s} workspace={s.workspace} />
           : s.failed ? <div className="wd-none" role="alert"><p>Your workspace didn’t load. You can try again, or go on and do this later in Settings.</p><button type="button" className="b-quiet" onClick={s.reload}>Try again</button></div>
           : <div className="wd-wait" role="status"><span className="sr-only">Loading your workspace</span>{[0, 1, 2, 3].map((row) => <i key={row} aria-hidden="true" />)}</div>}

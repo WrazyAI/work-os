@@ -5,7 +5,7 @@
   "verification": "Ledger eb3264e0-b614-4622-9836-7de33c1bf6db. All 17 setup scenarios from the debugger, the first-run and redesign welcome routes, and the try-again message were played in Chromium; the drawn and real My Day were measured at both text sizes. Not yet run in an installed Windows or Mac build.",
   "macosSpecific": false,
   "notes": [
-    "The old setup screens are gone. If setup can’t load, Work OS now says so and lets you try again.",
+    "The old setup screens are gone. If the drawing stops, setup carries on with the same pages and keeps what you typed.",
     "With Medium text, My Day no longer shifts as setup hands over to it."
   ]
 }

@@ -39,6 +39,7 @@ export default mergeConfig(
           .replaceAll("David Z", "Alex Morgan")
           .replaceAll("david@example.", "alex@example.")
           .replaceAll("Engineering reviewer", "Jordan Lee")
+          .replaceAll("debug-v1", "work-tracking-v1")
           .replaceAll("david-debug", "alex-demo")
           .replaceAll("WrazyAI/work-os", "northwind/desktop-app")
           .replaceAll("Fixture note ${index + 1}: continued", "Update ${index + 1}: continued")
