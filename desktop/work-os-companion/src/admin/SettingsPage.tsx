@@ -595,7 +595,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
             ))}
           </ul>
         ) : (
-          <p className="admin-empty-note">No provider connections yet. Connect your evidence providers in the web console.</p>
+          <p className="admin-empty-note">No services connected yet. Connect them in the web console.</p>
         )}
         <p className="admin-quiet">{(connections.data?.accounts ?? []).length} mapped account{(connections.data?.accounts ?? []).length === 1 ? "" : "s"}.</p>
       </AdminCard>

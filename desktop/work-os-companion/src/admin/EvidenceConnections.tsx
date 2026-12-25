@@ -209,7 +209,7 @@ export default function EvidenceConnections({ people }: { people: EvidencePerson
         </section>
       ) : null}
 
-      <p className="cf-soon"><span>Other providers</span><b>Coming soon</b></p>
+      <p className="cf-soon"><span>Other services</span><b>Coming soon</b></p>
       <p className="cf-foot"><span>Passwords and access keys for these services are never shown here.</span></p>
       <Repositories open={reposOpen} onClose={() => setReposOpen(false)} />
     </div>

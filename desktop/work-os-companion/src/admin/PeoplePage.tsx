@@ -312,7 +312,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
               <div className="admin-today-grid">
                 <div className="admin-kv">
                   <span>Status now</span>
-                  <b>{selectedStatus ? `${attendanceLabel(selectedStatus.attendance.state)}${selectedStatus.attendance.freshness === "stale" ? " · stale" : ""}` : "Not observed"}</b>
+                  <b>{selectedStatus ? `${attendanceLabel(selectedStatus.attendance.state)}${selectedStatus.attendance.freshness === "stale" ? " · last known" : ""}` : "Not observed"}</b>
                 </div>
                 <div className="admin-kv">
                   <span>Observed time</span>

@@ -53,7 +53,7 @@ export function Rings({ turn }: { turn: number }) {
 
 function Presence({ status }: { status?: Status }) {
   const state = status?.attendance.state ?? "unknown";
-  return <span className="pi-presence" data-state={state}>{attendanceLabel(state)}{status?.attendance.freshness === "stale" ? " · Stale" : ""}</span>;
+  return <span className="pi-presence" data-state={state}>{attendanceLabel(state)}{status?.attendance.freshness === "stale" ? " · Last known" : ""}</span>;
 }
 
 /** The card title steps down for a long name and for a long single word, so a
