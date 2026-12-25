@@ -1,17 +1,23 @@
-import { useEffect, useRef, useState, type PointerEvent, type Ref } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type Ref } from "react";
 import { SaveNote } from "../fields";
 import "./reveal.css";
 import { daysText, listText, minutes, type Form, type Journey } from "../setup";
 import type { PartId } from "../assembly2/geometry";
 import { formatWorkOsClock } from "../../dateFormat";
+import { FOOT } from "./poster";
 
 /** What someone chose under the poster. Both build the board first. */
 export type Goal = "" | "day" | "check";
 /** Said large as each part lands. The last one is Otto's own corner. */
 export const LANDS: Record<PartId, string> = { you: "Your name.", work: "Your work.", week: "Your week.", privacy: "And Otto." };
 
-export function Poster({ canvas, fading, onPointerDown }: { canvas: Ref<HTMLCanvasElement>; fading: boolean; onPointerDown: (event: PointerEvent<HTMLElement>) => void }) {
-  return <canvas ref={canvas} className="rv-poster" data-fading={fading || undefined} aria-hidden="true" onPointerDown={onPointerDown} />;
+/** The canvas is what peels, but a browser draws none of it while the loading
+ *  screen is in front. A plain copy hangs behind it until it moves. */
+export function Poster({ canvas, art, fading, onPointerDown }: { canvas: Ref<HTMLCanvasElement>; art: HTMLImageElement | null; fading: boolean; onPointerDown: (event: PointerEvent<HTMLElement>) => void }) {
+  return <>
+    <canvas ref={canvas} className="rv-poster" data-fading={fading || undefined} aria-hidden="true" onPointerDown={onPointerDown} />
+    {art && <div className="rv-behind" aria-hidden="true" style={{ "--art": `url("${art.src}")`, "--foot": `${(FOOT / Number(art.dataset.width)) * 100}cqw` } as CSSProperties}><i /><i /></div>}
+  </>;
 }
 
 export function Choice({ j, up, go }: { j: Journey; up: boolean; go: (goal: Goal) => void }) {

@@ -95,6 +95,7 @@ import { portraitFixtureTransport } from "./portraitFixtures";
 import ErrorBoundary from "./ErrorBoundary";
 import type { SetupPatch } from "./welcome/useSetupCheck";
 import { useWelcome } from "./welcome/useWelcome";
+import { RedesignWelcome } from "./welcome/welcomeCode";
 import { useRehearsal } from "./welcome/useRehearsal";
 import { authFailure, type AuthFailure } from "./welcome/authFailure";
 import FirstRun from "./welcome/FirstRun";
@@ -116,8 +117,6 @@ import { acknowledgeAdminConcerns, adminKeys, fetchAdminConcernSummary, fetchAdm
 import type { AdminConcernSummary, AdminOverview, AdminSection, AdminSectionFocus, SessionResponse } from "./admin/types";
 import type { AdminArrivalView } from "./adminOtto/AdminOttoChat";
 import { CompanionViewSwitch } from "./adminOtto/CompanionViewSwitch";
-// Loaded ahead by useWelcome, for the one launch that needs it.
-const RedesignWelcome = lazy(() => import("./welcome/RedesignWelcome"));
 const AdminOttoChat = lazy(() => import("./adminOtto/AdminOttoChat").then((module) => ({ default: module.AdminOttoChat })));
 const AdminOttoSettings = lazy(() => import("./adminOtto/AdminOttoSettings").then((module) => ({ default: module.AdminOttoSettings })));
 import { adminOttoFollowChangedAppliesTo, listenAdminOttoFollowChanged } from "./adminOtto/followSignal";
@@ -6214,7 +6213,7 @@ export default function App() {
     return <div className={framed ? "window-chrome-stage" : undefined} data-bare={customWindowChrome ? undefined : ""} data-welcome={over}>
       <div className={framed ? "window-chrome-page" : undefined} ref={pageRef}><div className={framed ? "window-chrome-content" : undefined}>{content}</div></div>
       {/* If it can't be drawn, the page is simply there. */}
-      {welcome.playing && <ErrorBoundary fallback={() => <WelcomeGone end={welcome.end} />}><Suspense fallback={null}><RedesignWelcome key={rehearsal.take} which={welcome.playing} page={pageRef} employee={setupCheck} onSeen={welcome.seen} onEnd={welcome.end} /></Suspense></ErrorBoundary>}
+      {welcome.playing && <ErrorBoundary fallback={() => <WelcomeGone end={welcome.end} />}><Suspense fallback={null}><RedesignWelcome key={rehearsal.take} which={welcome.playing} page={pageRef} employee={setupCheck} onDrawn={welcome.drawn} onSeen={welcome.seen} onEnd={welcome.end} /></Suspense></ErrorBoundary>}
       {firstRun.up && <FirstRun key={rehearsal.take} host={firstRunHost} page={pageRef} onEnd={firstRun.end} />}
     </div>;
   };

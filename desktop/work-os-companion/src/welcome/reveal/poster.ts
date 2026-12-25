@@ -9,7 +9,7 @@ import type { Point } from "../assembly2/geometry";
 /** How far the paper wraps before it leaves the roller, a little short of flat. */
 const WRAP = Math.PI * 0.86, SIN = Math.sin(WRAP), COS = -Math.cos(WRAP);
 /** Height at the bottom of the picture that stays with the bottom of the window. */
-const FOOT = 112, CELLS = 72;
+export const FOOT = 112; const CELLS = 72;
 
 const SHARED = `precision highp float;
 uniform vec2 size; uniform vec2 dir; uniform float at; uniform float roll; uniform float time;
@@ -106,6 +106,7 @@ export class Poster {
     this.at = at; this.faded = faded;
     const { gl, node } = this;
     node.dataset.drawn = "";
+    if (at > 0) node.dataset.moving = "";
     if (!gl) {
       const away = Math.min(1, at / this.reach);
       node.style.background = `url("${this.art.src}") 0 0 / cover`; node.style.transform = `translate(${-away * 40}%, ${away * 125}%) rotate(${away * -22}deg)`;

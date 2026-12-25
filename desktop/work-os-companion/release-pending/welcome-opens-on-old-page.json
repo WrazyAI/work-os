@@ -1,0 +1,10 @@
+{
+  "id": "welcome-opens-on-old-page",
+  "type": "fix",
+  "summary": "The redesign welcome no longer shows the new My Day or Overview for a moment before it starts.",
+  "verification": "useWelcome and reveal tests; the loading screen's lift filmed frame by frame in Chromium for both welcomes, also slowed down and in reduced motion. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "The welcome to the new design now opens straight on the page you knew."
+  ]
+}

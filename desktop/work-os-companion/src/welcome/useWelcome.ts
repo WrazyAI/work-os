@@ -4,6 +4,7 @@ import type { GuideState, WelcomeKey } from "../guideState";
 import { readAnnouncedVersion } from "../whatsNew";
 import { halfway } from "./desk/setup";
 import { WELCOME_KEY, decideWelcome, newToAdministration, note, noted, readLaunch, settled, type Decision, type Welcome } from "./launch";
+import { loadWelcome } from "./welcomeCode";
 
 const shelf = (which: "localStorage" | "sessionStorage") => { try { return typeof window === "undefined" ? null : window[which]; } catch { return null; } };
 /** Read once as the window loads, before the update notice writes the new version. */
@@ -14,9 +15,8 @@ const asked = import.meta.env.DEV && typeof window !== "undefined" ? new URLSear
 const FORCED: Welcome | null = asked === "day" ? "employee" : asked === "overview" ? "admin" : null;
 
 /** The longest the loading screen stays for the account's answer, and then for
- *  the scene, which is a file on this computer and late only when it is busy. */
+ *  the scene to be there and drawn: files on this computer, late only when it is busy. */
 export const HOLD_LIMIT_MS = 1500, SCENE_LIMIT_MS = 3000;
-const scene = () => import("./RedesignWelcome");
 
 /**
  * Decides once per launch whether a welcome plays over the page being opened,
@@ -36,20 +36,20 @@ export function useWelcome(input: {
 }) {
   const { surface, home, available, accountId, account, submittedAt, record, staged = null, canSetUp } = input;
   const [decision, setDecision] = useState<Decision>("wait");
-  const [ready, setReady] = useState(false), [over, setOver] = useState(false);
+  const [ready, setReady] = useState(false), [drew, setDrew] = useState(false), [over, setOver] = useState(false);
   const loaded = useRef(false);
   const onPage = surface === "admin" || surface === "workspace";
 
   // Decided while the loading screen is still up. An effect would be a frame late.
   let now = decision;
   if (now === "wait") {
-    const forced = FORCED && onPage && FORCED === (surface === "admin" ? "admin" : "employee") ? FORCED : null;
+    const forced = !FORCED ? null : !onPage ? "wait" : FORCED === (surface === "admin" ? "admin" : "employee") ? FORCED : null;
     now = forced ?? decideWelcome({ surface, launch: LAUNCH, home, available, canSetUp, halfway: halfway(shelf("localStorage")), account: accountId ? account : null, submittedAt, lastVersion: LAST_VERSION, noted: (which) => accountId !== null && noted(shelf("localStorage"), accountId, which) });
     if (now !== "wait") setDecision(now);
   }
   const mine: Welcome | null = surface === "admin" ? "admin" : surface === "workspace" ? "employee" : null;
   const [stage, setStage] = useState(0), cue = staged && (staged.which === "setup" ? "admin" : staged.which) === mine ? staged.take : 0;
-  if (cue !== stage) { setStage(cue); now = cue ? staged!.which : "none"; setDecision(now); setOver(!cue); }
+  if (cue !== stage) { setStage(cue); now = cue ? staged!.which : "none"; setDecision(now); setOver(!cue); setDrew(false); }
   const playing = now !== "wait" && now !== "none" && now !== "setup" && !over ? now : null;
 
   useEffect(() => {
@@ -59,20 +59,21 @@ export function useWelcome(input: {
   // Ahead of the page, so a slow computer spends none of the hold on it. Someone
   // whose computer has a note never loads the scene at all.
   const early = now === "wait" && accountId !== null && !noted(shelf("localStorage"), accountId, "employee") && !noted(shelf("localStorage"), accountId, "admin");
-  useEffect(() => { if (early) void scene().catch(() => undefined); }, [early]);
+  useEffect(() => { if (early) void loadWelcome().catch(() => undefined); }, [early]);
   useEffect(() => {
     if (!playing) return;
     let gone = false;
-    void scene().then(() => { if (!gone) { loaded.current = true; setReady(true); } }, () => { if (!gone) setOver(true); });
+    void loadWelcome().then(() => { if (!gone) { loaded.current = true; setReady(true); } }, () => { if (!gone) setOver(true); });
     return () => { gone = true; };
   }, [playing]);
   const deciding = now === "wait";
-  const holding = onPage && (now === "wait" || (playing !== null && !ready));
+  // The page is under the loading screen, so that stays until the old page covers it.
+  const holding = onPage && (now === "wait" || (playing !== null && !(ready && drew)));
   useEffect(() => {
     if (!holding) return;
     // Late is the same as never: the page opens, and the next plain opening tries again.
     // A busy computer can run this after the scene has arrived, so it asks.
-    const id = window.setTimeout(() => { if (loaded.current) return; setDecision("none"); setOver(true); }, deciding ? HOLD_LIMIT_MS : SCENE_LIMIT_MS);
+    const id = window.setTimeout(() => { if (loaded.current) return setDrew(true); setDecision("none"); setOver(true); }, deciding ? HOLD_LIMIT_MS : SCENE_LIMIT_MS);
     return () => window.clearTimeout(id);
   }, [deciding, holding]);
 
@@ -82,6 +83,7 @@ export function useWelcome(input: {
     if (!playing || !accountId || FORCED || stage) return;
     note(shelf("localStorage"), accountId, playing); record(WELCOME_KEY[playing]);
   }, []);
+  const drawn = useCallback(() => setDrew(true), []);
   const end = useCallback(() => { seen(); setOver(true); }, [seen]);
   // The page it was about has gone: signed out, or switched to the other one.
   const left = playing !== null && surface !== (playing === "admin" ? "admin" : "workspace");
@@ -96,5 +98,5 @@ export function useWelcome(input: {
   }, []);
 
   return { /** Administration is new to them, and its setup is what opens. */ setup: now === "setup" && !over && surface === "admin", newAdmin: canSetUp ? admin : false, setUp,
-    playing: ready && !left ? playing : null, holding, /** Nothing else should open by itself. */ busy: now === "wait" || (playing !== null && !left), seen, end };
+    playing: ready && !left ? playing : null, holding, /** Nothing else should open by itself. */ busy: now === "wait" || (playing !== null && !left), drawn, seen, end };
 }

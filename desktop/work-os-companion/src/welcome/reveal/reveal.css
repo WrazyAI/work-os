@@ -3,6 +3,8 @@
 .rv-poster { position: absolute; z-index: 10; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; transform-origin: 0 100%; }
 /* Until the picture arrives, the colour it is mostly made of. */
 .rv-poster:not([data-drawn]) { background: var(--ui-ground); }
+.rv-behind { position: absolute; z-index: 9; inset: 0; pointer-events: none; } .rv-poster:is([data-moving], [data-fading]) + .rv-behind { visibility: hidden; }
+.rv-behind i { position: absolute; inset: 0 0 var(--foot); background: var(--art) 0 0 / 100% auto no-repeat; } .rv-behind i + i { top: auto; bottom: 0; height: var(--foot); background-position: 0 100%; }
 .rv-poster[data-fading] { opacity: 0; transition: opacity 320ms linear; pointer-events: none; }
 .a2[data-dragging="page"] .a2-otto { pointer-events: none; }
 
