@@ -538,9 +538,8 @@ a.pr-source-link { display: inline-flex; align-items: center; }
   .pr-tabs button { padding: 0 12px; font-size: 14px; }
 }
 @container docket (max-width: 680px) {
-  .pr-tools { flex-wrap: wrap; gap: 8px; }
-  .pr-tools .dk-search { flex: 1 1 100%; }
-  .pr-tools .pr-period { flex: 1; max-width: none; }
+  .pr-tools { gap: 8px; }
+  .pr-tools .dk-search { flex: 1; }
 
   .pr-ticket { grid-template-columns: minmax(0, 1fr) 116px; min-height: 0; }
   .pr-machine { padding-right: 12px; }
@@ -606,7 +605,9 @@ a.pr-source-link { display: inline-flex; align-items: center; }
   .pr-progress ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @container docket (max-width: 400px) {
-  .pr-tools .pr-period,
+  .pr-tools { flex-wrap: wrap; }
+  .pr-tools .dk-search { flex: 1 1 100%; }
+  .pr-tools .dk-filter-button { flex: 1; }
   .pr-new { padding-inline: 13px; }
   .pr-ticket { grid-template-columns: minmax(0, 1fr) 92px; }
   .pr-states button { padding: 0 10px; font-size: 13.5px; }
@@ -618,3 +619,24 @@ a.pr-source-link { display: inline-flex; align-items: center; }
   .pr-panel .dk-foot .admin-button { flex: 1; }
   .pr-frame-fullscreen { padding: 8px; }
 }
+
+/* A short, narrow window gives the audits the room: the summary keeps its two
+ * figures on one line and drops the drawing. */
+@media (max-width: 899px) and (max-height: 700px) {
+  .pr-tools { padding: 10px 0 12px; }
+  .pr .pr-machine { display: none; }
+  .pr .pr-ticket { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; border-radius: 18px; }
+  .pr .pr-ticket > div { gap: 1px; padding: 10px 16px; }
+  .pr .pr-ticket h2 { font-size: 14px; }
+  .pr .pr-ticket strong { font-size: 32px; }
+  .pr .pr-ticket p { font-size: 13px; }
+  .pr .pr-ticket small { display: none; }
+  .pr .pr-ticket .pr-stub { display: grid; grid-column: auto; grid-template-columns: auto auto; align-items: center; gap: 2px 14px; border-top: 0; border-left: 1px dashed var(--line-strong); border-radius: 0 18px 18px 0; }
+  .pr .pr-stub h2 { grid-area: 1 / 1; }
+  .pr .pr-stub strong { grid-area: 2 / 1; }
+  .pr .pr-stub :is(button, p) { grid-area: 1 / 2 / 3; margin: 0; }
+  .pr .pr-stub::before { top: -13px; right: auto; left: -13px; }
+  .pr .pr-stub::after { top: auto; right: auto; bottom: -13px; left: -13px; }
+}
+.dk-filters .pr-states { gap: 4px; margin: 0; padding: 0; }
+.dk-filters .pr-states button { box-shadow: inset 0 0 0 1px var(--line); }

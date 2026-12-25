@@ -13,6 +13,7 @@ import EvidenceCoverageView from "./EvidenceCoverageView";
 import { defaultEvidenceRange, EvidenceKinds, EvidenceToolbar } from "./EvidenceFilters";
 import EvidenceRecaps, { RECAP_STATUS_OPTIONS } from "./EvidenceRecaps";
 import { shiftDay } from "./docketDates";
+import { FilterField, FilterSheet, useCompactAdmin } from "./FilterSheet";
 import { Picker } from "./Picker";
 import { newSectionMemory, pageScroller, useKept, useKeptRef, useSection, type SectionMemory } from "./sectionMemory";
 import { AdminButton, Notice } from "./ui";
@@ -238,10 +239,35 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   }, [caseKey, slot]);
   const go = (next: Section) => { setSection(next); setSearch(filters.search.trim()); setScope(null); };
 
+  const compact = useCompactAdmin();
   const filtered = !!(filters.personId || filters.source || filters.search.trim() || filters.disputed || filters.kind !== "all");
   const range = defaultEvidenceRange();
   const dated = filters.from !== range.from || filters.to !== range.to;
   const recapsFiltered = !!((filters.personId && filters.personId !== UNATTRIBUTED) || filters.search.trim() || recapStatus !== "all");
+  const applied = [
+    section === "recaps" ? filters.personId && filters.personId !== UNATTRIBUTED : filters.personId,
+    section !== "recaps" && filters.source,
+    dated,
+    section === "recaps" ? recapStatus !== "all" : filters.disputed,
+    section === "records" && filters.kind !== "all",
+  ].filter(Boolean).length;
+  const activityToggle = section === "records" && reading ? (
+    <button type="button" className={compact ? "dk-picker cf-activity-toggle" : undefined} aria-expanded={activity} aria-controls="evidence-activity" title={compact ? "Activity" : undefined} onClick={() => setActivity((open) => !open)}>
+      <ChartNoAxesColumn size={15} aria-hidden /> {compact ? <span className="sr-only">Activity</span> : "Activity"}
+    </button>
+  ) : null;
+  const kinds = section === "records" ? (
+    <EvidenceKinds
+      kind={view.kind}
+      counts={counts}
+      capped={capped}
+      disputed={view.disputed}
+      onKind={(kind) => patch({ kind })}
+      onDisputed={(disputed) => patch({ disputed })}
+    >
+      {compact ? null : activityToggle}
+    </EvidenceKinds>
+  ) : null;
   const failed = (query: typeof evidence) => (
     <div className="cf-empty" role="alert">
       <h2>Couldn’t load the evidence</h2>
@@ -284,29 +310,22 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
           filters={view}
           people={directory}
           active={dated || (section === "recaps" ? recapsFiltered : filtered)}
+          compact={compact}
+          applied={applied}
+          beside={compact ? activityToggle : null}
           placeholder={section === "recaps" ? "Search recaps" : undefined}
           source={section !== "recaps"}
           unattributed={section !== "recaps"}
           onFilters={patch}
           onClear={clear}
         >
-          {section === "recaps" ? <Picker ariaLabel="Recap status" value={recapStatus} className={recapStatus === "all" ? "is-default" : undefined} options={RECAP_STATUS_OPTIONS} onChange={setRecapStatus} /> : null}
+          {section === "recaps" ? <FilterField label="Status"><Picker ariaLabel="Recap status" value={recapStatus} className={recapStatus === "all" ? "is-default" : undefined} options={RECAP_STATUS_OPTIONS} onChange={setRecapStatus} /></FilterField> : null}
           {section === "coverage" ? <button type="button" className="dk-picker cf-disputed" aria-pressed={filters.disputed} onClick={() => patch({ disputed: !filters.disputed })}><Flag size={14} aria-hidden /> Disputed only</button> : null}
+          {compact && kinds ? <FilterField label="Kind">{kinds}</FilterField> : null}
         </EvidenceToolbar>
       )}
 
-      {section === "records" ? (
-        <EvidenceKinds
-          kind={view.kind}
-          counts={counts}
-          capped={capped}
-          disputed={view.disputed}
-          onKind={(kind) => patch({ kind })}
-          onDisputed={(disputed) => patch({ disputed })}
-        >
-          {reading ? <button type="button" aria-expanded={activity} aria-controls="evidence-activity" onClick={() => setActivity((open) => !open)}><ChartNoAxesColumn size={15} aria-hidden /> Activity</button> : null}
-        </EvidenceKinds>
-      ) : null}
+      {compact ? null : kinds}
       {reading && activity && summary ? <Activity summary={summary} counts={counts} source={view.source} onDay={(date) => patch({ from: date, to: date })} onSource={(source) => patch({ source })} /> : null}
 
       {scope && reading ? (

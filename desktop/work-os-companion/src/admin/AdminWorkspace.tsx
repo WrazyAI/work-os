@@ -362,8 +362,8 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
             ) : null}
             {session.personId ? (
               onSwitchToEmployee ? (
-                <button type="button" className="admin-switch" onClick={switchToEmployee} title="Open your own workday">
-                  <ArrowLeftRight size={14} aria-hidden /> Switch to employee view
+                <button type="button" className="admin-switch" onClick={switchToEmployee} title="Switch to employee view">
+                  <ArrowLeftRight size={14} aria-hidden /> <span className="admin-switch-label">Switch to employee view</span>
                 </button>
               ) : null
             ) : (

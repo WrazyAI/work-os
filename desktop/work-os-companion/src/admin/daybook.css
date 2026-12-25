@@ -22,12 +22,12 @@
 .db-filters .dk-add b { font-weight: inherit; }
 .db-filters .dk-add { min-height: 42px; margin: 0; white-space: nowrap; }
 
-:is(.db, .cf) .admin-range { position: relative; }
-:is(.db, .cf) .admin-range-button { position: relative; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--ink); cursor: pointer; }
-:is(.db, .cf) .admin-range-button[aria-expanded="true"] { border-color: var(--ink); }
-:is(.db, .cf) .admin-range-button.is-active { border-color: var(--ink); }
-:is(.db, .cf) .admin-range-button.is-active::after { top: 1px; right: 1px; width: 9px; height: 9px; border: 2px solid var(--ground); border-radius: 50%; background: #ff7143; box-sizing: content-box; }
-:is(.db, .cf) .admin-range-popup { position: absolute; z-index: 20; box-sizing: border-box; width: min(372px, calc(100vw - 24px)); padding: 16px; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--paper); box-shadow: 0 18px 44px #12160e2e; }
+:is(.db, .cf, .dk-filters) .admin-range { position: relative; }
+:is(.db, .cf, .dk-filters) .admin-range-button { position: relative; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--ink); cursor: pointer; }
+:is(.db, .cf, .dk-filters) .admin-range-button[aria-expanded="true"] { border-color: var(--ink); }
+:is(.db, .cf, .dk-filters) .admin-range-button.is-active { border-color: var(--ink); }
+:is(.db, .cf, .dk-filters) .admin-range-button.is-active::after { top: 1px; right: 1px; width: 9px; height: 9px; border: 2px solid var(--ground); border-radius: 50%; background: #ff7143; box-sizing: content-box; }
+:is(.db, .cf, .dk-filters) .admin-range-popup { position: absolute; z-index: 20; box-sizing: border-box; width: min(372px, calc(100vw - 24px)); padding: 16px; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--paper); box-shadow: 0 18px 44px #12160e2e; }
 .db-range { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .db-range > div > span { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 610; }
 .db-range .dk-date { box-sizing: border-box; justify-content: flex-start; width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: transparent; color: var(--ink); font: 560 14px var(--dk-face); }
@@ -257,7 +257,7 @@ body:has(.db):has(> .db-dialog) { overflow: clip !important; }
 /* Pointer ---------------------------------------------------------------- */
 @media (hover: hover) {
   .db-days-strip button:not([aria-pressed="true"]):hover,
-  :is(.db, .cf) .admin-range-button:hover { border-color: var(--line-strong); background: var(--paper); }
+  :is(.db, .cf, .dk-filters) .admin-range-button:hover { border-color: var(--line-strong); background: var(--paper); }
   .db-days-more:hover,
   .db-pager button:not([aria-disabled="true"]):hover { border-color: var(--ink); }
   .db-queue li button:not([aria-current]):hover { background: var(--dk-hover); }
@@ -277,7 +277,7 @@ body:has(.db):has(> .db-dialog) { overflow: clip !important; }
   .db-tabs i { transition: transform 0.16s var(--dk-ease); }
   .db-content,
   .db-message { animation: db-turn 0.15s ease-out; }
-  :is(.db, .cf) .admin-range-popup { animation: dk-pop-in 0.15s var(--dk-ease); }
+  :is(.db, .cf, .dk-filters) .admin-range-popup { animation: dk-pop-in 0.15s var(--dk-ease); }
   .db-dialog.admin-drawer-backdrop { animation: db-fade 0.16s ease-out; }
   .db-dialog .db-version { animation: db-fade 0.15s ease-out; }
   .db-frame.admin-shot-modal { animation: db-fade 0.16s ease-out; }
@@ -346,9 +346,20 @@ body:has(.db):has(> .db-dialog) { overflow: clip !important; }
   .db-queue:has(> p) { border-radius: 13px 13px 0 0; }
   .db-queue:has(> p) ~ .db-reader { border-radius: 0 0 13px 13px; }
 }
+/* Below 900px one Filters button holds the dates and the person, and drafting
+ * keeps its icon, so both fit beside the views. */
+@media (max-width: 899px) {
+  .db-tools { flex-wrap: nowrap; }
+  .db-tools .dk-views { flex: 1; flex-wrap: nowrap; }
+  .db-tools .dk-views button { padding: 0 7px; }
+  .db-filters .dk-filter-button { width: auto; }
+  .db-filters .dk-add { justify-content: center; width: 42px; padding: 0; }
+  .db-filters .dk-add b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@container docket (max-width: 470px) {
+  .db-tools { flex-wrap: wrap; }
+}
 @container docket (max-width: 620px) {
-  .db-filters { width: 100%; }
-  .db-filters .dk-add span { display: inline; }
   .db-head { grid-template-rows: auto auto 40px; row-gap: 4px; }
   .db-who h2,
   .db-who p { grid-column: 1 / -1; }
@@ -357,7 +368,6 @@ body:has(.db):has(> .db-dialog) { overflow: clip !important; }
   .db-tabs { gap: 0; }
   .db-tabs button { padding: 0 11px; }
   .db-tabs button:first-child { margin-left: -11px; }
-  .db-filters .dk-picker { flex: 1; width: auto; max-width: none; }
   .db-tools .dk-views { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; }
   .db-tools .dk-views button { grid-column: span 2; justify-content: center; padding: 0 4px; font-size: 13px; }
   .db-tools .dk-views button:nth-child(-n + 3) { grid-column: span 3; }

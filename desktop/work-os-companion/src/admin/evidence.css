@@ -48,6 +48,15 @@
 .cf-tools .cf-disputed[aria-pressed="true"] { border-color: transparent; background: var(--ink); color: var(--paper); }
 .cf-tools .cf-dates { width: auto; font-family: inherit; white-space: nowrap; }
 .cf-tools .admin-button { min-height: 44px; padding: 0 12px; }
+/* Below 900px: search, the activity toggle and one Filters button. */
+.cf-tools.is-compact > .dk-picker { width: auto; }
+.cf-tools .cf-activity-toggle { flex: none; justify-content: center; padding: 0 14px; }
+.cf-tools .cf-activity-toggle[aria-expanded="true"] { border-color: var(--ink); }
+.dk-filters .cf-kinds { flex-direction: column; align-items: stretch; gap: 16px; margin: 0; }
+.dk-filters .cf-kinds > div { gap: 4px; margin: 0; }
+.dk-filters .cf-kinds > div button { box-shadow: inset 0 0 0 1px var(--line); }
+.dk-filters .cf-disputed { justify-content: center; }
+.dk-filters .cf-disputed[aria-pressed="true"] { border-color: transparent; background: var(--ink); color: var(--paper); }
 .cf-presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 14px; }
 .cf-presets button { min-height: 40px; padding: 0; border: 1px solid var(--line-strong); border-radius: 22px; background: none; color: var(--ink); font-size: 13px; font-weight: 580; white-space: nowrap; }
 .cf-presets button[aria-pressed="true"] { border-color: transparent; background: var(--ink); color: var(--paper); }
@@ -316,33 +325,22 @@
   .cf-cabinet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container docket (max-width: 760px) {
-  .cf-top { flex-wrap: wrap; }
-  .cf-tools { display: grid; grid-template-columns: 1fr 1fr; }
-  .cf-tools .dk-search { grid-column: 1 / -1; }
-  .cf-tools .dk-picker,
-  .cf-tools .cf-dates { width: 100%; }
-  .cf-tools .cf-dates > span { flex: 1; text-align: left; }
-  .cf-tools .cf-dates:last-child { grid-column: 1 / -1; }
-  .cf-tools .admin-button { width: 100%; border: 1px solid var(--line); }
+  .cf-nav button { gap: 5px; padding: 0 9px; }
+  .cf-nav button > .lucide { display: none; }
   .cf-providers { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 820px) {
   .cf-case { display: block; }
   .cf-case .cf-file { display: none; }
-  .cf-queue { height: auto; max-height: 75dvh; }
+  /* The page scrolls, so the header and filters move out of the way. */
+  .cf-queue { height: auto; overflow: visible; }
+  .cf-queue .cf-row { scroll-margin: 48px 0 12px; }
 }
 @container docket (max-width: 560px) {
   .cf-top { gap: 8px; padding: 8px 0 12px; }
-  .cf-nav { flex: 1 0 100%; justify-content: space-between; margin: 0; }
-  .cf-nav button { gap: 5px; padding: 0 8px; font-size: 13px; }
-  .cf-nav button > .lucide { display: none; }
-  .cf-browse { display: flex; flex: 1; }
-  .cf-browse button { flex: 1; min-height: 40px; }
-  .cf-tools .cf-dates { gap: 6px; padding-inline: 11px; font-size: 13px; }
-  .cf-kinds { flex-wrap: wrap; }
-  .cf-kinds > div { display: grid; flex: 1 0 100%; grid-template-columns: repeat(3, 1fr); margin: 0; }
-  .cf-kinds > div button { justify-content: center; }
-  .cf-kinds > button { flex: 1; justify-content: center; }
+  .cf-nav button { padding: 0 7px; font-size: 13px; }
+  .cf-browse button { padding: 0 9px; }
+  .cf-browse button > .lucide { display: none; }
   .cf-bars { gap: 2px; }
   .cf-cabinet { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .cf-queue { padding: 0 4px 6px; }
@@ -361,6 +359,12 @@
   .cf-accounts .dk-picker { flex: 1; width: 0; }
   .cf-mapping > header { flex-wrap: wrap; }
   .cf-accounts .cf-suggested { margin-top: -4px; }
+}
+@container docket (max-width: 470px) {
+  .cf-top { flex-wrap: wrap; }
+  .cf-nav { flex: 1 0 100%; justify-content: space-between; }
+  .cf-browse { display: flex; flex: 1; }
+  .cf-browse button { flex: 1; min-height: 40px; }
 }
 @media (max-width: 600px) {
   .cf-panel:not(.is-plain, .is-recap) .admin-drawer-head { margin: 8px 8px 0; padding: 14px 4px 14px 14px; }

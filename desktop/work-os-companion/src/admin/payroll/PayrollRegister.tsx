@@ -5,6 +5,7 @@ import { payrollDateRange, payrollFullDate } from "@wrazy/work-os-shared/payroll
 import { Skeleton } from "../../LoadingUi";
 import { formatMinutes, statusLabel, todayIso } from "../data";
 import { PersonPrint } from "../DispatchArt";
+import { FilterField, FilterSheet, useCompactAdmin } from "../FilterSheet";
 import { AdminButton, Notice } from "../ui";
 import { AUDIT_PAGE_SIZE } from "./api";
 import { RegisterPrint } from "./PayrollArt";
@@ -51,6 +52,7 @@ export function PayrollRegister({
   onDelete: (row: PayrollAuditRow) => void; onCancelDelete: () => void;
 }) {
   const [choosing, setChoosing] = useState(false);
+  const compact = useCompactAdmin();
   const rows = page?.items ?? [];
   const counts = page && !page.figures ? page.counts : null;
   const count = (key: PayrollReviewStatus) => counts?.[key] ?? 0;
@@ -59,7 +61,13 @@ export function PayrollRegister({
   const dates = periodLabel(period);
   const scope = [query ? `“${query}”` : "", dates || "All pay periods"].filter(Boolean).join(" · ");
   const waiting = counts ? count("needs_review") : null;
-  const states = [...EVERYDAY, ...OCCASIONAL.filter((key) => key === status || count(key) > 0)];
+  const shown = [...EVERYDAY, ...OCCASIONAL.filter((key) => key === status || count(key) > 0)];
+  const states = <div className="pr-states" role="group" aria-label="Filter audits by review status">
+    <button type="button" aria-pressed={status === ""} onClick={() => onStatus("")}>All <span>{all ?? "–"}</span></button>
+    {shown.map((key) => <button type="button" key={key} aria-pressed={status === key} onClick={() => onStatus(key)}>
+      {statusLabel(key)} <span>{counts ? count(key) : "–"}</span>
+    </button>)}
+  </div>;
   const first = pageIndex * AUDIT_PAGE_SIZE + 1;
   const total = page && !page.figures ? page.total : null;
 
@@ -70,10 +78,13 @@ export function PayrollRegister({
         <input type="search" value={search} maxLength={80} placeholder="Search employees" aria-label="Search employees"
           onChange={(event) => onSearch(event.target.value)} />
       </label>
-      <button type="button" className={`dk-picker pr-period${dates ? " is-set" : ""}`} aria-haspopup="dialog"
-        aria-label={dates ? `Audit period: ${dates}` : "Audit period: any dates"} onClick={() => setChoosing(true)}>
-        <CalendarDays size={16} aria-hidden /><span>{dates || "Period"}</span>
-      </button>
+      <FilterSheet compact={compact} count={[dates, status].filter(Boolean).length} onClear={onClear}>
+        <FilterField label="Period"><button type="button" className={`dk-picker pr-period${dates ? " is-set" : ""}`} aria-haspopup="dialog"
+          aria-label={dates ? `Audit period: ${dates}` : "Audit period: any dates"} onClick={() => setChoosing(true)}>
+          <CalendarDays size={16} aria-hidden /><span>{dates || (compact ? "Any dates" : "Period")}</span>
+        </button></FilterField>
+        {compact ? <FilterField label="Status">{states}</FilterField> : null}
+      </FilterSheet>
       <button type="button" className="pr-new" onClick={onNewAudit}><Plus size={17} aria-hidden />New audit</button>
     </div>
 
@@ -98,12 +109,7 @@ export function PayrollRegister({
       </div>
     </section>
 
-    <div className="pr-states" role="group" aria-label="Filter audits by review status">
-      <button type="button" aria-pressed={status === ""} onClick={() => onStatus("")}>All <span>{all ?? "–"}</span></button>
-      {states.map((key) => <button type="button" key={key} aria-pressed={status === key} onClick={() => onStatus(key)}>
-        {statusLabel(key)} <span>{counts ? count(key) : "–"}</span>
-      </button>)}
-    </div>
+    {compact ? null : states}
 
     <div className="pr-count">
       <span role="status">{pending ? "Loading payroll audits" : error && !page ? "Audits unavailable"

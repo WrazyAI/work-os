@@ -18,6 +18,7 @@ import {
 import { DayPrint } from "./DaybookArt";
 import { PersonPrint } from "./DispatchArt";
 import { formatDay } from "./docketDates";
+import { FilterField, FilterSheet, useCompactAdmin } from "./FilterSheet";
 import { Picker } from "./Picker";
 import { ReportDays } from "./ReportDays";
 import { ReportRangeControl } from "./ReportRange";
@@ -181,6 +182,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
     if (next) setSelection({ id: next.id, pinned: true });
   };
   const standardRange = range.from === isoDaysAgo(30) && range.to === todayIso();
+  const compact = useCompactAdmin();
   const narrowed = Boolean(personId) || activeDay !== null || !standardRange;
   const clearFilters = () => {
     setPersonId("");
@@ -299,8 +301,10 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
           ))}
         </div>
         <div className="db-filters">
-          <ReportRangeControl from={range.from} to={range.to} onChange={(next) => { setRange(next); unpin(); }} />
-          <Picker ariaLabel="Filter by person" value={personId} align="right" placeholder="All people" searchLabel="Search people" options={[{ value: "", label: "All people" }, ...personOptions]} onChange={(next) => { setPersonId(next); unpin(); }} />
+          <FilterSheet compact={compact} count={[!standardRange, personId].filter(Boolean).length} onClear={clearFilters}>
+          <FilterField label="Dates"><ReportRangeControl named={compact} from={range.from} to={range.to} onChange={(next) => { setRange(next); unpin(); }} /></FilterField>
+          <FilterField label="Person"><Picker ariaLabel="Filter by person" value={personId} align="right" placeholder="All people" searchLabel="Search people" options={[{ value: "", label: "All people" }, ...personOptions]} onChange={(next) => { setPersonId(next); unpin(); }} /></FilterField>
+          </FilterSheet>
           <button type="button" className="dk-add" aria-label="Draft report" onClick={() => { if (!draft.isPending) draft.reset(); setDialog({ kind: "draft" }); }}><FilePlus2 size={16} aria-hidden /><b>Draft<span> report</span></b></button>
         </div>
       </div>

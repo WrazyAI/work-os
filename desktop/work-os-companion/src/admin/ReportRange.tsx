@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Filter } from "lucide-react";
+import { CalendarDays, ChevronDown, Filter } from "lucide-react";
 import { formatWorkOsFullDate } from "../dateFormat";
 import { PaperDatePicker } from "../PaperDatePicker";
 import { isoDaysAgo, todayIso } from "./data";
@@ -92,7 +92,12 @@ export function DateRangePopup({ from, to, onChange, className, label, title, co
 
   const focusFirst = () => popupRef.current?.querySelector<HTMLElement>("button")?.focus();
   return (
-    <div className="admin-range" ref={wrapRef}>
+    <div
+      className="admin-range"
+      ref={wrapRef}
+      // Inside the Filters sheet, Escape closes these dates and not the sheet.
+      onKeyDown={(event) => { if (open && event.key === "Escape") { event.stopPropagation(); setOpen(false); } }}
+    >
       <button
         ref={buttonRef}
         type="button"
@@ -123,13 +128,14 @@ export function DateRangePopup({ from, to, onChange, className, label, title, co
   );
 }
 
-/** The queue's one range filter: an icon-only filter-cone button beside the
- * status views. The button names its range and wears an accent dot while a
+/** The queue's range filter: an icon-only filter-cone button beside the status
+ * views, or a row that shows its dates inside the Filters sheet (`named`). The button names its range and wears an accent dot while a
  * range other than the 30-day default is applied. */
-export function ReportRangeControl({ from, to, onChange, initialOpen = false }: {
+export function ReportRangeControl({ from, to, onChange, named = false, initialOpen = false }: {
   from: string;
   to: string;
   onChange: (range: { from: string; to: string }) => void;
+  named?: boolean;
   /** Render-test seam: mounts with the popup open, as if the button was pressed. */
   initialOpen?: boolean;
 }) {
@@ -145,10 +151,10 @@ export function ReportRangeControl({ from, to, onChange, initialOpen = false }: 
       to={to}
       onChange={onChange}
       initialOpen={initialOpen}
-      className={`admin-range-button${isStandard ? "" : " is-active"}`}
+      className={named ? `dk-picker${isStandard ? "" : " is-set"}` : `admin-range-button${isStandard ? "" : " is-active"}`}
       label={`Filter reports by date range: ${rangeLabel}`}
       title={rangeLabel}
-      content={<Filter size={16} aria-hidden />}
+      content={named ? <><CalendarDays size={15} aria-hidden /><span>{isStandard ? "Last 30 days" : rangeLabel}</span><ChevronDown size={15} aria-hidden /></> : <Filter size={16} aria-hidden />}
       dialogLabel="Report date range"
       fromLabel="Reports from date"
       toLabel="Reports to date"

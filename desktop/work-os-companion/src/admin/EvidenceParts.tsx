@@ -59,9 +59,15 @@ export function useQueueSelection(queue: RefObject<HTMLElement | null>, selected
     const parent = queue.current;
     const node = selectedKey ? parent?.querySelector<HTMLElement>(`[data-key="${CSS.escape(selectedKey)}"]`) : null;
     if (!parent || !node) return;
-    if (moveFocus.current) {
+    const moved = moveFocus.current;
+    if (moved) {
       moveFocus.current = false;
       node.focus({ preventScroll: true });
+    }
+    // In a narrow window the list has no scroller of its own: the page moves.
+    if (parent.scrollHeight <= parent.clientHeight + 1) {
+      if (moved) node.scrollIntoView?.({ block: "nearest" });
+      return;
     }
     // The day heading stays pinned over the top row.
     const box = parent.getBoundingClientRect();

@@ -20,6 +20,7 @@ import { ClearPrint, LedgerPrint } from "./DocketArt";
 import { formatDay, shiftDay, weekLabel, weekStart } from "./docketDates";
 import { WeekCalendar, type DayCount, type DocketLayout } from "./DocketWeek";
 import { PersonPrint } from "./DispatchArt";
+import { FilterField, FilterSheet, useCompactAdmin } from "./FilterSheet";
 import { Picker } from "./Picker";
 import { useCloseIfGone, useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { ActivityIntervalView } from "./types";
@@ -211,6 +212,7 @@ export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, fi
   const visible = useMemo(() => rows.filter((row) => row.generationStatus === "ready" && adminRecapMatches(row, filters)), [rows, filters]);
   const groups = useMemo(() => groupAdminRecaps(visible), [visible]);
   const narrow = useNarrow();
+  const compact = useCompactAdmin();
   const panelRef = useRef<HTMLElement>(null);
   const over = narrow && !!selectedId;
   const filtersActive = Boolean(filters.search.trim() || filters.personId || filters.status !== "all" || (!hideRange && filters.range !== "30"));
@@ -260,20 +262,22 @@ export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, fi
 
   return <>
     {banner}
-    <div className="dk-toolbar is-recaps" role="search" aria-label="Filter recaps">
+    <div className={`dk-toolbar is-recaps${compact ? " is-compact" : ""}`} role="search" aria-label="Filter recaps">
       <label className="dk-search">
         <Search size={16} aria-hidden />
         <input type="search" value={filters.search} onChange={(event) => onFilters({ search: event.target.value })} placeholder="Search recaps" aria-label="Search recaps" autoComplete="off" />
       </label>
-      <Picker
+      <FilterSheet compact={compact} count={[filters.personId, filters.status !== "all", !hideRange && filters.range !== "30"].filter(Boolean).length} onClear={clearFilters}>
+      <FilterField label="Person"><Picker
         ariaLabel="Filter recaps by person"
         searchLabel="Find a person"
         value={filters.personId}
         options={[{ value: "", label: "All people" }, ...people.map((person) => ({ value: person.id, label: person.name, lead: <PersonPrint personId={person.id} name={person.name} /> }))]}
         onChange={(personId) => onFilters({ personId })}
-      />
-      <Picker ariaLabel="Filter recaps by status" value={filters.status} className={filters.status === "all" ? "is-default" : undefined} options={STATUS_OPTIONS} onChange={(status) => onFilters({ status })} />
-      {hideRange ? null : <Picker ariaLabel="Recap date range" align="right" value={filters.range} className={filters.range === "30" ? "is-default" : undefined} options={RANGE_OPTIONS} onChange={(range) => onFilters({ range })} />}
+      /></FilterField>
+      <FilterField label="Status"><Picker ariaLabel="Filter recaps by status" value={filters.status} className={filters.status === "all" ? "is-default" : undefined} options={STATUS_OPTIONS} onChange={(status) => onFilters({ status })} /></FilterField>
+      {hideRange ? null : <FilterField label="Dates"><Picker ariaLabel="Recap date range" align="right" value={filters.range} className={filters.range === "30" ? "is-default" : undefined} options={RANGE_OPTIONS} onChange={(range) => onFilters({ range })} /></FilterField>}
+      </FilterSheet>
     </div>
 
     {loading || error ? null : (

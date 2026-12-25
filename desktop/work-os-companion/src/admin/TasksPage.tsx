@@ -46,6 +46,7 @@ import { ClearPrint, LedgerPrint } from "./DocketArt";
 import { formatDay, shiftDay, weekDays, weekLabel, weekStart } from "./docketDates";
 import { LayoutSwitch, WeekCalendar, type DayCount, type DocketLayout } from "./DocketWeek";
 import { PersonPrint } from "./DispatchArt";
+import { FilterField, FilterSheet, useCompactAdmin } from "./FilterSheet";
 import { Picker } from "./Picker";
 import RecapLedger from "./RecapLedger";
 import { TaskDrawer } from "./TaskDrawer";
@@ -139,6 +140,7 @@ function Tasks({ slot, returning, layout, creating, onCreating, draft, onDraft: 
   // effective-due status, so the summary and the pills cannot disagree.
   const today = todayIso();
   const calendar = layout === "calendar";
+  const compact = useCompactAdmin();
 
   const [filter, setFilter] = useKept<TaskFilter>(slot, "filter", initialFilter ?? "open");
   const [personId, setPersonId] = useKept(slot, "personId", initialPersonId ?? "");
@@ -509,7 +511,7 @@ function Tasks({ slot, returning, layout, creating, onCreating, draft, onDraft: 
       </section>
     )}
 
-    <div className="dk-toolbar">
+    <div className={`dk-toolbar${compact ? " is-compact" : ""}`}>
       <div className="dk-views" role="group" aria-label="Task views">
         {TASK_VIEWS.map((view) => (
           <button key={view.value} type="button" aria-pressed={filter === view.value} onClick={() => setFilter(view.value)}>
@@ -521,9 +523,10 @@ function Tasks({ slot, returning, layout, creating, onCreating, draft, onDraft: 
         <Search size={16} aria-hidden />
         <input type="search" value={search} placeholder="Search tasks" aria-label="Search tasks" autoComplete="off" onChange={(event) => setSearch(event.target.value)} />
       </label>
-      <Picker ariaLabel="Filter by person" searchLabel="Find a person" value={personId} options={personOptions} onChange={setPersonId} />
-      <Picker ariaLabel="Filter by project" searchLabel={projectRows.length > 7 ? "Find a project" : undefined} value={projectId} options={projectOptions} onChange={setProjectId} />
-      <Picker
+      <FilterSheet compact={compact} count={[personId, projectId].filter(Boolean).length} onClear={clearFilters}>
+      <FilterField label="Person"><Picker ariaLabel="Filter by person" searchLabel="Find a person" value={personId} options={personOptions} onChange={setPersonId} /></FilterField>
+      <FilterField label="Project"><Picker ariaLabel="Filter by project" searchLabel={projectRows.length > 7 ? "Find a project" : undefined} value={projectId} options={projectOptions} onChange={setProjectId} /></FilterField>
+      <FilterField label="Order"><Picker
         ariaLabel="Sort tasks"
         className="is-sort"
         align="right"
@@ -533,7 +536,8 @@ function Tasks({ slot, returning, layout, creating, onCreating, draft, onDraft: 
           const option = SORT_VALUES.find((entry) => `${entry.key}:${entry.direction}` === value);
           setSort(option ? { key: option.key, direction: option.direction } : null);
         }}
-      />
+      /></FilterField>
+      </FilterSheet>
     </div>
 
     {calendar && counts.isError ? (

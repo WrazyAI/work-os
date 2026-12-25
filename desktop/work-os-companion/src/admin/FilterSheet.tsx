@@ -1,0 +1,64 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { AdminButton, Drawer } from "./ui";
+
+/** Windows too narrow for a page's filters in one line. The styles that go
+ * with it use the same width (docket.css, admin.css). */
+export const COMPACT_ADMIN = "(max-width: 899px)";
+
+export function useCompactAdmin() {
+  const [compact, setCompact] = useState(() => typeof window !== "undefined" && window.matchMedia?.(COMPACT_ADMIN)?.matches === true);
+  useEffect(() => {
+    const media = window.matchMedia?.(COMPACT_ADMIN);
+    if (!media) return;
+    const update = () => setCompact(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return compact;
+}
+
+const InSheet = createContext(false);
+
+/** A page's filters. With room they sit in its toolbar as they are; below 900px
+ * they wait behind one Filters button that says how many are applied. Search
+ * stays on the page, so it is not counted here. */
+export function FilterSheet({ compact, count, onClear, children }: {
+  compact: boolean;
+  count: number;
+  onClear: () => void;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  // Widening the window puts the controls back in the toolbar.
+  useEffect(() => { if (!compact) setOpen(false); }, [compact]);
+  if (!compact) return <>{children}</>;
+  return (
+    <>
+      <button type="button" className={`dk-picker dk-filter-button${count ? " is-set" : ""}`} aria-haspopup="dialog" aria-expanded={open}
+        aria-label={count ? `Filters, ${count} applied` : "Filters"} onClick={() => setOpen(true)}>
+        <SlidersHorizontal size={16} aria-hidden /><span>Filters</span>{count ? <b aria-hidden>{count}</b> : null}
+      </button>
+      <Drawer
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Filters"
+        width={400}
+        backdropClassName="dk-panel"
+        footer={<>
+          {count ? <AdminButton variant="ghost" onClick={onClear}>Clear filters</AdminButton> : null}
+          <AdminButton variant="primary" onClick={() => setOpen(false)}>Done</AdminButton>
+        </>}
+      >
+        <InSheet.Provider value><div className="dk-filters">{children}</div></InSheet.Provider>
+      </Drawer>
+    </>
+  );
+}
+
+/** One filter. The sheet has room to name it; the toolbar shows it alone. */
+export function FilterField({ label, children }: { label: string; children: ReactNode }) {
+  const inSheet = useContext(InSheet);
+  return inSheet ? <div className="dk-filter-field"><span aria-hidden>{label}</span>{children}</div> : <>{children}</>;
+}
