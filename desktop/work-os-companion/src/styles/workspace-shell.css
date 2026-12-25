@@ -78,8 +78,7 @@
   font-size: var(--type-note);
   color: var(--ui-text);
 }.wordmark span,
-.rail nav span,
-.rail-foot div {
+.rail nav span {
   display: none;
 }.rail nav {
   width: 100%;
@@ -95,10 +94,6 @@
   width: 4px;
   height: 18px;
   background: #75bb38;
-}.rail-foot {
-  margin: auto 0 0;
-}.rail-foot small {
-  color: var(--ui-muted);
 }.rail nav .nav-settings {
   width: 100%;
   margin-top: auto;
@@ -133,8 +128,6 @@
   font-weight: var(--weight-semibold);
 }.hero-card,
 .pulse-card,
-.capture-card,
-.focus-card,
 .panel,
 .metric,
 .evidence-list {
@@ -181,30 +174,15 @@
   grid-area: pulse;
   min-height: 232px;
   padding: 22px;
-}.pulse-time {
-  margin: 10px 0 14px;
-  font-size: var(--type-title);
-}.stat-row {
-  padding-top: 15px;
-}.stat-row small,
-.card-title small {
+}.card-title small {
   font-size: var(--type-note);
   line-height: 1.4;
-}.capture-card {
-  grid-area: capture;
-  align-self: start;
-  padding: 22px;
-}.capture-card textarea,
-.intent textarea {
+}.intent textarea {
   min-height: 116px;
   border: 1px solid #dde1da;
   background: #f0f2ed;
   font-size: var(--type-small);
   line-height: 1.5;
-}.capture-actions select {
-  min-height: 40px;
-  background: var(--ui-raised);
-  font-size: var(--type-note);
 }.card-title {
   margin-bottom: 16px;
 }.card-title > span {
@@ -739,8 +717,7 @@
 }.active-focus-heading h2 {
   min-width: 0;
   flex: 1;
-}.focus-edit-button,
-.focus-dock-button {
+}.focus-edit-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -756,8 +733,7 @@
   color: #42503e;
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
-}.focus-edit-button:hover,
-.focus-dock-button:hover {
+}.focus-edit-button:hover {
   border-color: #94c86a;
   background: #edf6e4;
 }.active-focus-copy > small {
@@ -1009,8 +985,6 @@
 }.agenda-dock .progress-input-shell > svg,
 .agenda-welcome > svg {
   color: #639a31;
-}.agenda-dock .progress-send:not(:disabled) {
-  background: #29421e;
 }.progress-flyout {
   margin-bottom: 9px;
   overflow: hidden;
@@ -1030,8 +1004,6 @@
   margin-bottom: var(--chat-space-3, 12px);
   padding-bottom: var(--chat-space-3, 12px);
   border-bottom: 1px dashed #dfe5da;
-}.progress-history .progress-message.user p {
-  color: #2f3a2b;
 }.progress-history small {
   color: var(--ui-muted);
   font-size: var(--type-note);
@@ -1272,116 +1244,13 @@
   margin-bottom: 0;
   border-top: 1px solid var(--ui-rule);
   padding-top: 12px;
-}.progress-message,
-.progress-welcome {
-  display: flex;
-  gap: 9px;
-  max-width: 86%;
-  align-items: flex-start;
-}.progress-message p,
-.progress-welcome p {
-  margin: 4px 0 0;
-  color: var(--ui-muted);
-  font-size: var(--type-note);
-  line-height: 1.5;
-  white-space: pre-line;
-  text-wrap: pretty;
-}.progress-message strong,
-.progress-welcome strong {
-  font-size: var(--type-note);
-}.progress-message.user {
-  width: fit-content;
-  margin: 0 0 14px auto;
-  padding: 9px 12px;
-  border-radius: 13px 13px 4px 13px;
-  background: #e8f3dc;
-}.progress-message.user p {
-  margin: 0;
-  color: var(--ui-text);
-}.progress-message.assistant > svg,
-.progress-welcome > svg {
-  flex: 0 0 auto;
-  margin-top: 1px;
-  color: #60952f;
-}.progress-message .chat-markdown {
-  min-width: 0;
-}.progress-message .chat-markdown p {
-  margin: 4px 0 0;
-  color: var(--ui-muted);
-  font-size: var(--type-note);
-  line-height: 1.45;
-  text-wrap: pretty;
-}.progress-message .chat-markdown p:first-child {
-  margin-top: 4px;
-}.progress-message.user .chat-markdown p {
-  margin: 0;
-  color: var(--ui-text);
-}.progress-message .chat-markdown ul {
-  margin: 6px 0 0;
-  padding-left: 16px;
-  color: var(--ui-muted);
-  font-size: var(--type-note);
-  line-height: 1.45;
-}.progress-message.user .chat-markdown ul {
-  color: var(--ui-text);
-}.progress-message .chat-markdown li + li {
-  margin-top: 3px;
-}.progress-message .chat-markdown strong {
-  font-size: var(--type-note);
-}.progress-message .chat-markdown .chat-markdown-heading {
-  display: block;
-  margin: 6px 0 2px;
-  font-size: var(--type-note);
-}/* Assistant replies read as body copy: ink, larger, medium weight. */.progress-message.assistant .chat-markdown {
-  color: var(--ui-text);
-  font-size: var(--type-small);
-  font-weight: var(--weight-semibold);
-  line-height: 1.55;
-}.progress-message.assistant .chat-markdown p,
-.progress-message.assistant .chat-markdown p:first-child {
-  margin: 4px 0 0;
-  color: var(--ui-text);
-  font-size: var(--type-small);
-}.progress-message.assistant .chat-markdown p:first-child { margin-top: 0; }.progress-message.assistant .chat-markdown strong { font-size: var(--type-small); }.progress-message .chat-markdown code {
-  padding: 1px 3px;
-  border-radius: 4px;
-  background: rgba(24, 32, 24, 0.08);
-  font: var(--weight-semibold) 0.9em/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
-}.chat-error { display: grid; gap: 5px; margin: 8px 0; padding: 10px 12px; border: 1px solid #e3aaa2; border-radius: 10px; background: #fff6f4; color: #7c2d26; font-size: var(--type-note); line-height: 1.45; }.chat-error strong { font-size: var(--type-note); }.chat-error p { margin: 0; }.chat-error button { justify-self: start; border: 0; border-radius: 8px; background: #7c2d26; color: #fff; font-size: var(--type-note); font-weight: var(--weight-semibold); padding: 6px 12px; cursor: pointer; }.chat-error button:focus-visible { outline: 2px solid #7cc936; outline-offset: 2px; }.progress-kind-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 11px;
-}.progress-kind-options button {
-  min-height: 31px;
-  padding: 0 10px;
-  border: 1px solid #d4dacd;
-  border-radius: 9px;
-  background: #fff;
-  color: #3f4c3b;
-  font-size: var(--type-note);
-  font-weight: var(--weight-semibold);
-}.progress-kind-options button:hover {
-  border-color: #9ac971;
-  background: #edf6e4;
-}.progress-input-shell {
+}/* Assistant replies read as body copy: ink, larger, medium weight. */.chat-error { display: grid; gap: 5px; margin: 8px 0; padding: 10px 12px; border: 1px solid #e3aaa2; border-radius: 10px; background: #fff6f4; color: #7c2d26; font-size: var(--type-note); line-height: 1.45; }.chat-error strong { font-size: var(--type-note); }.chat-error p { margin: 0; }.chat-error button { justify-self: start; border: 0; border-radius: 8px; background: #7c2d26; color: #fff; font-size: var(--type-note); font-weight: var(--weight-semibold); padding: 6px 12px; cursor: pointer; }.chat-error button:focus-visible { outline: 2px solid #7cc936; outline-offset: 2px; }.progress-input-shell {
   align-items: flex-end;
   border: 1px solid #cbd2c6;
 }.progress-input-shell > svg {
   flex: 0 0 auto;
   margin-right: 10px;
   color: #6e786b;
-}.focus-dock-button {
-  min-height: 36px;
-  margin-right: 10px;
-  padding: 0 10px;
-  flex: 0 0 auto;
-  border: 1px solid #d4dacd;
-  border-radius: 10px;
-  background: #f5f7f2;
-  color: #42503e;
-  font-size: var(--type-note);
-  font-weight: var(--weight-semibold);
 }.progress-input-shell textarea {
   min-width: 0;
   flex: 1 1 auto;
@@ -1396,12 +1265,6 @@
   color: #8a9288;
   font-size: var(--type-note);
   white-space: nowrap;
-}.progress-send {
-  display: grid;
-  flex: 0 0 auto;
-  padding: 0;
-  place-items: center;
-  border: 0;
 }.task-add-button {
   min-height: 42px;
   white-space: nowrap;
@@ -1474,44 +1337,11 @@
   line-height: 1.55;
 }.panel {
   padding: 20px;
-}.tasks-heading,
-.insights-heading {
-  align-items: end;
-}.range-switch {
-  margin-bottom: 22px;
-}.daily-goal-card {
-  display: grid;
-  grid-template-columns: minmax(190px, 0.3fr) minmax(0, 1fr);
-  column-gap: 18px;
-  align-items: start;
-  margin-bottom: 14px;
-}.goal-card-head {
-  align-items: start;
-  margin: 2px 0 0;
-}.goal-card-head > div > span {
-  font-size: var(--type-note);
-}.daily-goal-card > textarea {
-  grid-column: 2;
-  grid-row: 1;
-  min-height: 62px;
-  padding: 11px 12px;
-  background: #f2f4ef;
-  font-size: var(--type-small);
-  font-weight: var(--weight-medium);
-}.daily-goal-card > p {
-  grid-column: 2;
-  grid-row: 1;
-  margin: 4px 0;
-  font-size: var(--type-body);
-}.goal-suggestion,
-.goal-independence {
+}.goal-suggestion {
   grid-column: 2;
 }.goal-suggestion {
   margin: 9px 0 0;
   padding: 10px 11px;
-}.goal-independence {
-  margin-top: 8px;
-  font-size: var(--type-note);
 }/* Agenda strip: focus statement, view chips with live counts, carry link. */.task-agenda-strip {
   margin-bottom: 12px;
 }.task-agenda-strip.historical {
@@ -1632,28 +1462,15 @@
   justify-items: center;
   gap: 10px;
   padding: 18px 0 8px;
-}.carry-alert {
-  min-height: 54px;
-  margin-bottom: 14px;
-  padding: 11px 14px;
-  border-color: #e4cf9c;
-  background: #fff9e9;
-}.carry-alert strong,
-.carry-alert small,
-.carry-alert em {
-  font-size: var(--type-note);
 }.workspace-task {
   transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
-}.metric-grid {
-  gap: 12px;
 }.metric {
   min-height: 126px;
   padding: 18px;
 }.primary,
 .icon,
 .avatar,
-.provider,
-.range-switch button {
+.provider {
   transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }button:not(:disabled):active {
   transform: translateY(1px) scale(0.985);
@@ -1661,9 +1478,7 @@
   border-color: #8bd248;
   background: #b4f76c;
   box-shadow: 0 6px 18px rgba(117, 187, 56, 0.18);
-}.meter i,
-.trend-bars i,
-.trend-bars b {
+}.meter i {
   transition: width 360ms cubic-bezier(0.2, 0.8, 0.2, 1), height 360ms cubic-bezier(0.2, 0.8, 0.2, 1), background 180ms ease;
 }@keyframes view-enter {
   from {
@@ -1690,8 +1505,7 @@
 }.metric strong {
   font-size: var(--type-feature);
 }.insight-brief,
-.trend-panel,
-.insight-drilldown {
+.trend-panel {
   margin-top: 14px;
 }.insight-brief h3 {
   font-size: var(--type-lead);
@@ -1700,10 +1514,6 @@
   background: #f2f4ef;
 }.insight-brief section strong,
 .insight-brief section p {
-  font-size: var(--type-note);
-}.trend-chart {
-  height: 220px;
-}.insight-table-wrap table {
   font-size: var(--type-note);
 }@media (max-width: 1120px) {
   .workspace {
@@ -1721,8 +1531,7 @@
   }
 
   .wordmark span,
-  .rail nav span,
-  .rail-foot div {
+  .rail nav span {
     display: none;
   }
 
@@ -1744,16 +1553,8 @@
       "tasks";
   }
 
-  .daily-goal-card {
-    display: block;
-  }
-
   .task-agenda-strip {
     flex-wrap: wrap;
-  }
-
-  .goal-card-head {
-    margin-bottom: 10px;
   }
 }@media (max-width: 560px) {
   .workspace {
@@ -1802,10 +1603,6 @@
 
   .page-intro h2 {
     font-size: var(--type-title-small);
-  }
-
-  .capture-actions {
-    flex-direction: column;
   }
 
   .active-day-page {
@@ -1926,20 +1723,6 @@
 
   .progress-input-shell {
     padding-left: 8px;
-  }
-
-  .focus-dock-button {
-    width: 38px;
-    padding: 0;
-    margin-right: 6px;
-  }
-
-  .focus-dock-button span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
   }
 
   .agenda-hero-today {
@@ -2513,20 +2296,6 @@
   padding: 0 12px;
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
-}.task-selection-card-footer .ghost {
-  min-height: 32px;
-  flex: 0 0 auto;
-  padding: 0 11px;
-  border: 1px solid var(--ui-rule);
-  border-radius: 9px;
-  background: #fff;
-  color: var(--ui-muted);
-  font-size: var(--type-note);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}.task-selection-card-footer .ghost:hover {
-  color: var(--ui-text);
-  border-color: #c3ccbb;
 }/* Dense card (avatar agenda flyout): single-line header, tighter rows, and a
    slim footer so 3+ tasks stay visible inside a 220px budget. */.task-selection-card.is-dense {
   min-height: 0;
@@ -2570,8 +2339,7 @@
   display: none;
 }.task-selection-card.is-dense.is-confirming .task-selection-card-footer small {
   display: block;
-}.task-selection-card.is-dense .task-selection-card-footer .primary,
-.task-selection-card.is-dense .task-selection-card-footer .ghost {
+}.task-selection-card.is-dense .task-selection-card-footer .primary {
   min-height: 32px;
   flex: 1 1 auto;
   justify-content: center;
@@ -2634,11 +2402,6 @@
   }
 
   .task-selection-card-footer .primary {
-    width: 100%;
-    min-height: 40px;
-  }
-
-  .task-selection-card-footer .ghost {
     width: 100%;
     min-height: 40px;
   }

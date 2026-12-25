@@ -205,15 +205,6 @@
 
 @layer components {
   .chat-glide-menu { position: relative; }
-  .chat-card-pad { padding: 14px 16px; }
-  .chat-card-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 12px;
-    border-top: 1px solid var(--ui-rule);
-  }
   .chat-icon-button {
     display: grid;
     width: 28px;
@@ -377,10 +368,6 @@
     font-size: var(--type-small);
     line-height: 1.55;
     text-wrap: pretty;
-  }
-
-  .chat-dock {
-    @apply relative z-20 w-full;
   }
 
   .chat-enter { animation: chat-fade-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
@@ -687,7 +674,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chat-anim,
   .chat-enter,
   .chat-enter-fast,
   .chat-task-skeleton span,
@@ -767,7 +753,6 @@
   background: transparent;
 }
 
-.chat-surface.is-open .chat-dock,
 .avatar-panel .avatar-composer-v2 {
   border-top: 1px solid var(--ui-rule);
 }
@@ -1164,9 +1149,6 @@ body {
 .chat-activity-github a { color: var(--ui-text); text-decoration: underline; text-underline-offset: 2px; }
 .chat-activity-github-tag { flex: 0 0 auto; border-radius: 999px; padding: 1px 6px; background: var(--ui-inset); color: var(--ui-text-soft); font-size: var(--type-note); font-weight: var(--weight-semibold); white-space: nowrap; }
 .chat-activity-github-tag.is-performed { background: var(--ui-ok-soft); color: var(--ui-ok); }
-.chat-activity-next-steps { display: inline-flex; align-items: center; gap: 5px; margin: 2px 0 0; padding: 3px 9px; border: 1px solid var(--ui-rule); border-radius: 999px; background: var(--ui-inset); color: var(--ui-text); font: inherit; font-size: var(--type-note); font-weight: var(--weight-semibold); cursor: pointer; }
-.chat-activity-next-steps:hover:not(:disabled) { border-color: var(--ui-muted); }
-.chat-activity-next-steps:disabled { cursor: default; opacity: .75; }
 /* The recap's bottom row: two buttons, each toggling the panel beneath it.
    Nothing is expanded by default, so the row reads as buttons, not as an
    accordion begging to be opened. The area keeps no gap of its own, so a

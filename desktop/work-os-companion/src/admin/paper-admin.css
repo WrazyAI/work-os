@@ -43,7 +43,6 @@
 .pa-faces {padding-left:7px}
 .pa-faces button {padding:0;margin-left:-8px;border:3px solid var(--ui-cobalt);border-radius:50%}
 .pa-portrait {display:grid;place-items:center;border-radius:50%;width:48px;aspect-ratio:1;overflow:hidden;flex:none;background:var(--ui-sheet);color:var(--ui-ink);font-weight:var(--weight-semibold)}
-.pa-face {display:block;width:100%;aspect-ratio:1}
 .pa-faces .pa-portrait {width:clamp(46px,4.7vw,70px)}
 .pa-key {display:flex;justify-content:space-between;gap:6px;border-top:1px solid #fff6;padding-top:14px;margin-top:6px}
 .pa-key button {padding:0;display:grid;text-align:left;gap:3px;font-size:var(--type-small);justify-content:start;border-radius:5px}
@@ -82,7 +81,6 @@
 .pa-ids {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .pa .pa-id {background:var(--ui-sheet);display:grid;padding:0;gap:0;text-align:left;border-radius:16px;overflow:hidden;position:relative;grid-template-columns:1fr;box-shadow:0 0 0 1px var(--ui-rule)}
 .pa-id .pa-portrait {width:100%;border-radius:0;display:flex;align-items:end;justify-content:center;padding-top:38px}
-.pa-id .pa-face {width:78%;max-width:196px}
 .pa-id .pa-id-status {position:absolute;left:14px;top:15px;display:flex;align-items:center;gap:7px;color:var(--ui-ink);font-size:var(--type-small)}
 .pa-id-status:before {content:"";width:8px;height:8px;background:var(--ui-ink);border-radius:50%}
 .pa-id:before {content:"";position:absolute;top:16px;left:50%;transform:translateX(-50%);width:15%;height:7px;border-radius:10px;background:var(--ui-ground);box-shadow:inset 0 1px 3px #2223}
@@ -181,9 +179,8 @@
 }
 @media(prefers-reduced-motion:no-preference){
  .pa-content,.pa dialog[open],.pa-lead {animation:pa-open 190ms cubic-bezier(.2,.76,.2,1)}
- .pa button,.pa-id .pa-face,.pa-plot i {transition:transform .17s ease-out,background-color .14s ease-out}
+ .pa button,.pa-plot i {transition:transform .17s ease-out,background-color .14s ease-out}
  .pa .pa-action:active {transform:scale(.98)}
- .pa-id:hover .pa-face {transform:translateY(-3px) scale(1.045)}
  .pa-faces button:hover {transform:translateY(-4px)}
  .pa-print {animation:pa-file 260ms cubic-bezier(.22,.8,.24,1)}
 }

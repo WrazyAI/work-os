@@ -6,8 +6,7 @@
  * page you are on (the day, the row) and nothing else; orange underlines the
  * open section. Everything is scoped to `.db` and the dialogs it opens. */
 
-.db { --db-mark: #d4fc69; --db-ring: 44px; }
-:root[data-theme="dark"] .db { --db-mark: #465429; }
+.db { --db-ring: 44px; }
 .admin-stage:has(.db) .page.admin-page { padding-bottom: 28px; }
 .db :is(ol, blockquote, pre) { margin: 0; padding: 0; list-style: none; }
 .db-quiet { color: var(--ui-muted); font-size: var(--type-small); line-height: 1.5; }
@@ -16,8 +15,6 @@
 .db-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 0 12px; border-top: 1px solid var(--ui-rule); }
 .db-filters { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .db-filters .dk-picker { width: 172px; }
-
-:is(.db, .cf, .dk-filters) .admin-range { position: relative; }
 :is(.db, .cf, .dk-filters) .admin-range-button { position: relative; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--ui-rule); border-radius: 50%; background: var(--ui-sheet); color: var(--ui-text); cursor: pointer; }
 :is(.db, .cf, .dk-filters) .admin-range-button[aria-expanded="true"] { border-color: var(--ui-text); }
 :is(.db, .cf, .dk-filters) .admin-range-button.is-active { border-color: var(--ui-text); }
@@ -83,7 +80,7 @@
 .db-queue li:has([aria-current]) + li { border-color: transparent; }
 .db-queue li button { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; height: 88px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: var(--ui-text); text-align: left; cursor: pointer; }
 .db .db-queue li button:focus-visible { outline-offset: -2px; }
-.db-queue li button[aria-current] { background: var(--db-mark); }
+.db-queue li button[aria-current] { background: var(--ui-done-soft); }
 .db-queue .dp-person { width: 42px; }
 .db-queue li button > span:last-child { min-width: 0; }
 .db-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }

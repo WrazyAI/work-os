@@ -347,11 +347,6 @@
 
 /* Sizes -------------------------------------------------------------------- */
 
-.otto-inline {
-  width: 36px;
-  height: 36px;
-}
-
 .otto-eod {
   width: 40px;
   height: 40px;
@@ -366,16 +361,6 @@
   width: 100%;
   height: auto;
   filter: drop-shadow(0 16px 28px rgba(24, 32, 24, 0.12));
-}
-
-.mascot-celebrate {
-  width: 64px;
-  height: 64px;
-}
-
-.mascot-celebrate-art {
-  width: 64px;
-  height: 64px;
 }
 
 .avatar-pet .avatar-pet-art.otto {

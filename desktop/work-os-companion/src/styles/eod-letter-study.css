@@ -559,9 +559,6 @@
   50% { opacity: 0; }
 }
 
-@media (max-width: 800px) {
-}
-
 @media (max-width: 560px) {
   .eod-letter-eyebrow {
     font-size: var(--type-note);

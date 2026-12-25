@@ -736,9 +736,6 @@ body.folio-settings-open .profile-field { align-content: start; gap: 7px; }
 body.folio-settings-open :is(.profile-schedule-note, .profile-muted, .profile-account-note, .profile-pill-empty, .work-arrangement-fields p) { color: var(--ui-muted); font: var(--weight-medium) var(--type-small)/1.5 var(--fs-face); }
 body.folio-settings-open .profile-schedule { gap: 18px; }
 body.folio-settings-open :is(.profile-preference-row, .profile-readonly-row, .profile-accounts) { padding: 14px 0 0; border-top: 1px solid var(--ui-rule); min-height: 64px; }
-body.folio-settings-open .work-arrangement-fields { gap: 22px; color: var(--ui-text); }
-body.folio-settings-open .settings-content-body fieldset.work-arrangement-group:first-child { display: flex; flex-wrap: wrap; gap: 8px; }
-body.folio-settings-open .settings-content-body fieldset.work-arrangement-group:first-child > legend { float: left; width: 100%; margin-bottom: 2px; }
 body.folio-settings-open :is(.work-arrangement-choice, .work-arrangement-day) {
   position: relative;
   min-height: 40px;
@@ -755,17 +752,6 @@ body.folio-settings-open .work-arrangement-day { min-width: 52px; justify-conten
 body.folio-settings-open .settings-content-body :is(.work-arrangement-choice, .work-arrangement-day) input { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: inherit; appearance: none; background: transparent; cursor: inherit; }
 body.folio-settings-open :is(.work-arrangement-choice, .work-arrangement-day):has(input:checked) { border-color: var(--ui-text); background: var(--ui-text); color: var(--ui-on-fill); }
 body.folio-settings-open :is(.work-arrangement-choice, .work-arrangement-day):not(:has(input:checked)):hover { background: var(--ui-rule); }
-body.folio-settings-open .work-arrangement-fields fieldset > button,
-body.folio-settings-open .work-arrangement-fields fieldset > div > button {
-  min-height: 40px !important;
-  padding: 0 14px !important;
-  border: 1px solid var(--ui-rule-strong) !important;
-  border-radius: 40px !important;
-  color: var(--ui-text) !important;
-  font: var(--weight-semibold) var(--type-small)/1.1 var(--fs-face) !important;
-  cursor: pointer;
-}
-body.folio-settings-open .work-arrangement-fields fieldset button:hover { background: var(--ui-rule) !important; }
 body.folio-settings-open :is(.profile-specialties label, .profile-pill, .profile-pill-add, .profile-pill-custom, .profile-account-pill) {
   min-height: 36px;
   gap: 8px;
@@ -1255,9 +1241,6 @@ body.folio-settings-open .admin-settings-body .holiday-row-actions { flex: none;
   body.folio-settings-open .settings-find { width: auto; min-width: 0; min-height: 40px; flex: 1 1 140px; }
   body.folio-settings-open .settings-scope { width: auto; flex: 1 1 180px; margin: 0; }
   body.folio-settings-open .settings-section-picker { display: block; flex: 1 1 176px; }
-}
-@media (min-width: 901px) {
-  /* The index already shows who is signed in. */
 }
 @media (max-width: 560px) {
   body.folio-settings-open :is(.settings-confirm-panel, .profile-leave-panel, .admin-confirm-dialog-body) { padding: 22px 18px 18px; }

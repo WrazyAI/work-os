@@ -2,8 +2,6 @@
 .mascot-pet[data-reduced-motion="true"],
 .mascot-pet[data-reduced-motion="true"] * { animation: none !important; transition: none !important; }
 .mascot-pet[data-reduced-motion="true"] .studio-gaze { transform: none !important; }
-.dashboard-art-orbit > .mascot-pet.dashboard-otto { width: 120px; height: 135px; }
-.dashboard-art-orbit > .mascot-pet.dashboard-otto > .mascot-pet-art { width: 100%; height: 100%; }
 .workday-band-status > .mascot-pet.dashboard-otto-band { flex: 0 0 64px; width: 64px; height: 72px; }
 .workday-band-status > .mascot-pet.dashboard-otto-band > .mascot-pet-art { width: 100%; height: 100%; }
 .debug-mascot-preview { display: flex; align-items: center; gap: 20px; padding: 16px; border: 1px solid var(--ui-rule); border-radius: 12px; background: var(--ui-raised); color: var(--ui-text); margin-bottom: 16px; }

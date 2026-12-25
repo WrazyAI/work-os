@@ -351,7 +351,7 @@
   height: 8px;
   border: 2px solid var(--ui-sheet);
   border-radius: 50%;
-  background: var(--sidebar-admin-dot);
+  background: var(--ui-accent);
   content: "";
 }
 

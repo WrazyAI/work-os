@@ -154,45 +154,6 @@ body.avatar-window {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.avatar-retry {
-  margin-left: 0;
-  border: 1px solid #cad6b8;
-  border-radius: 7px;
-  background: #f4f8ed;
-  color: #42563c;
-  font: 700 10px/1 Manrope, Inter, sans-serif;
-  padding: 6px 7px;
-  cursor: pointer;
-}
-.avatar-retry:hover, .avatar-retry:focus-visible { background: #e7f1d8; }
-.avatar-clear {
-  margin-left: 0;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: #64705e;
-  font: 700 10px/1 Manrope, Inter, sans-serif;
-  padding: 6px 7px;
-  cursor: pointer;
-}
-.avatar-retry + .avatar-clear { margin-left: 0; }
-.avatar-clear:hover, .avatar-clear:focus-visible { background: rgba(23, 25, 20, 0.06); color: var(--ui-text); }
-.avatar-icon {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #6a6d64;
-  cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-.avatar-icon:hover { background: rgba(23, 25, 20, 0.06); color: var(--ui-text); }
-.avatar-icon:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 1px; }
-
 /* Compact orb dismiss: visible on hover or keyboard focus. */
 .avatar-hide {
   position: absolute;
@@ -280,22 +241,12 @@ body.avatar-window {
 .avatar-chat .task-selection-card-footer button { justify-content: center; }
 .chat-operations .tool-approval-card { margin: 0; }
 .chat-operations .tool-approval-card + .tool-approval-card { margin-top: 5px; }
-.chat-system .chat-markdown {
-  margin: 0;
-  font-size: 11px;
-  color: #8a6d3b;
-  background: #fdf3e0;
-  border: 1px solid #f0dcb4;
-  border-radius: 10px;
-  padding: 7px 10px;
-}
 .chat-markdown p { margin: 0; }
 .chat-markdown p + p { margin-top: 6px; }
 .chat-markdown ul { margin: 6px 0 0; padding-left: 18px; }
 .chat-markdown li + li { margin-top: 3px; }
 .chat-markdown strong { font-weight: 700; }
 .chat-markdown code { padding: 1px 3px; border-radius: 4px; background: rgba(24, 32, 24, .08); font: 600 .9em/1.2 ui-monospace, SFMono-Regular, Consolas, monospace; }
-.chat-markdown-heading { display: block; margin-bottom: 4px; }
 .chat-receipt p {
   margin: 0;
   font-size: 12px;
@@ -306,7 +257,6 @@ body.avatar-window {
   border-radius: 10px;
   padding: 8px 11px;
 }
-.chat-thinking { color: #8f9289; font-style: italic; }
 
 .chat-error { display: grid; gap: 5px; margin: 6px 0; padding: 10px 12px; border: 1px solid var(--ui-danger); border-radius: 10px; background: var(--ui-danger-soft); color: var(--ui-danger); font-size: 11px; line-height: 1.45; }
 .chat-error strong { font-size: 12px; }
@@ -386,68 +336,13 @@ body.avatar-window {
   display: grid;
   gap: 5px;
 }
-.op-row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: var(--ui-text);
-  background: #fff;
-  border: 1px solid rgba(23, 25, 20, 0.12);
-  border-radius: 9px;
-  padding: 6px 9px;
-  cursor: pointer;
-}
-.op-row.off { opacity: 0.45; text-decoration: line-through; }
-.op-row input { accent-color: var(--ui-lime); margin: 0; }
-.op-approve {
-  border: 0;
-  border-radius: 9px;
-  background: var(--ui-lime);
-  color: #171914;
-  font: 600 12px/1 Manrope, Inter, sans-serif;
-  padding: 8px 10px;
-  cursor: pointer;
-}
-.op-approve:disabled { opacity: 0.5; cursor: default; }
 
 /* ── Composer ──────────────────────────────────────────────────── */
-
-.avatar-composer {
-  display: flex;
-  gap: 8px;
-  padding: 10px 12px;
-  border-top: 1px solid rgba(23, 25, 20, 0.08);
-  background: #fff;
-}
-.avatar-composer input {
-  flex: 1;
-  border: 1px solid rgba(23, 25, 20, 0.16);
-  border-radius: 10px;
-  padding: 9px 11px;
-  font: 400 13px/1.4 Manrope, Inter, sans-serif;
-  color: var(--ui-text);
-  outline: none;
-  user-select: text;
-}
-.avatar-composer input:focus { border-color: var(--ui-lime); box-shadow: 0 0 0 3px rgba(139, 195, 74, 0.18); }
-.avatar-send {
-  width: 38px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--ui-text);
-  color: #fff;
-  font-size: 16px;
-  cursor: pointer;
-}
-.avatar-send:disabled { opacity: 0.4; cursor: default; }
 
 .avatar-snooze { align-self: center; min-height: 40px; margin: -4px auto 8px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ui-muted); font: 600 13px/1.2 var(--relay-face); cursor: pointer; }
 .avatar-snooze:hover { background: var(--ui-soft); color: var(--ui-text); }
 .avatar-snooze:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
 .avatar-snooze:hover { color: var(--ui-text); }
-
-.avatar-empty { padding: 14px; font-size: 12px; color: var(--ui-muted); }
 
 /* Expanded Work OS companion. It shares the in-app conversation primitives but
  * keeps a denser, task-forward shell for the 400px always-on-top window. */
@@ -456,8 +351,6 @@ body.avatar-window {
 .avatar-live-dot.is-paused { background: #d99216; box-shadow: 0 0 0 3px rgba(217, 146, 22, .13); }
 .avatar-live-dot.is-due { background: #d65a4c; box-shadow: 0 0 0 3px rgba(214, 90, 76, .12); }
 .avatar-live-dot.is-late { background: #d4493f; box-shadow: 0 0 0 3px rgba(212, 73, 63, .16); }
-.avatar-clear,
-.avatar-retry { min-height: 30px; border-radius: 9px; }
 
 .avatar-chat { min-height: 0; gap: var(--chat-space-4, 16px); padding: var(--chat-space-4, 16px); }
 /* The Recaps tab is a reading list, not a thread: it starts under the header
@@ -475,7 +368,6 @@ body.avatar-window {
 .avatar-task-context { margin: 9px 10px 0; }
 
 .avatar-composer-v2 { position: relative; border-top: 1px solid var(--ui-rule); background: var(--ui-sheet); backdrop-filter: blur(18px); }
-.avatar-composer-v2 .workos-prompt-shell { box-shadow: 0 7px 22px rgba(20, 30, 18, .08), 0 1px 2px rgba(20, 30, 18, .07); }
 .avatar-snooze { width: 100%; padding: 7px 12px 10px; border-top: 1px solid var(--ui-rule); background: var(--ui-sheet); font-size: 10px; text-align: center; }
 
 /* Collapsed mascot is a status object, not a miniature app window. The large

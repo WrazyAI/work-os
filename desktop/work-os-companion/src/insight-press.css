@@ -30,11 +30,10 @@
   color: var(--ui-text);
   font-variant-numeric: tabular-nums;
   animation: none;
-  --chart-ink: var(--ui-text);
-  --chart-1: var(--ui-accent);
-  --chart-2: var(--ui-orange);
-  --chart-3: var(--ui-warning);
-  --chart-5: var(--ui-accent);
+  --ui-chart-1: var(--ui-accent);
+  --ui-chart-2: var(--ui-orange);
+  --ui-chart-3: var(--ui-warning);
+  --ui-chart-5: var(--ui-accent);
   --ui-ok: var(--ui-accent);
   --ui-ok-soft: color-mix(in srgb, var(--ui-accent) 12%, var(--ui-sheet));
 }
@@ -1297,8 +1296,7 @@
   border-color: var(--ui-rule);
 }
 
-.press-insights .week-volume > span,
-.press-insights .daily-rhythm-outcomes {
+.press-insights .week-volume > span {
   background: var(--ui-text);
 }
 
@@ -1867,10 +1865,6 @@
   font-weight: var(--weight-semibold);
   text-align: right;
   overflow-wrap: anywhere;
-}
-
-.press-insights .ip-record-dl-compact {
-  margin-top: 4px;
 }
 
 .press-insights .ip-done-list {

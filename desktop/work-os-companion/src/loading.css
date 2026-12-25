@@ -341,16 +341,6 @@
   border-radius: 7px;
 }
 
-.loading-wave-large {
-  width: 128px;
-  height: 38px;
-  margin: 26px 0 4px;
-}
-
-.loading-wave-large .loading-wave-bar {
-  width: 6px;
-}
-
 .quiet {
   display: inline-flex;
   align-items: center;

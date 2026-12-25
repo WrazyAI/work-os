@@ -229,7 +229,7 @@ html.modal-open .window-chrome-content {
   height: 7px;
   box-sizing: border-box;
   border-radius: 50%;
-  background: var(--sidebar-on);
+  background: var(--ui-live);
 }
 
 .wc-status.is-off > i {
@@ -239,7 +239,7 @@ html.modal-open .window-chrome-content {
 
 .wc-status.is-admin > i {
   border-radius: 2px;
-  background: var(--sidebar-admin-dot);
+  background: var(--ui-accent);
 }
 
 /* An update put off with Later stays in the caption until it installs. */

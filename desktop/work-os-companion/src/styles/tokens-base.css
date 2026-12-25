@@ -77,7 +77,6 @@
    under the pointer. The shell owns edge behaviour on html/body; real scroll
    panels opt in where they need it. Horizontal-only wrappers keep containment
    on the X axis and let the vertical wheel chain to the page. */.admin-table-wrap,
-.insight-table-wrap,
 .scroll-fade-region,
 .heatmap-scroll,
 .chat-markdown-table-wrap,
@@ -117,8 +116,7 @@ select:focus-visible {
   font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   letter-spacing: 0.12em;
 }.wordmark span,
-.rail nav span,
-.rail-foot div { display: none; }.wordmark b {
+.rail nav span { display: none; }.wordmark b {
   color: var(--ui-lime);
 }.rail nav button {
   position: relative;
@@ -173,19 +171,6 @@ select:focus-visible {
 .rail nav button:focus-visible::after {
   opacity: 1;
   transform: translateY(-50%) translateX(0);
-}.rail-foot {
-  margin-top: auto;
-  border-top: 0;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}.rail-foot div {
-  display: none;
-}.rail-foot strong {
-  font-size: var(--type-note);
-}.rail-foot small {
-  font-size: var(--type-note);
-  margin-top: 2px;
 }.presence {
   width: 8px;
   height: 8px;
@@ -222,8 +207,6 @@ select:focus-visible {
   display: grid;
 }.hero-card,
 .pulse-card,
-.capture-card,
-.focus-card,
 .panel,
 .metric,
 .evidence-list {
@@ -288,9 +271,6 @@ select:focus-visible {
 }.card-title small {
   color: var(--ui-muted);
   font-size: var(--type-note);
-}.pulse-time {
-  font: var(--weight-semibold) var(--type-title)/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  letter-spacing: -0.06em;
 }.meter {
   height: 5px;
   background: #dddcd3;
@@ -301,25 +281,7 @@ select:focus-visible {
   height: 100%;
   background: var(--ui-lime);
   border-radius: inherit;
-}.stat-row {
-  margin-top: auto;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  border-top: 1px solid var(--ui-rule);
-}.stat-row span {
-  display: grid;
-}.stat-row small {
-  font-size: var(--type-note);
-  color: var(--ui-muted);
-}.stat-row strong {
-  margin-top: 3px;
-  font-size: var(--type-note);
-}.capture-card,
-.focus-card {
-  padding: 22px;
-}.capture-card textarea,
-.intent textarea {
+}.intent textarea {
   width: 100%;
   resize: vertical;
   border: 0;
@@ -328,40 +290,6 @@ select:focus-visible {
   padding: 14px;
   min-height: 98px;
   color: var(--ui-text);
-}.capture-actions {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 10px;
-  gap: 10px;
-}.capture-actions select {
-  border: 1px solid var(--ui-rule);
-  border-radius: 9px;
-  padding: 0 10px;
-  color: #555950;
-}.focus-row {
-  display: grid;
-  grid-template-columns: 28px 1fr auto;
-  gap: 10px;
-  align-items: center;
-  padding: 13px 0;
-  border-top: 1px solid var(--ui-rule);
-}.focus-row > b {
-  font: var(--weight-medium) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  color: #92958d;
-}.focus-row div {
-  display: grid;
-  gap: 3px;
-}.focus-row strong {
-  font-size: var(--type-note);
-}.focus-row small {
-  font-size: var(--type-note);
-  color: var(--ui-muted);
-}.focus-row > span,
-.evidence-kind {
-  font-size: var(--type-note);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #73766e;
 }.page {
   margin: 0 auto;
 }.page-intro h2 {
@@ -409,9 +337,6 @@ select:focus-visible {
   display: flex;
   justify-content: flex-end;
   margin-top: 20px;
-}.metric-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
 }.metric {
   display: grid;
   gap: 10px;
@@ -423,30 +348,6 @@ select:focus-visible {
   margin-top: 12px;
 }.insight h3 {
   font: var(--weight-semibold) var(--type-item) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-}.signal-bars {
-  display: grid;
-  gap: 14px;
-  margin: 20px 0;
-}.signal-bars span {
-  display: grid;
-  grid-template-columns: 150px 1fr;
-  align-items: center;
-  font-size: var(--type-note);
-  color: var(--ui-muted);
-}.signal-bars span:after {
-  content: "";
-  height: 7px;
-  background: #dfded6;
-  border-radius: 8px;
-  grid-column: 2;
-  grid-row: 1;
-}.signal-bars b {
-  height: 7px;
-  background: var(--ui-text);
-  border-radius: 8px;
-  grid-column: 2;
-  grid-row: 1;
-  z-index: 1;
 }.insight p {
   font-size: var(--type-note);
   color: var(--ui-muted);
@@ -457,10 +358,6 @@ select:focus-visible {
   border-top: 1px solid var(--ui-rule);
 }.evidence-list article:first-child {
   border: 0;
-}.evidence-kind.output {
-  color: #4f8119;
-}.evidence-kind.activity {
-  color: #806d58;
 }.task-state {
   width: max-content;
   min-width: 58px;
@@ -489,10 +386,6 @@ select:focus-visible {
   border-color: transparent;
   background: var(--ui-danger-soft);
   color: var(--ui-danger);
-}.task-state.sync-issue {
-  border-color: transparent;
-  background: var(--ui-warning-soft);
-  color: var(--ui-warning);
 }.evidence-list h3 {
   font: var(--weight-semibold) var(--type-body) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   margin: 0 0 5px;
@@ -551,8 +444,7 @@ select:focus-visible {
     justify-content: center;
   }
   .wordmark span,
-  .rail nav span,
-  .rail-foot div {
+  .rail nav span {
     display: none;
   }
   .rail nav {
@@ -611,21 +503,8 @@ select:focus-visible {
     line-height: 1;
     box-shadow: 0 0 0 2px var(--ui-text);
   }
-  .rail-foot {
-    width: 100%;
-    justify-content: center;
-    border-top: 0;
-    padding: 0;
-  }
-  .rail-foot .presence {
-    width: 10px;
-    height: 10px;
-  }
   .day-grid {
     grid-template-columns: 1fr;
-  }
-  .metric-grid {
-    grid-template-columns: repeat(2, 1fr);
   }
   .hero-copy {
     max-width: 70%;
@@ -640,8 +519,7 @@ select:focus-visible {
     padding: 7px;
     background: #171914;
   }
-  .rail > .wordmark,
-  .rail-foot {
+  .rail > .wordmark {
     display: none;
   }
   .rail nav {
@@ -665,22 +543,6 @@ select:focus-visible {
   }
   .provider {
     display: none;
-  }
-  .capture-actions select,
-  .capture-actions button {
-    min-height: 40px;
-  }
-  .metric-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-  .signal-bars span {
-    grid-template-columns: 1fr;
-    gap: 5px;
-  }
-  .signal-bars span:after,
-  .signal-bars b {
-    grid-column: 1;
-    grid-row: 2;
   }
 }@media (prefers-reduced-motion: reduce) {
   *,

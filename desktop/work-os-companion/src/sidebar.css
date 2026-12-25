@@ -6,8 +6,6 @@
 :root {
   --sidebar-collapsed-width: 68px;
   --sidebar-expanded-width: 222px;
-  --sidebar-on: #44904b;
-  --sidebar-admin-dot: #6079ff;
   --sidebar-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   --sidebar-ease: var(--motion-ease-out);
 }
@@ -484,8 +482,8 @@
   content: "";
 }
 
-.sidebar-nav [data-tone="on"] { --tone: var(--sidebar-on); }
-.sidebar-nav [data-tone="admin"] { --tone: var(--sidebar-admin-dot); }
+.sidebar-nav [data-tone="on"] { --tone: var(--ui-live); }
+.sidebar-nav [data-tone="admin"] { --tone: var(--ui-accent); }
 
 /* Compact rail */
 .sidebar-nav[data-sidebar-collapsed="true"] :is(.sidebar-row-count, .sidebar-concern-badge) {

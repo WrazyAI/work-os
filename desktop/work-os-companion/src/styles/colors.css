@@ -57,10 +57,59 @@
   --ui-observed: #2e617d;
   --ui-observed-soft: #edf6fb;
 
+  /* Status dots: live now, and waiting. */
+  --ui-live: #44904b;
+  --ui-amber: #ffb12a;
+
+  /* Lines and bars drawn on paper. */
+  --ui-chart-1: #82bd39;
+  --ui-chart-2: #c8845a;
+  --ui-chart-3: #c9b56a;
+  --ui-chart-4: #9a8fbd;
+  --ui-chart-5: #668aa0;
+  --ui-chart-6: #983e35;
+  --ui-chart-7: #4f9c86;
+  --ui-chart-8: #b07fa6;
+
+  /* Five steps of cobalt for a grid of amounts. */
+  --ui-level-1: #e4e5fb;
+  --ui-level-2: #c3c9ff;
+  --ui-level-3: #a2abff;
+  --ui-level-4: #384ee1;
+  --ui-level-5: #202451;
+  --ui-on-level-1: #171914;
+  --ui-on-level-2: #171914;
+  --ui-on-level-3: #171914;
+  --ui-on-level-4: #ffffff;
+  --ui-on-level-5: #ffffff;
+
   /* The same in both themes: what is drawn on a printed ink. */
   --ui-ink: #171914;
   --ui-paper: #fffdf8;
   --ui-white: #ffffff;
+  --ui-lilac: #cec8ff;
+  --ui-on-lilac: #3725ad;
+  --ui-sky: #bfe2fa;
+  --ui-on-sky: #123b60;
+  --ui-butter: #ffe298;
+  --ui-on-butter: #533c08;
+  --ui-on-peach: #7e300b;
+  --ui-pink: #ffbece;
+
+  /* One solid colour for each person or source, stacked on a lime poster. */
+  --ui-series-1: #334be0;
+  --ui-series-2: #ff7744;
+  --ui-series-3: #fffdf5;
+  --ui-series-4: #ab9df8;
+  --ui-series-5: #ffbece;
+  --ui-series-6: #73cedd;
+  --ui-series-7: #ffce48;
+  --ui-series-8: #96da91;
+
+  /* The Mac's own window buttons. */
+  --ui-mac-close: #ff5f57;
+  --ui-mac-minimize: #febc2e;
+  --ui-mac-zoom: #28c840;
 }
 
 [data-theme="dark"] {
@@ -100,6 +149,25 @@
   --ui-danger-soft: #3b2724;
   --ui-observed: #8fbdd8;
   --ui-observed-soft: #26343c;
+  --ui-live: #6fc477;
+  --ui-chart-1: #7fbf3a;
+  --ui-chart-2: #c97f5a;
+  --ui-chart-3: #b8a34e;
+  --ui-chart-4: #b4a6d8;
+  --ui-chart-5: #6f9ec4;
+  --ui-chart-6: #d97a70;
+  --ui-chart-7: #79c2b0;
+  --ui-chart-8: #c294bd;
+  --ui-level-1: #353950;
+  --ui-level-2: #414a85;
+  --ui-level-3: #4a5dd6;
+  --ui-level-4: #a2abff;
+  --ui-level-5: #e2e4ff;
+  --ui-on-level-1: #f6f4ec;
+  --ui-on-level-2: #f6f4ec;
+  --ui-on-level-3: #ffffff;
+  --ui-on-level-4: #171914;
+  --ui-on-level-5: #171914;
 }
 
 /* A coloured sheet keeps its ink in both themes, and its main button stays ink.

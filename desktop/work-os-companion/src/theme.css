@@ -13,23 +13,11 @@
   /* Shared surface aliases. The chat, guide, and tool styles read these
      names; each one resolves against the material's own ink and surface
      steps, so nothing keeps a light-only fallback. */
-  --ai: #6d5bd0;
-
-  --chart-ink: #182018;
-  --chart-1: #82bd39;
-  --chart-2: #c8845a;
-  --chart-3: #c9b56a;
-  --chart-4: #9a8fbd;
-  --chart-5: #668aa0;
-  --chart-6: #983e35;
-  --chart-7: #4f9c86;
-  --chart-8: #b07fa6;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   color: var(--ui-text);
-  --ai: #b9a8f0;
 
   /* The chat surfaces use their own --color-* namespace. */
 
@@ -42,8 +30,6 @@
   --dash-shadow-raised: 0 16px 48px rgba(0, 0, 0, 0.4);
 
   /* Sidebar */
-  --sidebar-on: #6fc477;
-  --sidebar-admin-dot: #97a7ff;
 
   /* Conversation */
   --conversation-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
@@ -58,8 +44,6 @@
   /* Onboarding */
 
   /* Floating companion */
-  --avatar-console: #1b1c1e;
-  --avatar-console-edge: #5c6655;
 
   /* Title bar (used by window-chrome.css) */
   --wc-shadow: 0 0 0 1px #fcfff11f, 0 18px 50px #00000080;
@@ -76,13 +60,4 @@
   }
 
   /* Chart series tuned for #303133 */
-  --chart-ink: #c6c8ce;
-  --chart-1: #7fbf3a;
-  --chart-2: #c97f5a;
-  --chart-3: #b8a34e;
-  --chart-4: #b4a6d8;
-  --chart-5: #6f9ec4;
-  --chart-6: #d97a70;
-  --chart-7: #79c2b0;
-  --chart-8: #c294bd;
 }

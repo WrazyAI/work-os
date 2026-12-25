@@ -125,7 +125,6 @@
 .admin-tool-action { display: grid; gap: 10px; }
 .admin-tool-action .admin-tool-row { align-items: center; }
 .admin-tool-action .admin-tool-main { display: grid; min-height: 40px; align-content: center; }
-.admin-tool-action .admin-tool-kind { color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-medium); line-height: 1.4; }
 .admin-tool-action .admin-tool-title { font-size: var(--type-body); font-weight: var(--weight-semibold); line-height: 1.3; letter-spacing: -0.03em; }
 .admin-tool-selection { display: grid; min-width: 40px; min-height: 40px; place-items: center; margin-right: -8px; cursor: pointer; }
 .admin-tool-selection input { width: 20px; height: 20px; margin: 0; accent-color: var(--ui-text); cursor: pointer; }

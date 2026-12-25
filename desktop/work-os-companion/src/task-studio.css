@@ -101,9 +101,9 @@ body:has(.tasks-workspace) { min-width: 0; }
 .task-detail-modal .task-detail-origin { font-size: var(--type-note); line-height: 1.5; }
 .task-detail-modal :is(.task-detail-subtasks,.task-detail-evidence) > header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-start; }
 .task-detail-modal :is(.task-detail-subtasks,.task-detail-evidence) > header h3 { font-size: var(--type-lead); letter-spacing: -.025em; }
-.task-detail-subtasks progress { display: block; width: 100%; height: 5px; appearance: none; border: none; border-radius: 6px; overflow: hidden; background: var(--ui-rule); accent-color: var(--chart-1); }
+.task-detail-subtasks progress { display: block; width: 100%; height: 5px; appearance: none; border: none; border-radius: 6px; overflow: hidden; background: var(--ui-rule); accent-color: var(--ui-chart-1); }
 .task-detail-subtasks progress::-webkit-progress-bar { background: var(--ui-rule); }
-.task-detail-subtasks progress::-webkit-progress-value { background: var(--chart-1); border-radius: 6px; }
+.task-detail-subtasks progress::-webkit-progress-value { background: var(--ui-chart-1); border-radius: 6px; }
 .task-detail-modal .task-detail-subtask-row { padding-block: 14px; }
 .task-detail-modal .task-detail-subtask-copy :is(.task-detail-subtask-title,strong) { font-size: var(--type-body); white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
 .task-detail-modal .task-detail-subtask-copy small, .task-detail-modal .task-detail-evidence-copy small { font-size: var(--type-note); line-height: 1.45; }
@@ -150,7 +150,7 @@ body:has(.tasks-workspace) .anchored-menu button.danger { color: var(--ui-danger
   cursor: pointer;
 }
 .completion-evidence-modal .completion-evidence-task strong, .evidence-preview-modal .evidence-preview-heading h2 { font-size: var(--type-lead); line-height: 1.4; }
-.completion-evidence-modal .completion-evidence-provenance, .evidence-preview-modal .evidence-preview-provenance { font-size: var(--type-small); line-height: 1.45; }
+.evidence-preview-modal .evidence-preview-provenance { font-size: var(--type-small); line-height: 1.45; }
 
 /* Finder and planned work use the same reading scale as the queue. */
 .task-finder-dialog .task-finder-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

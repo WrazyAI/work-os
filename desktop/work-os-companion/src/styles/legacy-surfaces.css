@@ -33,34 +33,26 @@ summary {
   animation: pageEnter 180ms var(--ease-product);
 }.hero-card,
 .pulse-card,
-.capture-card,
-.focus-card,
 .panel,
 .evidence-list,
-.daily-goal-card,
 .task-records {
   box-shadow: var(--shadow-soft);
 }.hero-card,
 .pulse-card,
-.capture-card,
-.focus-card,
-.panel,
-.daily-goal-card {
+.panel {
   transition: border-color 0.22s var(--ease-product), box-shadow 0.22s var(--ease-product), transform 0.22s var(--ease-product);
 }.day-grid > section:hover,
 .metric:hover {
   border-color: #cdcec3;
   box-shadow: var(--shadow-raised);
   transform: translateY(-2px);
-}.day-grid > section:nth-child(1) { animation: cardEnter 0.42s 0.03s var(--ease-product) both; }.day-grid > section:nth-child(2) { animation: cardEnter 0.42s 0.08s var(--ease-product) both; }.day-grid > section:nth-child(3) { animation: cardEnter 0.42s 0.13s var(--ease-product) both; }.day-grid > section:nth-child(4) { animation: cardEnter 0.42s 0.18s var(--ease-product) both; }.capture-card textarea:focus,
-.daily-goal-card > textarea:focus,
-.task-modal input:focus,
+}.day-grid > section:nth-child(1) { animation: cardEnter 0.42s 0.03s var(--ease-product) both; }.day-grid > section:nth-child(2) { animation: cardEnter 0.42s 0.08s var(--ease-product) both; }.day-grid > section:nth-child(3) { animation: cardEnter 0.42s 0.13s var(--ease-product) both; }.day-grid > section:nth-child(4) { animation: cardEnter 0.42s 0.18s var(--ease-product) both; }.task-modal input:focus,
 .task-modal textarea:focus {
   outline: none;
   border-color: var(--ui-text);
   background: var(--ui-raised);
   box-shadow: 0 0 0 4px rgba(129, 180, 70, 0.11);
-}.page-intro { margin-top: 24px; margin-bottom: 34px; }.page-intro h2 { max-width: 760px; }.tasks-heading .page-intro { margin-bottom: 24px; }.daily-goal-card { padding: 22px 24px; }.daily-goal-card > textarea { line-height: 1.5; }.workspace-task {
+}.page-intro { margin-top: 24px; margin-bottom: 34px; }.page-intro h2 { max-width: 760px; }.workspace-task {
   min-height: 56px;
   padding: 10px 8px !important;
 }.workspace-task h3 { font-size: var(--type-body); line-height: 1.35; }.workspace-task p { margin: 4px 0 5px; font-size: var(--type-note); line-height: 1.45; }.workspace-task small { font-size: var(--type-note); line-height: 1.55; }.task-assignee-tags {
@@ -92,7 +84,7 @@ summary {
   font-size: var(--type-note);
   font-style: normal;
   letter-spacing: .02em;
-}.workspace-task > svg { color: #9a9d94; }.workspace-task:hover > svg { color: var(--ui-text); transform: translateX(2px); }.evidence-kind { font-size: var(--type-note); font-weight: var(--weight-semibold); }.carry-alert { box-shadow: 0 5px 16px rgba(151, 105, 29, 0.06); }.carry-alert:hover { border-color: #d2b875; transform: translateY(-1px); }.subtask-menu,
+}.workspace-task > svg { color: #9a9d94; }.workspace-task:hover > svg { color: var(--ui-text); transform: translateX(2px); }.subtask-menu,
 .move-target-menu {
   transform-origin: top right;
   animation: menuEnter 0.16s var(--ease-product) both;
@@ -109,7 +101,7 @@ summary {
 }.task-modal-body { scrollbar-gutter: stable; }.metric {
   align-content: space-between;
   border-color: #d8d9cf;
-}.metric svg { color: #676b61; }.insight-table-wrap thead { position: sticky; top: 0; z-index: 1; background: var(--ui-sheet); }.insight-table-wrap tbody tr:nth-child(even) { background: rgba(23, 25, 20, 0.018); }.insight-table-wrap tbody tr:hover { background: rgba(184, 255, 90, 0.08); }.evidence-list {
+}.metric svg { color: #676b61; }.evidence-list {
   position: relative;
   padding: 14px 24px;
   overflow: hidden;
@@ -144,11 +136,6 @@ summary {
    surface avoids a second hero and keeps metadata subordinate to the control. */.settings-page {
   width: min(100%, 960px);
   padding-bottom: 72px;
-}.settings-lead {
-  max-width: 610px;
-  margin: 8px 0 34px;
-  color: var(--ui-muted);
-  font: var(--weight-medium) var(--type-small)/1.65 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }.settings-group {
   display: grid;
   grid-template-columns: minmax(128px, 164px) minmax(0, 1fr);
@@ -490,8 +477,7 @@ summary {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-}.profile-photo-button,
-.profile-inline-action {
+}.profile-photo-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -506,8 +492,7 @@ summary {
   font-weight: var(--weight-semibold);
   cursor: pointer;
   transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
-}.profile-photo-button:hover,
-.profile-inline-action:hover {
+}.profile-photo-button:hover {
   border-color: var(--ui-rule-strong);
   background: var(--ui-inset);
 }.profile-photo-button input {
@@ -538,7 +523,6 @@ summary {
   text-transform: uppercase;
 }.profile-editor .profile-field input,
 .profile-editor .profile-field select,
-.profile-editor .profile-break-row input,
 .profile-editor .profile-schedule input:not([type="radio"]):not([type="checkbox"]) {
   width: 100%;
   min-height: 42px;
@@ -563,12 +547,10 @@ summary {
   padding-right: 10px;
 }.profile-editor .profile-field input:hover,
 .profile-editor .profile-field select:hover,
-.profile-editor .profile-break-row input:hover,
 .profile-editor .profile-schedule input:not([type="radio"]):not([type="checkbox"]):hover {
   border-color: var(--ui-rule-strong);
 }.profile-editor .profile-field input:focus,
 .profile-editor .profile-field select:focus,
-.profile-editor .profile-break-row input:focus,
 .profile-editor .profile-schedule input:not([type="radio"]):not([type="checkbox"]):focus {
   border-color: var(--ui-text);
   outline: 3px solid color-mix(in srgb, var(--ui-text) 20%, transparent);
@@ -577,8 +559,7 @@ summary {
   color: var(--ui-muted);
   background: var(--ui-inset);
 }.profile-field small,
-.profile-schedule-note,
-.profile-muted {
+.profile-schedule-note {
   color: var(--ui-muted);
   font-size: var(--type-note);
   line-height: 1.45;
@@ -591,21 +572,14 @@ summary {
   background: transparent;
 }.profile-schedule-note {
   margin-bottom: -2px;
-}.work-arrangement-fields { display: grid; gap: 18px; }.work-arrangement-group { display: grid; min-width: 0; gap: 10px; border: 0; padding: 0; margin: 0; }.work-arrangement-group legend {
-  color: var(--ui-muted);
-  font: var(--weight-semibold) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}.work-arrangement-choice,
-.work-arrangement-day {
+}.work-arrangement-day {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 32px;
   color: var(--ui-text);
   font-size: var(--type-note);
-}.work-arrangement-choice input,
-.work-arrangement-day input {
+}.work-arrangement-day input {
   width: 16px;
   height: 16px;
   min-height: 0;
@@ -625,68 +599,16 @@ summary {
   border-color: var(--ui-text);
   outline: 3px solid color-mix(in srgb, var(--ui-text) 20%, transparent);
   outline-offset: 0;
-}.profile-day-picker {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 5px;
-}.profile-day-picker button {
-  min-height: 32px;
-  border: 1px solid var(--ui-rule);
-  border-radius: 8px;
-  background: var(--ui-inset);
-  color: var(--ui-muted);
-  font-size: var(--type-note);
-  transition: border-color 150ms ease, background 150ms ease, color 150ms ease, transform 150ms ease;
-}.profile-day-picker button:hover {
-  border-color: var(--ui-rule-strong);
-  background: var(--ui-raised);
-}.profile-day-picker button[aria-pressed="true"] {
-  border-color: var(--ui-ok);
-  background: var(--ui-lime);
-  color: var(--ui-on-lime);
-  box-shadow: 0 2px 8px rgba(112, 164, 48, 0.12);
-  font-weight: var(--weight-semibold);
-}.profile-breaks {
-  display: grid;
-  gap: 9px;
-  padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--ui-rule) 72%, transparent);
-}.profile-subhead,
-.profile-preference-row,
+}.profile-preference-row,
 .profile-readonly-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-}.profile-subhead strong,
-.profile-preference-row strong,
+}.profile-preference-row strong,
 .profile-readonly-row strong {
   display: block;
   font-size: var(--type-note);
-}.profile-break-row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}.profile-break-row input {
-  min-height: 36px;
-  min-width: 0;
-  max-width: 140px;
-  padding: 0 8px;
-  font-size: var(--type-note);
-}.profile-break-row span {
-  color: var(--ui-muted);
-  font-size: var(--type-note);
-}.profile-break-row button {
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #95483d;
-}.profile-break-row button:hover {
-  background: #f4e9e6;
 }.profile-preference-row,
 .profile-readonly-row {
   padding-top: 13px;
@@ -1089,11 +1011,7 @@ summary {
 }.settings-switch.on .settings-switch-state { color: color-mix(in srgb, var(--ui-ok) 70%, var(--ui-text)); }.settings-switch:focus-visible { outline: 2px solid var(--ui-lime); outline-offset: 2px; }@media (prefers-reduced-motion: reduce) {
   .settings-switch-track,
   .settings-switch-knob { transition: none; }
-}.pulse-orbit small,
-.pulse-orbit span,
-.pulse-schedule small,
-.pulse-timeline p,
-.pulse-stats small { font-size: var(--type-note); }@keyframes pageEnter {
+}@keyframes pageEnter {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }@media (prefers-reduced-motion: reduce) {
@@ -1117,7 +1035,6 @@ summary {
   .settings-group-head small { max-width: 560px; }
   .settings-panel { grid-template-columns: minmax(0, 1fr); }
 }@media (max-width: 640px) {
-  .settings-lead { margin-bottom: 26px; }
   .setting {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
@@ -1146,7 +1063,7 @@ summary {
   .evidence-list article:before { left: 0; }
 }.preview-workspace .stage {
   grid-column: 2;
-}/* Unified Tasks daily workspace */.tasks-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; }.goal-card-head { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; }.goal-card-head > div { display: grid; gap: 3px; }.goal-card-head > div > span { font: var(--weight-semibold) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; text-transform: uppercase; letter-spacing: .08em; }.goal-card-head small, .goal-independence { font-size: var(--type-note); color: var(--ui-muted); }.daily-goal-card > textarea { width: 100%; resize: vertical; border: 1px solid var(--ui-rule); border-radius: 10px; font: var(--weight-semibold) var(--type-item)/1.45 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; color: var(--ui-text); }.daily-goal-card > p { font: var(--weight-semibold) var(--type-lead)/1.45 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }.goal-suggestion { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; border: 1px solid #cfdabf; border-radius: 10px; background: rgba(184,255,90,.08); }.goal-suggestion svg { color: #668c38; }.goal-suggestion div { display: grid; gap: 3px; }.goal-suggestion strong { font-size: var(--type-note); }.goal-suggestion p { margin: 0; font-size: var(--type-note); color: var(--ui-muted); }.goal-suggestion button { border: 1px solid var(--ui-rule); border-radius: 7px; background: var(--ui-sheet); padding: 6px 8px; font-size: var(--type-note); }.goal-independence { display: block; }.carry-alert { width: 100%; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 12px; margin: 0 0 12px; border: 1px solid #e2ca95; border-radius: 11px; text-align: left; color: var(--ui-text); }.carry-alert > svg:first-child { color: #9c6815; }.carry-alert span { display: grid; gap: 3px; }.carry-alert strong { font-size: var(--type-note); }.carry-alert small { max-width: 560px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #786b4d; font-size: var(--type-note); }.carry-alert em { font-style: normal; font-size: var(--type-note); font-weight: var(--weight-semibold); }.workspace-task { grid-template-columns: 24px minmax(0, 1fr) 56px max-content auto 30px !important; overflow: visible; }.workspace-task-menu { position: relative; z-index: 2; }.workspace-task-menu.open { z-index: 64; }.workspace-task-menu.open .subtask-menu { z-index: 65; }.task-records:has(.workspace-task-menu.open) .workspace-task-menu:not(.open) .ellipsis-button {
+}/* Unified Tasks daily workspace */.goal-suggestion { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; border: 1px solid #cfdabf; border-radius: 10px; background: rgba(184,255,90,.08); }.goal-suggestion svg { color: #668c38; }.goal-suggestion div { display: grid; gap: 3px; }.goal-suggestion strong { font-size: var(--type-note); }.goal-suggestion p { margin: 0; font-size: var(--type-note); color: var(--ui-muted); }.goal-suggestion button { border: 1px solid var(--ui-rule); border-radius: 7px; background: var(--ui-sheet); padding: 6px 8px; font-size: var(--type-note); }.workspace-task { grid-template-columns: 24px minmax(0, 1fr) 56px max-content auto 30px !important; overflow: visible; }.workspace-task-menu { position: relative; z-index: 2; }.workspace-task-menu.open { z-index: 64; }.workspace-task-menu.open .subtask-menu { z-index: 65; }.task-records:has(.workspace-task-menu.open) .workspace-task-menu:not(.open) .ellipsis-button {
   opacity: 0;
   pointer-events: none;
 }.workspace-task:has(.ellipsis-button[aria-expanded="true"]) { position: relative; z-index: 10; }/* Functional sort row (design §27.3): real column headers with aria-sort, not
@@ -1205,47 +1122,11 @@ summary {
   background: color-mix(in srgb, var(--status-warn) 8%, var(--ui-sheet));
   color: var(--ui-text);
   font-size: var(--type-note);
-}.today-goal { display: grid; gap: 4px; margin: 12px 0 15px; padding: 12px; border: 1px solid var(--ui-rule); border-radius: 9px; background: rgba(184,255,90,.07); }.today-goal small, .today-goal span { font-size: var(--type-note); text-transform: uppercase; letter-spacing: .07em; color: var(--ui-muted); }.today-goal strong { font: var(--weight-semibold) var(--type-small)/1.4 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }.today-progress { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: var(--type-note); }.today-progress > span { color: #a15d1d; }.carry-flyout-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; justify-content: flex-end; }.carry-flyout { width: min(520px,94vw); height: 100%; overflow: auto; }.carry-flyout > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 18px; }.carry-flyout h2 { margin: 5px 0 0; font: var(--weight-semibold) var(--type-section) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }.carry-flyout > div > section { border-bottom: 1px solid var(--ui-rule); }.carry-flyout article { margin-top: 7px; }.carry-flyout article > div:first-child { display: grid; gap: 3px; }.carry-flyout article strong { font-size: var(--type-note); }.carry-flyout article small { font-size: var(--type-note); color: var(--ui-muted); }.carry-flyout article > div:last-child { display: flex; gap: 5px; flex-wrap: wrap; }@media (max-width: 780px) {
-  .tasks-heading { display: block; }
+}.carry-flyout-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; justify-content: flex-end; }.carry-flyout { width: min(520px,94vw); height: 100%; overflow: auto; }.carry-flyout > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 18px; }.carry-flyout h2 { margin: 5px 0 0; font: var(--weight-semibold) var(--type-section) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }.carry-flyout > div > section { border-bottom: 1px solid var(--ui-rule); }.carry-flyout article { margin-top: 7px; }.carry-flyout article > div:first-child { display: grid; gap: 3px; }.carry-flyout article strong { font-size: var(--type-note); }.carry-flyout article small { font-size: var(--type-note); color: var(--ui-muted); }.carry-flyout article > div:last-child { display: flex; gap: 5px; flex-wrap: wrap; }@media (max-width: 780px) {
   .goal-suggestion { grid-template-columns: auto 1fr; }
   .goal-suggestion button { grid-column: 2; }
-  .carry-alert { grid-template-columns: auto 1fr auto; }
-  .carry-alert em { display: none; }
   .workspace-task { grid-template-columns: 24px minmax(0, 1fr) 56px 30px !important; }
   .task-records .task-due { display: none; }
-   .today-progress { gap: 8px; flex-wrap: wrap; }
-}.insight-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(190px, 0.6fr);
-  gap: 28px;
-  align-items: center;
-}.signal-bars > div {
-  display: grid;
-  gap: 6px;
-}.signal-bars > div > span {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: var(--type-note);
-  color: var(--ui-muted);
-}.signal-bars span strong {
-  color: var(--ui-text);
-  font-variant-numeric: tabular-nums;
-}.signal-bars i {
-  display: block;
-  height: 7px;
-  background: #dfded6;
-  border-radius: 8px;
-  overflow: hidden;
-}.signal-bars i b {
-  display: block;
-  grid-column: auto;
-  grid-row: auto;
-  height: 100%;
-  min-width: 0;
-  background: var(--ui-text);
-  border-radius: inherit;
-  transition: width 0.35s ease;
 }.task-chart {
   text-align: center;
   border-left: 1px solid var(--ui-rule);
@@ -1274,151 +1155,7 @@ summary {
 }.pulse-title small i.observed {
   background: #3f79aa;
   box-shadow: 0 0 0 4px rgba(63, 121, 170, 0.14);
-}.pulse-visual {
-  display: grid;
-  grid-template-columns: 142px minmax(0, 1fr);
-  align-items: center;
-  gap: 20px;
-  padding: 4px 0 20px;
-}.pulse-orbit {
-  --pulse-progress: 0deg;
-  width: 138px;
-  height: 138px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(circle, var(--ui-sheet) 61%, transparent 62%),
-    conic-gradient(from -90deg, var(--ui-lime) var(--pulse-progress), #deddd4 0);
-  box-shadow: inset 0 0 0 1px rgba(23, 25, 20, 0.04);
-}.pulse-orbit > div {
-  width: 94px;
-  height: 94px;
-  border-radius: 50%;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  box-shadow: 0 9px 24px rgba(31, 34, 26, 0.08);
-  background: #fbfaf4;
-}.pulse-orbit small,
-.pulse-orbit span {
-  color: var(--ui-muted);
-  font-size: var(--type-note);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}.pulse-orbit strong {
-  margin: 3px 0;
-  font: var(--weight-semibold) var(--type-feature)/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  letter-spacing: -0.05em;
-  font-variant-numeric: tabular-nums;
-}.pulse-timeline {
-  min-width: 0;
-}.pulse-schedule {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 8px;
-}.pulse-schedule span {
-  display: grid;
-  gap: 3px;
-}.pulse-schedule span:nth-child(2) {
-  text-align: center;
-}.pulse-schedule span:last-child {
-  text-align: right;
-}.pulse-schedule small,
-.pulse-timeline p {
-  color: var(--ui-muted);
-  font-size: var(--type-note);
-}.pulse-schedule strong {
-  font: var(--weight-semibold) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  font-variant-numeric: tabular-nums;
-}.pulse-track {
-  position: relative;
-  height: 9px;
-  margin: 13px 3px 9px;
-  border-radius: 20px;
-  background: #deddd4;
-  box-shadow: inset 0 1px 2px rgba(23, 25, 20, 0.08);
-}.pulse-track:before,
-.pulse-track:after {
-  content: "";
-  position: absolute;
-  top: -3px;
-  width: 1px;
-  height: 15px;
-  background: #b8b9b1;
-}.pulse-track:before { left: 0; }.pulse-track:after { right: 0; }.pulse-track i {
-  display: block;
-  height: 100%;
-  max-width: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #8ac63f, var(--ui-lime));
-}.pulse-track b {
-  position: absolute;
-  top: 50%;
-  width: 13px;
-  height: 13px;
-  border: 3px solid #fbfaf4;
-  border-radius: 50%;
-  background: var(--ui-text);
-  box-shadow: 0 2px 8px rgba(23, 25, 20, 0.25);
-  transform: translate(-50%, -50%);
-}.pulse-timeline p {
-  margin: 0;
-  line-height: 1.45;
-}.pulse-provider {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
-  margin: 0 0 13px;
-  padding: 11px 13px;
-  border: 1px solid var(--ui-rule);
-  border-radius: 10px;
-  background: #f5f4ed;
-  color: var(--ui-text);
-}.pulse-provider.active { border-color: #a9c5dd; background: #eef5fa; color: #24577f; }.pulse-provider.break { border-color: #d8c69b; background: #f8f2e5; color: #725723; }.pulse-provider.stale { border-color: #d8c69b; background: #f8f2e5; color: #725723; }.pulse-provider > div { display: grid; gap: 2px; }.pulse-provider small { color: var(--ui-muted); font-size: var(--type-note); text-transform: uppercase; letter-spacing: .06em; }.pulse-provider strong { font: var(--weight-semibold) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }.pulse-provider .pulse-provider-facts {
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
-  gap: 10px;
-}.pulse-provider-facts > span { display: grid; gap: 2px; min-width: 0; font-size: var(--type-note); color: var(--ui-muted); }.pulse-provider-facts > span strong { overflow: hidden; color: var(--ui-text); font: var(--weight-semibold) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }.pulse-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 7px;
-  margin-top: auto;
-  padding-top: 13px;
-  border-top: 1px solid var(--ui-rule);
-}.pulse-stats span {
-  display: grid;
-  grid-template-columns: 18px 1fr;
-  align-items: center;
-  gap: 2px 6px;
-  min-width: 0;
-  padding: 8px;
-  border-radius: 9px;
-  background: rgba(23, 25, 20, 0.035);
-}.pulse-stats svg {
-  grid-row: 1 / span 2;
-  color: #7f8479;
-}.pulse-stats small {
-  overflow: hidden;
-  color: var(--ui-muted);
-  font-size: var(--type-note);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}.pulse-stats strong {
-  font-size: var(--type-note);
-  font-variant-numeric: tabular-nums;
-}@media (max-width: 720px) {
-  .pulse-provider { grid-template-columns: auto 1fr; }
-  .pulse-provider .pulse-provider-facts { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}@media (max-width: 850px) {
-  .pulse-visual { grid-template-columns: 124px minmax(0, 1fr); gap: 14px; }
-  .pulse-orbit { width: 120px; height: 120px; }
-}@media (max-width: 620px) {
-  .pulse-visual { grid-template-columns: 1fr; justify-items: center; }
-  .pulse-timeline { width: 100%; }
-  .pulse-stats { grid-template-columns: 1fr; }
-}.task-record {
+}.pulse-provider-facts > span { display: grid; gap: 2px; min-width: 0; font-size: var(--type-note); color: var(--ui-muted); }.pulse-provider-facts > span strong { overflow: hidden; color: var(--ui-text); font: var(--weight-semibold) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }.task-record {
   cursor: pointer;
   transition:
     border-color 0.16s ease,
@@ -1727,9 +1464,6 @@ summary {
     transform: none;
   }
 }@media (max-width: 700px) {
-  .insight-grid {
-    grid-template-columns: 1fr;
-  }
   .task-chart {
     border-left: 0;
     border-top: 1px solid var(--ui-rule);
@@ -1737,7 +1471,6 @@ summary {
   }
 }@media (max-width: 900px), (max-height: 720px) {
   .tasks-workspace .panel { padding: 18px 20px; }
-  .daily-goal-card > textarea { min-height: 62px; }
 }@media (max-width: 620px) {
   .task-modal-backdrop {
     padding: 8px;
@@ -1765,12 +1498,6 @@ summary {
     align-items: center;
     padding: 18px;
   }
-}.attendance-managed {
-  display: inline-flex;
-  align-items: center;
-  min-height: 38px;
-  color: var(--ui-muted);
-  font-size: var(--type-note);
 }.error {
   background: var(--ui-danger-soft);
   border: 1px solid var(--ui-danger);
@@ -1789,17 +1516,7 @@ summary {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}/* Final cascade: Settings and shift state form one full-width footer cluster. */@media (min-width: 561px) {
-  .rail-foot {
-    width: 100%;
-    min-height: 54px;
-    margin-top: 6px;
-    padding: 10px 11px;
-    border: 1px solid #30322c;
-    border-radius: 6px 6px 12px 12px;
-    background: #1d1f1b;
-  }
-}/* Finishing-quality accessibility and legibility floor. */html.modal-open,
+}/* Final cascade: Settings and shift state form one full-width footer cluster. *//* Finishing-quality accessibility and legibility floor. */html.modal-open,
 body.modal-open {
   overflow: hidden;
   overscroll-behavior: none;
@@ -1817,22 +1534,9 @@ body.modal-open {
 .subtask-list p,
 .evidence-list p,
 .evidence-list time,
-.setting p,
-.goal-card-head small,
-.goal-independence,
-.carry-alert small,
-.carry-alert em,
-.today-progress { font-size: var(--type-note); line-height: 1.5; }.subtask-menu > button,
-.move-target-menu > button { font-size: var(--type-note); }.evidence-kind,
-.today-goal small,
-.today-goal span,
-.carry-flyout > header span,
-.move-target-menu > span,
-.pulse-orbit small,
-.pulse-orbit span,
-.pulse-schedule small,
-.pulse-timeline p,
-.pulse-stats small { font-size: var(--type-note); line-height: 1.45; }@media (max-width: 560px) {
+.setting p { font-size: var(--type-note); line-height: 1.5; }.subtask-menu > button,
+.move-target-menu > button { font-size: var(--type-note); }.carry-flyout > header span,
+.move-target-menu > span { font-size: var(--type-note); line-height: 1.45; }@media (max-width: 560px) {
   .workspace-task small { font-size: var(--type-note); }
 }@media (max-width: 720px) {
   .profile-editor-section {
@@ -1871,17 +1575,9 @@ body.modal-open {
   .profile-editor-actions .primary {
     width: 100%;
   }
-  .profile-day-picker {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .profile-break-row {
-    flex-wrap: wrap;
-  }
 }@media (prefers-reduced-motion: reduce) {
   .profile-photo-preview,
-  .profile-photo-button,
-  .profile-inline-action,
-  .profile-day-picker button {
+  .profile-photo-button {
     transition: none;
   }
 }

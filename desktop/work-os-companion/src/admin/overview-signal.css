@@ -420,7 +420,7 @@
   height: 100%;
 }
 
-.ovp-coverage-bar i.is-active { background: var(--chart-ink); }
+.ovp-coverage-bar i.is-active { background: var(--ui-text); }
 .ovp-coverage-bar i.is-paused { background: var(--ui-warning); }
 .ovp-coverage-bar i.is-off { background: var(--ui-rule-strong); }
 .ovp-coverage-bar i.is-unknown { background: var(--ui-muted); }
@@ -445,7 +445,7 @@
   border-radius: 50%;
 }
 
-.ovp-coverage-legend i.is-active { background: var(--chart-ink); }
+.ovp-coverage-legend i.is-active { background: var(--ui-text); }
 .ovp-coverage-legend i.is-paused { background: var(--ui-warning); }
 .ovp-coverage-legend i.is-off { background: var(--ui-rule-strong); }
 .ovp-coverage-legend i.is-unknown { background: var(--ui-muted); }
@@ -832,7 +832,7 @@
   display: block;
   width: min(100%, 28px);
   border-radius: 3px 3px 1px 1px;
-  background: var(--chart-ink);
+  background: var(--ui-text);
   opacity: 0.86;
   transform-origin: bottom center;
   animation: ovp-bar 340ms var(--ease-product) both;

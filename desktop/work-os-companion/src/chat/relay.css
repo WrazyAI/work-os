@@ -252,29 +252,6 @@
 
 /* ── Shared controls ────────────────────────────────────────────────────── */
 
-.otto-pill,
-.otto-quiet {
-  display: inline-flex;
-  min-height: 40px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ui-text);
-  font: var(--weight-semibold) var(--type-small)/1.2 var(--relay-face);
-  letter-spacing: -0.014em;
-  cursor: pointer;
-  transition: background-color 100ms ease, opacity 100ms ease;
-}
-.otto-pill { background: var(--ui-text); color: var(--ui-on-fill); }
-.otto-pill:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-text) 86%, var(--ui-sheet)); }
-.otto-quiet:hover:not(:disabled) { background: var(--ui-soft); }
-:is(.otto-pill, .otto-quiet):disabled { opacity: 0.5; cursor: default; }
-:is(.otto-pill, .otto-quiet):focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
-
 /* A lost connection is a strip in the reading area, never a third header row. */
 .otto-strip {
   display: flex;

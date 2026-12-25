@@ -87,7 +87,7 @@
   border: 1px solid var(--ui-rule);
   border-radius: var(--conversation-radius);
   background: var(--ui-sheet);
-  box-shadow: var(--conversation-shadow);
+  box-shadow: var(--shadow-raised);
 }
 
 [data-conversation-surface="in-app"].progress-dock.open > .chat-surface {
@@ -160,7 +160,7 @@
   border: 1px solid var(--ui-rule);
   border-radius: var(--conversation-radius);
   background: var(--ui-sheet);
-  box-shadow: var(--conversation-shadow);
+  box-shadow: var(--shadow-raised);
 }
 
 [data-conversation-surface="in-app"] .chat-surface.is-open .progress-flyout {
@@ -211,11 +211,6 @@
   background: transparent;
   box-shadow: none;
   transform: none;
-}
-[data-conversation-surface="in-app"] .progress-input-shell > .workos-promptbar {
-  width: 100%;
-  min-width: 0;
-  flex: 1 1 auto;
 }
 
 .conversation-surface .chat-composer {

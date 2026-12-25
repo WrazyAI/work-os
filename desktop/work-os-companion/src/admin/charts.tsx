@@ -12,14 +12,14 @@ import { formatWorkOsDay, formatWorkOsDuration } from "../dateFormat";
  * region announces the focused point. Numbers are never hover-only. */
 
 export const ADMIN_PALETTE = [
-  "var(--chart-ink)",
-  "var(--chart-1)",
-  "var(--chart-5)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-7)",
-  "var(--chart-8)",
+  "var(--ui-text)",
+  "var(--ui-chart-1)",
+  "var(--ui-chart-5)",
+  "var(--ui-chart-2)",
+  "var(--ui-chart-3)",
+  "var(--ui-chart-4)",
+  "var(--ui-chart-7)",
+  "var(--ui-chart-8)",
 ] as const;
 
 function assignColors(people: Array<{ personId: string; name: string; minutes: number }>) {
