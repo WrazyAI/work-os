@@ -35,6 +35,12 @@ describe("unfinished work when the window closes", () => {
     expect(hasUnfinishedWork()).toBe(false);
   });
 
+  it("leaves a form that reports its own unsaved changes to that report", () => {
+    show(`<form data-reports-unsaved><input /></form>`);
+    type("input", "Saved name");
+    expect(hasUnfinishedWork()).toBe(false);
+  });
+
   it("includes changed choices and rich text, but not a search", () => {
     show(`<input type="search" />`);
     type("input", "ada");

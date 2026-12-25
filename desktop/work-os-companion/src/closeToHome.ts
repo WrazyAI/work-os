@@ -9,6 +9,10 @@ export const MAIN_WINDOW_CLOSED_EVENT = "work-os://main-window-closed";
 const OPEN_PANELS = "dialog[open], [role='dialog']:not(dialog), [role='alertdialog']:not(dialog), [data-welcome]";
 const FIELDS = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 
+/** A form that tells the app itself when it has unsaved changes. Its fields
+ * still hold their text once saved, so they are not asked. */
+const REPORTS_UNSAVED = "[data-reports-unsaved]";
+
 const edited = new WeakSet<Element>();
 const unsent = new Set<() => boolean>();
 
@@ -42,5 +46,5 @@ function holdsWork(field: Element): boolean {
  * counts. */
 export function hasUnfinishedWork(): boolean {
   if (document.querySelector(OPEN_PANELS) || [...unsent].some((waiting) => waiting())) return true;
-  return [...document.querySelectorAll(FIELDS)].some((field) => edited.has(field) && holdsWork(field));
+  return [...document.querySelectorAll(FIELDS)].some((field) => edited.has(field) && !field.closest(REPORTS_UNSAVED) && holdsWork(field));
 }

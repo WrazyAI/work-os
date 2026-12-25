@@ -672,5 +672,5 @@ export function ProfileSettings({ data, busy = false, onSave, onNotify, onDirtyC
     </Suspense>;
   }
 
-  return <form ref={formElementRef} noValidate className="profile-editor profile-editor-page" onSubmit={submit}><ProfileSectionTabs active={section} onSelect={setSection} />{content}{showActions ? actions : null}{leaveDialog}</form>;
+  return <form ref={formElementRef} data-reports-unsaved noValidate className="profile-editor profile-editor-page" onSubmit={submit}><ProfileSectionTabs active={section} onSelect={setSection} />{content}{showActions ? actions : null}{leaveDialog}</form>;
 }
