@@ -25,6 +25,55 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.81 — 2026-12-25
+
+- Every page now shares one look: the same header, the same round buttons, and the same tabs and filters, so things are where you expect them.
+- The welcome to the new design now opens straight on the page you knew.
+- Page guides are new: short films of today's app that open the first time you visit a page. Reopen one from the ? beside its title.
+- Refreshing Work OS now keeps you on the page you were on, instead of sending you back to the first page.
+- Closing and reopening Work OS now starts on My Day or Overview, unless you left something unfinished.
+- Work OS now opens in the mode you last chose, even after a reminder has taken you to your employee view.
+- You can now set a due date when you add a task, and the task shows the date it is saved with.
+- There is now one calendar everywhere. Pick a quick range at the top, or click the first and last day and see the days between them shaded.
+- Checkboxes and task names on My Day and in subtasks are easier to click.
+- In a small window, the top of Otto's chat no longer slides under the title bar.
+- When Insights has nothing to show or can’t load, it now says so clearly and gives you one button to continue.
+- Loading My Day and EOD now shows the shape of the new pages.
+- Notifications now wait until you close a dialog, so they no longer cover its buttons.
+- Dates and hours are written the same way on every page, such as Dec 24 and 7h 05m.
+- The 12 or 24-hour choice in Settings now changes every time you see in the app.
+- Screenshot times on an EOD report now show in your own time instead of UTC.
+- The app now uses one name for each thing, such as Today’s focus instead of goal, and Chat for Otto’s first tab.
+- Dark mode uses the same shade on every page. Some pages used to be bluer or greener than others.
+- A few labels that were hard to read in dark mode are now clear.
+- Moving around with the keyboard shows the same outline on every page.
+- The old setup screens are gone. If the drawing stops, setup carries on with the same pages and keeps what you typed.
+- With Medium text, My Day no longer shifts as setup hands over to it.
+- Page guides stay still until you press play if your computer is set to reduce motion.
+- Page titles now follow your text size setting.
+- If the welcome animation can’t run, you can still connect your workspace from the same page.
+- Settings, Insights, Payroll and Evidence now use plain words in place of technical ones.
+- Diagnostics in Settings now shows only to administrators and on Nightly builds. Ctrl+Shift+D still opens it.
+- Dialogs, menus, and drawers now close promptly, and the side rail opens and closes without a bounce.
+- In small windows Otto is now a small round button, and the last row on a page always scrolls clear of it.
+- Small text is larger and easier to read across the app, and it all follows your text size setting.
+- Messages across the top of a page, such as when Worktivity is starting, have a calmer new look.
+- The Workday page has left Settings because it had nothing to change. Check-ins are explained in Profile.
+- Admins: in a small window, filters now sit behind one Filters button that shows how many are on.
+- Admins: the page header takes one line in a small window and scrolls out of the way, so records start much higher.
+- Admins: Ask Otto now puts the cursor in the message box, so you can type straight away.
+- Admins: long names fit on the People card, and the payroll summary matches the dark theme.
+- Admins: the open recap is now clearly marked, and the EOD day summary is easier to read.
+- Admins: each section now keeps your search, filters, open record and scroll position when you leave it and come back.
+- Admins: signing out or switching account, organization or role clears all of it.
+- Admins: choosing a row in the Overview decision queue now opens it. Point at a row to preview it.
+- Admins: people on a break now count as paused, not on shift, in Overview, People and notifications.
+- The first time an administrator opens Work OS, Otto walks them through people, teams and what gets recorded. Skip it whenever you like.
+- In the administrator welcome, the folder is drawn at its full size again.
+- Admins: status labels on People are easier to read in dark and light themes.
+- Admins: Payroll now has a guide too.
+- Admins: the Insights exclusions setting is now People, and a switch that is on means the person counts in Insights.
+
 ## 0.5.80 — 2026-12-24
 
 - Admins: Concerns now matches the new People page, and resolving one opens the next.
