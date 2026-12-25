@@ -121,6 +121,15 @@ describe("PageHeader", () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
+  it("puts the guide beside the title, or with the buttons when the title is hidden", () => {
+    const parts = (titleHidden: boolean) => renderToStaticMarkup(<PageHeader title="Settings" titleHidden={titleHidden} help={{ label: "How Settings works", onOpen: () => undefined }} profile={{ name: "Ada", onOpen: () => undefined }} />).split('class="page-header-actions"');
+    expect(parts(false)[0]).toContain("How Settings works");
+    expect(parts(false)[1]).not.toContain("How Settings works");
+    expect(parts(true)[0]).not.toContain("How Settings works");
+    expect(parts(true)[1]).toMatch(/<button[^>]*aria-label="How Settings works"[^>]*class="ui-icon-button"/);
+    expect(parts(true)[1]!.indexOf("How Settings works")).toBeLessThan(parts(true)[1]!.indexOf("Profile for Ada"));
+  });
+
   it("says when a refresh is running and leaves out what a page does not have", () => {
     expect(renderToStaticMarkup(<PageHeader title="Tasks" refresh={{ busy: true, onRefresh: () => undefined }} />)).toContain('aria-busy="true"');
     expect(renderToStaticMarkup(<PageHeader title="Tasks" />)).not.toContain("Ask Otto");

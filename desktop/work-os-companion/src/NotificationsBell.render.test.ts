@@ -37,6 +37,11 @@ function render(overrides: Partial<Props> = {}) {
 }
 
 describe("NotificationsBell trigger", () => {
+  it("is the shared round icon button in a page header", () => {
+    expect(render({ placement: "header" })).toContain('class="ui-icon-button notifications-bell"');
+    expect(render({ placement: "rail" })).toContain('class="sidebar-row notifications-bell"');
+  });
+
   it("hides the count when nothing is waiting", () => {
     const markup = render();
     expect(markup).toContain('aria-label="Notifications"');

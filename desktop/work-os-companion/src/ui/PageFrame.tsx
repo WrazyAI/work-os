@@ -12,7 +12,8 @@ export function PageFrame({ width = "standard", className = "", children }: { wi
 /** The page title and its buttons, always in this order: the page's own controls
  * (`children`), its main action, Ask Otto, refresh, avatar. `note` is the date or
  * a waiting count beside the title. Settings names its page below the header, so
- * it hides the title and keeps it for screen readers. */
+ * it hides the title, keeps it for screen readers, and moves its guide in with the
+ * buttons. */
 export function PageHeader({ title, titleHidden = false, note, help, children, action, otto, refresh, profile }: {
   title: string;
   titleHidden?: boolean;
@@ -27,10 +28,11 @@ export function PageHeader({ title, titleHidden = false, note, help, children, a
   return <header className="page-header">
     <div className="page-header-title">
       <h1 className={titleHidden ? "sr-only" : undefined}>{title}</h1>
-      {help && <button type="button" className="page-header-help" title={help.label} aria-label={help.label} onClick={help.onOpen}><CircleHelp size={15} aria-hidden="true" /></button>}
+      {help && !titleHidden && <button type="button" className="page-header-help" title={help.label} aria-label={help.label} onClick={help.onOpen}><CircleHelp size={15} aria-hidden="true" /></button>}
       {note && <div className="page-header-note">{note}</div>}
     </div>
     <div className="page-header-actions">
+      {help && titleHidden && <IconButton icon={CircleHelp} label={help.label} onClick={help.onOpen} />}
       {children}
       {action}
       {otto && <Button icon={MessageCircle} collapse title="Ask Otto" onClick={otto.onOpen}>Ask Otto</Button>}

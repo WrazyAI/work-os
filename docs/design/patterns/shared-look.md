@@ -60,6 +60,9 @@ its one main action, Ask Otto, refresh, avatar. Ask Otto is for Administration
 only: employee pages have his floating button, which is harder to miss. The avatar is left out at 830px
 or less, where the sidebar already shows it.
 
+The page guide's `?` sits beside the title. Settings hides its header title, so
+there the `?` leads the buttons as a round icon button.
+
 ## Buttons
 
 `Button` is 40px high and fully round, at 14px and 600.

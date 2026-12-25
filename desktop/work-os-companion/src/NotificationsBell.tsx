@@ -581,7 +581,7 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
   return <>
     <button
       type="button"
-      className={inRail ? "sidebar-row notifications-bell" : "icon notifications-bell"}
+      className={inRail ? "sidebar-row notifications-bell" : "ui-icon-button notifications-bell"}
       ref={setTrigger}
       aria-label={label}
       aria-haspopup="dialog"

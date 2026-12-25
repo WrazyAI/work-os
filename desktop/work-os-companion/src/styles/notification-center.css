@@ -6,7 +6,7 @@
   position: relative;
 }
 
-.icon.notifications-bell .notifications-bell-count {
+.ui-icon-button.notifications-bell .notifications-bell-count {
   position: absolute;
   top: -5px;
   right: -5px;
