@@ -124,7 +124,7 @@
 
 /* Otto had the corner first: cards sit above the closed launcher, and beside
    the open chat. A side panel takes the whole right edge, so they cross over. */
-body:has(.progress-dock) .notification-flyouts { --nc-bottom: 100px; }
+body:has(.progress-dock) .notification-flyouts { --nc-bottom: calc(var(--launcher-size, 62px) + var(--launcher-inset, 24px) + 14px); }
 body:has(.progress-dock.open, .admin-otto-surface) .notification-flyouts { --nc-right: 516px; --nc-bottom: 24px; }
 body:has(.work-os-side-panel, .admin-drawer) .notification-flyouts {
   --nc-bottom: 24px;

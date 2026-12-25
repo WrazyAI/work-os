@@ -207,7 +207,7 @@ The collapsed companion's prompt bubble carries the day's current demand
 has an obvious destination, a compact action at the bottom of the bubble
 goes straight there instead of making the employee type first: the EOD prompt
 offers `Open EOD review` (the main window's EOD review page) and the agenda
-prompt offers `Set today's goal` (the SOD `Plan your day` modal). A check-in
+prompt offers `Set today's focus` (the SOD `Plan your day` modal). A check-in
 offers `Share update`, which opens the chat, and `Snooze`. The action never
 replaces the tap target — both are one click away.
 

@@ -105,6 +105,10 @@ carry-over for the same reason as the companion's. Admin Insights is unchanged.
     freshness line names attendance, because that is what the timestamp records.
     Missing timestamps are reported without inferring a disconnected account.
 - **States and accessibility.** Loading uses a Press-shaped ticket/plan skeleton.
+  An empty range and a failed load share the administration empty state's layout:
+  a centred printed illustration (`InsightsStatePrint.tsx`), a heading, one line,
+  and one action. A failed load reads "Insights couldn't load", "Check your
+  connection." and Try again.
   Empty periods, unavailable retry, stale data, offline fixture data and
   synthesis failure/evidence states use honest copy. All controls meet 40px
   touch targets where appropriate, have visible focus, and use sentence-case

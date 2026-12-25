@@ -1,0 +1,10 @@
+{
+  "id": "bigger-task-click-areas",
+  "type": "fix",
+  "summary": "My Day and subtask checkboxes, task names, and View all tasks have click areas of about 40px.",
+  "verification": "Ledger 2a64f64d-6aab-4973-a4ce-8dfb3ab0c836. Focused companion tests passed (closedLauncher, motionTokens, myDay, dashboard, tasks, settings, Insights, Connect). Checked on screen in light and dark at 1440x900 and 720x600. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "Checkboxes and task names on My Day and in subtasks are easier to click."
+  ]
+}

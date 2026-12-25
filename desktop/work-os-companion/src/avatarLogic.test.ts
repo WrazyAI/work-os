@@ -527,7 +527,7 @@ describe("bubbleAction", () => {
   });
 
   it("offers the SOD planning shortcut only for the agenda prompt", () => {
-    expect(bubbleAction("agenda")).toEqual({ kind: "open_plan", label: "Set today's goal" });
+    expect(bubbleAction("agenda")).toEqual({ kind: "open_plan", label: "Set today's focus" });
   });
 });
 

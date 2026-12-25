@@ -1,0 +1,10 @@
+{
+  "id": "page-titles-follow-text-size",
+  "type": "fix",
+  "summary": "Page titles on My Day, Tasks, and Insights grow with the text size setting.",
+  "verification": "Ledger 2a64f64d-6aab-4973-a4ce-8dfb3ab0c836. Focused companion tests passed (closedLauncher, motionTokens, myDay, dashboard, tasks, settings, Insights, Connect). Checked on screen in light and dark at 1440x900 and 720x600. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "Page titles now follow your text size setting."
+  ]
+}

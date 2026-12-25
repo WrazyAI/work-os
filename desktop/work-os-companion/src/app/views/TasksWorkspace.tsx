@@ -151,14 +151,14 @@ export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpen
     ? unfiltered
     : filterWorkspaceTasks(unfiltered, currentDate, { query: taskSearch, from: filterFrom, to: filterTo });
   const hasFilters = taskSearch.trim().length > 0 || filterFrom.length > 0 || filterTo.length > 0;
-  const viewLabel = taskView === "today" ? "My day" : taskView === "unfinished" ? "Unfinished" : taskView === "overdue" ? "Overdue" : taskView === "completed" ? "Completed" : "All tasks";
+  const viewLabel = taskView === "today" ? "My Day" : taskView === "unfinished" ? "Unfinished" : taskView === "overdue" ? "Overdue" : taskView === "completed" ? "Completed" : "All tasks";
   // Every chip counts the exact parents its view will render, subtasks and
   // duplicates excluded, so a chip can never disagree with its own list.
   const serverCounts = backlog?.counts ?? null;
   // Null counts mean the server does not provide totals yet; chips fall back to
   // the loaded window and no pagination note is claimed.
   const chipCounts: Array<{ id: TaskView; label: string; count: number }> = [
-    { id: "today", label: "My day", count: dayTaskGroups(myDayTasks, currentDate, taskSort).reduce((sum, group) => sum + group.tasks.filter((task) => task.completed !== true).length, 0) },
+    { id: "today", label: "My Day", count: dayTaskGroups(myDayTasks, currentDate, taskSort).reduce((sum, group) => sum + group.tasks.filter((task) => task.completed !== true).length, 0) },
     { id: "unfinished", label: "Unfinished", count: taskView === "unfinished" ? pageCounts?.open ?? parentTasks(uniqueTasks(unfinishedTasks)).length : parentTasks(uniqueTasks(unfinishedFallback)).length },
     { id: "overdue", label: "Overdue", count: taskView === "overdue" ? pageCounts?.overdue ?? parentTasks(uniqueTasks(overdueHistory ?? [])).length : overdueCount },
     { id: "completed", label: "Completed", count: (taskView === "all" || taskView === "completed") && pageCounts ? pageCounts.completed : serverCounts?.completed ?? parentTasks(uniqueTasks(completedTasks)).length },
@@ -329,7 +329,7 @@ export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpen
         <OverflowPanText className="agenda-strip-focus-scroll" lineClassName="agenda-strip-text">{agendaText}</OverflowPanText>
         {(focusPlan.total > 0 || saveNote) && <div className="agenda-strip-meta">
           {focusPlan.total > 0 && <span className="paper-focus-progress"><span>{focusPlan.completed} of {focusPlan.total} planned task{focusPlan.total === 1 ? "" : "s"} done</span><i aria-hidden="true">{Array.from({ length: Math.min(focusPlan.total, 8) }, (_, index) => <b key={index} className={index < Math.round((focusPlan.completed / focusPlan.total) * Math.min(focusPlan.total, 8)) ? "is-on" : ""} />)}</i></span>}
-          {saveNote && <span className={`agenda-strip-save${saveState === "saving" ? "" : " is-problem"}`} role="status">{saveNote}{saveState === "saving" ? <FadeArc size={11} /> : <button type="button" className="goal-retry" title={saveState === "conflict" ? "Goal not saved — refresh the day, then retry." : "Goal not saved — click to retry."} aria-label="Retry saving the goal" onClick={() => onRetryGoalSave?.()}><RefreshCw size={11} /></button>}</span>}
+          {saveNote && <span className={`agenda-strip-save${saveState === "saving" ? "" : " is-problem"}`} role="status">{saveNote}{saveState === "saving" ? <FadeArc size={11} /> : <button type="button" className="goal-retry" title={saveState === "conflict" ? "Focus not saved — refresh the day, then retry." : "Focus not saved — click to retry."} aria-label="Retry saving today’s focus" onClick={() => onRetryGoalSave?.()}><RefreshCw size={11} /></button>}</span>}
         </div>}
       </div>
       {!historical && carryOver.length > 0 && <button type="button" className="agenda-strip-carry" aria-haspopup="dialog" onClick={() => onCarryOverOpen(true)}><span className="carry-long">{carryOver.length} unfinished from earlier days</span><span className="carry-short" aria-hidden="true">{carryOver.length} unfinished</span><ChevronRight size={14} aria-hidden="true" /></button>}

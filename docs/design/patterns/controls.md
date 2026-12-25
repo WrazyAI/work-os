@@ -23,6 +23,10 @@ visible hover/focus target.
 Button labels name the result: Add task, Clock in, Save focus, Review change,
 Archive task. Every icon-only button has a plain-language aria-label and title.
 
+A small control keeps its drawn size and grows its click area with a transparent
+`::after`, to about 40px, at every window size. Stop the area short of the next
+control so two never overlap.
+
 ## Inputs, search, and filters
 
 Inputs have persistent labels where the field is not self-evident, visible

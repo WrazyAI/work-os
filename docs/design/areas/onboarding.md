@@ -65,7 +65,9 @@ gets the description alone.
 
 The board, parts and Otto are moved by `stage.ts`. Answers never wait for them.
 Otto's corner is the app's own launcher (`LauncherFace`), never a redrawn copy, and
-`geometry.ts` holds its measured size and place. Change both together.
+`geometry.ts` holds its measured size and place. Change both together. In a small
+window the page's launcher is a 48px button while the scene still shows the full
+one; the page covers the whole card as it lands.
 Reduced motion places everything at once and fades to My Day.
 
 ## The plain screens
@@ -76,16 +78,14 @@ bar. Setup must never depend on an animation, so keep them complete. The rest of
 this guide describes them.
 
 The employee has not met the product yet, so first run is the one surface where
-the companion carries the experience instead of annotating it. Otto is on stage
-from the first frame to the last, and the panel beside him stays in the quiet
+the companion carries the experience instead of annotating it. After the connect
+sheet Otto is on stage to the last frame, and the panel beside him stays in the quiet
 product language: personality on the stage, discipline in the panel.
 
-- **The connect screen.** The stage's first frame, before any session exists:
-  one statement, Otto's line carrying the secure browser sign-in in his own
-  voice, and one `Connect workspace` action with a short `About a minute.`
-  note. The advanced server override stays a quiet disclosure in the bubble,
-  beside the action it changes, and the screen carries no journey rail; the
-  sign-in round-trip returns to the same world setup opens on.
+- **The connect screen.** One plain paper sheet with no animation, because it
+  appears when the animated scene could not: the Work OS mark, one statement,
+  any sign-in message, one `Connect workspace` action with a short note, and the
+  server override behind Advanced settings.
 - **The welcome.** A full-width stage holding one statement, Otto, and his
   spoken line, with one `Start setup` action and a short `Six short steps.`
   note. It appears only for a draft that has never been written

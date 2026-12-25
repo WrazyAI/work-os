@@ -55,6 +55,11 @@ approved Press treatment scoped under `.press-insights` in
 - Cobalt is focus: the strip holding today's focus. Its text wraps in full.
 - Warnings, errors, pending and unsaved states keep their shared treatments and
   stay at least 4.5:1 on the stationery.
+- Up next, Today's focus, This week, First moves, and the task queue are level-two
+  headings, so a screen reader can move between them. The queue's heading is
+  spoken only, because its tabs are the visible title.
+- Row checkboxes, task names, and View all tasks have about a 40px click area
+  around the same small drawing.
 - Use the splash's bundled face. Add no font request and no decorative motion.
 
 ## Pre-shift / not clocked in

@@ -102,7 +102,7 @@ describe("the settings finder", () => {
     await press(input, "Enter");
     expect($(".settings-finder")).not.toBeNull();
     await click($(".settings-finder-empty button"));
-    expect(results()).toHaveLength(11);
+    expect(results()).toHaveLength(10);
     expect(document.activeElement).toBe(input);
   });
 
@@ -145,7 +145,7 @@ describe("the settings finder", () => {
   it("lets an administrator search both scopes and names each result's scope", async () => {
     await act(async () => root.render(<AdminSettings />));
     await click($(".settings-find"));
-    expect(results()).toHaveLength(20);
+    expect(results()).toHaveLength(19);
     expect(Array.from(document.querySelectorAll(".settings-finder h3")).map((node) => node.textContent)).toEqual(["Personal", "Workspace"]);
     const input = await type("access");
     expect($('[data-settings-result="members"]')!.textContent).toContain("Workspace");
@@ -304,7 +304,7 @@ describe("moving between pages in a narrow window", () => {
 
   it("offers every employee page, no workspace page, and opens the chosen one", async () => {
     await act(async () => root.render(<EmployeeSettings />));
-    expect(options()).toHaveLength(11);
+    expect(options()).toHaveLength(10);
     expect(options()).not.toContain("members");
     await choose("voice");
     expect($("#settings-page-title")!.textContent).toBe("Voice");

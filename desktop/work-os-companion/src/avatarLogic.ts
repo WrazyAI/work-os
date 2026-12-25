@@ -67,7 +67,7 @@ export type BubbleActionKind = "open_eod" | "open_plan";/** The one direct actio
  * step for the two prompts with an obvious destination. */
 export function bubbleAction(kind: AvatarPromptKind): { kind: BubbleActionKind; label: string } | null {
   if (kind === "eod") return { kind: "open_eod", label: "Open EOD review" };
-  if (kind === "agenda") return { kind: "open_plan", label: "Set today's goal" };
+  if (kind === "agenda") return { kind: "open_plan", label: "Set today's focus" };
   return null;
 }
 

@@ -76,7 +76,6 @@ describe("personal settings", () => {
       "Getting started",
       "Theme",
       "Reading &amp; display",
-      "Daily routine",
       "Sync &amp; session",
       `What ${MASCOT.name} remembers`,
       "Suggestions waiting for review",
@@ -110,11 +109,11 @@ describe("personal settings", () => {
 
   it("keeps the record-dependent groups for accounts with a personal workday, and drops them without one", () => {
     const withRecord = render({ hasPersonalRecord: true });
-    for (const heading of ["Profile settings", "Daily routine", `What ${MASCOT.name} remembers`, "Suggestions waiting for review", "Personal setup"]) {
+    for (const heading of ["Profile settings", `What ${MASCOT.name} remembers`, "Suggestions waiting for review", "Personal setup"]) {
       expect(withRecord, heading).toContain(heading);
     }
     const withoutRecord = render({ hasPersonalRecord: false });
-    for (const heading of ["Profile settings", "Daily routine", `What ${MASCOT.name} remembers`, "Suggestions waiting for review", "Personal setup"]) {
+    for (const heading of ["Profile settings", `What ${MASCOT.name} remembers`, "Suggestions waiting for review", "Personal setup"]) {
       expect(withoutRecord, heading).not.toContain(heading);
     }
     // The device-level half never depends on the record.

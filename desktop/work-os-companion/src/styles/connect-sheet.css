@@ -1,0 +1,93 @@
+/* Sign-in when the first-run scene can't be drawn (docs/design/areas/onboarding.md):
+ * one paper sheet that needs no art, no scene and no movement to work. */
+.connect-page {
+  display: grid;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 24px;
+  place-items: center;
+  background: var(--connect-page);
+  color: var(--connect-ink);
+  font-family: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --connect-page: #f3f1e9;
+  --connect-paper: #fffdf6;
+  --connect-ink: #191b16;
+  --connect-muted: #5d6055;
+  --connect-rule: #191b1626;
+  --connect-focus: #344fe4;
+}
+:root[data-theme="dark"] .connect-page {
+  --connect-page: #232422;
+  --connect-paper: #2c2d2b;
+  --connect-ink: #f6f4ec;
+  --connect-muted: #bcbeaf;
+  --connect-rule: #f6f4ec2e;
+  --connect-focus: #99abff;
+}
+.window-chrome-content .connect-page { min-height: calc(100vh - var(--app-frame-top)); }
+
+.connect-sheet {
+  box-sizing: border-box;
+  width: min(440px, 100%);
+  padding: 30px 30px 24px;
+  border: 1px solid var(--connect-rule);
+  border-radius: 18px;
+  background: var(--connect-paper);
+}
+.connect-sheet-mark { display: block; width: 40px; height: 40px; border-radius: 10px; }
+.connect-sheet h1 { margin: 20px 0 0; font-size: 30px; font-weight: 720; letter-spacing: -.055em; line-height: 1.1; }
+.connect-sheet p { margin: 10px 0 0; color: var(--connect-muted); font-size: 14px; line-height: 1.55; }
+.connect-sheet .connect-sheet-notice {
+  padding: 10px 12px;
+  border: 1px solid var(--connect-rule);
+  border-radius: 10px;
+  color: var(--connect-ink);
+}
+.connect-sheet button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--connect-rule);
+  border-radius: 40px;
+  background: transparent;
+  color: var(--connect-ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.connect-sheet .connect-sheet-main {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 22px;
+  border-color: transparent;
+  background: var(--connect-ink);
+  color: var(--connect-paper);
+  font-size: 15px;
+}
+.connect-sheet button:disabled { cursor: default; opacity: .6; }
+.connect-sheet :is(button, input, summary):focus-visible { outline: 2px solid var(--connect-focus); outline-offset: 2px; }
+.connect-sheet .connect-sheet-note { font-size: 12.5px; text-align: center; }
+
+.connect-sheet details { margin-top: 18px; border-top: 1px solid var(--connect-rule); }
+.connect-sheet summary { display: flex; min-height: 40px; align-items: center; color: var(--connect-muted); font-size: 13px; cursor: pointer; }
+.connect-sheet summary::before { content: "+"; width: 16px; }
+.connect-sheet details[open] summary::before { content: "–"; }
+.connect-sheet label { display: block; margin: 4px 0 6px; font-size: 13px; font-weight: 600; }
+.connect-sheet-server { display: flex; gap: 8px; }
+.connect-sheet input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--connect-rule);
+  border-radius: 10px;
+  background: var(--connect-page);
+  color: var(--connect-ink);
+  font-family: inherit;
+  font-size: 13.5px;
+}

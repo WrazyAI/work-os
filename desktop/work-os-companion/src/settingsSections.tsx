@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Activity, AudioLines, BookOpen, Bot, Bug, CalendarDays, ChevronRight, Download, Info, KeyRound, Layers, Mic, Palette, Power, RefreshCw, RotateCcw, SlidersHorizontal, UserRound, Volume2 } from "lucide-react";
+import { Activity, AudioLines, BookOpen, Bot, Bug, ChevronRight, Download, Info, KeyRound, Layers, Mic, Palette, Power, RefreshCw, RotateCcw, SlidersHorizontal, UserRound, Volume2 } from "lucide-react";
 import { GUIDES_PAUSED } from "./guideState";
 import { SessionSettings } from "./SessionSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
@@ -15,7 +15,7 @@ import type { PersonalSettingsProps } from "./PersonalSettings";
 
 /** One page in the settings workspace. `blocks` are the existing settings
  * groups rendered inside that page, in order. */
-export type SettingsPageId = "profile" | "workday" | "session" | "general" | "appearance" | "voice" | "otto" | "guides" | "diagnostics" | "reset" | "about";
+export type SettingsPageId = "profile" | "session" | "general" | "appearance" | "voice" | "otto" | "guides" | "diagnostics" | "reset" | "about";
 export type SettingsBlockId = SettingsPageId | "recap" | "memory";
 
 export type SettingsNavPage<T extends string = string> = {
@@ -36,14 +36,8 @@ export const SETTINGS_PAGES: SettingsPageMeta[] = [
   {
     id: "profile", label: "Profile", group: "Account", icon: UserRound,
     description: "Identity, schedule, privacy, notifications, and your work profile.",
-    keywords: ["name", "photo", "email", "timezone", "language", "time format", "schedule", "working days", "breaks", "privacy", "notifications", "work profile"],
+    keywords: ["name", "photo", "email", "timezone", "language", "time format", "schedule", "workday", "working days", "attendance", "breaks", "privacy", "notifications", "check-ins", "check ins", "work profile"],
     requiresPersonalRecord: true, blocks: ["profile"],
-  },
-  {
-    id: "workday", label: "Workday", group: "Account", icon: CalendarDays,
-    description: "What Work OS records about your workday.",
-    keywords: ["check-ins", "check ins", "evidence", "attendance", "workday"],
-    requiresPersonalRecord: true, blocks: ["workday"],
   },
   {
     id: "session", label: "Session", group: "Account", icon: KeyRound,
@@ -103,7 +97,7 @@ export const SETTINGS_PAGES: SettingsPageMeta[] = [
 
 /** The flat order retained by the embedded administration settings page. */
 export const FLAT_SETTINGS_BLOCKS: SettingsBlockId[] = [
-  "profile", "general", "recap", "voice", "guides", "appearance", "workday", "session", "memory", "diagnostics", "reset",
+  "profile", "general", "recap", "voice", "guides", "appearance", "session", "memory", "diagnostics", "reset",
 ];
 
 export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & PersonalSettingsProps): ReactNode {
@@ -213,16 +207,6 @@ export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & 
         onTextSize={props.onTextSize}
         onMascotSize={props.onMascotSize}
       />;
-
-    case "workday":
-      if (!props.hasPersonalRecord) return null;
-      return <section className="settings-group" aria-labelledby="settings-workday-title">
-        <header className="settings-group-head"><h3 id="settings-workday-title">Daily routine</h3></header>
-        <section className="settings-panel">
-          <Setting title="Scheduled check-ins" detail="Check-ins appear with Otto when they're due. Snooze them from the floating companion."><span className="status-chip">Avatar</span></Setting>
-          <Setting title="Evidence" detail="Output evidence is temporarily hidden while the surface is being prepared."><span className="status-chip">Hidden</span></Setting>
-        </section>
-      </section>;
 
     case "session":
       return <SessionSettings

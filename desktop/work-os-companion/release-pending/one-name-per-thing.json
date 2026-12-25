@@ -1,0 +1,10 @@
+{
+  "id": "one-name-per-thing",
+  "type": "fix",
+  "summary": "Employee pages use one name for each thing: Today's focus, My Day, Due date, and Chat.",
+  "verification": "Ledger 2a64f64d-6aab-4973-a4ce-8dfb3ab0c836. Focused companion tests passed (closedLauncher, motionTokens, myDay, dashboard, tasks, settings, Insights, Connect). Checked on screen in light and dark at 1440x900 and 720x600. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "The app now uses one name for each thing, such as Today’s focus instead of goal, and Chat for Otto’s first tab."
+  ]
+}

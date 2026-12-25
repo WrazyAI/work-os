@@ -219,7 +219,6 @@ describe("operational visualizations", () => {
     expect(app).not.toContain("focus-dock-button");
     for (const label of ["Progress", "Completed work", "Blocker", "Priority change", "New task"]) expect(app).toContain(label);
     expect(app).toContain("mascot-hero");
-    expect(app).toContain("OnboardingStage");
     // The EOD confirmation keeps the page and plays the checked animation.
     expect(eodReviewView).toContain("EodSubmitReceipt");
     expect(submitReceipt).toContain("CheckedMoment");
@@ -694,9 +693,10 @@ describe("operational visualizations", () => {
       narrowIndex,
       conversationStyles.indexOf("@media (prefers-reduced-motion", narrowIndex),
     );
-    const closedRule = narrowBlock.slice(0, narrowBlock.indexOf(".progress-dock.open"));
-    expect(closedRule).toMatch(/width:\s*min\(328px,\s*calc\(100vw - 24px\)\)/);
-    expect(closedRule).not.toMatch(/width:\s*calc\(100vw - 24px\);/);
+    // Only the open sheet is sized here; the closed launcher is sized once, for
+    // every small window, and never by the viewport.
+    expect(narrowBlock).not.toMatch(/\.progress-dock\s*\{/);
+    expect(conversationStyles).toMatch(/\.progress-dock:not\(\.open\) \{ width: var\(--launcher-size\); \}/);
     // The open sheet is still the state that fills the narrow viewport.
     expect(narrowBlock).toMatch(/\.progress-dock\.open\s*\{[^}]*right:\s*10px;[^}]*left:\s*10px;[^}]*width:\s*auto;/s);
   });

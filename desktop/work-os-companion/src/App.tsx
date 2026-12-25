@@ -3355,7 +3355,7 @@ export default function App() {
     }
   };
 
-  // "Set today's goal" on the floating agenda bubble lands on the SOD planning
+  // "Set today's focus" on the floating agenda bubble lands on the SOD planning
   // modal, ready for the day's focus.
   useEffect(() => {
     if (!isTauri()) return;
@@ -3795,7 +3795,7 @@ export default function App() {
         if (response.queued) {
           if (planEditVersion.current === version) setPlanDirty(false);
           setPlanSaveState("offline");
-          notifications.info("Your goal is queued and will sync when the connection recovers.", "Saved offline");
+          notifications.info("Your focus is queued and will sync when the connection recovers.", "Saved offline");
           return;
         }
         setDay((current) => current ? { ...current, plan: response } : current);
@@ -3804,17 +3804,17 @@ export default function App() {
           setPlanItems([...response.items].sort((a, b) => a.rank - b.rank));
           setPlanDirty(false);
           setPlanSaveState("saved");
-          notifications.success("Your daily goal was saved.", "Goal updated");
+          notifications.success("Today’s focus was saved.", "Focus updated");
         }
       }).catch((value) => {
-        const message = errorMessage(value, "Your daily goal could not be saved.");
+        const message = errorMessage(value, "Today’s focus could not be saved.");
         if (/changed on another device/i.test(message)) {
           resyncPlanFromServer();
           notifications.info("Showing the saved plan from your workspace. Reopen the focus editor to change it.", "Plan refreshed");
           return;
         }
         setPlanSaveState("offline");
-        showError(message, message, "Goal not saved");
+        showError(message, message, "Focus not saved");
       });
     }, 700);
     return () => window.clearTimeout(timer);

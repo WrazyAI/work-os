@@ -2437,7 +2437,7 @@ export default function AvatarApp(): React.ReactElement {
     await toggleExpanded(false);
   }, [toggleExpanded, facts.shiftDate]);
 
-  // "Set today's goal" on the agenda bubble: hand the employee to the main
+  // "Set today's focus" on the agenda bubble: hand the employee to the main
   // window's SOD planning modal instead of making them type in the chat first.
   const openGoalPlan = useCallback(async (): Promise<void> => {
     const date = facts.shiftDate || new Date().toISOString().slice(0, 10);
@@ -3303,7 +3303,7 @@ export default function AvatarApp(): React.ReactElement {
       : !recapDismissed && !facts.holiday && (pendingRecap || pendingUnapprovedRecaps > 0)
         ? { copy: pendingRecap ? "Your latest recap is ready." : "You have recaps to review.", open: () => openFocusInApp({ unapprovedRecaps: true }), dismiss: () => dismissPromptFor("recap", recapDismissalToken) }
         : contextualPrompt.kind === "agenda" && !promptDismissed
-          ? { copy: "Your day still needs a goal.", open: openGoalPlan, dismiss: dismissCurrentPrompt }
+          ? { copy: "Your day still needs a focus.", open: openGoalPlan, dismiss: dismissCurrentPrompt }
           : null
     : null;
   const openEmployeeReminder = () => {
@@ -3897,7 +3897,7 @@ export default function AvatarApp(): React.ReactElement {
             />}
             {attentionDue && !promptDismissed && <section className={`avatar-context ${contextualPrompt.kind}`} aria-label={activityPreparing ? "Reviewing your last hour" : contextualPrompt.heading}><strong>{activityPreparing ? "Reviewing your last hour…" : contextualPrompt.heading}</strong><small>{activityPreparing ? "Otto is analyzing your recent Worktivity frames to summarize the interval." : contextualPrompt.body}</small>{!activityPreparing && (contextualPrompt.action === "open_eod" || contextualPrompt.kind === "agenda") && <AvatarReminderActions onDismiss={dismissibleKind ? dismissCurrentPrompt : undefined}>
               {contextualPrompt.action === "open_eod" && <button type="button" className="avatar-prompt-action" onClick={() => void openEodReview()}>Open EOD review</button>}
-              {contextualPrompt.kind === "agenda" && <button type="button" className="avatar-prompt-action" onClick={() => void openGoalPlan()}>Set today’s goal</button>}
+              {contextualPrompt.kind === "agenda" && <button type="button" className="avatar-prompt-action" onClick={() => void openGoalPlan()}>Set today’s focus</button>}
             </AvatarReminderActions>}</section>}
           {avatarTab === "tasks" ? (<>
             <TaskSelectionCard
@@ -4082,8 +4082,8 @@ export default function AvatarApp(): React.ReactElement {
               value={input}
               onChange={setInput}
               onSend={() => void (composerTarget === "agenda" ? submitAgenda() : sendAvatarUpdate())}
-              placeholder={recapEditMode && activityPrompt ? "Correct or add to your recap…" : agendaReview ? "Answer the follow-up questions above…" : agendaDue ? "Describe your goal for today…" : activityPrompt ? "Add context to the recap above…" : contextualPrompt.kind === "check_in" && !missed ? "Record what changed since your last update…" : "Share an update or instruct the assistant…"}
-              ariaLabel={composerTarget === "recap" ? "Correct or add to this recap" : agendaDue ? "Describe your goal for today" : "Share an update or instruct the assistant"}
+              placeholder={recapEditMode && activityPrompt ? "Correct or add to your recap…" : agendaReview ? "Answer the follow-up questions above…" : agendaDue ? "Describe today’s focus…" : activityPrompt ? "Add context to the recap above…" : contextualPrompt.kind === "check_in" && !missed ? "Record what changed since your last update…" : "Share an update or add a task…"}
+              ariaLabel={composerTarget === "recap" ? "Correct or add to this recap" : agendaDue ? "Describe today’s focus" : "Share an update or add a task"}
               canSend={!!input.trim() && !thinking && !filing && !agendaReview}
               busy={thinking || filing}
               autoFocus

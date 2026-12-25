@@ -128,6 +128,14 @@ describe("ProgressComposer simplified chrome", () => {
     }
   });
 
+  it("calls Otto's first tab Chat on and off shift, as every other window does", () => {
+    for (const mode of ["progress", "agenda"] as const) {
+      const markup = renderToStaticMarkup(createElement(ProgressComposer, { ...base, mode }));
+      const tabs = [...markup.matchAll(/role="tab"[^>]*>(.*?)<\/button>/gs)].map(([, inner]) => inner!.replace(/<[^>]*>/g, ""));
+      expect(tabs).toEqual(["Chat", "Recaps"]);
+    }
+  });
+
   it("renders a compact launcher instead of mounting the full composer when closed", () => {
     const markup = renderToStaticMarkup(createElement(ProgressComposer, { ...base, open: false }));
     expect(markup).toContain("data-conversation-launcher");
@@ -185,10 +193,10 @@ describe("ProgressComposer focus panel goal card", () => {
     onClassify: noop, onApplyGoal: noop,
   };
 
-  it("shows the editor with an explicit Apply goal when no goal is set", () => {
+  it("shows the editor with an explicit Apply focus when no goal is set", () => {
     const markup = renderToStaticMarkup(createElement(ProgressComposer, { ...focusBase }));
     expect(markup).toContain("daily-focus-input");
-    expect(markup).toContain("Apply goal");
+    expect(markup).toContain("Apply focus");
     expect(markup).not.toContain("goal-card");
     expect(markup).not.toContain(">Apply<");
     // The empty "Optional context · Saved" line no longer sits above Today's focus.
@@ -271,7 +279,7 @@ describe("ProgressComposer focus panel goal card", () => {
     expect(markup).toContain("Edit today’s focus");
     expect(markup).toContain("Ship the focus card.");
     expect(markup).not.toContain("daily-focus-input");
-    expect(markup).not.toContain("Apply goal");
+    expect(markup).not.toContain("Apply focus");
   });
 
   it("keeps the Focus panel in the shared scroll region so the goal and activity scroll under the edge fade", () => {
@@ -286,7 +294,7 @@ describe("ProgressComposer focus panel goal card", () => {
     const empty = renderToStaticMarkup(createElement(ProgressComposer, { ...focusBase, goalSuggestion: suggestion }));
     expect(empty).toContain("Suggested from today’s tasks");
     expect(empty).toContain("Use suggestion");
-    expect(empty).toContain("Apply goal");
+    expect(empty).toContain("Apply focus");
     const set = renderToStaticMarkup(createElement(ProgressComposer, { ...focusBase, goal: "Ship the focus card.", goalSuggestion: suggestion }));
     expect(set).not.toContain("Suggested from today’s tasks");
   });
@@ -298,7 +306,7 @@ describe("ProgressComposer focus panel goal card", () => {
       saveState: "offline" as const,
       onRetryGoalSave: noop,
     }));
-    expect(markup).toContain("Retry saving the goal");
+    expect(markup).toContain("Retry saving today’s focus");
     expect(markup).toContain("Queued offline");
   });
 

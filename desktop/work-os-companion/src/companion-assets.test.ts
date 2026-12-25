@@ -26,10 +26,9 @@ describe("companion artwork", () => {
     expect(stageCss).toMatch(/\.mascot-stage-art\s*\{/);
     const app = readMainAppSource();
     expect(app).toContain('from "./MascotPet"');
-    // The connect screen is the first-run stage's first frame, so its mascot is
-    // the stage's figure — one art path, not a second hero that could drift.
-    expect(app).toMatch(/import \{ OnboardingStage \} from "(?:\.\/|\.\.\/\.\.\/)OnboardingStage"/);
-    expect(app).toContain('pose="waiting"');
+    // The fallback setup form still draws Otto through the stage; the fallback
+    // sign-in is a plain sheet with no figure (ConnectScreen.render.test.ts).
+    expect(readFileSync(resolve(root, "src/Onboarding.tsx"), "utf8")).toContain('from "./OnboardingStage"');
     expect(app).not.toContain("mascot-connect");
     expect(app).not.toContain("work-os-task-stack");
   });
@@ -418,7 +417,7 @@ describe("floating companion integration", () => {
     expect(app).toContain("setConnectNotice(sessionNotice(stored.reason))");
     expect(app).toContain('listen("work-os://desktop-session-rejected"');
     expect(app).toContain('notice={connectNotice}');
-    expect(app).toContain("otto-bubble-notice");
+    expect(app).toContain("connect-sheet-notice");
     const preview = readFileSync(resolve(root, "src/LoadingPreview.tsx"), "utf8");
     expect(preview).toContain("connect-signed-out");
   });

@@ -229,9 +229,9 @@ assert.match(app, /<TaskFocusDetails/);
 assert.match(read("src/TaskFocusDetails.tsx"), /task-agenda-strip/);
 assert.match(app, /formatWorkOsDate\(task\.due_date\)/);
 assert.match(app, /Suggested from your tasks/);
-assert.match(app, /What is the goal for today\?/);
+assert.match(app, /What is today’s focus\?/);
 assert.match(app, /goal-card-edit/);
-assert.match(app, /Apply goal/);
+assert.match(app, /Apply focus/);
 assert.match(app, /seedInput=\{planningSeed/);
 assert.match(read("src/PlanningSession.tsx"), /seedInput\?: string/);
 assert.doesNotMatch(app, /onGoal=\{/, "the Focus editor commits on Apply, never per keystroke");
@@ -258,7 +258,7 @@ assert.match(app, /onOpenGoal/);
 assert.match(app, /onEditFocus/);
 assert.match(app, /Queued offline/);
 // The composer row keeps only the add menu, the field, and the send/record
-// control; the day's goal lives in the Focus tab, never as a third control.
+// control; today’s focus has its own editor, never a third control.
 assert.doesNotMatch(app, /focus-dock-button/);
 assert.match(app, /Review unfinished work/);
 assert.match(app, /function TaskLifecycleMenu/);

@@ -24,6 +24,18 @@ function baseActions() {
 }
 
 describe("dashboard surfaces", () => {
+  it("names its sections with headings a screen reader can step through", () => {
+    const now = Date.parse("2026-08-26T16:00:00Z");
+    const live = { ...attendance, state: "active" as const, status: "working" as const, clockedInAt: shift.startsAt };
+    const model = buildWorkdayDashboardModel({ active: true, paused: false, currentDate: "2026-08-26", shift, attendance: live, pulse: shiftPulse(null, shift, new Date(now), false, live), tasks: [task], carryover: [], focus: "First move", focusSource: "Suggested by Otto" }, now);
+    const upNext = { status: "ready", task, source: "pin", reason: "", canPin: () => true, pin: noop, unpin: noop, dismiss: noop, retry: noop } as never;
+    const props = { ...baseActions(), upNext, model, tasks: [task], currentDate: "2026-08-26" };
+    const headings = (markup: string) => [...markup.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map(([, inner]) => inner!.replace(/<[^>]*>/g, "").trim());
+    const active = headings(renderToStaticMarkup(createElement(ActiveWorkdayDashboard, { ...props, previousTasks: [], otherTasks: [] })));
+    expect(active).toEqual(expect.arrayContaining(["Today’s focus", "Up next", "Workday tasks"]));
+    const off = headings(renderToStaticMarkup(createElement(OffShiftDashboard, props)));
+    expect(off).toEqual(expect.arrayContaining(["Today’s focus", "Up next", "First moves"]));
+  });
   it("keeps observation and check-in details behind small help controls", () => {
     const now = Date.parse("2026-08-26T16:00:00Z");
     const live = { ...attendance, state: "active" as const, status: "working" as const, clockedInAt: shift.startsAt };

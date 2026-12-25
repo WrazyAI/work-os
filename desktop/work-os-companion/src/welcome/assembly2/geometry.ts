@@ -27,7 +27,8 @@ export function layout(width: number, height: number, onShift: boolean) {
   const top = Math.round(52 + head), mainX = RAIL.w + edge, rightW = Math.round(Math.min(width * 0.25, 316));
   const rightX = width - edge - rightW, mainW = rightX - Math.round(Math.min(width * 0.023, 36)) - mainX;
   const focus = { x: rightX, y: top + across(width, onShift ? [[1000, 229], [1200, 232], [1440, 237], [1600, 238]] : [[919, 337], [920, 319], [1029, 319], [1030, 300], [1169, 302], [1170, 284], [1280, 286], [1440, 289], [1600, 291]]), w: rightW, h: across(width, [[1200, 178], [1280, 174], [1366, 174], [1440, 190], [1600, 193]]) };
-  const corner = width > 1024 ? 24 : 12;
+  // --launcher-inset, and the window sizes that change it, in chat/conversation.css.
+  const corner = width < 900 || height < 760 ? 12 : 24;
   return {
     width, height, top, mainX, mainW, rightX, rightW, focus, onShift, rail: height <= 785 ? TIGHT : ROOMY,
     title: { x: mainX, y: 26 + (head - line) * 0.4, size: type },

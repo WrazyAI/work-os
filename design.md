@@ -71,6 +71,7 @@ own [record and access contract](docs/design/admin/evidence.md).
 | Provenance, loading/error/queued states, dates, pagination | [Data and state](docs/design/patterns/data-and-state.md) |
 | Layout, breakpoints, density, overlays, zoom | [Responsive matrix](docs/design/patterns/responsive.md) |
 | Animation, transitions, automatic playback | [Motion](docs/design/patterns/motion.md) |
+| Names of pages, tabs, counts, fields, and actions | [Wording](docs/design/patterns/wording.md) |
 | Shared components, state ownership, subscriptions, budgets | [Implementation seams](docs/design/implementation.md) |
 
 ## Keep the guides coherent

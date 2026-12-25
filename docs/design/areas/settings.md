@@ -72,7 +72,7 @@ sidebars — and **Back to app** returns to the previous workspace. Top to
 bottom the index holds the Wrazy mark and title, the finder, the scope switch
 for administrators, the grouped destinations, and the signed-in account.
 
-- **Personal** holds Account (Profile, Workday, Session, and administration's
+- **Personal** holds Account (Profile, Session, and administration's
   Recap follows), App (General, Appearance, Voice, Otto memory, Page guides,
   About), and Data & privacy (Diagnostics, Reset).
 - **Workspace** holds Workspace (Workspace status, Features, Insights
@@ -80,7 +80,10 @@ for administrators, the grouped destinations, and the signed-in account.
 - Only administrators see the Personal/Workspace switch. It returns to the
   page last open in each scope. Employees are never offered a workspace page,
   including as a search result. An administrator without an employee record
-  is not offered Profile, Workday, Otto memory, or Reset.
+  is not offered Profile, Otto memory, or Reset.
+- There is no Workday page: it had nothing to change. Attendance is on My Day,
+  scheduled hours are in Profile, and Profile's Desktop check-ins line says where
+  check-ins come from. Searching for workday or attendance finds Profile.
 - Otto memory carries the pending-review count; it is part of the row's
   accessible name and disappears at zero.
 - The current row is lime and stays lime while hovered. Arrow keys, Home, and

@@ -22,6 +22,25 @@ Motion explains a state change:
 - Progress interpolation: 300–420ms.
 - Row completion exit: short and layout-true.
 
+## Tokens
+
+`styles/tokens-base.css` holds the companion's shared curves and durations. Use
+them instead of typing a curve or a time again:
+
+| Token | Value | For |
+|---|---|---|
+| `--motion-ease-out` | `cubic-bezier(.2,.8,.2,1)` | Anything arriving, leaving, or settling |
+| `--motion-ease-in-out` | `cubic-bezier(.4,0,.2,1)` | Something moving between two places on screen |
+| `--motion-fast` | 120ms | Hover, focus, small popovers closing |
+| `--motion-base` | 180ms | Buttons, rows, popovers opening |
+| `--motion-slow` | 240ms | Drawers and sheets opening |
+| `--motion-exit` | 160ms | Drawers, dialogs, and sheets closing |
+
+Everything that closes uses `--motion-ease-out` and takes 120–160ms, so it
+starts to leave the moment it is dismissed. Never play an entrance backwards as
+an exit: its curve reverses too and the start feels stuck. The rail uses the
+same curve and does not overshoot.
+
 Use small transforms only: a 1px hover lift, 4–9px entry translation, or
 approximately .985 press scale. No ambient loops, bouncing, overshoot, or
 theatrical dashboard animation.

@@ -84,13 +84,19 @@ function renderContent({ active = "general" as SettingsPageId, overrides = {} as
 }
 
 describe("settings sidebar takeover", () => {
+  it("offers no page without a control: Workday is gone and check-ins sit with notifications", () => {
+    expect(SETTINGS_PAGES.map((page) => page.id)).not.toContain("workday");
+    const profile = SETTINGS_PAGES.find((page) => page.id === "profile")!;
+    expect(profile.keywords).toEqual(expect.arrayContaining(["workday", "check-ins"]));
+  });
+
   it("renders the settings rail with Back to app, search, profile, and every category", () => {
     const markup = renderSidebar();
     expect(markup).toContain("Back to app");
     expect(markup).toContain("Find a setting");
     expect(markup).toContain('aria-haspopup="dialog"');
     expect(markup).toContain("David Yeeboah");
-    for (const label of ["Profile", "Workday", "Session", "General", "Appearance", "Voice", "Otto memory", "Page guides", "Diagnostics", "Reset", "About"]) {
+    for (const label of ["Profile", "Session", "General", "Appearance", "Voice", "Otto memory", "Page guides", "Diagnostics", "Reset", "About"]) {
       expect(markup).toContain(`>${label}<`);
     }
     expect(markup).toContain('aria-current="page"');
@@ -100,7 +106,6 @@ describe("settings sidebar takeover", () => {
   it("hides record-dependent pages when the account has no personal workday", () => {
     const markup = renderSidebar({ hasPersonalRecord: false });
     expect(markup).not.toContain('data-settings-nav="profile"');
-    expect(markup).not.toContain('data-settings-nav="workday"');
     expect(markup).not.toContain('data-settings-nav="otto"');
     expect(markup).not.toContain('data-settings-nav="reset"');
     for (const id of ["session", "general", "appearance", "voice", "guides", "diagnostics", "about"]) {

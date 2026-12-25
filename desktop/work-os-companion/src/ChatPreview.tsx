@@ -718,8 +718,8 @@ function AvatarSection({ standalone = false }: { standalone?: boolean }) {
               setEntries((current) => [...current, { id: `preview-${current.length}`, text }]);
               setInput("");
             }}
-            placeholder="Share an update or instruct the assistant…"
-            ariaLabel="Share an update or instruct the assistant"
+            placeholder="Share an update or add a task…"
+            ariaLabel="Share an update or add a task"
             canSend={!!input.trim()}
             commands={workOsChatCommands({ eod: () => undefined }).map((command) =>
               command.key === "focus" ? { ...command, insert: "Focus: " } : command,

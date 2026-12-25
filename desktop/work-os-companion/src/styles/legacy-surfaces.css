@@ -107,7 +107,7 @@ summary {
   padding-top: 3px;
   border-top: 1px solid var(--line);
   border-radius: 0 0 7px 7px;
-}.task-modal-backdrop { animation-duration: 0.22s; }.task-modal-backdrop.is-closing { animation: modalFade 0.18s ease reverse both; }.task-modal-backdrop.is-closing .task-modal { animation: modalRise 0.18s ease reverse both; }@media (prefers-reduced-motion: reduce) {
+}.task-modal-backdrop { animation-duration: 0.22s; }.task-modal-backdrop.is-closing { animation: modal-fade-out var(--motion-exit) var(--motion-ease-out) both; }.task-modal-backdrop.is-closing .task-modal { animation: modal-rise-out var(--motion-exit) var(--motion-ease-out) both; }@media (prefers-reduced-motion: reduce) {
   .task-modal-backdrop,
   .task-modal,
   .task-modal-backdrop.is-closing,
@@ -1955,7 +1955,9 @@ summary {
   padding: 0 15px;
 }.delete-confirmation .confirm-delete {
   border-color: #bd5c4c;
-}@keyframes modalFade {
+}@keyframes modal-fade-out { to { opacity: 0; } }
+@keyframes modal-rise-out { to { opacity: 0; transform: translateY(10px) scale(0.985); } }
+@keyframes modalFade {
   from {
     opacity: 0;
   }
@@ -2682,7 +2684,7 @@ body.modal-open {
     "screen head"
     "screen steps"
     "screen foot";
-  animation: guideModalIn 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: guideModalIn 0.34s var(--motion-ease-out) both;
 }/*
  * The tour carries the page rail, so it has one more row. It is also allowed a
  * taller cap: the rail is content, not chrome, and truncating a page name to
@@ -2754,7 +2756,7 @@ body.modal-open {
   overflow: hidden;
   background: #0d120d;
   box-shadow: 0 2px 0 rgba(250, 250, 246, 0.07), 0 26px 60px rgba(0, 0, 0, 0.46);
-  animation: guidePlateIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s both;
+  animation: guidePlateIn 0.6s var(--motion-ease-out) 0.08s both;
 }.guide-screen-plate .guide-film {
   border: 0;
   border-radius: 0;
@@ -2780,7 +2782,7 @@ body.modal-open {
   padding: 24px 26px 18px 30px;
   border-bottom: 0;
   background: transparent;
-  animation: guideCopyIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s both;
+  animation: guideCopyIn 0.42s var(--motion-ease-out) 0.05s both;
 }.task-modal.guide-modal > header.guide-head h2 {
   max-width: 380px;
   font-size: 25px;
@@ -2922,7 +2924,7 @@ body.modal-open {
   gap: 6px;
 }.guide-step {
   min-width: 0;
-  animation: guideStepIn 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: guideStepIn 0.38s var(--motion-ease-out) both;
 }.guide-step:nth-child(1) { animation-delay: 0.1s; }.guide-step:nth-child(2) { animation-delay: 0.16s; }.guide-step:nth-child(3) { animation-delay: 0.22s; }.guide-step:nth-child(n + 4) { animation-delay: 0.27s; }.guide-step-control {
   position: relative;
   width: 100%;
@@ -2999,7 +3001,7 @@ body.modal-open {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  animation: guideCopyIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s both;
+  animation: guideCopyIn 0.42s var(--motion-ease-out) 0.12s both;
 }.guide-tour-rail button {
   display: inline-flex;
   align-items: center;
@@ -3073,7 +3075,7 @@ body.modal-open {
   justify-content: space-between;
   padding: 15px 26px 19px 30px;
   border-top: 1px solid var(--line);
-  animation: guideCopyIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) 0.24s both;
+  animation: guideCopyIn 0.42s var(--motion-ease-out) 0.24s both;
 }.task-modal.guide-modal > footer.guide-modal-footer .primary {
   min-height: 40px;
 }.task-modal.guide-modal > footer.guide-modal-footer .guide-quiet-action {

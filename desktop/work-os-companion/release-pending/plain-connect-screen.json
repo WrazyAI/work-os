@@ -1,0 +1,10 @@
+{
+  "id": "plain-connect-screen",
+  "type": "fix",
+  "summary": "The backup Connect screen is a plain, still sheet with one button.",
+  "verification": "Ledger 2a64f64d-6aab-4973-a4ce-8dfb3ab0c836. Focused companion tests passed (closedLauncher, motionTokens, myDay, dashboard, tasks, settings, Insights, Connect). Checked on screen in light and dark at 1440x900 and 720x600. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "If the welcome animation can’t run, you now get a simple Connect screen with one button."
+  ]
+}

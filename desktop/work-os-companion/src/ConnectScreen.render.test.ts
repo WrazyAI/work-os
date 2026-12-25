@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -15,24 +18,20 @@ function screen(overrides: Partial<Parameters<typeof ConnectScreen>[0]> = {}) {
 }
 
 describe("connect screen", () => {
-  it("is the first-run stage's first frame, not a separate landing page", () => {
+  it("is one plain paper sheet with one action and nothing that moves", () => {
     const markup = screen();
-    expect(markup).toContain('class="guided-onboarding"');
-    expect(markup).toContain('data-stage="welcome"');
-    expect(markup).toContain('class="onboarding-story"');
-    expect(markup).toContain("story-brand");
-    // The stage carries the statement; Otto carries the reasoning.
-    expect(markup).toContain("Desktop companion");
-    expect(markup).toContain("Connect your workspace.");
-    expect(markup).toContain("Otto: I’m Otto. First, let me get you in");
-    // One action and a short note, exactly like the welcome that follows it.
+    expect(markup).toContain('class="connect-sheet"');
+    expect(markup).toContain("<h1>Connect your workspace</h1>");
     expect(markup).toContain("Connect workspace");
     expect(markup).toContain("About a minute.");
-    // The old landing-page furniture is gone.
-    expect(markup).not.toContain("connect-steps");
-    expect(markup).not.toContain("Authorize");
-    expect(markup).not.toContain("connect-art");
-    expect(markup).not.toContain("A calmer way to begin");
+    // This is the fallback for a scene that failed, so it can't depend on one.
+    for (const old of ["guided-onboarding", "onboarding-story", "mascot-stage", "otto-bubble"]) expect(markup).not.toContain(old);
+    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "styles/connect-sheet.css"), "utf8");
+    expect(css).not.toMatch(/animation|@keyframes/);
+  });
+
+  it("says why this device was signed out", () => {
+    expect(screen({ notice: "Your session ended." })).toMatch(/role="status">Your session ended\.</);
   });
 
   it("keeps the connect state honest in the one action", () => {
@@ -51,16 +50,10 @@ describe("connect screen", () => {
     expect(markup).not.toContain("About a minute.");
   });
 
-  it("keeps the advanced server override reachable from the bubble", () => {
+  it("keeps the advanced server override reachable from the sheet", () => {
     const markup = screen();
     expect(markup).toContain("Advanced settings");
     expect(markup).toContain('id="workspace-server-url"');
     expect(markup).toContain("Save</button>");
-  });
-
-  it("renders Otto in the disconnected pose — no workspace exists yet", () => {
-    const markup = screen();
-    expect(markup).toContain("mascot-stage");
-    expect(markup).toContain('data-workday="disconnected"');
   });
 });

@@ -634,7 +634,7 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
         <div className="profile-schedule-note">Flexible arrangements and changes to them are proposals for administrator review.</div>
         <WorkArrangementFields value={form.schedule} onChange={(next) => updateSchedule(next)} disabled={busy || saving} authoritativeBreaks={data.breakPolicy.worktivityAuthoritative} TimeInput={TimeField} />
       </div>
-      <div className="profile-preference-row"><div><strong>Desktop check-ins</strong><small>Show scheduled check-ins from the desktop companion.</small></div><SettingsSwitch label="Desktop check-ins" checked={form.desktopEnabled} onChange={(value) => patchForm({ desktopEnabled: value })} /></div>
+      <div className="profile-preference-row"><div><strong>Desktop check-ins</strong><small>Show scheduled check-ins from the desktop companion. Snooze one from Otto when it’s due.</small></div><SettingsSwitch label="Desktop check-ins" checked={form.desktopEnabled} onChange={(value) => patchForm({ desktopEnabled: value })} /></div>
     </Section>
 
     <Section id="privacy" active={visibleSection} title="Privacy" description="Keep sensitive apps and domains outside activity context.">

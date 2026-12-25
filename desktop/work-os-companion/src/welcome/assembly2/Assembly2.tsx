@@ -157,7 +157,9 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
     setEnding("raise");
     const box = (query: string): Rect | null => behind.box(query);
     const band = box(".workday-band"), focus = box(".day-focus-strip"), corner = box(".conversation-launcher"), head = markAt(behind), next = box(".up-next");
-    const zones = { you: box(".mast-actions") ?? hole(rects, "you"), work: next ? { ...next, h: next.h + 160 } : hole(rects, "work"), week: band && focus ? { ...band, h: focus.y + focus.h - band.y } : hole(rects, "week"), privacy: corner ?? hole(rects, "privacy") };
+    const zones = { you: box(".mast-actions") ?? hole(rects, "you"), work: next ? { ...next, h: next.h + 160 } : hole(rects, "work"), week: band && focus ? { ...band, h: focus.y + focus.h - band.y } : hole(rects, "week"), privacy: hole(rects, "privacy") };
+    // Otto's corner keeps the size of the card it replaces: in a small window the
+    // launcher under it is only a 48px button, and the card must not show around it.
     // The board is the page only when both were laid out at this window's size.
     const match = Boolean(band && focus && corner) && rects.width === w && rects.height === h;
     seat(false);

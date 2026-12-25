@@ -597,28 +597,6 @@ export default function SettingsPaper() {
             ))}
           </div>,
         );
-      case "workday":
-        return section(
-          "Daily routine",
-          row(
-            "Scheduled check-ins",
-            "Otto shows a prompt when a check-in is due.",
-            get("Desktop check-ins", "on") === "on" ? "On" : "Off",
-          ),
-          row(
-            "Work schedule",
-            "Check-ins and expected workdays.",
-            action("Edit schedule", () => {
-              tab("Schedule");
-              go("profile");
-            }),
-          ),
-          row(
-            "Evidence",
-            "Output records are hidden in this sample.",
-            "Hidden",
-          ),
-        );
       case "session":
         return section(
           "Account access",
