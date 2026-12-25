@@ -140,7 +140,8 @@ function overview(): AdminOverview {
     generatedAt: `${DATES[DATES.length - 1]}T09:42:00.000Z`,
     counts: {
       people: PEOPLE.length,
-      onShift: 4,
+      // The server counts a paused person here too.
+      onShift: 5,
       paused: 1,
       offShift: 2,
       unknown: 1,

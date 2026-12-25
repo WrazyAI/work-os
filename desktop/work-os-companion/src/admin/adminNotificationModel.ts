@@ -1,4 +1,5 @@
 import { relativeTime, statusLabel } from "./data";
+import { onShiftNow } from "./dispatchModel";
 import type { AdminOverview, AdminSection, AdminSectionFocus } from "./types";
 
 /** A decision the administrator can resolve from the notifications panel. The
@@ -159,14 +160,15 @@ export function adminSidebarCounts(overview: AdminOverview | null | undefined) {
   };
 }
 
-/** The quiet pulse line: four live measures, never a row of KPI cards. */
+/** The quiet pulse line: a few live measures, never a row of KPI cards. */
 export function adminNotificationPulse(overview: AdminOverview | null | undefined): AdminNotificationPulse[] {
   if (!overview) return [];
   return [
-    { value: overview.counts.onShift, label: "on shift" },
+    { value: onShiftNow(overview.counts), label: "on shift" },
+    ...(overview.counts.paused ? [{ value: overview.counts.paused, label: "paused" }] : []),
     { value: overview.counts.recapsToday, label: "recaps" },
-    { value: overview.counts.tasksCompletedToday, label: "completed tasks" },
-    { value: overview.counts.evidenceToday, label: "evidence" },
+    { value: overview.counts.tasksCompletedToday, label: "tasks completed" },
+    { value: overview.counts.evidenceToday, label: "evidence records" },
   ];
 }
 

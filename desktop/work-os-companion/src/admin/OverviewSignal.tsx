@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, Minus, Users } from "lucide-react";
 import { StackedTimeBars } from "./charts";
 import { attendanceLabel, attendanceTone, formatMinutes, relativeTime, shortDate } from "./data";
+import { onShiftNow } from "./dispatchModel";
 import { AdminButton, Avatar, Pill } from "./ui";
 import { Skeleton } from "../LoadingUi";
 import type { AdminOverview, AdminSection, AdminSectionFocus } from "./types";
@@ -182,7 +183,7 @@ function buildOverviewModel(data: AdminOverview): Model {
   }
 
   const deckParts = [
-    `${counts.onShift} of ${counts.people} ${counts.people === 1 ? "teammate" : "teammates"} ${isAre(counts.onShift)} on shift.`,
+    `${onShiftNow(counts)} of ${counts.people} ${counts.people === 1 ? "teammate" : "teammates"} ${isAre(onShiftNow(counts))} on shift${counts.paused ? `, ${counts.paused} paused` : ""}.`,
     `${plural(counts.tasksCompletedToday, "task")} completed today, with ${plural(counts.evidenceToday, "evidence item")} recorded.`,
   ];
   if (oldestReview) {
@@ -392,7 +393,7 @@ function TrendBars({ days, metric, metricLabel, refs = [], caption, height = 168
 
 function CoverageBar({ counts }: { counts: AdminOverview["counts"] }) {
   const segments = [
-    { label: "On shift", value: counts.onShift, className: "is-active" },
+    { label: "On shift", value: onShiftNow(counts), className: "is-active" },
     { label: "Paused", value: counts.paused, className: "is-paused" },
     { label: "Off shift", value: counts.offShift, className: "is-off" },
     { label: "Not observed", value: counts.unknown, className: "is-unknown" },
@@ -652,7 +653,7 @@ function SignalBoard({ header, secondary, model, attention, readiness, onOpenSec
           <div className="ovp-module-head">
             <div>
               <h3 id="ovp-signal-now-title">Right now</h3>
-              <p>{counts.onShift} on shift of {counts.people}, {counts.paused} paused.</p>
+              <p>{onShiftNow(counts)} on shift, {counts.paused} paused, of {counts.people}.</p>
             </div>
             <button type="button" className="ovp-icon-action" onClick={() => onOpenSection("people")} aria-label="Open People">
               <Users size={15} aria-hidden />

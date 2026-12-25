@@ -56,6 +56,14 @@ function Presence({ status }: { status?: Status }) {
   return <span className="pi-presence" data-state={state}>{attendanceLabel(state)}{status?.attendance.freshness === "stale" ? " · Stale" : ""}</span>;
 }
 
+/** The card title steps down for a long name and for a long single word, so a
+ * surname keeps to one line instead of breaking in the middle. */
+export function nameLength(name: string): "medium" | "long" | undefined {
+  const word = Math.max(0, ...name.trim().split(/[\s-]+/).map((part) => part.length));
+  if (name.length > 22 || word > 14) return "long";
+  return name.length > 18 || word > 9 ? "medium" : undefined;
+}
+
 function scheduleText(status?: Status) {
   const shift = status?.schedule;
   if (!shift) return "No schedule";
@@ -130,7 +138,6 @@ export default function PeopleIndex({ roster, statusById, initialPersonId, memor
   const person = rows[current];
   const status = person ? statusById.get(person.id) : undefined;
   const paper = person ? paperIndex.get(person.id) ?? 0 : 0;
-  const nameLength = !person || person.display_name.length <= 18 ? undefined : person.display_name.length <= 32 ? "medium" : "long";
 
   return (
     <section aria-label="Team directory">
@@ -180,14 +187,14 @@ export default function PeopleIndex({ roster, statusById, initialPersonId, memor
               <Rings turn={paper} />
               <div className="pi-title">
                 <Presence status={status} />
-                <h2 data-length={nameLength}>{person.display_name}</h2>
+                <h2 data-length={nameLength(person.display_name)}>{person.display_name}</h2>
                 <small>{roleLine(person)}</small>
               </div>
               <Face personId={person.id} name={person.display_name} />
             </Paper>
             <dl className="pi-numbers">
               <div><dt>Recaps</dt><dd>{status?.recapsToday ?? "—"}</dd></div>
-              <div><dt>Tasks done</dt><dd>{status?.tasksCompletedToday ?? "—"}</dd></div>
+              <div><dt>Tasks completed</dt><dd>{status?.tasksCompletedToday ?? "—"}</dd></div>
               <div><dt>Evidence</dt><dd>{status?.evidenceToday ?? "—"}</dd></div>
             </dl>
             <dl className="pi-facts">

@@ -118,6 +118,8 @@ function Activity({ items, preview, onOpen }: {
   );
 }
 
+const HOVER_REST_MS = 90;
+
 export default function Dispatch(props: DispatchProps) {
   const { data, attention, readiness, concerns, failed, refreshing, onRefresh } = props;
   const { slot } = useSection(props.memory);
@@ -132,6 +134,9 @@ export default function Dispatch(props: DispatchProps) {
   // that trigger with another issue's, so focus lands on the inbox instead.
   const wasOpen = useRef(false);
   const pending = useRef<(() => void) | null>(null);
+  // A pointer on its way across the queue does not flip through every issue.
+  const resting = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(resting.current), []);
   useEffect(() => {
     if (!panel && pending.current) {
       const go = pending.current;
@@ -171,6 +176,15 @@ export default function Dispatch(props: DispatchProps) {
     const issue = decisions[next]!;
     setSelection({ code: issue.code, index: next });
     setMoved({ code: issue.code, text: `Issue ${next + 1} of ${decisions.length}: ${issue.title}, ${issue.countLabel}.` });
+  };
+  /** Shows a queue row's issue in the inbox. The row itself is what a screen
+   * reader reads, so this move is not announced a second time. */
+  const preview = (next: number) => {
+    window.clearTimeout(resting.current);
+    const issue = decisions[next];
+    if (!issue || next === index) return;
+    setSelection({ code: issue.code, index: next });
+    setMoved({ code: issue.code, text: "" });
   };
   const step = (by: 1 | -1) => choose((index + by + decisions.length) % decisions.length);
   const act = (decision: Decision) => {
@@ -245,7 +259,7 @@ export default function Dispatch(props: DispatchProps) {
           {team.total ? <>
             <button type="button" className="dp-count" onClick={() => setPanel({ kind: "team", filter: "on_shift" })}>
               <strong>{team.counts.on_shift}</strong>
-              <span>/ {team.total} on shift{team.counts.paused ? <small>{team.counts.paused} of them paused</small> : null}</span>
+              <span>/ {team.total} on shift{team.counts.paused ? <><i className="dp-sr">, </i><small>{team.counts.paused} paused</small></> : null}</span>
             </button>
             {team.onShift.length ? (
               <div className="dp-faces">
@@ -291,10 +305,19 @@ export default function Dispatch(props: DispatchProps) {
                       className="dp-row dp-queue-row"
                       data-severity={decision.severity}
                       aria-current={position === index ? "true" : undefined}
-                      aria-label={`${decision.title}, ${decision.countLabel}`}
+                      aria-label={`${decision.title}, ${decision.countLabel}. ${decision.action}`}
+                      onFocus={() => preview(position)}
+                      onPointerMove={(event) => {
+                        // Only a real move counts: the inbox can change height
+                        // and slide another row under a pointer that is still.
+                        if (event.pointerType !== "mouse" || !(event.movementX || event.movementY)) return;
+                        window.clearTimeout(resting.current);
+                        resting.current = window.setTimeout(() => preview(position), HOVER_REST_MS);
+                      }}
+                      onPointerLeave={() => window.clearTimeout(resting.current)}
                       onClick={() => {
-                        choose(position);
-                        lead.current?.scrollIntoView({ block: "nearest" });
+                        preview(position);
+                        act(decision);
                       }}
                     >
                       <Icon aria-hidden /><span className="dp-row-main">{decision.title}</span><b>{decision.count.toLocaleString("en-US")}</b><ChevronRight aria-hidden />

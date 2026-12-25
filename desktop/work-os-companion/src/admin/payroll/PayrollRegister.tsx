@@ -141,8 +141,7 @@ export function PayrollRegister({
               <PersonPrint personId={row.personId} name={row.displayName} />
               <span>
                 <button type="button" className="pr-open" title={row.displayName} data-audit-open={row.reviewId} disabled={settling}
-                  aria-label={`Open ${row.displayName} payroll audit for ${range}`} onClick={(event) => { event.stopPropagation(); onOpen(row, at); }}>{row.displayName}</button>
-                {row.active ? null : <small>Inactive</small>}
+                  aria-label={`Open ${row.displayName} payroll audit for ${range}${row.active ? "" : ", inactive"}`} onClick={(event) => { event.stopPropagation(); onOpen(row, at); }}><span>{row.displayName}</span>{row.active ? null : <small>Inactive</small>}</button>
               </span>
             </td>
             <td className="pr-window">{periodText(row.window.from, row.window.through)}<small>Pay date {payrollFullDate(row.payDate)}</small></td>

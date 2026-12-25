@@ -196,7 +196,7 @@ describe("coming back to a section", () => {
 
   it("keeps the Evidence filters, folder and chosen record", async () => {
     await open("evidence", () => installEvidencePreview("dense"));
-    await click("Employees");
+    await click("By person");
     await press("[data-folder]");
     const folder = await until(() => one(".cf-scope h2")?.textContent);
     await until(() => all(".cf-queue .cf-row").length > 3);
@@ -211,7 +211,8 @@ describe("coming back to a section", () => {
 
   it("keeps the Overview issue and place", async () => {
     await open("overview", () => installDispatchPreview("dense"));
-    await click(/^Overdue tasks/, await until(() => one(".dp-queue")));
+    // The queue wraps, so one step back from the first issue is the last.
+    await click("Previous issue", await until(() => one(".dp-lead")));
     document.documentElement.scrollTop = 300;
     await awayAndBack("overview");
     expect(one(".dp-issue h3")?.textContent).toBe("Overdue tasks");

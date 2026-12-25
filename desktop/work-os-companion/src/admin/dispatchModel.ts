@@ -333,12 +333,17 @@ export const TEAM_FILTERS: Array<{ id: TeamFilter; label: string }> = [
   { id: "unknown", label: "Not observed" },
 ];
 
-/** On shift includes paused people, matching the workspace's own count: a break
- * does not end a shift. Every other group is exclusive. */
+/** Every group is exclusive, as on People: a paused person is counted under
+ * Paused and never under On shift as well. */
 export function inTeamFilter(state: AttendanceState, filter: TeamFilter) {
   if (filter === "all") return true;
-  if (filter === "on_shift") return state === "active" || state === "paused";
-  return state === filter;
+  return state === (filter === "on_shift" ? "active" : filter);
+}
+
+/** The server's on-shift total also counts paused people. Every page states
+ * them apart: "4 on shift, 1 paused". */
+export function onShiftNow(counts: { onShift: number; paused: number }) {
+  return Math.max(0, counts.onShift - counts.paused);
 }
 
 const STATE_ORDER: AttendanceState[] = ["active", "paused", "off_shift", "unknown"];

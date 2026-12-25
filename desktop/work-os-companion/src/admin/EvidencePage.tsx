@@ -272,9 +272,9 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
           ))}
         </nav>
         {section === "records" ? (
-          <div className="dk-switch cf-browse" role="group" aria-label="Browse records by">
-            <button type="button" aria-pressed={browse === "records"} onClick={() => { setBrowse("records"); setScope(null); }}><Rows3 size={14} aria-hidden /> Records</button>
-            <button type="button" aria-pressed={browse === "employees"} onClick={() => { setBrowse("employees"); setScope(null); }}><FolderOpen size={14} aria-hidden /> Employees</button>
+          <div className="dk-switch cf-browse" role="group" aria-label="Show records as">
+            <button type="button" aria-pressed={browse === "records"} onClick={() => { setBrowse("records"); setScope(null); }}><Rows3 size={14} aria-hidden /> List</button>
+            <button type="button" aria-pressed={browse === "employees"} onClick={() => { setBrowse("employees"); setScope(null); }}><FolderOpen size={14} aria-hidden /> By person</button>
           </div>
         ) : null}
       </div>

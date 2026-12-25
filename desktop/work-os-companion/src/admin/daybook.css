@@ -130,7 +130,7 @@
 .db :is(.eod-reading h3, .db-content h3) { color: var(--ink); font: 650 15px/1.35 var(--dk-face); letter-spacing: -0.025em; }
 .db .eod-reading { gap: 28px; }
 .db .eod-reading-summary { gap: 8px; padding: 0; border: 0; border-radius: 0; background: none; }
-.db .eod-reading-summary > p { max-width: 62ch; font: 400 clamp(21px, 3.4cqw, 28px)/1.36 Georgia, "Times New Roman", serif; letter-spacing: -0.02em; }
+.db .eod-reading-summary > p { max-width: 62ch; font: 450 20px/1.45 var(--dk-face); letter-spacing: -0.02em; }
 .db .eod-reading-summary > p:not(:empty) { overflow-wrap: anywhere; }
 .db :is(.eod-reading-summary, .eod-reading-evidence) header span { font-size: 13px; }
 .db .eod-reading .eod-reading-body { grid-template-columns: minmax(0, 1fr); }
@@ -156,7 +156,7 @@
 .db-legacy ul { display: grid; gap: 8px; padding-left: 1.3em; font-size: 15px; line-height: 1.5; list-style: disc; overflow-wrap: anywhere; }
 .db-legacy li::marker { color: var(--muted); font-size: 0.75em; }
 .db-legacy .is-note { margin-left: -1.3em; list-style: none; }
-.db-legacy[data-kind="summary"] ul { padding: 0; font: 400 clamp(20px, 2.1cqw, 26px)/1.38 Georgia, "Times New Roman", serif; letter-spacing: -0.02em; list-style: none; }
+.db-legacy[data-kind="summary"] ul { padding: 0; font: 450 20px/1.45 var(--dk-face); letter-spacing: -0.02em; list-style: none; }
 .db-legacy[data-kind="summary"] .is-note { margin: 0; }
 .db-text { font: 400 14px/1.65 var(--dk-face); overflow-wrap: anywhere; white-space: pre-wrap; }
 

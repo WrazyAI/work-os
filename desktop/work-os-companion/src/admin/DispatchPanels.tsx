@@ -155,7 +155,6 @@ function TeamPanel({ data, team, panel, onPanel, onOpenPerson, photoFor }: Panel
   const needle = query.trim().toLocaleLowerCase();
   const matches = team.people.filter((person) => inTeamFilter(person.attendance.state, filter)
     && (!needle || `${person.displayName} ${person.roleProfile ?? ""}`.toLocaleLowerCase().includes(needle)));
-  const paused = matches.filter((person) => person.attendance.state === "paused").length;
   return <>
     <div className="dp-filters" role="group" aria-label="Attendance">
       {TEAM_FILTERS.map((item) => (
@@ -163,7 +162,7 @@ function TeamPanel({ data, team, panel, onPanel, onOpenPerson, photoFor }: Panel
       ))}
     </div>
     {team.total > 12 || query ? <label className="dp-search"><Search aria-hidden /><input type="search" value={query} placeholder="Find by name or role" aria-label="Find a teammate" onChange={(event) => setQuery(event.target.value)} /></label> : null}
-    <p className="dp-quiet dp-note" role="status">{plural(matches.length, "person", "people")}{filter === "on_shift" && paused ? `, including ${paused} paused` : ""}. Attendance comes from Worktivity{data.freshness.worktivityObservedAt ? `, last heard ${relativeTime(data.freshness.worktivityObservedAt, now)}` : ", which hasn’t reported yet"}.</p>
+    <p className="dp-quiet dp-note" role="status">{plural(matches.length, "person", "people")}. Attendance comes from Worktivity{data.freshness.worktivityObservedAt ? `, last heard ${relativeTime(data.freshness.worktivityObservedAt, now)}` : ", which hasn’t reported yet"}.</p>
     {matches.length ? <ul className="dp-passes">
       {matches.slice(0, limit).map((person) => (
         <li key={person.personId}>

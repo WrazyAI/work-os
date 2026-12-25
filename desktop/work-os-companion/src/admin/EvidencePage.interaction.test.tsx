@@ -91,7 +91,7 @@ describe("evidence casefile", () => {
 
   it("opens a folder with the page's filters and comes back to it", async () => {
     await open({ initialSource: "ghl" });
-    await click(button("Employees"));
+    await click(button("By person"));
     await until(() => all("[data-folder]").length, "folders load");
     // Every folder's count comes from one read.
     expect(log("folders=1")).toHaveLength(1);
@@ -108,7 +108,7 @@ describe("evidence casefile", () => {
 
   it("keeps automation and assigned-only records out of people's folders", async () => {
     await open();
-    await click(button("Employees"));
+    await click(button("By person"));
     await until(() => all("[data-folder]").length, "folders load");
     const last = all("[data-folder]").at(-1)!;
     expect(last.textContent).toContain("Not attributed");
@@ -177,7 +177,7 @@ describe("evidence reading details", () => {
 
   it("returns everyone when a linked person's folder is widened to all people", async () => {
     await open({ initialPersonId: "p-4" });
-    await click(button("Employees"));
+    await click(button("By person"));
     await until(() => all("[data-folder]").length === 1, "one folder");
     await click(one("[data-folder]"));
     await click(one('[aria-label^="Employee:"]'));
