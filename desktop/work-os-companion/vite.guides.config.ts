@@ -73,6 +73,7 @@ const EDITS: Record<string, [from: RegExp, to: string][]> = {
     // Sending works offline here, and shows the page a sent report leaves behind.
     [/const result = await submitStructuredEod\(reportId, input, idempotencyKey\);/, "const result = { queued: false, report: { ...(reviewDay.report as object), id: reportId, status: \"submitted\", submitted_at: new Date().toISOString() } } as never as Awaited<ReturnType<typeof submitStructuredEod>>; await new Promise((done) => window.setTimeout(done, 260));"],
     [/detailsReady=\{reviewDetailsReady\}/, "detailsReady"],
+    [/const result = await saveStructuredEod\(reportId, input\);/, "await new Promise((done) => window.setTimeout(done, 260)); const result = {} as Awaited<ReturnType<typeof saveStructuredEod>>;"],
   ],
 };
 

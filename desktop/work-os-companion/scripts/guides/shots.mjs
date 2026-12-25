@@ -91,7 +91,7 @@ export const GUIDES = {
         await hold(260);
         await type("Plan the launch email", 28);
         await click(".task-draft-date", { ms: 300, after: 260 });
-        await click(".paper-datepicker-today", { ms: 300, after: 240 });
+        await click(".paper-datepicker [aria-current=date]", { ms: 300, after: 240 });
         await click(button("Create task", ".task-draft-modal"), { ms: 300, after: 60 });
         await look(null, { ms: 560 });
         await hold(1100);

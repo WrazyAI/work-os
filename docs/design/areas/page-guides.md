@@ -24,7 +24,8 @@ there is never more than one guide per page.
   visit that is skipped because another
   overlay owns the screen, because onboarding is incomplete, or because flags
   could not be loaded is not marked seen and is re-evaluated on the next visit.
-- **Any time** — one small icon-only `?` beside the page title in the masthead
+- **Any time** — one small icon-only `?` beside the page title, or with the
+  header buttons in Settings
   (accessible name `How <page> works`) reopens the guide for the page on
   screen. Reopening by hand does not consume an unseen guide; acknowledgement
   happens on dismissal.
@@ -33,6 +34,8 @@ there is never more than one guide per page.
     1600×900 and 60fps, H.264 MP4. Employee pages use the sample day in
     `vite.guides.config.ts`; administration pages use the scripted previews, where
     approving and filtering really work.
+    The sample day saves and sends like a connected app, and the scenario notice is
+    left out.
   - One idea per clip, three to five seconds, ending on the result.
   - Every click and keystroke is real input on a real control. The page's clock,
     timers and animations advance exactly one frame per picture, so the app's own
