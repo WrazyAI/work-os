@@ -52,6 +52,7 @@ import {
   type InsightMetricKey,
 } from "./insights";
 import type { InsightDay, InsightsData } from "./types";
+import { Notice } from "./ui/Notice";
 import "./insight-dashboard.css";
 import "./insight-press.css";
 
@@ -353,7 +354,7 @@ export function PersonalInsights({
     ) : data ? (
       <>
         {data.freshness.stale ? (
-          <p className="ip-notice" role="status">Task sync delayed{staleAt ? ` · ${formatWorkOsDateTime(staleAt)}` : ""}</p>
+          <Notice tone="warning" icon={Clock3}>Task sync delayed{staleAt ? `. These numbers are from ${formatWorkOsDateTime(staleAt)}` : ""}</Notice>
         ) : null}
 
         {!hasRecord ? (

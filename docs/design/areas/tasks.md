@@ -22,7 +22,7 @@ workspace than a list of cards.
 
 ## Page order
 
-1. Page header: title, date navigator, Add task, Ask Otto, refresh, avatar. The
+1. Page header: title, date navigator, Add task, refresh, avatar. The
    navigator states the date, so the title does not repeat it. Add task is left
    out on a past day, which is read only.
 2. One compact agenda strip on the page surface, with no box, gradient, or

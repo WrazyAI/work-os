@@ -509,7 +509,6 @@ export default function TasksPreview() {
       <PageHeader
         title="Tasks"
         action={previewHistorical ? null : <Button kind="primary" icon={Plus} onClick={() => setCreateOpen(true)}>Add task</Button>}
-        otto={{ onOpen: () => { setComposerPanel("update"); setComposerOpen(true); } }}
         profile={{ name: "Dana Whitfield", onOpen: () => undefined }}
       >
         {paper && !previewHistorical && <ViewSwitch label="Layout" value={side ? "side" : "top"} onChange={(layout) => switchLayout(layout === "side")} items={[

@@ -65,6 +65,7 @@
 }
 
 .paper-eod .masthead,
+.paper-eod .ui-notice,
 .paper-eod .page {
   width: min(100%, 1160px);
   max-width: none;

@@ -51,6 +51,7 @@
   padding-bottom: 88px;
 }
 
+.press-insights .stage > .ui-notice { max-width: 1190px; }
 /* Masthead: the App shell keeps its controls, Press gives them the printed
  * heading scale and removes the duplicate date line above the page name. */
 .press-insights .masthead {
@@ -2026,16 +2027,6 @@
 
 .press-insights .ip-loading .skeleton-insights {
   gap: 14px;
-}
-
-.press-insights .ip-notice {
-  margin: 0 0 14px;
-  padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--press-warning) 45%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--press-warning) 10%, var(--press-stock));
-  color: var(--press-ink);
-  font-size: 13px;
 }
 
 /* The same page state administration prints (.cf-empty in admin/evidence.css):

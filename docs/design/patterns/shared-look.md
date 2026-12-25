@@ -1,6 +1,6 @@
 # Shared look: type, page frame, buttons, and tabs
 
-**Use when:** Adding or changing a companion page's header, width, type sizes, buttons, tabs, filters, or view switch.
+**Use when:** Adding or changing a companion page's header, width, type sizes, buttons, notices, tabs, filters, or view switch.
 
 **Owns:** The companion's type scale, page frame, header order, button kinds, and the three choice controls.
 
@@ -8,7 +8,8 @@
 
 **Implementation starting points:** [look.css](../../../desktop/work-os-companion/src/ui/look.css), [Button.tsx](../../../desktop/work-os-companion/src/ui/Button.tsx), [PageFrame.tsx](../../../desktop/work-os-companion/src/ui/PageFrame.tsx), [Choice.tsx](../../../desktop/work-os-companion/src/ui/Choice.tsx).
 
-Employee Tasks is the only page on it so far. The others keep their own styles
+Employee Tasks is the only page fully on it so far; every employee page uses
+`Notice`. The others keep their own styles
 until each one moves; remove a page's old styles in the change that moves it.
 `?preview-look` in development shows every piece in every state.
 
@@ -46,7 +47,8 @@ only the text narrows, so the title and buttons never move between pages.
 | Below 900px | 16px | 20px |
 
 `PageHeader` always draws its buttons in this order: the page's own controls,
-its one main action, Ask Otto, refresh, avatar. The avatar is left out at 830px
+its one main action, Ask Otto, refresh, avatar. Ask Otto is for Administration
+only: employee pages have his floating button, which is harder to miss. The avatar is left out at 830px
 or less, where the sidebar already shows it.
 
 ## Buttons
@@ -64,6 +66,13 @@ or less, where the sidebar already shows it.
 `data-sheet="lime"` or `data-sheet="cobalt"` on a coloured card and every button
 inside takes readable colours. A busy button keeps its focus and ignores
 presses; a disabled one keeps readable words instead of fading.
+
+## Notice
+
+`Notice` is the one line across the top of a page for something the whole page is
+waiting on or working under: a soft strip with a round icon, cobalt for
+information and amber for a warning, one sentence, and at most one button. While
+work is running it shows the spinner instead of the icon.
 
 ## Tabs, filters, and switch
 

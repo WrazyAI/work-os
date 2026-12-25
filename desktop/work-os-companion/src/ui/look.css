@@ -181,6 +181,26 @@
   .ui-button[data-collapse] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
+/* ── Notice ── */
+.ui-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 1200px);
+  min-height: 52px;
+  margin: 0 auto 20px;
+  padding: 5px 8px 5px 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ui-text) 6%, transparent);
+  color: var(--ui-text);
+  font: var(--weight-medium) var(--type-body)/1.4 var(--ui-face);
+  letter-spacing: -.01em;
+}
+.page-frame > .ui-notice { width: 100%; }
+.ui-notice > p { flex: 1; min-width: 0; margin: 0; text-wrap: pretty; }
+.ui-notice-mark { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #344fe4; color: #fff; }
+.ui-notice[data-tone="warning"] > .ui-notice-mark { background: #ffc65c; color: #191b16; }
+
 /* ── Tabs, filters, switch ── */
 .ui-tabs, .ui-filters, .ui-switch { display: flex; align-items: center; min-width: 0; }
 :is(.ui-tabs, .ui-filters, .ui-switch) > button {

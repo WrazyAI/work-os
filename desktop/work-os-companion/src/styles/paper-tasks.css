@@ -153,6 +153,7 @@ body.paper-tasks-open .date-navigator button:hover:not(:disabled) { background: 
 body.paper-tasks-open .date-navigator button:disabled { opacity: .32; }
 body.paper-tasks-open .date-navigator button:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 2px; }
 body.paper-tasks-open .date-navigator .task-date-trigger > svg { opacity: .55; }
+@container page-frame (max-width: 600px) { body.paper-tasks-open .date-navigator .task-date-trigger > svg { display: none; } }
 
 /* ── Workspace grid ──────────────────────────────────────────────────── */
 body.paper-tasks-open .paper-tasks .page.tasks-workspace {

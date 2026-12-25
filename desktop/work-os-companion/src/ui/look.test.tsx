@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Plus, Search } from "lucide-react";
+import { Clock, Plus, Search } from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Button, IconButton } from "./Button";
 import { Filters, Tabs, ViewSwitch } from "./Choice";
+import { Notice } from "./Notice";
 import { PageFrame, PageHeader } from "./PageFrame";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -132,6 +133,23 @@ describe("PageHeader", () => {
   });
 });
 
+describe("Notice", () => {
+  it("announces itself, and swaps its icon for the spinner while busy", () => {
+    const still = renderToStaticMarkup(<Notice tone="warning" icon={Clock} action={<Button kind="quiet">Reset</Button>}>Offline playground.</Notice>);
+    expect(still).toContain('data-tone="warning" role="status" aria-live="polite"');
+    expect(still).toContain("lucide-clock");
+    expect(still).toContain('data-kind="quiet"');
+    const busy = renderToStaticMarkup(<Notice icon={Clock} busy>Checking.</Notice>);
+    expect(busy).toContain('aria-busy="true"');
+    expect(busy).not.toContain("lucide-clock");
+  });
+
+  it("is the only page banner: the old one is gone", () => {
+    for (const file of ["App.tsx", "WorktivityControlNotice.tsx"]) expect(read(file)).not.toContain('className="notice');
+    for (const sheet of ["styles/tokens-base.css", "styles/workspace-shell.css"]) expect(read(sheet)).not.toMatch(/\.notice\b/);
+  });
+});
+
 describe("Tasks in the shell", () => {
   const app = read("App.tsx");
   const header = app.slice(app.indexOf('<PageHeader\n'), app.indexOf("</PageHeader>"));
@@ -140,10 +158,8 @@ describe("Tasks in the shell", () => {
     expect(header).toContain('action={!viewingHistorical || taskView === "overdue" ? <Button kind="primary" icon={Plus}');
   });
 
-  it("opens Otto on the chat as it stands, leaving New chat as the only way to clear it", () => {
-    const askOtto = app.slice(app.indexOf("const askOtto"), app.indexOf("const startNewChat"));
-    expect(askOtto).toContain("setProgressComposerOpen(true)");
-    expect(askOtto).not.toContain("clearComposerChat");
+  it("leaves Otto to his own button on employee pages; only Administration has him in the header", () => {
+    expect(header).not.toContain("otto=");
   });
 });
 

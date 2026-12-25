@@ -151,6 +151,7 @@ import SidebarNav from "./SidebarNav";
 import { isSettingsHotkey } from "./settingsHotkey";
 import { TaskDateNavigator } from "./TaskDateNavigator";
 import { Button } from "./ui/Button";
+import { Notice } from "./ui/Notice";
 import { PageFrame, PageHeader } from "./ui/PageFrame";
 import { resolveDashboardShift } from "./dashboardModel";
 import { AttendanceConfirmation, LateClockInNotice } from "./AttendanceConfirmation";
@@ -6426,12 +6427,6 @@ export default function App() {
   const dockVisible = view === "day" || (view === "tasks" && !!visibleDay && !viewingHistorical);
   const openAdministration = () => requestProfileLeave(() => setWorkspaceMode("admin"));
   const openProfile = () => { navigateToView("settings"); settingsNav.selectPage("profile"); };
-  // Opens the chat as it stands; only New chat clears it. A past day has no chat.
-  const askOtto = () => {
-    if (!dockVisible) setView("day");
-    setProgressPanel("update");
-    setProgressComposerOpen(true);
-  };
   const startNewChat = () => {
     clearComposerChat();
     setView("day");
@@ -6509,7 +6504,6 @@ export default function App() {
         title="Tasks"
         help={pageGuideView ? { label: `How ${pageGuideLabel} works`, onOpen: () => openGuide(pageGuideView) } : undefined}
         action={!viewingHistorical || taskView === "overdue" ? <Button kind="primary" icon={Plus} onClick={() => void openTaskComposer()}>Add task</Button> : null}
-        otto={{ onOpen: askOtto }}
         refresh={{ busy: refreshing, onRefresh: () => void refreshActiveView() }}
         profile={{ name: visibleOnboarding.profile.displayName, avatarUrl: visibleOnboarding.profile.avatarUrl, onOpen: openProfile }}
       >
@@ -6518,7 +6512,9 @@ export default function App() {
         <SnowToggle shared />
       </PageHeader> : <header className="masthead"><div>{view !== "evidence" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "day" && visibleDay && <button className="dashboard-primary-action day-add" onClick={() => void openTaskComposer()}><Plus size={15} />Add task</button>}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={openAdministration}><LayoutDashboard size={15} aria-hidden />Administration</button>}<SnowToggle />{view === "settings" ? notificationsBell("masthead") : null}<button className="icon" title="Refresh this page" disabled={refreshing} onClick={() => void refreshActiveView()}>{refreshing ? <FadeArc size={17} /> : <RefreshCw size={17} />}</button><button className="avatar" aria-label={`Profile for ${visibleOnboarding.profile.displayName}`} title="Open profile settings" onClick={openProfile}><ProfileAvatar name={visibleOnboarding.profile.displayName} avatarUrl={visibleOnboarding.profile.avatarUrl} /></button></div></header>}
       <div id="work-os-main" className="skip-target" tabIndex={-1} />
-      {debugScenario.enabled && <div className="notice debug"><Bug size={15} /> {syncBypass ? "Offline playground — the backend is never contacted and changes stay on this device." : debugScenario.liveWrites ? "Scenario mode — filing real updates against the connected server." : "Scenario mode is active. Writes are disabled."}<button onClick={() => setScenario(DEFAULT_DEBUG_SCENARIO)}>Reset</button></div>}
+      {debugScenario.enabled && <Notice tone="warning" icon={Bug} action={<Button kind="quiet" onClick={() => setScenario(DEFAULT_DEBUG_SCENARIO)}>Reset</Button>}>
+        {syncBypass ? "Offline playground. Nothing is sent, and changes stay on this device." : debugScenario.liveWrites ? "Scenario mode. Real updates are sent to the connected server." : "Scenario mode. Nothing you change is saved."}
+      </Notice>}
       {worktivityPending && <WorktivityControlNotice state={{ status: "pending", message: worktivityPending.message }} busy={busy} onCheckStatus={retryWorktivityStatus} />}
       {!worktivityPending && worktivityControlPhase && <WorktivityControlNotice state={{ status: "starting", phase: worktivityControlPhase }} />}
       {view === "day" && (!visibleDay ? <DashboardSkeleton /> : !active ? <OffShiftDashboard

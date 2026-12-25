@@ -64,7 +64,7 @@
 
 /* Composition */
 /* The heading and notices share the dashboard's 1260px axis on wide windows. */
-.my-day .stage:has(> .dashboard-shell) > :is(.masthead, .notice) { width: 100%; max-width: 1260px; }
+.my-day .stage:has(> .dashboard-shell) > :is(.masthead, .ui-notice) { width: 100%; max-width: 1260px; }
 .my-day .dashboard-shell:is(.active-dashboard, .off-shift-dashboard) {
   gap: clamp(18px, 2.3vw, 36px);
 }

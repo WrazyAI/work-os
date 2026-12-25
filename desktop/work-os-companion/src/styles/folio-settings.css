@@ -96,6 +96,7 @@ body.folio-settings-open .workspace:has(> .settings-sidebar) > .stage {
   padding: 18px clamp(24px, 4.3vw, 68px) 56px;
   font-family: var(--fs-face);
 }
+body.folio-settings-open .stage > .ui-notice { max-width: 1000px; }
 body.folio-settings-open .stage > :is(.masthead, main.page) {
   width: 100%;
   max-width: 1000px;
