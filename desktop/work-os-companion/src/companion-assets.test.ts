@@ -21,14 +21,8 @@ describe("companion artwork", () => {
   it("composites the mascot over dark UI without screen blending", () => {
     const css = readFileSync(resolve(root, "src/otto.css"), "utf8");
     expect(css).not.toMatch(/mix-blend-mode:\s*screen/);
-    const stageCss = readFileSync(resolve(root, "src/onboarding-stage.css"), "utf8");
-    expect(stageCss).toMatch(/\.mascot-stage\s*\{/);
-    expect(stageCss).toMatch(/\.mascot-stage-art\s*\{/);
     const app = readMainAppSource();
     expect(app).toContain('from "./MascotPet"');
-    // The fallback setup form still draws Otto through the stage; the fallback
-    // sign-in is a plain sheet with no figure (ConnectScreen.render.test.ts).
-    expect(readFileSync(resolve(root, "src/Onboarding.tsx"), "utf8")).toContain('from "./OnboardingStage"');
     expect(app).not.toContain("mascot-connect");
     expect(app).not.toContain("work-os-task-stack");
   });

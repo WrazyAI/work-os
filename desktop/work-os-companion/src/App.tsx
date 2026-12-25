@@ -27,7 +27,7 @@ import { openDebuggerWindow } from "./openDebugger";
 import { FEATURES } from "./features";
 import { formatWorkOsDate, formatWorkOsDateTime, formatWorkOsTime as formatTime } from "./dateFormat";
 import { useNotifications, type NotificationAction } from "./NotificationFlyouts";
-import Onboarding from "./Onboarding";
+import { SetupUnavailable } from "./app/views/SetupUnavailable";
 import { applyDayScenario, DEFAULT_DEBUG_SCENARIO, insightsFixture, scenarioAttendance } from "./scenarios";
 import { alignOfflineClock } from "./offlineClock";
 import { sessionGate } from "./sessionGate";
@@ -1220,7 +1220,7 @@ export default function App() {
    * this launch opened. A reminder or a refresh is never interrupted. */
   const surfaceNow = landing === "admin" && !adminWorkspaceReady ? "data_loading" : landing;
   /** Signing in and setting up, drawn as one scene that ends on the page itself. */
-  const firstRun = useFirstRunGate({ surface: surfaceNow, available: customWindowChrome && !ADMIN_SHELL_BOOT && !(debugScenario.enabled && debugScenario.plainSetup), take: rehearsal.take });
+  const firstRun = useFirstRunGate({ surface: surfaceNow, available: customWindowChrome && !ADMIN_SHELL_BOOT, take: rehearsal.take });
   const firstRunRef = useRef(firstRun.up); firstRunRef.current = firstRun.up;
   const welcome = useWelcome({
     surface: surfaceNow,
@@ -6143,7 +6143,6 @@ export default function App() {
     },
     suggest: suggestForRole,
   };
-  /** The same writes the plain setup screens make. */
   const saveOnboardingDraft = async (body: Record<string, unknown>): Promise<OnboardingData | { queued: true } | undefined> => {
     if (debugScenario.enabled) return rehearsal.saveDraft(body);
     const next = await sendOrQueue("/api/work-os/me/onboarding", "PUT", body);
@@ -6209,7 +6208,7 @@ export default function App() {
         <div className="window-chrome-page" ref={pageRef}><div className="window-chrome-content">{content}</div></div>
         {/* If it can't be drawn, the page is simply there. */}
         {welcome.playing && <ErrorBoundary fallback={() => <WelcomeGone end={welcome.end} />}><Suspense fallback={null}><RedesignWelcome key={rehearsal.take} which={welcome.playing} page={pageRef} employee={setupCheck} onSeen={welcome.seen} onEnd={welcome.end} /></Suspense></ErrorBoundary>}
-        {/* If this can't be drawn, the plain screens below take over with the same saved answers. */}
+        {/* If this can't be drawn, the page below says so and offers another try. */}
         {firstRun.playing && <ErrorBoundary fallback={() => <WelcomeGone end={firstRun.fail} />}><Suspense fallback={null}><FirstRun key={rehearsal.take} host={firstRunHost} page={pageRef} onEnd={firstRun.end} /></Suspense></ErrorBoundary>}
       </div>
     </div>
@@ -6234,7 +6233,7 @@ export default function App() {
     onConnect={rehearsal.auth.awaiting ? rehearsal.reopen : rehearsal.connect}
     onSave={async () => { notifications.info("This is a scenario, so the address stays as it was.", "Not saved"); }}
   /> : <ConnectScreen notice={connectNotice} apiBase={apiBase} setApiBase={setApiBase} connecting={connecting} awaiting={awaitingApproval} onConnect={() => void connectWorkspace(awaitingApproval)} onSave={async () => { try { await saveServerAddress(apiBase); notifications.success("The server address was saved.", "Settings saved"); } catch (value) { showError(value, "The server address could not be saved.", "Settings not saved"); } }} />;
-  const renderOnboarding = () => visibleOnboarding ? <Onboarding key={rehearsal.take} data={visibleOnboarding} simulated={debugScenario.enabled} busy={busy} onNotify={notifications.notify} onOpenDebug={() => void openDebugger()} onLogout={() => { if (debugScenario.enabled) rehearsal.signOut(); else void logout(); }} onComplete={async () => { notifications.success("Your workspace setup is complete.", "Welcome to Work OS"); await refresh(); }} onSaveDraft={saveOnboardingDraft} onSubmit={async (body) => { await sendOnboarding(body); return readAttendance(); }} /> : null;
+  const renderOnboarding = () => <SetupUnavailable onRetry={() => window.location.reload()} onLogout={() => { if (debugScenario.enabled) rehearsal.signOut(); else void logout(); }} />;
 
   /*
    * Administration sits below setup, and that order is the contract: see
@@ -6911,7 +6910,7 @@ export default function App() {
     : landing === "workspace" && visibleSession ? (active ? "On shift" : "Off shift") : null;
   const canSwitchWorkspace = adminWorkspaceBranch ? adminOttoBootstrap.switchToEmployeeAvailable : workSessionQuery.data?.role === "admin";
   // During setup there is nowhere to go yet, but help has to be in reach when it won't finish.
-  const menuGroups: AppMenuGroup[] = firstRun.up ? isTauri() ? [{ label: "Help", items: [{ id: "help:diagnostics", label: "Diagnostics", onSelect: () => void openDebugger() }] }] : [] : landing === "workspace" || landing === "admin" ? buildAppMenu({
+  const menuGroups: AppMenuGroup[] = firstRun.up || landing === "onboarding" ? isTauri() ? [{ label: "Help", items: [{ id: "help:diagnostics", label: "Diagnostics", onSelect: () => void openDebugger() }] }] : [] : landing === "workspace" || landing === "admin" ? buildAppMenu({
     admin: adminWorkspaceBranch,
     mac: chromeUsesMacShortcuts,
     organizationName: workSessionQuery.data?.organizationName,

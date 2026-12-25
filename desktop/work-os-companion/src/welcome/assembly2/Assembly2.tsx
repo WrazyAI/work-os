@@ -7,7 +7,7 @@ import "./assembly2.css";
 import { FAILURE_COPY, firstName, minutes, type Journey, type SetupStep } from "../setup";
 import type { MascotMoment, MascotPose } from "../../mascotTypes";
 import { Otto } from "../otto";
-import { PART_IDS, clamp, hole, plan, type PartId, type Rect } from "./geometry";
+import { PART_IDS, clamp, hole, mediumText, plan, type PartId, type Rect } from "./geometry";
 import { Drawing, PART_NAME, PartFace, Printed, Rail } from "./parts";
 import { Sheet } from "./sheets";
 import { Stage, type Nodes } from "./stage";
@@ -48,7 +48,8 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
   // Leaving for My Day keeps the camera of the screen it was left from.
   const sceneRef = useRef<string>("connect"); if (j.step !== "myday") sceneRef.current = returning && ready ? "review" : j.step;
   const scene = returning ? sceneRef.current : j.step;
-  const p = useMemo(() => plan(scene, w, h, sheet, onShift), [scene, w, h, sheet, onShift]);
+  const medium = mediumText();
+  const p = useMemo(() => plan(scene, w, h, sheet, onShift, medium), [scene, w, h, sheet, onShift, medium]);
   const { rects } = p;
 
   const [landed, setLanded] = useState<PartId[]>([]);

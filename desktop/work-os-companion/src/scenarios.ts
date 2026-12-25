@@ -39,7 +39,6 @@ export const DEFAULT_DEBUG_SCENARIO: DebugScenario = {
   setupTrouble: "none",
   suggestions: "works",
   returning: false,
-  plainSetup: false,
   welcome: null,
   run: 0,
 };
@@ -93,7 +92,6 @@ export const DEBUG_PRESETS: DebugPreset[] = [
   { id: "setup_resumed", group: "First run", label: "Back halfway through setup", description: "They left at their week. Earlier answers are still in place.", scenario: { ...settingUp, setupLeftAt: "week" } },
   { id: "profile_missing", group: "First run", label: "Incomplete onboarding", description: "Signed in, with every answer blank and nothing filled in for them.", scenario: { ...settingUp, invalidateOnboardingData: true } },
   { id: "signing_back_in", group: "First run", label: "Signing back in", description: "Setup is finished, so signing in goes straight to My Day.", scenario: { ...settledIn, syncBypass: true, authState: "unauthenticated" } },
-  { id: "setup_plain", group: "First run", label: "Plain screens", description: "The same setup, as shown when the scene can't be drawn.", scenario: { ...signedOut, plainSetup: true } },
   { id: "signin_no_answer", group: "Sign-in trouble", label: "No answer from the browser", description: "After 20 seconds it offers other ways in. Reopening the browser signs in.", scenario: { ...signedOut, signIn: "no_answer" } },
   { id: "signin_browser", group: "Sign-in trouble", label: "Browser didn't open", description: "The first try fails. The second works.", scenario: { ...signedOut, signIn: "browser" } },
   { id: "signin_expired", group: "Sign-in trouble", label: "Approval expired", description: "Approved too late. The second try works.", scenario: { ...signedOut, signIn: "expired" } },

@@ -14,6 +14,7 @@ const option=(group,index)=>({selector:`[role="radiogroup"][aria-label="${group}
  * something that is no longer true.
  */
 export const stories={
+// Needs new scenes before it can be filmed again: these steps are the setup that was removed.
  'getting-set-up':{moment:'setup',label:'Getting set up',title:'Meet Otto.<br>Make it yours.',promise:'From your name to your privacy choices, before your first day.',url:'/?preview-onboarding',preview:true,ready:'.guided-onboarding',end:'You’re set up.',next:'In the connected app, your own My Day opens next.',scenes:[
   {title:'Start your setup',copy:'You see this once, after you connect your workspace.',position:'bottom-right',actions:[look(1.4),click('Start setup',{hold:.2})],hold:.1},
   {title:'Check that it’s you',copy:'Your name and work email come from your workspace.',position:'top-left',actions:[look(3),click('Continue',{hold:.2})],hold:.1},

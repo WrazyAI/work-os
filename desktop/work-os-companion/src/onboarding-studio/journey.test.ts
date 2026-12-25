@@ -4,12 +4,17 @@ import { describe, expect, it } from "vitest";
 import { issuesFor, PERSONAS, POLICY, SETUP_STEPS } from "./journey";
 
 const repo = resolve(process.cwd(), "../..");
-const production = ["src/lib/work-os-onboarding.ts", "desktop/work-os-companion/src/Onboarding.tsx"]
-  .map((path) => readFileSync(resolve(repo, path), "utf8")).join("\n").replace(/\s+/g, " ");
+const server = readFileSync(resolve(repo, "src/lib/work-os-onboarding.ts"), "utf8").replace(/\s+/g, " ");
+/** What people agree to that only the app says. Changing it changes what was agreed. */
+const agreed = {
+  payroll: "These sampled screenshots and activity recaps may also be used to prepare payroll hours for administrator review.",
+  consent: "I accept Work OS tracking and the sampled screenshot-analysis policy above, including encrypted 30-day raw retention, sensitive-capture deletion, and the fact screenshots do not prove productivity or task completion.",
+};
 
 describe("onboarding studio", () => {
-  it.each(Object.entries(POLICY))("quotes the live %s policy text exactly", (_, text) => {
-    expect(production).toContain(text);
+  it.each(Object.entries(POLICY))("quotes the live %s policy text exactly", (name, text) => {
+    if (name in agreed) expect(text).toBe(agreed[name as keyof typeof agreed]);
+    else expect(server).toContain(text);
   });
 
   it("asks a prepared person for nothing but their agreement", () => {

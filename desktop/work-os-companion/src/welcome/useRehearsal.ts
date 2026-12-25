@@ -7,7 +7,7 @@ import type { SetupPatch, SetupStore } from "./useSetupCheck";
 
 /**
  * Signing in and setting up, as a debugger scenario plays them. The scenes and
- * the plain screens get this in place of the app's own actions, so a scenario
+ * the connect sheet get this in place of the app's own actions, so a scenario
  * can go all the way through without a browser opening, a request being made or
  * anything being stored. What happens is kept here until the scenario restarts.
  *
@@ -41,7 +41,7 @@ const wait = (ms: number, signal?: AbortSignal) => new Promise<void>((done, stop
 const failed = (message: string, status: number | null) => Object.assign(new Error(message), { status });
 
 /** What starts it over. Troubles don't: they can be changed while it plays. */
-const startsWith = (s: DebugScenario) => (s.enabled ? JSON.stringify([s.run, s.authState, s.onboardingState, s.invalidateOnboardingData, s.missingDetails, s.setupLeftAt, s.plainSetup, s.welcome]) : "");
+const startsWith = (s: DebugScenario) => (s.enabled ? JSON.stringify([s.run, s.authState, s.onboardingState, s.invalidateOnboardingData, s.missingDetails, s.setupLeftAt, s.welcome]) : "");
 
 /** A record with these answers in it, as the server would answer. */
 export function withAnswers(data: OnboardingData, answers: SetupPatch & { preferredName?: string; step?: string }): OnboardingData {

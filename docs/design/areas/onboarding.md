@@ -1,6 +1,6 @@
 # First run and setup
 
-**Use when:** Changing sign-in, the setup scene, its steps, its ending, or the plain screens behind it.
+**Use when:** Changing sign-in, the setup scene, its steps, its ending, or what shows when it can’t load.
 
 **Owns:** First-run composition, copy, saving, custom-role suggestions, the hand-off to My Day, and motion.
 
@@ -13,7 +13,7 @@
 - Changing first-login theme sequencing: [Appearance and first-login theme choice](appearance.md).
 - Changing what plays over the page at start-up: [Start-up](startup.md).
 
-**Implementation starting points:** [FirstRun.tsx](../../../desktop/work-os-companion/src/welcome/FirstRun.tsx), [useFirstRunGate.ts](../../../desktop/work-os-companion/src/welcome/useFirstRunGate.ts), [useFirstRun.ts](../../../desktop/work-os-companion/src/welcome/useFirstRun.ts), [firstRunDraft.ts](../../../desktop/work-os-companion/src/welcome/firstRunDraft.ts), [Assembly2.tsx](../../../desktop/work-os-companion/src/welcome/assembly2/Assembly2.tsx), [Onboarding.tsx](../../../desktop/work-os-companion/src/Onboarding.tsx) (plain screens), [OnboardingSetupModal.tsx](../../../src/modules/work-os/employee/OnboardingSetupModal.tsx).
+**Implementation starting points:** [FirstRun.tsx](../../../desktop/work-os-companion/src/welcome/FirstRun.tsx), [useFirstRunGate.ts](../../../desktop/work-os-companion/src/welcome/useFirstRunGate.ts), [useFirstRun.ts](../../../desktop/work-os-companion/src/welcome/useFirstRun.ts), [firstRunDraft.ts](../../../desktop/work-os-companion/src/welcome/firstRunDraft.ts), [Assembly2.tsx](../../../desktop/work-os-companion/src/welcome/assembly2/Assembly2.tsx), [SetupUnavailable.tsx](../../../desktop/work-os-companion/src/app/views/SetupUnavailable.tsx) (when it can’t load), [OnboardingSetupModal.tsx](../../../src/modules/work-os/employee/OnboardingSetupModal.tsx).
 
 ## The scene
 
@@ -70,86 +70,22 @@ window the page's launcher is a 48px button while the scene still shows the full
 one; the page covers the whole card as it lands.
 Reduced motion places everything at once and fades to My Day.
 
-## The plain screens
+## If the scene can't load
 
-`ConnectScreen` and `Onboarding` do the same work with the same draft. They are
-used when the scene can't load, stops working, or the window has no Work OS title
-bar. Setup must never depend on an animation, so keep them complete. The rest of
-this guide describes them.
+There is one setup. Never keep a second set of screens for it: they go out of
+date unseen, and nobody checks them.
 
-The employee has not met the product yet, so first run is the one surface where
-the companion carries the experience instead of annotating it. After the connect
-sheet Otto is on stage to the last frame, and the panel beside him stays in the quiet
-product language: personality on the stage, discipline in the panel.
+- **Signing in.** `ConnectScreen` takes over after three seconds: one plain paper
+  sheet with no animation, the Work OS mark, one statement, any sign-in message,
+  one `Connect workspace` action with a short note, and the server override
+  behind Advanced settings.
+- **Setting up.** `SetupUnavailable` uses the same sheet to say that setup didn't
+  load, with `Try again` and `Sign out`. Saved answers stay, so trying again
+  returns to the step they left. A slow computer gets fifteen seconds first, and
+  setup still starts if it arrives after that. Diagnostics stays in the menu.
 
-- **The connect screen.** One plain paper sheet with no animation, because it
-  appears when the animated scene could not: the Work OS mark, one statement,
-  any sign-in message, one `Connect workspace` action with a short note, and the
-  server override behind Advanced settings.
-- **The welcome.** A full-width stage holding one statement, Otto, and his
-  spoken line, with one `Start setup` action and a short `Six short steps.`
-  note. It appears only for a draft that has never been written
-  (`draft.updatedAt` is null and the draft is on the first step). Any other
-  entry — a resumed draft, a returning employee — lands directly on the step
-  the draft holds, and no welcome is shown or replayed.
-- **The step screen.** A split view. The stage carries the step's purpose as
-  one eyebrow and one statement, then what Otto says; the panel carries exactly
-  one heading, which is the concrete instruction, and the work itself. Neither
-  column repeats the other: the reasoning lives in the spoken line, the
-  instruction lives in the panel, and the truth-bearing copy (the consent
-  sentence, the schedule precedence note, the attendance status) stays where it
-  can be read in full.
-- **The journey rail.** Six stops under the stage: completed, current (wider,
-  in signal), and upcoming. It is absent from the welcome, since nothing has
-  started. Its accessible name states the position and the step
-  (`Setup progress: step N of M, <label>`), and one polite live region
-  announces the same sentence once per step rather than reading the stage aloud.
-- **What Otto says.** The spoken line is the only place the step's reasoning
-  lives, and it is spoken in his voice, not explained in the interface's. The
-  full sentence is exposed to assistive technology once, prefixed with the
-  configured name; the resolving words are `aria-hidden`. Nothing in a line
-  may overstate what the step does.
-- **Poses.** Attending while the employee answers, working while the workspace
-  is really being prepared, and celebrating at the completion. Each recipe
-  names a genuine agent/workday pair through the shared state layer; the stage
-  opts out of the application runtime because there is no workspace state for
-  it to mirror yet.
-- **The hand-off.** The completion states the truthful attendance status and
-  offers one `Enter My Day`. Choosing it puts Otto in his working pose and
-  shows the inline wait, and that state lasts exactly as long as the transition
-  takes — never a fixed or invented delay.
-- **Leaving.** Session controls sit in the same top-right corner on the welcome
-  and on the step masthead, so `Sign out` is reachable from the first screen and
-  never moves between them. A first run that cannot complete is never a dead
-  end. Session controls appear once: the stage owns them, and the step panel's
-  masthead carries only its label.
-- **The controls.** The panel is the instrument to the stage's personality, so
-  its craft is depth and state rather than decoration. One raised field tier
-  (white, 12px radius, a top highlight, a hairline) and one inset tier for the
-  values the workspace supplied, so a supplied fact never looks like an empty
-  field waiting for input. Field labels are sentence case 11–12px: an uppercase
-  tracked label is an eyebrow, not a label. Selection is a real control —
-  archetype cards, specialty chips, and the weekday track carry `aria-pressed`
-  and a selected treatment that reads without colour. Validation is inline: the
-  unanswered control takes `aria-invalid` and a message beside it in a live
-  region, and `Continue` moves focus to it; an answer that is a set rather than
-  a field (the archetype cards, the weekday track) puts the message in the flow
-  and takes focus itself. The save state names the state and never an internal
-  revision number.
-- **Narrow setup actions.** At 720px and below the stage and setup content may
-  scroll as one page, but Back, save state, and Continue remain anchored to the
-  viewport bottom before any scrolling. Reserve the bar's height and safe-area
-  inset beneath the content so the last field remains reachable. The narrow
-  panel skips its container-transform entrance (which would capture the fixed
-  bar); step-content entrances remain, with the existing reduced-motion rule.
+## Text size
 
-## Step motion
-
-The plain screens add exactly one entrance per step and nothing else: the step
-statement and the spoken bubble each arrive over at most 260ms with a 6px
-translation, and the spoken line resolves word by word at 26ms per word, capped
-at 48 words, then stops. The reveal is CSS with no timer, so it cannot outlive
-its line, replay on its own, or compete with anything else animating. Reduced
-motion renders every one of those states flat. A step change moves in the
-direction the employee moved (forward or back) so the panel's arrival explains
-what changed.
+The board is My Day drawn at its real size, so it follows the text size setting
+as well as the window. `geometry.ts` holds both sets of measurements. Measure
+both again when My Day's title, day panel or focus card changes.

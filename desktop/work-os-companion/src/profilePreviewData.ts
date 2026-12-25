@@ -1,4 +1,4 @@
-import { PREVIEW_DATA } from "./OnboardingPreview";
+import { PREVIEW_DATA } from "./onboardingFixture";
 import type { OnboardingData } from "./types";
 import { workProfileCatalog } from "@wrazy/work-os-shared/onboarding";
 

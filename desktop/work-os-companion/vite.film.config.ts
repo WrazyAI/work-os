@@ -34,7 +34,7 @@ export default mergeConfig(
       enforce: "pre",
       transform(code, id) {
         if (!/\/src\/.*\.tsx?$/.test(id)) return;
-        if (id.endsWith("/src/OnboardingPreview.tsx")) code = code.replaceAll("Alex Morgan", "Sam Rivera").replaceAll("Jamie Mensah", "Alex Morgan").replaceAll("jamie@wrazy.com", "alex@example.com");
+        if (id.endsWith("/src/onboardingFixture.ts")) code = code.replaceAll("Alex Morgan", "Sam Rivera").replaceAll("Jamie Mensah", "Alex Morgan").replaceAll("jamie@wrazy.com", "alex@example.com");
         return code
           .replaceAll("David Z", "Alex Morgan")
           .replaceAll("david@example.", "alex@example.")

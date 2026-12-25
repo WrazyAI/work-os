@@ -91,10 +91,6 @@ html.window-chrome-active body {
   min-height: calc(100vh - var(--app-frame-top));
 }
 
-.window-chrome-content .guided-onboarding {
-  height: calc(100vh - var(--app-frame-top));
-}
-
 @media (min-width: 561px) {
   .window-chrome-content :is(.sidebar-nav, .settings-sidebar) {
     height: calc(100vh - var(--app-frame-top));

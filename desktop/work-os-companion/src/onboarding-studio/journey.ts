@@ -1,7 +1,7 @@
 /**
  * The simulated first run shared by the onboarding studies.
  *
- * It mirrors the production contract (src/Onboarding.tsx, src/auth.ts): the same
+ * It mirrors the production contract (src/welcome/setup.ts, src/auth.ts): the same
  * fields, the same required answers, the same draft and sign-in states. Nothing
  * here talks to a server, the vault, or the saved onboarding draft. State lives
  * in memory and in this tab's sessionStorage under its own key.

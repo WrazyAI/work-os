@@ -60,27 +60,9 @@ describe("soft ash theme tokens", () => {
   });
 
   it("overrides every surface group so no group keeps a light-only palette", () => {
-    for (const token of ["dash-ink", "sidebar-ink", "conversation-ink", "tool-ink", "ob-line", "avatar-ink", "wc-bar"]) {
+    for (const token of ["dash-ink", "sidebar-ink", "conversation-ink", "tool-ink", "avatar-ink", "wc-bar"]) {
       expect(darkNames.has(token), `--${token} missing from the dark block`).toBe(true);
     }
-  });
-
-  it("re-materializes every onboarding surface that carries a light literal", () => {
-    for (const selector of [
-      ".guided-onboarding",
-      ".onboarding-workspace > header",
-      ".profile-board section > header",
-      ".phase-actions",
-      ".day-selector button[aria-pressed=\"true\"]",
-      ".archetype-grid button[aria-pressed=\"true\"]",
-      ".provider-line .ok",
-      ".suggestion-note",
-      ".consent-box",
-      ".consent-box small",
-    ]) {
-      expect(darkBlock).toContain(selector);
-    }
-    expect(darkBlock).toContain("background: var(--canvas)");
   });
 
   it("defines all eight chart hues in both materials", () => {

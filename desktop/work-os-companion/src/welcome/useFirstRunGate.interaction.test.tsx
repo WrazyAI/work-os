@@ -26,9 +26,28 @@ it("never appears over a finished setup, or where the window can't hold it", asy
   await show("onboarding", false); expect(gate.up).toBe(false);
 });
 
-it("leaves the plain screens in charge once it has failed", async () => {
+it("stays down once it has failed, so the page can offer another try", async () => {
   await show("connect"); await act(async () => gate.fail());
   await show("onboarding"); expect(gate.up).toBe(false);
+});
+
+it("waits longer for setup than for sign-in, and still starts setup if it arrives late", async () => {
+  vi.useFakeTimers();
+  let arrive = () => {};
+  vi.doMock("./FirstRun", () => new Promise((resolve) => { arrive = () => resolve({ default: () => null }); }));
+  vi.resetModules();
+  const slow = await import("./useFirstRunGate");
+  const Slow = (props: { surface: BootSurface }) => { gate = slow.useFirstRunGate({ ...props, available: true }); return null; };
+  const open = (surface: BootSurface) => act(async () => { root.render(<Slow surface={surface} />); });
+  const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  try {
+    await open("connect"); expect(gate.holding).toBe(true);
+    await pass(3_000); expect(gate.up).toBe(false);
+    await open("onboarding"); expect(gate.holding).toBe(true);
+    await pass(3_000); expect(gate.holding).toBe(true);
+    await pass(slow.SETUP_LIMIT_MS); expect(gate.up).toBe(false);
+    arrive(); await pass(1); await act(async () => { await vi.dynamicImportSettled(); }); expect(gate.playing).toBe(true);
+  } finally { vi.useRealTimers(); vi.doUnmock("./FirstRun"); }
 });
 
 it("gives way when the saved session can't be opened", async () => {

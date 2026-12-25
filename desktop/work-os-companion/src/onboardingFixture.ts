@@ -1,7 +1,7 @@
-import Onboarding from "./Onboarding";
 import type { OnboardingData } from "./types";
 import { workProfileCatalog } from "@wrazy/work-os-shared/onboarding";
 
+/** A made-up person partway through setup, for previews and films. */
 export const PREVIEW_DATA: OnboardingData = {
   onboardingRequired: true,
   policy: {
@@ -54,14 +54,5 @@ export const PREVIEW_DATA: OnboardingData = {
   draft: { step: "seen", updatedAt: null, revision: 1 },
   breakPolicy: { worktivityAuthoritative: true },
   screenshotPolicy: { retention: "30 day encrypted retention", limitation: "Not a productivity signal", sensitiveCapture: "Sensitive captures are deleted" },
-  // Keep the actual nine-card scope step: a two-card stand-in never exercises
-  // the overflow that used to push the production footer out of the panel.
   catalog: workProfileCatalog(),
 };
-
-export default function OnboardingPreview() {
-  // `?simulated=0` renders the production path: the scenario banner is a debug
-  // surface, so the panel must lay out correctly with and without it.
-  const simulated = typeof window === "undefined" || new URLSearchParams(window.location.search).get("simulated") !== "0";
-  return <Onboarding data={PREVIEW_DATA} simulated={simulated} busy={false} onSubmit={async () => undefined} onSaveDraft={async () => undefined} onComplete={() => undefined} onOpenDebug={() => undefined} onLogout={() => undefined} onNotify={() => undefined} />;
-}

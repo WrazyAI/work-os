@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ConnectScreen } from "./App";
+import { SetupUnavailable } from "./app/views/SetupUnavailable";
 
 function screen(overrides: Partial<Parameters<typeof ConnectScreen>[0]> = {}) {
   return renderToStaticMarkup(createElement(ConnectScreen, {
@@ -55,5 +56,14 @@ describe("connect screen", () => {
     expect(markup).toContain("Advanced settings");
     expect(markup).toContain('id="workspace-server-url"');
     expect(markup).toContain("Save</button>");
+  });
+});
+
+describe("setup that did not load", () => {
+  it("says so, and offers another try and a way out", () => {
+    const markup = renderToStaticMarkup(createElement(SetupUnavailable, { onRetry: () => undefined, onLogout: () => undefined }));
+    expect(markup).toContain('role="alert"');
+    expect(markup).toContain("Try again");
+    expect(markup).toContain("Sign out");
   });
 });

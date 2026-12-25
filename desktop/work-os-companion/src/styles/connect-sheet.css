@@ -1,5 +1,5 @@
-/* Sign-in when the first-run scene can't be drawn (docs/design/areas/onboarding.md):
- * one paper sheet that needs no art, no scene and no movement to work. */
+/* Sign-in when the first-run scene can't be drawn, and the message when setup
+ * can't load (docs/design/areas/onboarding.md): one paper sheet that needs no art, no scene and no movement to work. */
 .connect-page {
   display: grid;
   min-height: 100vh;
@@ -68,6 +68,8 @@
   color: var(--connect-paper);
   font-size: 15px;
 }
+.connect-sheet .connect-sheet-other { display: block; margin: 10px auto 0; border-color: transparent; }
+.connect-sheet .connect-sheet-other:hover { border-color: var(--connect-rule); }
 .connect-sheet button:disabled { cursor: default; opacity: .6; }
 .connect-sheet :is(button, input, summary):focus-visible { outline: 2px solid var(--connect-focus); outline-offset: 2px; }
 .connect-sheet .connect-sheet-note { font-size: 12.5px; text-align: center; }
