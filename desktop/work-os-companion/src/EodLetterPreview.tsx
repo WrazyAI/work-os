@@ -12,6 +12,7 @@ import { EodComposer, EodLoadingState, TaskRemovalConfirmation } from "./taskSur
 import { formatWorkOsDate } from "./dateFormat";
 import { cleanEodLines, eodCompositionSignature, normalizeEodStructuredReport, type EodCompositionInput, type EodStructuredReport } from "./eodStructured";
 import type { EodReportHistoryRow, EodScreenshotGallery, EodScreenshotHour, OutstandingEodDay } from "./types";
+import { PageFrame, PageHeader } from "./ui/PageFrame";
 
 const TODAY = "2026-09-14";
 
@@ -360,20 +361,10 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
         else if (next === "settings") window.location.search = "?preview-settings-workspace";
       }}
     />
-    <div className="stage">
-      <header className="masthead">
-        <div>
-          <p>{formatWorkOsDate(date)}</p>
-          <div className="masthead-title-row"><h1>EOD review</h1></div>
-        </div>
-        <div className="mast-actions">
-          <button className="icon" type="button" aria-label="Notifications"><Bell size={17} aria-hidden /></button>
-          <button className="icon" type="button" aria-label="Refresh this page"><RefreshCw size={17} aria-hidden /></button>
-          <button className="avatar" type="button" aria-label="Profile for Preview Employee">PE</button>
-        </div>
-      </header>
+    <PageFrame>
+      <PageHeader title="EOD review" note={formatWorkOsDate(date)} refresh={{ busy: false, onRefresh: () => undefined }} profile={{ name: "Preview Employee", onOpen: () => undefined }} />
       <main className="page">{content}</main>
-    </div>
+    </PageFrame>
   </div>;
 
   if (viewState === "submitted-legacy" || (viewState === "legacy" && submittedLegacy)) {

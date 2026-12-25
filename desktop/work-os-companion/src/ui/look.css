@@ -1,23 +1,9 @@
-/* The shared look: type sizes, page frame, buttons, tabs, filters and switch.
- * Pages use these and set no size, weight, gutter or button of their own.
+/* The shared look: page frame, buttons, notices, tabs, filters and switch.
+ * Pages use these and set no gutter or button of their own. The type sizes and
+ * weights are in styles/tokens-base.css, which every window loads.
  * docs/design/patterns/shared-look.md says which to use where. */
 
 :root {
-  /* Nine sizes. Each follows the text-size setting here, so never multiply again. */
-  --type-note: calc(12px * var(--text-scale, 1));
-  --type-small: calc(13px * var(--text-scale, 1));
-  --type-body: calc(14px * var(--text-scale, 1));
-  --type-item: calc(16px * var(--text-scale, 1));
-  --type-lead: calc(18px * var(--text-scale, 1));
-  --type-section: calc(22px * var(--text-scale, 1));
-  --type-feature: calc(28px * var(--text-scale, 1));
-  --type-title-small: calc(36px * var(--text-scale, 1));
-  --type-title: calc(46px * var(--text-scale, 1));
-  /* Four weights. */
-  --weight-regular: 400;
-  --weight-medium: 500;
-  --weight-semibold: 600;
-  --weight-bold: 700;
   --ui-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 
   --frame-width: 1260px;
@@ -78,7 +64,8 @@
   padding-inline: max(var(--frame-gutter), calc((100% - var(--frame-width)) / 2));
   font-family: var(--ui-face);
 }
-.page-frame > main { width: 100%; max-width: none; margin-inline: 0; }
+.page-frame { padding-bottom: 88px; }
+.page-frame > main { width: 100%; max-width: none; margin-inline: 0; padding: 0; animation: none; }
 /* Reading keeps the title and buttons where they are and narrows only the text. */
 .page-frame[data-width="reading"] > main { max-width: var(--frame-reading); }
 .page-header {
@@ -114,6 +101,7 @@
 }
 .page-header-help::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
 .page-header-help:hover { background: color-mix(in srgb, var(--ui-text) 8%, transparent); color: var(--ui-text); }
+.page-header-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--ui-muted); font: var(--weight-medium) var(--type-small)/1.3 var(--ui-face); }
 .page-header-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
 @container page-frame (max-width: 830px) {
   .page-header { min-height: 40px; margin-bottom: 18px; }
@@ -186,9 +174,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  width: min(100%, 1200px);
   min-height: 52px;
-  margin: 0 auto 20px;
+  margin: 0 0 20px;
   padding: 5px 8px 5px 12px;
   border-radius: 16px;
   background: color-mix(in srgb, var(--ui-text) 6%, transparent);
@@ -196,7 +183,6 @@
   font: var(--weight-medium) var(--type-body)/1.4 var(--ui-face);
   letter-spacing: -.01em;
 }
-.page-frame > .ui-notice { width: 100%; }
 .ui-notice > p { flex: 1; min-width: 0; margin: 0; text-wrap: pretty; }
 .ui-notice-mark { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #344fe4; color: #fff; }
 .ui-notice[data-tone="warning"] > .ui-notice-mark { background: #ffc65c; color: #191b16; }

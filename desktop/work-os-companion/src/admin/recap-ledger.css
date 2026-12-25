@@ -11,13 +11,13 @@
   gap: 12px;
   background: var(--paper);
   box-shadow: 0 1px var(--line);
-  font-size: 15px;
-  font-weight: 650;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.025em;
 }
 .dk .admin-recap-day { padding: 13px 20px; }
 section + section > .admin-recap-day { border-top: 1px solid var(--line); }
-.admin-recap-day span:last-child { color: var(--muted); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.admin-recap-day span:last-child { color: var(--muted); font-size: var(--type-small); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
 .admin-recap-entries > li + li { border-top: 1px solid var(--line); }
 .admin-recap-row {
   display: grid;
@@ -36,17 +36,17 @@ section + section > .admin-recap-day { border-top: 1px solid var(--line); }
 .admin-recap-row .dp-person { width: 34px; }
 .admin-recap-row-main { display: grid; gap: 3px; min-width: 0; }
 .admin-recap-row-top { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; }
-.admin-recap-person { font-size: 14px; font-weight: 620; }
-.admin-recap-row-time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.dk[data-layout="calendar"] .admin-recap-row:not([aria-current="true"]) .admin-recap-row-time { padding: 2px 7px; border-radius: 7px; background: var(--dk-progress); color: var(--dk-progress-ink); font-weight: 560; }
+.admin-recap-person { font-size: var(--type-body); font-weight: var(--weight-semibold); }
+.admin-recap-row-time { color: var(--muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
+.dk[data-layout="calendar"] .admin-recap-row:not([aria-current="true"]) .admin-recap-row-time { padding: 2px 7px; border-radius: 7px; background: var(--dk-progress); color: var(--dk-progress-ink); font-weight: var(--weight-semibold); }
 .admin-recap-row-top .admin-recap-status { margin-left: auto; }
-.admin-recap-headline { font-size: 16px; font-weight: 640; letter-spacing: -0.028em; line-height: 1.3; text-wrap: pretty; }
-.admin-recap-row-detail { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 14px; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.admin-recap-evidence-line { display: flex; gap: 12px; margin-top: 3px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.admin-recap-headline { font-size: var(--type-item); font-weight: var(--weight-semibold); letter-spacing: -0.028em; line-height: 1.3; text-wrap: pretty; }
+.admin-recap-row-detail { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: var(--type-body); line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.admin-recap-evidence-line { display: flex; gap: 12px; margin-top: 3px; color: var(--muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
 .admin-recap-evidence-line > span { display: inline-flex; align-items: center; gap: 5px; }
 .admin-recap-row-chevron { align-self: center; color: var(--muted); }
 
-.admin-recap-status { padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 570; line-height: 1.25; white-space: nowrap; }
+.admin-recap-status { padding: 4px 10px; border-radius: 20px; font-size: var(--type-small); font-weight: var(--weight-semibold); line-height: 1.25; white-space: nowrap; }
 .admin-recap-status.tone-awaiting { box-shadow: inset 0 0 0 1px var(--line-strong); }
 .admin-recap-status.tone-confirmed { background: var(--dk-done); color: var(--dk-done-ink); }
 .admin-recap-status.tone-amended { background: var(--dk-progress); color: var(--dk-progress-ink); }
@@ -87,8 +87,8 @@ section + section > .admin-recap-day { border-top: 1px solid var(--line); }
   padding: 0 8px;
   background: var(--lime);
   color: var(--on-print);
-  font-size: 14px;
-  font-weight: 620;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
 }
 .dk[data-layout="calendar"] .admin-recap-folio-head,
 .dk-folio-layer[data-layout="calendar"] .admin-recap-folio-head { background: #324ce0; color: #fff; }
@@ -100,52 +100,52 @@ section + section > .admin-recap-day { border-top: 1px solid var(--line); }
 .admin-recap-folio-person { display: flex; align-items: center; gap: 11px; }
 .admin-recap-folio-person .dp-person { width: 40px; }
 .admin-recap-folio-person > span:nth-child(2) { flex: 1; min-width: 0; }
-.admin-recap-folio-person .admin-recap-person { display: block; font-size: 15px; }
-.admin-recap-folio-person small { color: var(--muted); font-size: 13px; }
-:is(.dk, .dk-panel) .admin-recap-folio-headline { margin-top: 18px; font-size: 24px; font-weight: 675; letter-spacing: -0.045em; line-height: 1.18; text-wrap: pretty; }
-:is(.dk, .dk-panel) .admin-recap-folio-detail { margin-top: 10px; color: var(--ink-soft); font-size: 15px; line-height: 1.6; text-wrap: pretty; }
-:is(.dk, .dk-panel) .admin-recap-activities { display: grid; gap: 7px; margin-top: 14px; font-size: 14px; line-height: 1.5; }
+.admin-recap-folio-person .admin-recap-person { display: block; font-size: var(--type-body); }
+.admin-recap-folio-person small { color: var(--muted); font-size: var(--type-small); }
+:is(.dk, .dk-panel) .admin-recap-folio-headline { margin-top: 18px; font-size: var(--type-section); font-weight: var(--weight-semibold); letter-spacing: -0.045em; line-height: 1.18; text-wrap: pretty; }
+:is(.dk, .dk-panel) .admin-recap-folio-detail { margin-top: 10px; color: var(--ink-soft); font-size: var(--type-body); line-height: 1.6; text-wrap: pretty; }
+:is(.dk, .dk-panel) .admin-recap-activities { display: grid; gap: 7px; margin-top: 14px; font-size: var(--type-body); line-height: 1.5; }
 .admin-recap-activities li,
 .admin-recap-gaps li { position: relative; padding-left: 16px; }
 .admin-recap-activities li::before,
 .admin-recap-gaps li::before { content: ""; position: absolute; top: 0.62em; left: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--blue); }
 .admin-recap-gaps li::before { background: var(--line-strong); }
-:is(.dk, .dk-panel) .admin-recap-meta-line { margin-top: 14px; color: var(--muted); font-size: 13px; line-height: 1.5; }
-.admin-recap-correction { display: grid; gap: 4px; margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--dk-progress); color: var(--dk-progress-ink); font-size: 14px; line-height: 1.5; }
-.admin-recap-gaps { display: grid; gap: 5px; margin-top: 16px; color: var(--muted); font-size: 14px; }
+:is(.dk, .dk-panel) .admin-recap-meta-line { margin-top: 14px; color: var(--muted); font-size: var(--type-small); line-height: 1.5; }
+.admin-recap-correction { display: grid; gap: 4px; margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--dk-progress); color: var(--dk-progress-ink); font-size: var(--type-body); line-height: 1.5; }
+.admin-recap-gaps { display: grid; gap: 5px; margin-top: 16px; color: var(--muted); font-size: var(--type-body); }
 .admin-recap-gaps strong { color: var(--ink); }
 
 .admin-recap-disclosure { border-top: 1px solid var(--line); }
 .admin-recap-disclosure:first-of-type { margin-top: 20px; }
-.admin-recap-disclosure > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 15px; font-weight: 640; letter-spacing: -0.025em; list-style: none; cursor: pointer; }
+.admin-recap-disclosure > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: var(--type-body); font-weight: var(--weight-semibold); letter-spacing: -0.025em; list-style: none; cursor: pointer; }
 .admin-recap-disclosure > summary::-webkit-details-marker { display: none; }
 .admin-recap-disclosure > summary::after { content: ""; width: 7px; height: 7px; margin: 0 5px 3px auto; border: solid var(--muted); border-width: 0 1.7px 1.7px 0; transform: rotate(45deg); }
 .admin-recap-disclosure[open] > summary::after { margin-bottom: -3px; transform: rotate(-135deg); }
-.admin-recap-disclosure-count { color: var(--muted); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.admin-recap-disclosure-count { color: var(--muted); font-size: var(--type-small); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
 .admin-recap-disclosure-body { padding-bottom: 16px; }
 .admin-recap-frame { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 10px; padding: 9px 0; }
 .admin-recap-frame + .admin-recap-frame { border-top: 1px solid var(--line); }
-.admin-recap-frame-time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.admin-recap-frame-copy { display: grid; gap: 3px; min-width: 0; font-size: 14px; line-height: 1.45; }
-.admin-recap-frame-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; color: var(--muted); font-size: 13px; }
-.admin-recap-frame-app { color: var(--ink); font-weight: 610; }
+.admin-recap-frame-time { color: var(--muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
+.admin-recap-frame-copy { display: grid; gap: 3px; min-width: 0; font-size: var(--type-body); line-height: 1.45; }
+.admin-recap-frame-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; color: var(--muted); font-size: var(--type-small); }
+.admin-recap-frame-app { color: var(--ink); font-weight: var(--weight-semibold); }
 .admin-recap-frame-warning { color: var(--danger); }
 .admin-recap-provider-item { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
 .admin-recap-provider-item + .admin-recap-provider-item { border-top: 1px solid var(--line); }
 .admin-recap-provider-copy { display: grid; flex: 1; gap: 3px; min-width: 0; }
-.admin-recap-relation { color: var(--muted); font-size: 13px; }
-.admin-recap-relation.is-performed { color: var(--ink); font-weight: 620; }
+.admin-recap-relation { color: var(--muted); font-size: var(--type-small); }
+.admin-recap-relation.is-performed { color: var(--ink); font-weight: var(--weight-semibold); }
 .admin-recap-relation::before { content: ""; display: inline-block; box-sizing: border-box; width: 8px; height: 8px; margin-right: 6px; border: 1.5px solid var(--muted); border-radius: 50%; }
 .admin-recap-relation.is-performed::before { border-color: var(--blue); background: var(--blue); }
-.admin-recap-provider-title { font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
-.admin-recap-provider-open { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 6px; color: var(--ink); font-size: 13px; font-weight: 610; text-decoration: underline; text-underline-offset: 3px; }
-:is(.dk, .dk-panel) .admin-recap-provenance { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 7px 12px; font-size: 14px; line-height: 1.45; }
+.admin-recap-provider-title { font-size: var(--type-body); line-height: 1.45; overflow-wrap: anywhere; }
+.admin-recap-provider-open { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 6px; color: var(--ink); font-size: var(--type-small); font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: 3px; }
+:is(.dk, .dk-panel) .admin-recap-provenance { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 7px 12px; font-size: var(--type-body); line-height: 1.45; }
 .admin-recap-provenance dt { color: var(--muted); }
-:is(.dk, .dk-panel) :is(.admin-recap-section-note, .admin-recap-provenance-note) { margin-top: 10px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+:is(.dk, .dk-panel) :is(.admin-recap-section-note, .admin-recap-provenance-note) { margin-top: 10px; color: var(--muted); font-size: var(--type-small); line-height: 1.5; }
 
 .admin-recap-empty-panel { position: sticky; top: 12px; display: grid; gap: 5px; border: 1px dashed var(--line-strong); border-radius: 18px; }
 .dk .admin-recap-empty-panel { padding: 26px 24px; }
-.dk .admin-recap-empty-panel h2 { font-size: 18px; font-weight: 660; letter-spacing: -0.035em; }
+.dk .admin-recap-empty-panel h2 { font-size: var(--type-lead); font-weight: var(--weight-semibold); letter-spacing: -0.035em; }
 .admin-recap-empty-panel p { color: var(--muted); }
 
 /* Below this width the panel opens over the ledger, in its own layer. */
@@ -173,7 +173,7 @@ section + section > .admin-recap-day { border-top: 1px solid var(--line); }
   .dk .admin-recap-day { padding: 12px 14px; }
 }
 @media (max-width: 600px) {
-  .admin-recap-folio-head { font-size: 13px; letter-spacing: -0.01em; }
+  .admin-recap-folio-head { font-size: var(--type-small); letter-spacing: -0.01em; }
   .admin-recap-folio-body { padding: 18px 18px 12px; }
-  :is(.dk, .dk-panel) .admin-recap-folio-headline { font-size: 22px; }
+  :is(.dk, .dk-panel) .admin-recap-folio-headline { font-size: var(--type-section); }
 }

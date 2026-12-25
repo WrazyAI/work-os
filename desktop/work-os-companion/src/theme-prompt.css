@@ -65,17 +65,17 @@
 
 .theme-prompt h2 {
   margin: 0 0 8px;
-  font-size: 25px;
+  font-size: var(--type-feature);
   line-height: 1.2;
   letter-spacing: -0.7px;
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 .theme-prompt-lede {
   max-width: 420px;
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-note);
   line-height: 1.65;
 }
 
@@ -137,15 +137,15 @@
 
 .theme-prompt-choice strong {
   display: block;
-  font-size: 12px;
-  font-weight: 620;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
 }
 
 .theme-prompt-choice small {
   display: block;
   margin-top: 3px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--type-note);
 }
 
 /* The miniature is a picture of the material, not a themed surface: it keeps
@@ -234,12 +234,12 @@
 .theme-prompt-status {
   min-height: 17px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-note);
 }
 
 .theme-prompt-status b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .theme-prompt-error {
@@ -262,8 +262,8 @@
   border-radius: 9px;
   background: var(--ink);
   color: var(--white);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
 }
 
 .theme-prompt-use:hover:not(:disabled) {
@@ -298,7 +298,7 @@
     padding: 20px 16px;
   }
   .theme-prompt h2 {
-    font-size: 22px;
+    font-size: var(--type-section);
   }
   .theme-prompt-choices {
     grid-template-columns: minmax(0, 1fr);

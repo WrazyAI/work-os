@@ -120,8 +120,8 @@ function activityIcon(kind: AdminOverview["recentActivity"][number]["kind"]) {
 }
 
 /** Where the trigger sits. The rail entry opens the panel beside the rail; the
- * masthead icon is used where the settings navigation replaces the rail. */
-type BellPlacement = "rail" | "masthead";
+ * header icon is used where the settings navigation replaces the rail. */
+type BellPlacement = "rail" | "header";
 
 const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), [href], [tabindex="0"]';
 
@@ -160,7 +160,7 @@ function EmptyRows() {
  * panel closes: the marks say what is new since the last visit, and would mean
  * nothing if opening the panel erased them.
  */
-export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days, memoryKeys, overdueKeys, overdueDigestKey, recapKey, eodKeys, readKeys, onSeen, onTabViewed, loading, error, open, onToggle, onClose, onSelect, onOpenMemory, onOpenRecap, onOpenOverdue, onRetry, admin, defaultTab = "employee", placement = "masthead" }: {
+export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days, memoryKeys, overdueKeys, overdueDigestKey, recapKey, eodKeys, readKeys, onSeen, onTabViewed, loading, error, open, onToggle, onClose, onSelect, onOpenMemory, onOpenRecap, onOpenOverdue, onRetry, admin, defaultTab = "employee", placement = "header" }: {
   memoryCandidates: number;
   recap: ReadyRecapSummary | null;
   overdueTasks: number;

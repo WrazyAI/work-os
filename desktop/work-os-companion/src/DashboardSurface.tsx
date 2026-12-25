@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, CheckCircle2, ChevronRight, CirclePause, CirclePlay, Pencil, Pin, RefreshCw, Target, X } from "lucide-react";
 import { formatWorkOsDate, formatWorkOsTime } from "./dateFormat";
@@ -7,6 +7,8 @@ import type { DashboardWeekData } from "./types";
 import { MascotPet } from "./MascotPet";
 import { MASCOT } from "./mascot";
 import { FadeArc } from "./LoadingUi";
+import { Button } from "./ui/Button";
+import { Tabs } from "./ui/Choice";
 import { safeTaskText, subtaskProgress, taskState, type TaskRow } from "./taskWorkspace";
 import { EllipsisMenu, TaskActionMenuItems } from "./taskSurfaces";
 import { hasTaskMenu, taskCheckboxEnabled } from "./taskActions";
@@ -103,7 +105,7 @@ function DashboardHelp({ label, children }: { label: string; children: ReactNode
     const dismiss = (event: globalThis.PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
-    const escape = (event: globalThis.KeyboardEvent) => {
+    const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") { event.stopPropagation(); setOpen(false); button.current?.focus(); }
     };
     const hide = () => setOpen(false);
@@ -201,7 +203,7 @@ function DashboardTaskRow({ task, currentDate, busy = false, taskFlight, onOpenT
         onClick={event => {
           const shell = event.currentTarget.closest("main");
           if (pinned) next.unpin(); else next.pin(task);
-          requestAnimationFrame(() => shell?.querySelector<HTMLElement>(pinned ? '.work-queue-tabs .active, .work-queue-header button' : '.up-next .day-pin')?.focus());
+          requestAnimationFrame(() => shell?.querySelector<HTMLElement>(pinned ? QUEUE_FOCUS : ".up-next .day-pin")?.focus());
         }}><Pin size={15} fill={pinned ? "currentColor" : "none"} /></button>}
       {pending === "failed" && <span className="dashboard-pending-actions"><button type="button" title={task.pending_error || "Retry adding task"} aria-label={`Retry adding ${title}`} onClick={() => onRetryPendingTask?.(task)}><RefreshCw size={13} /></button><button type="button" aria-label={`Dismiss ${title}`} onClick={() => onDismissPendingTask?.(task)}><Check size={12} /></button></span>}
       {!pending && hasTaskMenu(task, currentDate) && <div className={`dashboard-task-menu ${menuOpen ? "open" : ""}`}><EllipsisMenu open={menuOpen} label={`Actions for ${title}`} disabled={busy || !!flight} onToggle={() => setMenuOpen((value) => !value)} onClose={() => setMenuOpen(false)}><TaskActionMenuItems task={task} currentDate={currentDate} busy={busy} onStatus={(status) => actions.onStatusTask?.(task, status)} onComplete={(completed) => onToggleTask(task, completed)} onEdit={() => actions.onEditTask?.(task)} onAssign={actions.onAssignTask ? () => actions.onAssignTask?.(task) : undefined} onArchive={() => actions.onArchiveTask?.(task)} onDelete={() => actions.onDeleteTask?.(task)} onClose={() => setMenuOpen(false)} /></EllipsisMenu></div>}
@@ -212,6 +214,9 @@ function DashboardTaskRow({ task, currentDate, busy = false, taskFlight, onOpenT
     </span>
   </article>;
 }
+
+/** Where focus lands when Up next lets go of a task: the open tab, or View all tasks before the shift. */
+const QUEUE_FOCUS = ".work-queue-header [aria-selected='true'], .work-queue-header.is-static .ui-button";
 
 export function previewRows(tasks: TaskRow[], liftedId: string | null) {
   return tasks.filter(task => !task.completed && (!liftedId || task.id !== liftedId)).slice(0, 5);
@@ -226,17 +231,17 @@ function QueueCount({ tasks, total, liftedId }: { tasks: TaskRow[]; total: numbe
 function UpNextRow({ actions, currentDate, busy, taskFlight, onOpenTask, onToggleTask, hasTasks }: Omit<Parameters<typeof DashboardTaskRow>[0], "task"> & { hasTasks: boolean }) {
   const next = actions.upNext;
   if (!next) return null;
-  if (next.status === "error") return <div className="day-hint" role="status">Couldn’t load Up next. <button onClick={next.retry}>Retry</button></div>;
+  if (next.status === "error") return <div className="day-hint" role="status">Couldn’t load Up next. <Button kind="quiet" onClick={next.retry}>Retry</Button></div>;
   if (next.status === "loading") return <div className="day-hint" role="status">Loading Up next…</div>;
   if (!next.task) return hasTasks ? <p className="day-hint"><Pin size={14} /> Pin a task to put it up next.</p> : null;
-  return <section className="up-next" aria-label="Up next">
+  return <section className="up-next" data-sheet="lime" aria-label="Up next">
     <header><h2 className="day-heading"><strong>Up next</strong></h2><span>{next.source === "pin" ? "Pinned by you" : `Suggested by ${MASCOT.name}`}</span></header>
     <DashboardTaskRow task={next.task} {...{ actions, currentDate, busy, taskFlight, onOpenTask, onToggleTask }} />
-    {next.source === "otto" && <footer>{next.reason}<button type="button" onClick={event => {
+    {next.source === "otto" && <footer>{next.reason}<Button kind="quiet" onClick={event => {
       const shell = event.currentTarget.closest("main");
       next.dismiss();
-      requestAnimationFrame(() => shell?.querySelector<HTMLElement>('.work-queue-tabs .active, .work-queue-header button')?.focus());
-    }}>Dismiss</button></footer>}
+      requestAnimationFrame(() => shell?.querySelector<HTMLElement>(QUEUE_FOCUS)?.focus());
+    }}>Dismiss</Button></footer>}
   </section>;
 }
 
@@ -391,7 +396,7 @@ function WorkdayBand({ model, currentDate, observedOnly = false, children }: { m
   useEffect(() => {
     if (!open) return;
     close.current?.focus();
-    function handleKey(event: globalThis.KeyboardEvent) {
+    function handleKey(event: KeyboardEvent) {
       if (event.key === "Escape") { event.preventDefault(); dismiss(); }
       if (event.key === "Tab" && dialog.current) {
         const controls = Array.from(dialog.current.querySelectorAll<HTMLElement>('button:not(:disabled), [href], [tabindex]:not([tabindex="-1"])'));
@@ -470,8 +475,8 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
           <p className={`workday-band-detail ${degraded ? syncClass(model.stateTone) : ""}`}>{degraded || (model.holiday && attendanceControlsSupported) ? model.stateDetail : `${model.stateDetail} ${readiness}`}</p>
         </div>
         <div className="workday-band-actions">
-          {attendanceControlsSupported && <button className="dashboard-primary-action" disabled={busy || !canClockIn} onClick={onClockIn}><CirclePlay size={14} aria-hidden="true" /> Clock in</button>}
-          <button className="dashboard-secondary-action" onClick={onOpenFocus}><Pencil size={14} aria-hidden="true" /> Set focus</button>
+          {attendanceControlsSupported && <Button kind="primary" icon={CirclePlay} disabled={busy || !canClockIn} onClick={onClockIn}>Clock in</Button>}
+          <Button icon={Pencil} onClick={onOpenFocus}>Set focus</Button>
         </div>
       </div>
       {model.flexible ? <div className="workday-band-instrument is-single">
@@ -521,7 +526,7 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
         <header className="work-queue-header is-static">
           <h2>First moves</h2>
           <div className="work-queue-actions">
-            <button className="dashboard-inline-link" onClick={() => onOpenTasks("today")}>View all tasks <ChevronRight size={14} aria-hidden="true" /></button>
+            <Button kind="quiet" trailingIcon={ChevronRight} onClick={() => onOpenTasks("today")}>View all tasks</Button>
           </div>
         </header>
         <div className="work-queue-list">
@@ -539,7 +544,6 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
 
 export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks, backlogPaging, carryOverTotals, currentDate, busy = false, canPause = false, canClockOut = true, attendanceControlsSupported = true, observedOnly = false, goalSaveState = "saved", week = null, weekLoading = false, weekError = false, nextCheckIn = null, nextCheckInRequired = false, taskFlight, onRetryGoalSave, onOpenTasks, onOpenCarryover, onOpenFocus, onOpenTask, onToggleTask, onPause, onClockOut, onAddTask, onRetryPendingTask, onDismissPendingTask, ...actions }: ActiveWorkdayDashboardProps) {
   const [tab, setTab] = useState<"today" | "previous" | "other">("today");
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const sourceTasks = tab === "today" ? tasks.filter((task) => task.completed !== true) : tab === "previous" ? previousTasks : otherTasks;
   const openInTab = tab === "today" ? tasks.filter((task) => task.completed !== true).length
     : tab === "previous" ? carryOverTotals?.yesterday ?? previousTasks.length : carryOverTotals?.other ?? otherTasks.length;
@@ -548,20 +552,6 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
     { id: "previous" as const, label: "Yesterday", count: carryOverTotals?.yesterday ?? previousTasks.length },
     { id: "other" as const, label: "Older", count: carryOverTotals?.other ?? otherTasks.length },
   ];
-  // Peer-view contract (§8.13): one tab stop, arrows move and activate, Home
-  // and End jump to the ends, and each tab's accessible name includes its count.
-  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const index = tabs.findIndex((item) => item.id === tab);
-    let next: number | null = null;
-    if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
-    else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = tabs.length - 1;
-    if (next === null) return;
-    event.preventDefault();
-    setTab(tabs[next].id);
-    tabRefs.current[next]?.focus();
-  };
   // The confirmed session is already carried by the state line, the Worktivity
   // chip, and the mirrored-time label, so the long mirroring sentence only
   // earns a place when the provider state is not confirmed.
@@ -576,9 +566,8 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
           {(!confirmed || !attendanceControlsSupported) && <p className={`workday-band-detail ${syncClass(model.stateTone)}`}>{attendanceControlsSupported ? model.stateDetail : "Use Worktivity on your Mac to clock in, pause, resume, or clock out. Work OS shows its confirmed status."}</p>}
         </div>
         <div className="workday-band-actions">
-          {attendanceControlsSupported && canPause && <button className="dashboard-secondary-action" disabled={busy} onClick={onPause}>{model.state === "paused" ? <CirclePlay size={14} aria-hidden="true" /> : <CirclePause size={14} aria-hidden="true" />}{model.state === "paused" ? "Resume" : "Pause"}</button>}
-          {attendanceControlsSupported && canClockOut && <button className="dashboard-danger-action" disabled={busy} onClick={onClockOut}>Clock out</button>}
-          <button className="dashboard-icon-link" aria-label="Open today’s Tasks" onClick={() => onOpenTasks("today")}><ChevronRight size={16} aria-hidden="true" /></button>
+          {attendanceControlsSupported && canPause && <Button icon={model.state === "paused" ? CirclePlay : CirclePause} disabled={busy} onClick={onPause}>{model.state === "paused" ? "Resume" : "Pause"}</Button>}
+          {attendanceControlsSupported && canClockOut && <Button kind="quiet" disabled={busy} onClick={onClockOut}>Clock out</Button>}
         </div>
       </div>
       <div className="workday-band-instrument">
@@ -609,7 +598,7 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
       </section>
       {(model.activityWatch === "clock-out" || goalSaveState !== "saved") && <footer className="workday-band-footer">
         {model.activityWatch === "clock-out" && <small className="dashboard-activity-watch" role="status">Checking your activity… Work OS will close the day when Worktivity observes your clock-out.</small>}
-        {goalSaveState !== "saved" && <button className="dashboard-save-warning" onClick={onRetryGoalSave}><RefreshCw size={12} aria-hidden="true" /> Retry focus save</button>}
+        {goalSaveState !== "saved" && <Button icon={RefreshCw} onClick={onRetryGoalSave}>Retry focus save</Button>}
       </footer>}
     </WorkdayBand>
     <details className="day-week"><summary>This week</summary>
@@ -622,16 +611,14 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
       <section className="dashboard-panel work-queue-panel" aria-label="Work queue">
         <h2 className="sr-only">Workday tasks</h2>
         <header className="work-queue-header">
-          <div className="work-queue-tabs" role="tablist" aria-label="Workday tasks">
-            {tabs.map((item, index) => <button key={item.id} ref={(node) => { tabRefs.current[index] = node; }} type="button" role="tab" id={`work-queue-tab-${item.id}`} aria-controls="work-queue-list" aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1} className={tab === item.id ? "active" : ""} onClick={() => setTab(item.id)} onKeyDown={onTabKeyDown}>{item.label} <em>{item.count}{item.id !== "today" && !carryOverTotals && backlogPaging?.hasMore ? " loaded" : ""}</em></button>)}
-          </div>
+          <Tabs label="Workday tasks" panelId="work-queue-list" value={tab} onChange={setTab} items={tabs.map(({ id, label, count }) => ({ id, label, count: id !== "today" && !carryOverTotals && backlogPaging?.hasMore ? `${count} loaded` : count }))} />
           <div className="work-queue-actions">
-            {model.metrics.overdue > 0 && <button className="day-overdue" onClick={actions.onOpenOverdue ?? (() => onOpenTasks("unfinished"))}>{model.metrics.overdue} overdue</button>}
-            <button className="dashboard-inline-link" onClick={() => onOpenTasks(tab === "today" ? "today" : "unfinished")}>View all tasks <ChevronRight size={14} aria-hidden="true" /></button>
+            {model.metrics.overdue > 0 && <Button kind="quiet" className="day-overdue" onClick={actions.onOpenOverdue ?? (() => onOpenTasks("unfinished"))}>{model.metrics.overdue} overdue</Button>}
+            <Button kind="quiet" trailingIcon={ChevronRight} onClick={() => onOpenTasks(tab === "today" ? "today" : "unfinished")}>View all tasks</Button>
             {tab !== "today" && carryOverTotals && carryOverTotals[tab === "previous" ? "yesterday" : "other"] > sourceTasks.length ? <small>{sourceTasks.length} of {carryOverTotals[tab === "previous" ? "yesterday" : "other"]} loaded</small> : null}
           </div>
         </header>
-        <div className="work-queue-list" role="tabpanel" id="work-queue-list" aria-labelledby={`work-queue-tab-${tab}`}>
+        <div className="work-queue-list" role="tabpanel" id="work-queue-list" aria-labelledby={`work-queue-list-tab-${tab}`}>
           <DashboardTaskQueue actions={actions} tasks={sourceTasks} currentDate={currentDate} emptyTitle={tab === "today" ? "Today is clear" : "Nothing left behind"} emptyBody={tab === "today" ? "Add the next task you want to move forward." : "Earlier work is complete or already planned."} busy={busy} taskFlight={taskFlight} onOpenTask={onOpenTask} onToggleTask={onToggleTask} onRetryPendingTask={onRetryPendingTask} onDismissPendingTask={onDismissPendingTask} />
         </div>
         <footer className="dashboard-panel-footer">
@@ -640,7 +627,7 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
           <QueueCount tasks={sourceTasks} total={openInTab} liftedId={actions.upNext?.task?.id ?? null} />
           {tab !== "today" && backlogPaging?.hasMore && <>
             <small>{backlogPaging.loaded} of {backlogPaging.total} backlog tasks loaded</small>
-            <button type="button" className="dashboard-inline-link" disabled={backlogPaging.loading} onClick={backlogPaging.onLoadMore}>{backlogPaging.loading ? "Loading…" : backlogPaging.error ? "Retry load more" : "Load more"}</button>
+            <Button busy={backlogPaging.loading} onClick={backlogPaging.onLoadMore}>{backlogPaging.loading ? "Loading…" : backlogPaging.error ? "Retry load more" : "Load more"}</Button>
           </>}
         </footer>
       </section>

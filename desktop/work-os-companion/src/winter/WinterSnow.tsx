@@ -31,16 +31,10 @@ export function WinterSnow({ view }: { view: string }) {
   return on ? <div ref={layer} className="winter-snow" aria-hidden="true" /> : null;
 }
 
-/** The one control for the snow, in the page header and only in season.
- * `shared` draws the shared icon button; pages still on the old header go without. */
-export function SnowToggle({ shared = false }: { shared?: boolean }) {
+/** The one control for the snow, in the page header and only in season. */
+export function SnowToggle() {
   const winter = useWinterSeason();
   const on = useSnowWanted();
   if (!winter) return null;
-  const label = on ? "Turn off snow" : "Turn on snow";
-  const press = () => chooseSnow(!on);
-  if (shared) return <IconButton icon={Snowflake} label={label} className="snow-toggle" data-on={on ? "true" : undefined} onClick={press} />;
-  return <button type="button" className="icon snow-toggle" data-on={on ? "true" : undefined} title={label} aria-label={label} onClick={press}>
-    <Snowflake size={17} aria-hidden />
-  </button>;
+  return <IconButton icon={Snowflake} label={on ? "Turn off snow" : "Turn on snow"} className="snow-toggle" data-on={on ? "true" : undefined} onClick={() => chooseSnow(!on)} />;
 }

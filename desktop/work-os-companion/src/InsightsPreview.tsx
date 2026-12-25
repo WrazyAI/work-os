@@ -6,6 +6,8 @@ import SidebarNav from "./SidebarNav";
 import { applyDayScenario, DEFAULT_DEBUG_SCENARIO, insightsFixture } from "./scenarios";
 import type { DayData, InsightDay, InsightUpdateKinds, InsightsData } from "./types";
 import { insightPlanTotals, type InsightMetricKey } from "./insights";
+import { IconButton } from "./ui/Button";
+import { PageFrame, PageHeader } from "./ui/PageFrame";
 
 type Range = InsightsData["range"];
 type PreviewState = "dense" | "empty" | "loading" | "error" | "stale";
@@ -356,19 +358,10 @@ export default function InsightsPreview() {
       }}
       onNewChat={() => setNotice("This preview covers employee Insights only.")}
     />
-    <div className="stage">
-      <header className="masthead">
-        <div>
-          <p>Preview</p>
-          <div className="masthead-title-row"><h1>Insights</h1></div>
-        </div>
-        <div className="mast-actions">
-          <button type="button" className="icon" aria-label="Toggle preview theme" title="Toggle preview theme" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-            {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-          </button>
-          <span className="avatar" aria-hidden="true">DZ</span>
-        </div>
-      </header>
+    <PageFrame>
+      <PageHeader title="Insights" profile={{ name: "DZ", onOpen: () => undefined }}>
+        <IconButton icon={theme === "dark" ? Sun : Moon} label="Toggle preview theme" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} />
+      </PageHeader>
 
       {controls ? (
         <nav className="preview-insights-controls" aria-label="Preview states">
@@ -428,6 +421,6 @@ export default function InsightsPreview() {
         initialDialog={dialog}
       />
       {notice ? <div className="preview-insights-toast" role="status">{notice}<button type="button" onClick={() => setNotice("")}>Dismiss</button></div> : null}
-    </div>
+    </PageFrame>
   </div>;
 }

@@ -46,74 +46,16 @@
   background: var(--press-page);
   color: var(--press-ink);
 }
-
-.press-insights .stage {
-  padding-bottom: 88px;
-}
-
-.press-insights .stage > .ui-notice { max-width: 1190px; }
-/* Masthead: the App shell keeps its controls, Press gives them the printed
- * heading scale and removes the duplicate date line above the page name. */
-.press-insights .masthead {
-  width: min(100%, 1190px);
-  margin: 0 auto 22px;
-  padding: 26px 0 0;
-  align-items: center;
-  border-bottom: 0;
-  gap: 12px;
-}
-
-.press-insights .masthead > div:first-child > p {
-  display: none;
-}
-
-.press-insights .masthead h1 {
-  margin: 0;
-  color: var(--press-ink);
-  font-family: var(--press-face);
-  font-size: calc(clamp(34px, 3.4vw, 48px) * var(--text-scale, 1));
-  font-weight: 735;
-  line-height: 1.1;
-  letter-spacing: -0.066em;
-}
-
-.press-insights .masthead .mast-actions {
-  padding-bottom: 0;
-  gap: 8px;
-}
-
-.press-insights .masthead .avatar {
-  border: 0;
-  background: var(--press-orange);
-  color: #1d190d;
-  font-weight: 680;
-}
-
-.press-insights .masthead .icon,
-.press-insights .masthead .admin-switch-ghost {
-  border-color: var(--press-edge);
-  background: transparent;
-  color: var(--press-ink);
-}
-
-.press-insights .masthead .icon:hover:not(:disabled):not([aria-disabled="true"]),
-.press-insights .masthead .admin-switch-ghost:hover {
-  background: color-mix(in srgb, var(--press-ink) 7%, transparent);
-}
-
 /* Page and legacy token bridge for the supporting chart primitives. */
 .press-insights .insights-page {
   display: flex;
   flex-direction: column;
   gap: 0;
-  width: min(100%, 1190px);
-  margin-inline: auto;
-  padding: 0 0 40px;
   min-width: 0;
   container-type: inline-size;
   font-family: var(--press-face);
-  font-size: 15px;
-  font-weight: 500;
+  font-size: var(--type-body);
+  font-weight: var(--weight-medium);
   line-height: 1.4;
   letter-spacing: -0.019em;
   color: var(--press-ink);
@@ -159,20 +101,20 @@
 }
 
 .press-insights .insights-page h1 {
-  font-size: clamp(34px, 3.4vw, 48px);
-  font-weight: 735;
+  font-size: var(--type-title);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.066em;
   margin-right: auto;
 }
 
 .press-insights .insights-page h2 {
-  font-size: 20px;
-  font-weight: 660;
+  font-size: var(--type-section);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.04em;
 }
 
 .press-insights .insights-page p {
-  font-size: 14px;
+  font-size: var(--type-body);
   line-height: 1.45;
 }
 
@@ -248,8 +190,8 @@
   padding: 0 18px;
   border: 1px solid transparent;
   border-radius: 40px;
-  font-size: 14px;
-  font-weight: 580;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
@@ -284,8 +226,8 @@
   border: 0;
   background: transparent;
   color: var(--press-cobalt);
-  font-size: 13px;
-  font-weight: 620;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-link-button:hover {
@@ -314,8 +256,8 @@
 
 .press-insights .ip-period-static {
   padding: 0 8px;
-  font-size: 17px;
-  font-weight: 650;
+  font-size: var(--type-lead);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.03em;
 }
 
@@ -325,7 +267,7 @@
   gap: 5px;
   margin-left: 6px;
   color: var(--press-soft);
-  font-size: 12px;
+  font-size: var(--type-note);
 }
 
 .press-insights .ip-refreshing svg {
@@ -349,8 +291,8 @@
   border-radius: 40px;
   background: transparent;
   color: var(--press-ink);
-  font-size: 13px;
-  font-weight: 570;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.014em;
 }
 
@@ -380,8 +322,8 @@
   border-radius: 10px;
   background: transparent;
   color: var(--press-ink);
-  font-size: 17px;
-  font-weight: 650;
+  font-size: var(--type-lead);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
@@ -423,8 +365,8 @@
 }
 
 .press-insights .ip-calendar-head strong {
-  font-size: 15px;
-  font-weight: 660;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.025em;
 }
 
@@ -456,8 +398,8 @@
   place-items: center;
   height: 28px;
   color: var(--press-soft);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-calendar-blank {
@@ -476,8 +418,8 @@
   border-radius: 50%;
   background: transparent;
   color: var(--press-ink);
-  font-size: 13px;
-  font-weight: 560;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -488,7 +430,7 @@
 .press-insights .ip-calendar-day.is-selected {
   background: var(--press-ink);
   color: var(--press-page);
-  font-weight: 680;
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-calendar-day:disabled {
@@ -504,7 +446,7 @@
   padding-top: 10px;
   border-top: 1px solid var(--press-edge);
   color: var(--press-soft);
-  font-size: 11.5px;
+  font-size: var(--type-note);
   line-height: 1.35;
 }
 
@@ -516,8 +458,8 @@
   border-radius: 30px;
   background: transparent;
   color: var(--press-ink);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-calendar-latest:hover {
@@ -585,8 +527,8 @@
   border-radius: 40px;
   background: transparent;
   color: var(--press-ticket-ink);
-  font-size: 13px;
-  font-weight: 570;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.014em;
 }
 
@@ -620,28 +562,28 @@
 
 .press-insights .ip-total strong {
   color: var(--press-ticket-ink);
-  font-size: clamp(68px, 7.7vw, 105px);
-  font-weight: 690;
+  font-size: var(--type-figure);
+  font-weight: var(--weight-bold);
   line-height: 1;
   letter-spacing: -0.086em;
   font-variant-numeric: proportional-nums;
 }
 
 .press-insights .ip-total[data-metric="session"] strong {
-  font-size: clamp(38px, 4vw, 58px);
+  font-size: var(--type-title);
   letter-spacing: -0.064em;
 }
 
 .press-insights .ip-total h2 {
-  font-size: 20px;
-  font-weight: 660;
+  font-size: var(--type-section);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.04em;
 }
 
 .press-insights .ip-total p {
   margin-top: 6px;
   color: var(--press-ticket-ink);
-  font-size: 14px;
+  font-size: var(--type-body);
   line-height: 1.4;
 }
 
@@ -667,8 +609,8 @@
   border-radius: 6px;
   background: transparent;
   color: var(--press-ticket-ink);
-  font-size: 13px;
-  font-weight: 560;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-column {
@@ -683,8 +625,8 @@
 
 .press-insights .ip-column b {
   color: var(--press-ticket-ink);
-  font-size: 15px;
-  font-weight: 680;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   line-height: 1.1;
 }
 
@@ -713,8 +655,8 @@
   min-height: 25px;
   padding: 4px 0;
   border-radius: 20px;
-  font-size: 13px;
-  font-weight: 560;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
   line-height: 17px;
   text-align: center;
   white-space: nowrap;
@@ -723,7 +665,7 @@
 .press-insights .ip-day-button[aria-pressed="true"] .ip-day-label {
   background: var(--press-ticket-ink);
   color: var(--press-lime);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-day-button:focus-visible {
@@ -737,13 +679,13 @@
 
 .press-insights .ip-plot-many .ip-day-button {
   gap: 8px;
-  font-size: 11px;
+  font-size: var(--type-note);
 }
 
 .press-insights .ip-plot-many .ip-day-label {
   min-height: 21px;
   padding: 3px 0;
-  font-size: 10px;
+  font-size: var(--type-note);
   line-height: 15px;
 }
 
@@ -774,15 +716,15 @@
 .press-insights .ip-pick b {
   display: block;
   color: var(--press-ticket-ink);
-  font-size: 14px;
-  font-weight: 660;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   line-height: 1.25;
 }
 
 .press-insights .ip-pick p {
   margin-top: 3px;
   color: var(--press-ticket-ink);
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.35;
 }
 
@@ -799,8 +741,8 @@
   border-radius: 40px;
   background: var(--press-ticket-ink);
   color: #fffef7;
-  font-size: 14px;
-  font-weight: 570;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.014em;
 }
 
@@ -839,15 +781,15 @@
 }
 
 .press-insights .ip-plan-head h2 {
-  font-size: 20px;
-  font-weight: 660;
+  font-size: var(--type-section);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.04em;
 }
 
 .press-insights .ip-plan-date {
   margin-top: 4px;
   color: var(--press-soft);
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.35;
 }
 
@@ -878,8 +820,8 @@
 .press-insights .ip-seal b {
   position: absolute;
   color: var(--press-ink);
-  font-size: clamp(29px, 3.5vw, 50px);
-  font-weight: 705;
+  font-size: var(--type-title);
+  font-weight: var(--weight-bold);
   line-height: 1;
   letter-spacing: -0.075em;
 }
@@ -896,20 +838,20 @@
 
 .press-insights .ip-plan-copy p {
   color: var(--press-soft);
-  font-size: 14px;
+  font-size: var(--type-body);
   line-height: 1.45;
 }
 
 .press-insights .ip-plan-copy p b {
   color: var(--press-ink);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-plan-copy small {
   display: block;
   margin-top: 5px;
   color: var(--press-soft);
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.35;
 }
 
@@ -968,8 +910,8 @@
 .press-insights .ip-links > button > span {
   display: block;
   min-width: 0;
-  font-size: 16px;
-  font-weight: 650;
+  font-size: var(--type-item);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.025em;
 }
 
@@ -977,8 +919,8 @@
   display: block;
   margin-top: 5px;
   color: var(--press-soft);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
   line-height: 1.35;
 }
 
@@ -1012,15 +954,15 @@
 .press-insights .ip-next-focus span {
   display: block;
   color: var(--press-cobalt);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   letter-spacing: 0.01em;
 }
 
 .press-insights .ip-next-focus p {
   margin-top: 4px;
   color: var(--press-ink);
-  font-size: 15px;
+  font-size: var(--type-body);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -1049,16 +991,16 @@
   align-items: center;
   gap: 6px;
   color: var(--press-cobalt);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   letter-spacing: 0.01em;
   text-transform: none;
 }
 
 .press-insights .insight-synthesis > header h3 {
   margin-top: 4px;
-  font-size: 18px;
-  font-weight: 660;
+  font-size: var(--type-lead);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.035em;
 }
 
@@ -1069,8 +1011,8 @@
   border-radius: 40px;
   background: transparent;
   color: var(--press-ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .insight-synthesis > header button:not(:disabled):hover {
@@ -1080,13 +1022,13 @@
 .press-insights .synthesis-hint,
 .press-insights .synthesis-fallback {
   color: var(--press-soft);
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.5;
 }
 
 .press-insights .synthesis-text {
   color: var(--press-ink);
-  font-size: 14px;
+  font-size: var(--type-body);
   line-height: 1.65;
 }
 
@@ -1102,15 +1044,15 @@
 }
 
 .press-insights .ip-record-head h2 {
-  font-size: 22px;
-  font-weight: 670;
+  font-size: var(--type-section);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.045em;
 }
 
 .press-insights .ip-record-head p {
   margin-top: 4px;
   color: var(--press-soft);
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.45;
 }
 
@@ -1127,8 +1069,8 @@
   padding: 12px 2px;
   cursor: pointer;
   list-style: none;
-  font-size: 16px;
-  font-weight: 650;
+  font-size: var(--type-item);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.02em;
 }
 
@@ -1138,8 +1080,8 @@
 
 .press-insights .ip-fold > summary small {
   color: var(--press-soft);
-  font-size: 12.5px;
-  font-weight: 450;
+  font-size: var(--type-small);
+  font-weight: var(--weight-regular);
   line-height: 1.35;
   text-align: right;
 }
@@ -1191,8 +1133,8 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 15px;
-  font-weight: 650;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.025em;
 }
 
@@ -1203,7 +1145,7 @@
 .press-insights .ip-note,
 .press-insights .ip-empty-note {
   color: var(--press-soft);
-  font-size: 12.5px;
+  font-size: var(--type-small);
   line-height: 1.5;
 }
 
@@ -1215,8 +1157,8 @@
 
 .press-insights .ip-chart-title {
   color: var(--press-soft);
-  font-size: 12px;
-  font-weight: 620;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   line-height: 1.35;
 }
 
@@ -1238,20 +1180,20 @@
 
 .press-insights .ip-period-plan small {
   color: var(--press-soft);
-  font-size: 12px;
+  font-size: var(--type-note);
   line-height: 1.35;
 }
 
 .press-insights .ip-period-plan strong {
-  font-size: 28px;
-  font-weight: 700;
+  font-size: var(--type-feature);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.045em;
   line-height: 1.05;
 }
 
 .press-insights .ip-period-plan p {
   color: var(--press-soft);
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.45;
 }
 
@@ -1275,22 +1217,22 @@
 
 .press-insights .ip-attention-grid dt {
   color: var(--press-soft);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-attention-grid dd {
   margin: 4px 0 5px;
   color: var(--press-ink);
-  font-size: 30px;
-  font-weight: 700;
+  font-size: var(--type-feature);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.045em;
   line-height: 1;
 }
 
 .press-insights .ip-attention-grid p {
   color: var(--press-soft);
-  font-size: 11.5px;
+  font-size: var(--type-note);
   line-height: 1.4;
 }
 
@@ -1326,13 +1268,13 @@
 
 .press-insights .ratio-head > span {
   color: var(--press-ink);
-  font-size: 14px;
-  font-weight: 640;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ratio-head > strong {
-  font-size: 22px;
-  font-weight: 720;
+  font-size: var(--type-section);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.02em;
 }
 
@@ -1355,7 +1297,7 @@
 .press-insights .ratio-detail {
   margin: 7px 0 0;
   color: var(--press-soft);
-  font-size: 12px;
+  font-size: var(--type-note);
   line-height: 1.45;
 }
 
@@ -1365,7 +1307,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: var(--type-body);
 }
 
 .press-insights .flow-stage-plot li {
@@ -1377,7 +1319,7 @@
 
 .press-insights .flow-stage-plot small {
   color: var(--press-soft);
-  font-size: 12px;
+  font-size: var(--type-note);
   text-align: right;
 }
 
@@ -1421,7 +1363,7 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 
 .press-insights .bar-swatch {
@@ -1436,26 +1378,26 @@
   flex: 1 1 auto;
   min-width: 0;
   color: var(--press-ink);
-  font-weight: 560;
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .bar-label em {
   margin-left: 6px;
   color: var(--press-warning);
-  font-size: 11px;
+  font-size: var(--type-note);
   font-style: normal;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .bar-head b {
   flex: none;
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .bar-head b small {
   color: var(--press-soft);
-  font-size: 11.5px;
-  font-weight: 450;
+  font-size: var(--type-note);
+  font-weight: var(--weight-regular);
 }
 
 .press-insights .bar-track {
@@ -1503,8 +1445,8 @@
 .press-insights .consistency-rows small {
   display: block;
   color: var(--press-soft);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   text-transform: none;
   letter-spacing: normal;
 }
@@ -1513,31 +1455,31 @@
   display: block;
   margin-top: 3px;
   color: var(--press-soft);
-  font-size: 11px;
+  font-size: var(--type-note);
   line-height: 1.35;
 }
 
 .press-insights .consistency-rows strong {
   flex: none;
-  font-size: 18px;
-  font-weight: 680;
+  font-size: var(--type-lead);
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .source-report {
   display: grid;
   gap: 12px;
-  font-size: 14px;
+  font-size: var(--type-body);
 }
 
 .press-insights .source-report > p {
   color: var(--press-soft);
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 
 .press-insights .source-report > p strong {
   color: var(--press-ink);
-  font-size: 28px;
-  font-weight: 700;
+  font-size: var(--type-feature);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.04em;
   margin-right: 4px;
 }
@@ -1564,13 +1506,13 @@
 .press-insights .source-report dt {
   flex: 0 0 auto;
   color: var(--press-ink);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .source-report dd {
   margin: 0;
   color: var(--press-ink);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-align: right;
 }
 
@@ -1578,8 +1520,8 @@
   display: block;
   margin-top: 3px;
   color: var(--press-soft);
-  font-size: 11.5px;
-  font-weight: 400;
+  font-size: var(--type-note);
+  font-weight: var(--weight-regular);
 }
 
 .press-insights .record-links button,
@@ -1595,7 +1537,7 @@
   border-top: 1px solid var(--press-edge);
   background: transparent;
   color: var(--press-ink);
-  font-size: 13px;
+  font-size: var(--type-small);
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -1607,8 +1549,8 @@
 .press-insights .record-links button span,
 .press-insights .record-links .outcome-note span {
   color: var(--press-soft);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .tracked-weekdays {
@@ -1617,7 +1559,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 
 .press-insights .tracked-weekdays li {
@@ -1642,7 +1584,7 @@
 }
 
 .press-insights .tracked-weekdays strong {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-align: right;
 }
 
@@ -2051,8 +1993,8 @@
   min-width: 0;
 }
 .press-insights .ip-state-card h2 {
-  font-size: 22px;
-  font-weight: 670;
+  font-size: var(--type-section);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.04em;
 }
 
@@ -2061,7 +2003,7 @@
   margin: 6px auto 0;
   text-wrap: balance;
   color: var(--press-soft);
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.55;
 }
 
@@ -2087,8 +2029,8 @@
   background: var(--press-stock);
   color: var(--press-ink);
   font-family: var(--press-face);
-  font-size: 15px;
-  font-weight: 500;
+  font-size: var(--type-body);
+  font-weight: var(--weight-medium);
   line-height: 1.4;
   letter-spacing: -0.019em;
   box-shadow: 0 24px 70px rgba(18, 27, 17, 0.22), 0 2px 8px rgba(18, 27, 17, 0.08);
@@ -2134,15 +2076,15 @@
 .press-insights .ip-modal-eyebrow {
   margin: 0 0 3px;
   color: var(--press-soft);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-modal-head h2 {
   margin: 0;
   color: var(--press-ink);
-  font-size: 26px;
-  font-weight: 660;
+  font-size: var(--type-feature);
+  font-weight: var(--weight-semibold);
   line-height: 1.1;
   letter-spacing: -0.045em;
 }
@@ -2201,8 +2143,8 @@
 .press-insights .ip-modal-scroll h3 {
   margin: 22px 0 10px;
   color: var(--press-ink);
-  font-size: 17px;
-  font-weight: 660;
+  font-size: var(--type-lead);
+  font-weight: var(--weight-semibold);
   line-height: 1.15;
   letter-spacing: -0.035em;
 }
@@ -2210,18 +2152,18 @@
 .press-insights .ip-modal-scroll p {
   margin: 8px 0;
   color: var(--press-soft);
-  font-size: 13.5px;
+  font-size: var(--type-body);
   line-height: 1.5;
 }
 
 .press-insights .ip-modal-scroll p b {
   color: var(--press-ink);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-modal-scroll small {
   color: var(--press-soft);
-  font-size: 12.5px;
+  font-size: var(--type-small);
   line-height: 1.4;
 }
 
@@ -2252,8 +2194,8 @@
 .press-insights .ip-record-date {
   min-width: 0;
   color: var(--press-ink);
-  font-size: 14px;
-  font-weight: 660;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   line-height: 1.3;
   letter-spacing: -0.02em;
   text-align: center;
@@ -2270,7 +2212,7 @@
 
 .press-insights .ip-record-focus {
   color: var(--press-ink) !important;
-  font-size: 14px;
+  font-size: var(--type-body);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -2279,12 +2221,12 @@
 .press-insights .ip-record-plan-status {
   margin: 5px 0 0;
   color: var(--press-soft);
-  font-size: 12px;
+  font-size: var(--type-note);
 }
 
 .press-insights .ip-record-outside {
   color: var(--press-ink) !important;
-  font-weight: 560;
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-record-dl {
@@ -2305,14 +2247,14 @@
 
 .press-insights .ip-record-dl dt {
   color: var(--press-soft);
-  font-size: 12.5px;
+  font-size: var(--type-small);
 }
 
 .press-insights .ip-record-dl dd {
   margin: 0;
   color: var(--press-ink);
-  font-size: 13px;
-  font-weight: 640;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -2340,7 +2282,7 @@
   background: transparent;
   color: var(--press-ink);
   font-family: var(--press-face);
-  font-size: 14px;
+  font-size: var(--type-body);
   line-height: 1.4;
   text-align: left;
   overflow-wrap: anywhere;
@@ -2363,7 +2305,7 @@
   padding: 9px 0;
   border-top: 1px solid var(--press-edge);
   color: var(--press-soft);
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -2380,14 +2322,14 @@
 
 .press-insights .ip-correction strong {
   color: var(--press-danger);
-  font-size: 13px;
-  font-weight: 650;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-correction p {
   margin: 0;
   color: var(--press-ink);
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 
 .press-insights .ip-correction .ip-primary-button {
@@ -2405,8 +2347,8 @@
   border-radius: 40px;
   background: var(--press-ink);
   color: var(--press-stock);
-  font-size: 13px;
-  font-weight: 580;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-more:hover {
@@ -2428,13 +2370,13 @@
   gap: 10px;
   min-height: 38px;
   border-top: 1px solid var(--press-edge);
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 
 .press-insights .ip-app-name {
   min-width: 0;
   color: var(--press-ink);
-  font-weight: 560;
+  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -2455,14 +2397,14 @@
 
 .press-insights .ip-app-share {
   color: var(--press-soft);
-  font-size: 12px;
+  font-size: var(--type-note);
   text-align: right;
 }
 
 .press-insights .ip-app-list strong {
   color: var(--press-ink);
-  font-size: 13px;
-  font-weight: 640;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
   text-align: right;
   white-space: nowrap;
 }
@@ -2471,19 +2413,19 @@
 .press-insights .ip-dialog-intro {
   margin: 14px 0 4px;
   color: var(--press-soft);
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.45;
 }
 
 .press-insights .ip-dialog-intro b {
   color: var(--press-ink);
-  font-weight: 640;
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-dialog-sub {
   margin: 0 0 12px;
   color: var(--press-soft);
-  font-size: 12.5px;
+  font-size: var(--type-small);
   line-height: 1.45;
 }
 
@@ -2505,7 +2447,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--press-ink);
-  font-size: 13px;
+  font-size: var(--type-small);
   text-align: left;
 }
 
@@ -2515,14 +2457,14 @@
 
 .press-insights button.ip-day-row.is-selected {
   color: var(--press-cobalt);
-  font-weight: 640;
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights .ip-day-row-head {
   min-height: 36px;
   color: var(--press-soft);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
 }
 
 .press-insights button.ip-day-row > span:not(.ip-day-date) {
@@ -2569,16 +2511,16 @@
 
 .press-insights .ip-compare-head h3 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 650;
+  font-size: var(--type-item);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.03em;
 }
 
 .press-insights .ip-compare-delta {
   flex: 0 0 auto;
   color: var(--press-cobalt);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   text-align: right;
 }
 
@@ -2593,17 +2535,17 @@
   align-items: center;
   gap: 10px;
   min-height: 26px;
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 
 .press-insights .ip-compare-line > span {
   color: var(--press-soft);
-  font-size: 12px;
+  font-size: var(--type-note);
 }
 
 .press-insights .ip-compare-line strong {
   color: var(--press-ink);
-  font-weight: 640;
+  font-weight: var(--weight-semibold);
   text-align: right;
   white-space: nowrap;
 }
@@ -2630,13 +2572,13 @@
 .press-insights .ip-compare-detail {
   margin: 8px 0 0 !important;
   color: var(--press-soft) !important;
-  font-size: 12px !important;
+  font-size: var(--type-note) !important;
 }
 
 .press-insights .ip-compare-note {
   margin: 5px 0 0 !important;
   color: var(--press-soft) !important;
-  font-size: 11.5px !important;
+  font-size: var(--type-note) !important;
   line-height: 1.45 !important;
 }
 
@@ -2644,15 +2586,15 @@
 .press-insights .ip-app-total {
   margin: 14px 0 4px !important;
   color: var(--press-soft) !important;
-  font-size: 14px !important;
+  font-size: var(--type-body) !important;
 }
 
 .press-insights .ip-app-total strong {
   display: block;
   margin-bottom: 3px;
   color: var(--press-ink);
-  font-size: 34px;
-  font-weight: 700;
+  font-size: var(--type-title-small);
+  font-weight: var(--weight-bold);
   line-height: 1.05;
   letter-spacing: -0.05em;
 }
@@ -2667,12 +2609,12 @@
 
 .press-insights .ip-app-empty p:first-child {
   color: var(--press-ink);
-  font-size: 14px;
+  font-size: var(--type-body);
 }
 
 .press-insights .ip-app-empty p + p {
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: var(--type-small);
 }
 
 .press-insights .ip-app-days {
@@ -2694,7 +2636,7 @@
   cursor: pointer;
   list-style: none;
   color: var(--press-ink);
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 
 .press-insights .ip-app-day > summary::-webkit-details-marker {
@@ -2702,13 +2644,13 @@
 }
 
 .press-insights .ip-app-day > summary strong {
-  font-weight: 640;
+  font-weight: var(--weight-semibold);
   text-align: right;
 }
 
 .press-insights .ip-app-day > summary small {
   color: var(--press-soft);
-  font-size: 11.5px;
+  font-size: var(--type-note);
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -2725,18 +2667,18 @@
   gap: 10px;
   min-height: 44px;
   color: var(--press-ink);
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 
 .press-insights .ip-app-day.is-zero > span:nth-child(2),
 .press-insights .ip-app-day.is-missing > span:nth-child(2) {
-  font-weight: 640;
+  font-weight: var(--weight-semibold);
   text-align: right;
 }
 
 .press-insights .ip-app-day.is-zero small {
   color: var(--press-soft);
-  font-size: 11.5px;
+  font-size: var(--type-note);
   text-align: right;
 }
 
@@ -2755,14 +2697,14 @@
   .press-insights .ip-metrics button {
     gap: 5px;
     padding-inline: 9px;
-    font-size: 13px;
+    font-size: var(--type-small);
   }
   .press-insights .ip-links > button {
     gap: 9px;
     padding: 16px 12px;
   }
   .press-insights .ip-links > button > span {
-    font-size: 15px;
+    font-size: var(--type-body);
   }
   .press-insights .ip-plan {
     padding-inline: 18px;
@@ -2777,13 +2719,13 @@
     gap: 14px;
   }
   .press-insights .ip-total p {
-    font-size: 13px;
+    font-size: var(--type-small);
   }
   .press-insights .ip-links small {
-    font-size: 12px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-pick p {
-    font-size: 12px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-pick button.ip-open {
     padding-inline: 14px;
@@ -2820,7 +2762,7 @@
   }
   .press-insights .ip-metrics button {
     padding-inline: 8px;
-    font-size: 12px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-graph {
     padding: 18px 14px;
@@ -2830,13 +2772,13 @@
   }
   .press-insights .ip-plan-head h2,
   .press-insights .ip-total h2 {
-    font-size: 17px;
+    font-size: var(--type-lead);
   }
   .press-insights .ip-column b {
-    font-size: 12px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-pick p {
-    font-size: 12px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-attention-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2914,33 +2856,11 @@
     border-top: 2px dashed var(--press-edge);
   }
   .press-insights .ip-seal b {
-    font-size: 25px;
+    font-size: var(--type-feature);
   }
 }
 
 @media (max-width: 600px) {
-  .press-insights .stage {
-    padding: 0 14px 88px;
-  }
-  .press-insights .masthead {
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 14px;
-    padding-top: 18px;
-  }
-  .press-insights .masthead > div:first-child {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .press-insights .masthead .mast-actions {
-    width: auto;
-    flex-wrap: nowrap;
-    justify-content: flex-end;
-  }
-  .press-insights .masthead h1 {
-    font-size: 30px;
-  }
   .press-insights .ip-controls {
     gap: 6px 8px;
     margin-bottom: 12px;
@@ -2960,7 +2880,7 @@
   .press-insights .ip-period-label,
   .press-insights .ip-period-static {
     padding-inline: 4px;
-    font-size: 14px;
+    font-size: var(--type-body);
   }
   .press-insights .ip-round-button {
     width: 40px;
@@ -2970,7 +2890,7 @@
   .press-insights .ip-range button {
     min-height: 40px;
     padding-inline: 10px;
-    font-size: 12px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-graph {
     padding: 16px 12px;
@@ -2985,23 +2905,20 @@
   .press-insights .ip-metrics button {
     min-height: 40px;
     padding-inline: 7px;
-    font-size: 12px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-total {
     margin: 18px 0;
     gap: 12px;
   }
-  .press-insights .ip-total strong {
-    font-size: 54px;
-  }
   .press-insights .ip-total[data-metric="session"] strong {
-    font-size: clamp(30px, 8.5vw, 40px);
+    font-size: var(--type-title-small);
   }
   .press-insights .ip-total h2 {
-    font-size: 17px;
+    font-size: var(--type-lead);
   }
   .press-insights .ip-total p {
-    font-size: 12px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-plot {
     height: 172px;
@@ -3015,15 +2932,15 @@
   }
   .press-insights .ip-day-button {
     gap: 8px;
-    font-size: 12px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-plot-many .ip-day-label {
-    font-size: 10px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-plot-many .ip-day-button[aria-pressed="true"] .ip-day-label {
     background: none;
     color: inherit;
-    font-weight: 800;
+    font-weight: var(--weight-semibold);
     border-radius: 0;
     box-shadow: inset 0 -2px var(--press-ticket-ink);
   }
@@ -3040,7 +2957,7 @@
     min-height: 40px;
   }
   .press-insights .ip-pick p {
-    font-size: 11px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-pick button.ip-open {
     grid-column: 1 / -1;
@@ -3052,10 +2969,10 @@
     padding: 15px;
   }
   .press-insights .ip-plan-head h2 {
-    font-size: 17px;
+    font-size: var(--type-lead);
   }
   .press-insights .ip-plan-date {
-    font-size: 12px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-plan-open {
     width: 32px;
@@ -3070,13 +2987,13 @@
     border-radius: 50%;
   }
   .press-insights .ip-plan-copy p {
-    font-size: 12px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-plan-copy small {
-    font-size: 11px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-seal b {
-    font-size: 20px;
+    font-size: var(--type-section);
   }
   .press-insights .ip-barcode {
     height: 13px;
@@ -3104,7 +3021,7 @@
     padding: 15px 16px;
   }
   .press-insights .ip-record-head h2 {
-    font-size: 20px;
+    font-size: var(--type-section);
   }
   .press-insights .ip-fold > summary {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -3159,13 +3076,13 @@
     --inset: 16px;
   }
   .press-insights .ip-modal-head h2 {
-    font-size: 24px;
+    font-size: var(--type-section);
   }
   .press-insights .ip-modal-scroll {
     margin-inline: 4px;
   }
   .press-insights .ip-modal-scroll h3 {
-    font-size: 16px;
+    font-size: var(--type-item);
   }
   .press-insights .ip-record-dl {
     grid-template-columns: minmax(0, 1fr);
@@ -3173,7 +3090,7 @@
   .press-insights .ip-day-row {
     grid-template-columns: minmax(0, 1.05fr) 46px 56px minmax(72px, 1fr) 18px;
     gap: 5px;
-    font-size: 11.5px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-day-row .ip-col-checkins {
     display: none;
@@ -3181,39 +3098,36 @@
   .press-insights .ip-app-list li {
     grid-template-columns: minmax(78px, 0.9fr) minmax(0, 1.2fr) 38px 68px;
     gap: 7px;
-    font-size: 12px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-app-day > summary,
   .press-insights .ip-app-day.is-zero,
   .press-insights .ip-app-day.is-missing {
     grid-template-columns: minmax(64px, 0.7fr) auto minmax(0, 1.2fr);
     gap: 7px;
-    font-size: 12px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-compare-line {
     grid-template-columns: 56px minmax(0, 1fr) auto;
     gap: 8px;
-    font-size: 12px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-app-total strong {
-    font-size: 30px;
+    font-size: var(--type-feature);
   }
 }
 
 @media (max-width: 380px) {
   .press-insights .ip-period-label,
   .press-insights .ip-period-static {
-    font-size: 12.5px;
+    font-size: var(--type-small);
   }
   .press-insights .ip-range button {
     padding-inline: 7px;
-    font-size: 11px;
-  }
-  .press-insights .ip-total strong {
-    font-size: 48px;
+    font-size: var(--type-note);
   }
   .press-insights .ip-total[data-metric="session"] strong {
-    font-size: 28px;
+    font-size: var(--type-feature);
   }
   .press-insights .ip-links > button {
     gap: 12px;
@@ -3311,8 +3225,8 @@
 .preview-insights-controls span {
   margin-right: 2px;
   color: var(--press-soft);
-  font-size: 11px;
-  font-weight: 620;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
 }
 
 .preview-insights-controls button {
@@ -3323,8 +3237,8 @@
   background: transparent;
   color: var(--press-ink);
   font-family: var(--press-face);
-  font-size: 11px;
-  font-weight: 560;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
 }
 
 .preview-insights-controls button[aria-pressed="true"] {
@@ -3346,7 +3260,7 @@
   background: var(--press-ink);
   color: var(--press-page);
   font-family: var(--press-face);
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.4;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
   transform: translateX(-50%);
@@ -3359,7 +3273,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -3372,7 +3286,7 @@
   background: var(--press-page);
   color: var(--press-ink);
   font-family: var(--press-face);
-  font-size: 15px;
+  font-size: var(--type-body);
   line-height: 1.45;
 }
 
@@ -3397,14 +3311,14 @@
 .insights-gallery-head p {
   margin: 0;
   color: var(--press-soft);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
 }
 
 .insights-gallery-head h1 {
   margin: 6px 0 8px;
-  font-size: clamp(34px, 4vw, 52px);
-  font-weight: 735;
+  font-size: var(--type-title);
+  font-weight: var(--weight-bold);
   line-height: 1.05;
   letter-spacing: -0.066em;
 }
@@ -3412,8 +3326,8 @@
 .insights-gallery-head .insights-gallery-lead {
   max-width: 66ch;
   color: var(--press-soft);
-  font-size: 14px;
-  font-weight: 450;
+  font-size: var(--type-body);
+  font-weight: var(--weight-regular);
   line-height: 1.5;
 }
 
@@ -3432,15 +3346,15 @@
 
 .insights-gallery-group h2 {
   margin: 0;
-  font-size: 21px;
-  font-weight: 670;
+  font-size: var(--type-section);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.04em;
 }
 
 .insights-gallery-group header p {
   margin: 4px 0 0;
   color: var(--press-soft);
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 
 .insights-gallery-links {
@@ -3474,15 +3388,15 @@
 }
 
 .insights-gallery-link span {
-  font-size: 14px;
-  font-weight: 650;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   line-height: 1.3;
   letter-spacing: -0.02em;
 }
 
 .insights-gallery-link small {
   color: var(--press-soft);
-  font-size: 12px;
+  font-size: var(--type-note);
   line-height: 1.4;
 }
 
@@ -3491,8 +3405,8 @@
   top: 14px;
   right: 14px;
   color: var(--press-cobalt);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
 }
 
 .insights-gallery-foot {
@@ -3500,7 +3414,7 @@
   padding-top: 16px;
   border-top: 1px solid var(--press-edge);
   color: var(--press-soft);
-  font-size: 12px;
+  font-size: var(--type-note);
 }
 
 @media (max-width: 900px) {

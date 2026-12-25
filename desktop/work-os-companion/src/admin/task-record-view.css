@@ -22,7 +22,7 @@
   border-radius: 8px;
   background: transparent;
   color: var(--muted);
-  font: 640 12px/1 Manrope, Inter, sans-serif;
+  font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, sans-serif;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 160ms var(--ease-product), color 160ms var(--ease-product), box-shadow 160ms var(--ease-product);

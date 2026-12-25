@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { taskViewTabIndex } from "../taskViewTabs";
 import "./look.css";
 
-export interface Choice<Id extends string> { id: Id; label: string; count?: number; icon?: LucideIcon }
+export interface Choice<Id extends string> { id: Id; label: string; count?: number | string; icon?: LucideIcon }
 interface ChoiceProps<Id extends string> { label: string; items: readonly Choice<Id>[]; value: Id; onChange: (id: Id) => void }
 
 /** One tab stop; arrows, Home and End move and choose. */

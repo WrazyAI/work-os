@@ -4,41 +4,36 @@
   background:var(--ap);color:var(--ai);font-family:TrailInter,"Segoe UI",sans-serif;
 }
 [data-theme=dark] .admin-workspace:has(.pa) {--ap:#212320;--as:#2c2e2a;--ai:#f6f4ee;--ar:#fffde532;--am:#bdc0b5}
-.admin-workspace .admin-stage:has(.pa) {background:var(--ap);padding-top:26px}
-.admin-stage:has(.pa) :is(.admin-masthead,.page.admin-page) {width:100%;max-width:1200px;margin:0 auto}
-.admin-stage:has(.pa) .admin-masthead {border:none;padding:0 0 15px}
-.admin-stage:has(.pa) .admin-masthead h1 {font:730 clamp(34px,3.5vw,48px)/1.12 TrailInter,sans-serif;letter-spacing:-.066em}
-.admin-stage:has(.pa) .mast-actions button {border-radius:28px}
-.admin-stage:has(.pa) .page.admin-page {padding:0 0 88px}
-.admin-page .pa {width:100%;min-width:0;letter-spacing:-.016em;color:var(--ai);font:500 15px/1.38 TrailInter,sans-serif}
+.admin-workspace .admin-stage:has(.pa) {background:var(--ap)}
+.admin-page .pa {width:100%;min-width:0;letter-spacing:-.016em;color:var(--ai);font:var(--weight-medium) var(--type-body)/1.38 TrailInter,sans-serif}
 .pa :is(h2,h3,p,small,b,strong,span) {color:inherit;margin:0}
-.pa h2,.pa h3 {font:675 22px/1.16 TrailInter,sans-serif;letter-spacing:-.045em}
-.pa p {font:490 14px/1.5 TrailInter,sans-serif}
-.pa button,.pa summary {display:inline-flex;align-items:center;justify-content:center;gap:8px;background:none;border:0;border-radius:24px;min-height:40px;padding:0 10px;color:inherit;font:565 14px/1.3 TrailInter,sans-serif;letter-spacing:-.015em;cursor:pointer;box-shadow:none}
+.pa h2,.pa h3 {font:var(--weight-semibold) var(--type-section)/1.16 TrailInter,sans-serif;letter-spacing:-.045em}
+.pa p {font:var(--weight-medium) var(--type-body)/1.5 TrailInter,sans-serif}
+.pa button,.pa summary {display:inline-flex;align-items:center;justify-content:center;gap:8px;background:none;border:0;border-radius:24px;min-height:40px;padding:0 10px;color:inherit;font:var(--weight-semibold) var(--type-body)/1.3 TrailInter,sans-serif;letter-spacing:-.015em;cursor:pointer;box-shadow:none}
 .pa button:hover,.pa summary:hover {background:color-mix(in srgb,currentColor 7%,transparent)}
 .pa button:focus-visible,.pa summary:focus-visible {outline:2px solid currentColor;outline-offset:2px}
 .pa .lucide {width:17px;height:17px;flex:none;stroke-width:1.8}
 .pa-tools,.pa-tools nav,.pa-top,.pa-top>span,.pa-controls,.pa-bottom,.pa-filters,.pa-faces,.pa-number {display:flex;align-items:center}
 .pa-tools {gap:14px;margin-bottom:22px}
-.pa-tools>strong {font-weight:620;font-size:16px;letter-spacing:-.03em}
-.pa-tools>span,.pa small,.pa time {color:var(--am);font-size:13px;font-weight:510}
+.pa-tools>strong {font-weight:var(--weight-semibold);font-size:var(--type-item);letter-spacing:-.03em}
+.pa-tools>span,.pa small,.pa time {color:var(--am);font-size:var(--type-small);font-weight:var(--weight-medium)}
 .pa-tools nav {margin-left:auto;border-radius:30px;border:1px solid var(--ar);padding:3px}
-.pa-tools nav button {font-size:13px;min-height:34px;padding:0 16px}
+.pa-tools nav button {font-size:var(--type-small);min-height:34px;padding:0 16px}
 .pa-tools button[aria-pressed=true],.pa-filters button[aria-pressed=true] {background:var(--ai);color:var(--ap)}
 .pa-content {display:grid;gap:30px;grid-template-columns:minmax(0,1fr)}
 .pa-pair,.pa-columns {display:grid;grid-template-columns:minmax(0,1.87fr) minmax(300px,1fr);gap:18px}
 .pa-columns {grid-template-columns:minmax(0,1fr) minmax(0,1.24fr);gap:38px}
 .pa-top {justify-content:space-between;gap:8px;min-height:40px}
-.pa-top>span {gap:9px;font-size:16px;font-weight:635;letter-spacing:-.023em}
+.pa-top>span {gap:9px;font-size:var(--type-item);font-weight:var(--weight-semibold);letter-spacing:-.023em}
 .pa-top>span>.lucide {width:19px;height:19px}
-.pa-controls {font-size:13px;gap:5px;font-variant-numeric:tabular-nums}
+.pa-controls {font-size:var(--type-small);gap:5px;font-variant-numeric:tabular-nums}
 .pa-controls button,.pa-coverage .pa-top button {width:36px;min-height:36px;border:1px solid #191b1533}
 .pa-dispatch,.pa-coverage,.pa-chart,.pa-receipt {border-radius:18px;padding:22px 28px;min-width:0}
 .pa .pa-dispatch {background:var(--al);color:var(--ak);display:flex;flex-direction:column}
 .pa-dispatch .pa-top {border-bottom:1px solid #191b1533;padding-bottom:13px}
 .pa-lead {display:grid;grid-template-columns:55% 45%;align-items:center;flex:1;padding-top:12px}
-.pa-lead h2 {font-size:clamp(36px,4.25vw,61px);letter-spacing:-.068em;line-height:1;font-weight:710;text-wrap:balance}
-.pa-lead p {max-width:29ch;margin:12px 0 22px;font-size:15px}
+.pa-lead h2 {font-size:var(--type-title);letter-spacing:-.068em;line-height:1;font-weight:var(--weight-bold);text-wrap:balance}
+.pa-lead p {max-width:29ch;margin:12px 0 22px;font-size:var(--type-body)}
 .pa-print {display:block;width:108%;margin-left:-3%;max-height:250px}
 .pa button.pa-action {background:var(--ai);color:var(--ap);gap:22px;height:45px;padding-inline:19px}
 .pa-dispatch button.pa-action {background:var(--ak);color:white}
@@ -46,25 +41,25 @@
 .pa .pa-coverage,.pa .pa-chart {background:var(--ab);color:#fffef5}
 .pa-coverage {display:flex;flex-direction:column;justify-content:space-between;gap:12px;position:relative}
 .pa-coverage .pa-top button {border-color:#fff6}
-.pa-coverage h2 {display:flex;align-items:baseline;gap:12px;font-size:clamp(72px,8vw,108px);line-height:1;font-weight:660;letter-spacing:-.08em}
-.pa-coverage h2 span {font-size:23px;letter-spacing:-.04em;font-weight:540}
+.pa-coverage h2 {display:flex;align-items:baseline;gap:12px;font-size:var(--type-figure);line-height:1;font-weight:var(--weight-bold);letter-spacing:-.08em}
+.pa-coverage h2 span {font-size:var(--type-section);letter-spacing:-.04em;font-weight:var(--weight-medium)}
 .pa-faces {padding-left:7px}
 .pa-faces button {padding:0;margin-left:-8px;border:3px solid var(--ab);border-radius:50%}
-.pa-portrait {display:grid;place-items:center;border-radius:50%;width:48px;aspect-ratio:1;overflow:hidden;flex:none;background:var(--as);color:var(--ak);font-weight:650}
+.pa-portrait {display:grid;place-items:center;border-radius:50%;width:48px;aspect-ratio:1;overflow:hidden;flex:none;background:var(--as);color:var(--ak);font-weight:var(--weight-semibold)}
 .pa-face {display:block;width:100%;aspect-ratio:1}
 .pa-faces .pa-portrait {width:clamp(46px,4.7vw,70px)}
 .pa-key {display:flex;justify-content:space-between;gap:6px;border-top:1px solid #fff6;padding-top:14px;margin-top:6px}
-.pa-key button {padding:0;display:grid;text-align:left;gap:3px;font-size:13px;justify-content:start;border-radius:5px}
-.pa-key b {font-size:22px;line-height:1}
+.pa-key button {padding:0;display:grid;text-align:left;gap:3px;font-size:var(--type-small);justify-content:start;border-radius:5px}
+.pa-key b {font-size:var(--type-section);line-height:1}
 .pa-columns .pa-top,.pa-week .pa-top {margin-bottom:10px}
-.pa-columns .pa-top button,.pa-week .pa-top button {color:var(--am);font-size:13px}
+.pa-columns .pa-top button,.pa-week .pa-top button {color:var(--am);font-size:var(--type-small)}
 .pa .pa-line,.pa details summary {display:flex;width:100%;min-height:57px;border-radius:0;justify-content:start;gap:13px;text-align:left;border-top:1px solid var(--ar);padding:8px 5px}
-.pa .pa-line span:not(.pa-portrait),.pa details summary span {flex:1;min-width:0;font-weight:570}
+.pa .pa-line span:not(.pa-portrait),.pa details summary span {flex:1;min-width:0;font-weight:var(--weight-semibold)}
 .pa-line span small {display:block;margin-top:3px}
 .pa-line>.lucide:last-child,.pa summary .lucide {width:15px;color:var(--am)}
 .pa-issues .pa-line b {background:var(--as);min-width:29px;height:26px;display:grid;place-items:center;border:1px solid var(--ar);border-radius:7px}
 .pa-issues .pa-line[aria-pressed=true] b {background:var(--al);color:var(--ak);border-color:transparent}
-.pa-issues .pa-line[aria-pressed=true] span {font-weight:710}
+.pa-issues .pa-line[aria-pressed=true] span {font-weight:var(--weight-semibold)}
 .pa-issues .pa-line:first-of-type>.lucide:first-child {color:var(--ao);stroke-width:2.5}
 .pa summary::-webkit-details-marker {display:none}
 .pa details {border:none;background:none;box-shadow:none;padding:0;margin:0}
@@ -74,46 +69,46 @@
 .pa-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--ar);border-radius:15px;padding:16px 0}
 .pa-metrics button {display:grid;grid-template-columns:1fr auto;gap:10px;padding:4px 22px;text-align:left;border-radius:0}
 .pa-metrics button+button {border-left:1px solid var(--ar)}
-.pa-metrics span {grid-column:1/-1;display:flex;align-items:center;gap:7px;font-size:14px}
-.pa-metrics b {font-size:33px;letter-spacing:-.05em;font-weight:665}
+.pa-metrics span {grid-column:1/-1;display:flex;align-items:center;gap:7px;font-size:var(--type-body)}
+.pa-metrics b {font-size:var(--type-title-small);letter-spacing:-.05em;font-weight:var(--weight-bold)}
 .pa-metrics i {display:flex;gap:3px;height:32px;align-items:end}
 .pa-metrics em {width:5px;background:var(--am);border-radius:1px}
 .pa-metrics button[aria-pressed=true] em,.pa-metrics button:hover em {background:#5269f3}
 .pa-metrics button[aria-pressed=true] {box-shadow:inset 0 -3px #5269f3}
 .pa-bottom {border-top:1px solid var(--ar);padding-top:12px;flex-wrap:wrap;gap:14px}
-.pa-bottom button {color:var(--am);font-size:13px}
+.pa-bottom button {color:var(--am);font-size:var(--type-small)}
 .pa-filters {flex-wrap:wrap;gap:6px;margin-bottom:16px}
 .pa-filters button {padding-inline:16px;border:1px solid var(--ar)}
-.pa-filters b {font-size:13px}
+.pa-filters b {font-size:var(--type-small)}
 .pa-filters button[aria-pressed=true] b {color:var(--al)}
 [data-theme=dark] .pa-filters button[aria-pressed=true] b {color:#3044ac}
 .pa-ids {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .pa .pa-id {background:var(--as);display:grid;padding:0;gap:0;text-align:left;border-radius:16px;overflow:hidden;position:relative;grid-template-columns:1fr;box-shadow:0 0 0 1px var(--ar)}
 .pa-id .pa-portrait {width:100%;border-radius:0;display:flex;align-items:end;justify-content:center;padding-top:38px}
 .pa-id .pa-face {width:78%;max-width:196px}
-.pa-id .pa-id-status {position:absolute;left:14px;top:15px;display:flex;align-items:center;gap:7px;color:var(--ak);font-size:13px}
+.pa-id .pa-id-status {position:absolute;left:14px;top:15px;display:flex;align-items:center;gap:7px;color:var(--ak);font-size:var(--type-small)}
 .pa-id-status:before {content:"";width:8px;height:8px;background:var(--ak);border-radius:50%}
 .pa-id:before {content:"";position:absolute;top:16px;left:50%;transform:translateX(-50%);width:15%;height:7px;border-radius:10px;background:var(--ap);box-shadow:inset 0 1px 3px #2223}
 .pa-id-info {padding:18px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px;border-top:1px dashed var(--ar)}
-.pa-id-info b {font-size:18px;font-weight:650;letter-spacing:-.035em}
+.pa-id-info b {font-size:var(--type-lead);font-weight:var(--weight-semibold);letter-spacing:-.035em}
 .pa-id-info .lucide {grid-column:2;grid-row:1/3}
 .pa-id-info small {grid-column:1}
-.pa-chart .pa-top span:last-child {font-size:13px;font-weight:490}
+.pa-chart .pa-top span:last-child {font-size:var(--type-small);font-weight:var(--weight-medium)}
 .pa-number {gap:16px;margin:6px 0 18px}
-.pa-number strong {font-size:72px;line-height:1;letter-spacing:-.075em;font-weight:695}
-.pa-number span {font-size:14px;color:var(--al)}
+.pa-number strong {font-size:var(--type-title);line-height:1;letter-spacing:-.075em;font-weight:var(--weight-bold)}
+.pa-number span {font-size:var(--type-body);color:var(--al)}
 .pa-plot {display:flex;height:158px;position:relative;background:repeating-linear-gradient(0deg,#fff3 0 1px,transparent 1px 25%);margin:20px 0 36px}
 .pa-plot svg {position:absolute;width:100%;height:100%;pointer-events:none}
 .pa-plot button {position:relative;width:14.2857%;flex:1;padding:0;border-radius:3px}
 .pa-plot button i {position:absolute;width:11px;height:11px;border-radius:50%;background:var(--al);border:2px solid var(--ab);transform:translateY(-50%)}
 .pa-plot button[aria-pressed=true] i {outline:2px solid white;width:15px;height:15px}
-.pa-plot button span {position:absolute;top:103%;white-space:nowrap;font-size:12px;padding:4px 7px;border-radius:16px}
+.pa-plot button span {position:absolute;top:103%;white-space:nowrap;font-size:var(--type-note);padding:4px 7px;border-radius:16px}
 .pa-plot button[aria-pressed=true] span {background:var(--al);color:var(--ak)}
 .pa button.pa-exact {justify-content:space-between;width:100%;padding:12px 0 0;border-radius:0;border-top:1px solid #fff5;text-align:left}
 .pa-receipt {background:var(--as);display:flex;flex-direction:column;justify-content:space-between;mask:radial-gradient(circle at center,transparent 5px,#000 5.5px) -8px -8px/16px 16px,linear-gradient(black 0 0) center/100% calc(100% - 12px) no-repeat}
-.pa-receipt p {color:var(--am);font-size:13px;margin-bottom:16px}
-.pa-receipt .pa-line {font-size:14px}
-.pa-receipt .pa-line b {font-size:20px;letter-spacing:-.045em}
+.pa-receipt p {color:var(--am);font-size:var(--type-small);margin-bottom:16px}
+.pa-receipt .pa-line {font-size:var(--type-body)}
+.pa-receipt .pa-line b {font-size:var(--type-section);letter-spacing:-.045em}
 .pa-code {align-self:center;width:69%;height:32px;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 5px,currentColor 5px 6px,transparent 6px 8px,currentColor 8px 12px,transparent 12px 15px,currentColor 15px 21px,transparent 21px 23px);margin-block:16px 5px}
 .pa dialog {border:0;padding:0;border-radius:18px;width:min(530px,94vw);max-height:86dvh;overflow:hidden;color:var(--ai);background:var(--as);margin:auto}
 .pa dialog::backdrop {background:var(--scrim)}
@@ -129,27 +124,27 @@
  .pa-pair {grid-template-columns:minmax(0,1.85fr) minmax(245px,1fr);gap:14px}
  .pa-columns {gap:22px}
  .pa-dispatch,.pa-coverage,.pa-receipt,.pa-chart {padding:17px 20px}
- .pa-coverage h2 span {font-size:20px}
- .pa-key button {font-size:12px}
+ .pa-coverage h2 span {font-size:var(--type-section)}
+ .pa-key button {font-size:var(--type-note)}
  .pa-activity summary {display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px}
  .pa-activity summary small {grid-column:2}
  .pa-activity summary .lucide {grid-column:3;grid-row:1/3}
  .pa-metrics button {padding-inline:12px}
  .pa-ids {gap:10px}
  .pa-id-info {padding:14px}
- .pa-id-info b {font-size:16px}
+ .pa-id-info b {font-size:var(--type-item)}
  .pa-id:before {left:80%}
- .pa-lead h2 {font-size:clamp(32px,5cqw,44px)}
+ .pa-lead h2 {font-size:var(--type-title)}
 }
 @container (max-width:750px){
  .pa-pair,.pa-columns {grid-template-columns:minmax(0,1fr)}
- .pa-lead h2 {font-size:clamp(32px,8cqw,46px)}
+ .pa-lead h2 {font-size:var(--type-title)}
  .pa-coverage {display:grid;grid-template-columns:1fr auto;align-items:center}
  .pa-coverage .pa-top,.pa-key {grid-column:1/-1}
  .pa-key {justify-content:space-around}
  .pa-key button {display:flex;justify-content:center;gap:8px}
  .pa .pa-filters {gap:4px}
- .pa-filters button {padding-inline:11px;font-size:13px}
+ .pa-filters button {padding-inline:11px;font-size:var(--type-small)}
  .pa-ids,.pa-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
  .pa-metrics {row-gap:12px;padding:10px 0}
  .pa-metrics button:nth-child(3) {border-left:none}
@@ -157,33 +152,33 @@
  .pa-tools>span {margin-right:auto}
  .pa-tools nav {margin:0}
  .pa-tools nav button {padding-inline:10px}
- .pa-key b {font-size:19px}
+ .pa-key b {font-size:var(--type-lead)}
 }
 @container (max-width:530px){
  .pa-tools nav {order:3;width:100%}
  .pa-tools nav button {flex:1}
- .pa-tools>span {font-size:11px}
- .pa-tools>strong {font-size:14px}
+ .pa-tools>span {font-size:var(--type-note)}
+ .pa-tools>strong {font-size:var(--type-body)}
  .pa-content {gap:20px}
  .pa-dispatch,.pa-coverage,.pa-chart,.pa-receipt {padding:14px}
  .pa-lead {grid-template-columns:60% 40%}
- .pa-lead p {font-size:13px;margin:10px 0 14px}
- .pa .pa-action {gap:10px;font-size:13px;padding-inline:13px}
- .pa-coverage h2 {font-size:53px;gap:6px}
- .pa-coverage h2 span {font-size:15px}
+ .pa-lead p {font-size:var(--type-small);margin:10px 0 14px}
+ .pa .pa-action {gap:10px;font-size:var(--type-small);padding-inline:13px}
+ .pa-coverage h2 {gap:6px}
+ .pa-coverage h2 span {font-size:var(--type-body)}
  .pa-faces .pa-portrait {width:38px}
- .pa-key button {font-size:11px;gap:4px}
- .pa-top h2 {font-size:19px}
- .pa-top>span {font-size:14px}
- .pa-metrics span {font-size:13px}
+ .pa-key button {font-size:var(--type-note);gap:4px}
+ .pa-top h2 {font-size:var(--type-lead)}
+ .pa-top>span {font-size:var(--type-body)}
+ .pa-metrics span {font-size:var(--type-small)}
  .pa-metrics em {width:3px}
- .pa-metrics b {font-size:28px}
+ .pa-metrics b {font-size:var(--type-feature)}
  .pa-id-info {padding:13px 9px}
- .pa-id-info b {font-size:14px}
+ .pa-id-info b {font-size:var(--type-body)}
  .pa-id-info .lucide {width:13px}
- .pa-plot button span {white-space:normal;font-size:11px;line-height:1.15;padding:3px}
+ .pa-plot button span {white-space:normal;font-size:var(--type-note);line-height:1.15;padding:3px}
  .pa-plot {margin-bottom:44px}
- .pa button.pa-exact {font-size:13px}
+ .pa button.pa-exact {font-size:var(--type-small)}
  .pa-bottom {gap:2px}
  .pa-bottom button {padding-inline:6px}
 }
@@ -208,8 +203,4 @@
  .pa-metrics i {gap:2px}
  .pa-id:before {left:84%}
  .pa-plot button span {width:100%;max-width:45px}
-}
-@media(max-width:560px) {
- .admin-workspace .admin-stage:has(.pa) {padding-top:15px}
- .admin-stage:has(.pa) .admin-masthead h1 {font-size:31px}
 }

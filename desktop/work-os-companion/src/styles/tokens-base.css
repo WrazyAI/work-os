@@ -1,4 +1,24 @@
 :root {
+  /* Nine sizes. Each follows the text-size setting here, so never multiply again. */
+  --type-note: calc(12px * var(--text-scale, 1));
+  --type-small: calc(13px * var(--text-scale, 1));
+  --type-body: calc(14px * var(--text-scale, 1));
+  --type-item: calc(16px * var(--text-scale, 1));
+  --type-lead: calc(18px * var(--text-scale, 1));
+  --type-section: calc(22px * var(--text-scale, 1));
+  --type-feature: calc(28px * var(--text-scale, 1));
+  --type-title-small: calc(36px * var(--text-scale, 1));
+  --type-title: calc(46px * var(--text-scale, 1));
+  /* The one printed number on a poster. Its size comes from the sheet it is on. */
+  --type-figure: calc(clamp(56px, 8cqw, 100px) * var(--text-scale, 1));
+  /* Four weights. */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+}
+
+:root {
   font-family: Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   color: #1a1c18;
   background: var(--canvas);
@@ -37,8 +57,8 @@
   border-radius: 9px;
   background: var(--ink);
   color: var(--white);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   text-decoration: none;
   transform: translateY(-180%);
 }.skip-link:focus-visible {
@@ -69,7 +89,6 @@
 .chat-markdown-code,
 .chat-task-filters,
 .chat-task-list,
-.work-queue-tabs,
 .eod-shot-carousel {
   overscroll-behavior-x: contain;
   overscroll-behavior-y: auto;
@@ -100,7 +119,7 @@ select:focus-visible {
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 600 12px/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   letter-spacing: 0.12em;
 }.wordmark span,
 .rail nav span,
@@ -136,7 +155,7 @@ select:focus-visible {
   display: grid;
   place-items: center;
   font-style: normal;
-  font-size: 9px;
+  font-size: var(--type-note);
   line-height: 1;
   box-shadow: 0 0 0 2px var(--ink);
 }.rail nav button::after {
@@ -147,7 +166,7 @@ select:focus-visible {
   transform: translateY(-50%) translateX(-4px);
   background: var(--ink);
   color: #f3f1e8;
-  font: 600 11.5px/1 Manrope, Inter, "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, "Segoe UI", sans-serif;
   padding: 7px 11px;
   border-radius: 8px;
   white-space: nowrap;
@@ -168,9 +187,9 @@ select:focus-visible {
 }.rail-foot div {
   display: none;
 }.rail-foot strong {
-  font-size: 12px;
+  font-size: var(--type-note);
 }.rail-foot small {
-  font-size: 10px;
+  font-size: var(--type-note);
   margin-top: 2px;
 }.presence {
   width: 8px;
@@ -183,22 +202,6 @@ select:focus-visible {
 }.presence.observed {
   background: #c99519;
   box-shadow: 0 0 0 4px #4a4025;
-}.stage {
-  padding: 0 34px 48px;
-}.masthead {
-  display: flex;
-  justify-content: space-between;
-}.masthead p {
-  margin: 0 0 3px;
-  text-transform: uppercase;
-  letter-spacing: 0.13em;
-  color: var(--muted);
-}.masthead h1 {
-  margin: 0;
-  font: 600 24px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-}.mast-actions {
-  display: flex;
-  align-items: center;
 }.provider {
   display: flex;
   align-items: center;
@@ -217,7 +220,7 @@ select:focus-visible {
   place-items: center;
 }.avatar {
   border-radius: 50%;
-  font-size: 10px;
+  font-size: var(--type-note);
   border: 0;
 }.day-grid {
   margin: 0 auto;
@@ -246,9 +249,9 @@ select:focus-visible {
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  font: 600 10px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }.hero-copy h2 {
-  font: 600 clamp(30px, 4vw, 48px)/1.02 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-title)/1.02 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }.hero-copy p {
   line-height: 1.55;
 }.hero-actions {
@@ -270,7 +273,7 @@ select:focus-visible {
   background: var(--signal);
   color: #141611;
   border-color: #a6e852;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   box-shadow: 0 5px 14px rgba(143, 203, 64, 0.15);
 }button:disabled {
   opacity: 0.45;
@@ -286,10 +289,10 @@ select:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
-  font: 600 13px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-small) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }.card-title small {
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--type-note);
 }.card-title button {
   display: flex;
   align-items: center;
@@ -298,7 +301,7 @@ select:focus-visible {
   background: transparent;
   color: var(--muted);
 }.pulse-time {
-  font: 600 48px/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-title)/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   letter-spacing: -0.06em;
 }.meter {
   height: 5px;
@@ -319,11 +322,11 @@ select:focus-visible {
 }.stat-row span {
   display: grid;
 }.stat-row small {
-  font-size: 9px;
+  font-size: var(--type-note);
   color: var(--muted);
 }.stat-row strong {
   margin-top: 3px;
-  font-size: 12px;
+  font-size: var(--type-note);
 }.capture-card,
 .focus-card {
   padding: 22px;
@@ -355,32 +358,32 @@ select:focus-visible {
   padding: 13px 0;
   border-top: 1px solid var(--line);
 }.focus-row > b {
-  font: 500 10px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-medium) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   color: #92958d;
 }.focus-row div {
   display: grid;
   gap: 3px;
 }.focus-row strong {
-  font-size: 12px;
+  font-size: var(--type-note);
 }.focus-row small {
-  font-size: 10px;
+  font-size: var(--type-note);
   color: var(--muted);
 }.focus-row > span,
 .evidence-kind {
-  font-size: 9px;
+  font-size: var(--type-note);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: #73766e;
 }.page {
   margin: 0 auto;
 }.page-intro h2 {
-  font: 600 clamp(32px, 5vw, 54px)/1.02 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-title)/1.02 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }.page-intro p {
   color: var(--muted);
 }.intent {
   display: grid;
   gap: 8px;
-  font: 600 11px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }.plan-list {
   margin-top: 20px;
 }.plan-list article {
@@ -394,15 +397,15 @@ select:focus-visible {
 }.plan-list article.deferred {
   opacity: 0.46;
 }.plan-list article > b {
-  font-size: 10px;
+  font-size: var(--type-note);
   color: #8a8d84;
 }.plan-list article div:nth-child(2) {
   display: grid;
   gap: 3px;
 }.plan-list article strong {
-  font-size: 13px;
+  font-size: var(--type-small);
 }.plan-list article small {
-  font-size: 10px;
+  font-size: var(--type-note);
   color: var(--muted);
 }.plan-controls {
   display: flex;
@@ -427,11 +430,11 @@ select:focus-visible {
 }.metric small {
   color: var(--muted);
 }.metric strong {
-  font: 600 18px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-lead) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }.insight {
   margin-top: 12px;
 }.insight h3 {
-  font: 600 16px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-item) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }.signal-bars {
   display: grid;
   gap: 14px;
@@ -440,7 +443,7 @@ select:focus-visible {
   display: grid;
   grid-template-columns: 150px 1fr;
   align-items: center;
-  font-size: 11px;
+  font-size: var(--type-note);
   color: var(--muted);
 }.signal-bars span:after {
   content: "";
@@ -457,7 +460,7 @@ select:focus-visible {
   grid-row: 1;
   z-index: 1;
 }.insight p {
-  font-size: 11px;
+  font-size: var(--type-note);
   color: var(--muted);
 }.evidence-list article {
   display: grid;
@@ -476,8 +479,8 @@ select:focus-visible {
   padding: 5px 8px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   line-height: 1;
   text-align: center;
 }.task-state.open {
@@ -503,11 +506,11 @@ select:focus-visible {
   background: var(--warning-soft);
   color: var(--warning-ink);
 }.evidence-list h3 {
-  font: 600 14px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-body) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   margin: 0 0 5px;
 }.evidence-list p,
 .evidence-list time {
-  font-size: 10px;
+  font-size: var(--type-note);
   color: var(--muted);
   margin: 0;
 }.setting {
@@ -519,9 +522,9 @@ select:focus-visible {
   display: grid;
   gap: 4px;
 }.setting strong {
-  font-size: 12px;
+  font-size: var(--type-note);
 }.setting small {
-  font-size: 10px;
+  font-size: var(--type-note);
   color: var(--muted);
   max-width: 460px;
   overflow: hidden;
@@ -543,7 +546,7 @@ select:focus-visible {
   color: var(--ink);
   margin: 8px 0 4px;
 }.empty p {
-  font-size: 11px;
+  font-size: var(--type-note);
   max-width: 300px;
   margin: 0;
   line-height: 1.5;
@@ -592,7 +595,7 @@ select:focus-visible {
     transform: translateY(-50%) translateX(-4px);
     background: var(--ink);
     color: #f3f1e8;
-    font: 600 11.5px/1 Manrope, Inter, "Segoe UI", sans-serif;
+    font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, "Segoe UI", sans-serif;
     padding: 7px 11px;
     border-radius: 8px;
     white-space: nowrap;
@@ -616,7 +619,7 @@ select:focus-visible {
     padding: 0 4px;
     display: grid;
     place-items: center;
-    font-size: 9px;
+    font-size: var(--type-note);
     line-height: 1;
     box-shadow: 0 0 0 2px var(--ink);
   }
@@ -629,9 +632,6 @@ select:focus-visible {
   .rail-foot .presence {
     width: 10px;
     height: 10px;
-  }
-  .stage {
-    padding: 0 18px 40px;
   }
   .day-grid {
     grid-template-columns: 1fr;

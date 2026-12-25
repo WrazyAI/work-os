@@ -47,8 +47,8 @@
 .ovp-kicker {
   display: block;
   color: var(--muted);
-  font-size: 10.5px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   letter-spacing: 0.01em;
   line-height: 1.35;
 }
@@ -56,8 +56,8 @@
 .ovp-display {
   max-width: 22ch;
   margin: 8px 0 0;
-  font-size: clamp(30px, 3.4vw, 40px);
-  font-weight: 650;
+  font-size: var(--type-title-small);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.04em;
   line-height: 1.04;
   text-wrap: balance;
@@ -66,8 +66,8 @@
 .ovp-display-sm {
   max-width: 34ch;
   margin: 8px 0 0;
-  font-size: clamp(20px, 2.2vw, 26px);
-  font-weight: 640;
+  font-size: var(--type-feature);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.03em;
   line-height: 1.12;
   text-wrap: balance;
@@ -77,14 +77,14 @@
   max-width: 64ch;
   margin: 12px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.55;
 }
 
 .ovp-note {
   margin: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-note);
   line-height: 1.45;
 }
 
@@ -92,7 +92,7 @@
   max-width: 100ch;
   margin: 0;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: var(--type-note);
   line-height: 1.6;
 }
 
@@ -109,8 +109,8 @@
   border-bottom: 1px solid transparent;
   background: transparent;
   color: var(--ink);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   transition: border-color 120ms var(--ease-product), color 120ms var(--ease-product);
 }
 
@@ -155,19 +155,19 @@
   align-items: center;
   gap: 2px;
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   line-height: 1.3;
 }
 
 .ovp-delta small {
-  font-size: 9.5px;
-  font-weight: 500;
+  font-size: var(--type-note);
+  font-weight: var(--weight-medium);
 }
 
 .ovp-delta.is-flat {
   gap: 3px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .ovp-chart-total {
@@ -177,8 +177,8 @@
 
 .ovp-chart-total b {
   display: block;
-  font-size: 21px;
-  font-weight: 620;
+  font-size: var(--type-section);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.03em;
   line-height: 1;
 }
@@ -187,7 +187,7 @@
   display: block;
   margin-top: 3px;
   color: var(--muted);
-  font-size: 9.5px;
+  font-size: var(--type-note);
 }
 
 /* --- Signal header and pulse --------------------------------------------- */
@@ -248,8 +248,8 @@
 }
 
 .ovp-pulse-main > b {
-  font-size: 28px;
-  font-weight: 620;
+  font-size: var(--type-feature);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.035em;
   line-height: 0.95;
 }
@@ -263,7 +263,7 @@
 
 .ovp-pulse-foot > small {
   color: var(--muted);
-  font-size: 9.5px;
+  font-size: var(--type-note);
   white-space: nowrap;
 }
 
@@ -314,8 +314,8 @@
 
 .ovp-module-head h3 {
   margin: 0;
-  font-size: 14.5px;
-  font-weight: 650;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.015em;
   line-height: 1.2;
 }
@@ -324,7 +324,7 @@
   max-width: 56ch;
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--type-note);
   line-height: 1.45;
 }
 
@@ -344,8 +344,8 @@
   border-radius: 6px;
   background: transparent;
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   line-height: 1.2;
   transition: background-color 120ms var(--ease-product), color 120ms var(--ease-product);
 }
@@ -380,15 +380,15 @@
 }
 
 .ovp-trend-summary b {
-  font-size: 15px;
-  font-weight: 620;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
 .ovp-trend-summary small {
   color: var(--muted);
-  font-size: 9px;
+  font-size: var(--type-note);
   line-height: 1.3;
 }
 
@@ -430,7 +430,7 @@
   flex-wrap: wrap;
   gap: 5px 12px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--type-note);
 }
 
 .ovp-coverage-legend > span {
@@ -453,7 +453,7 @@
 .ovp-coverage-legend b {
   margin-left: 1px;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 /* --- People -------------------------------------------------------------- */
@@ -499,15 +499,15 @@
 
 .ovp-person-copy b {
   overflow: hidden;
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .ovp-person-copy small {
   color: var(--muted);
-  font-size: 9.5px;
+  font-size: var(--type-note);
 }
 
 .ovp-person-facts {
@@ -517,14 +517,14 @@
   justify-content: flex-end;
   gap: 2px 3px;
   color: var(--muted);
-  font-size: 9.5px;
+  font-size: var(--type-note);
   line-height: 1.35;
 }
 
 .ovp-person-facts b {
   margin-left: 4px;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .ovp-person-facts b:first-child {
@@ -587,20 +587,20 @@
 }
 
 .ovp-decision-copy b {
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   line-height: 1.35;
 }
 
 .ovp-decision-copy small {
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--type-note);
 }
 
 .ovp-decision-count {
   flex: none;
-  font-size: 15px;
-  font-weight: 620;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.02em;
 }
 
@@ -620,7 +620,7 @@
 }
 
 .ovp-decisions.is-compact .ovp-decision-copy b {
-  font-size: 11px;
+  font-size: var(--type-note);
 }
 
 .ovp-clear {
@@ -628,7 +628,7 @@
   align-items: flex-start;
   gap: 8px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--type-note);
   line-height: 1.45;
 }
 
@@ -648,14 +648,14 @@
 }
 
 .ovp-oldest > b {
-  font-size: 44px;
-  font-weight: 620;
+  font-size: var(--type-title);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.05em;
   line-height: 0.95;
 }
 
 .ovp-oldest > span {
-  font-size: 12px;
+  font-size: var(--type-note);
   line-height: 1.25;
 }
 
@@ -663,7 +663,7 @@
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--type-note);
   line-height: 1.35;
 }
 
@@ -685,25 +685,25 @@
 }
 
 .ovp-close-row b {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   line-height: 1.3;
 }
 
 .ovp-close-row small {
   color: var(--muted);
-  font-size: 9.5px;
-  font-weight: 500;
+  font-size: var(--type-note);
+  font-weight: var(--weight-medium);
 }
 
 .ovp-close-value {
-  font-size: 12px;
+  font-size: var(--type-note);
   white-space: nowrap;
 }
 
 .ovp-close-value b {
-  font-size: 13px;
-  font-weight: 620;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
 }
 
 .ovp-meter {
@@ -791,8 +791,8 @@
   padding: 0 3px;
   background: var(--paper);
   color: var(--muted);
-  font-size: 9px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   letter-spacing: 0;
 }
 
@@ -854,7 +854,7 @@
 .ovp-chart-axis i {
   overflow: hidden;
   color: var(--muted);
-  font-size: 9px;
+  font-size: var(--type-note);
   font-style: normal;
   text-align: center;
   white-space: nowrap;
@@ -871,13 +871,13 @@
 .ovp-chart-caption {
   margin: 0;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: var(--type-note);
   line-height: 1.45;
 }
 
 .ovp-chart-caption b {
   color: var(--ink);
-  font-weight: 620;
+  font-weight: var(--weight-semibold);
 }
 
 .ovp-chart-caption .ovp-delta {
@@ -896,7 +896,7 @@
   background: var(--ink);
   color: var(--paper);
   box-shadow: 0 12px 30px rgba(18, 22, 18, 0.2);
-  font-size: 10px;
+  font-size: var(--type-note);
   line-height: 1.3;
   pointer-events: none;
   transform: translateX(-50%);
@@ -910,8 +910,8 @@
 
 .ovp-readout > b {
   margin-bottom: 2px;
-  font-size: 10.5px;
-  font-weight: 650;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
 }
 
 .ovp-readout > span {
@@ -923,7 +923,7 @@
 .ovp-readout em {
   margin-left: auto;
   font-style: normal;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   opacity: 0.92;
 }
 
@@ -950,8 +950,8 @@
   min-height: 38px;
   padding: 8px 2px;
   color: var(--muted);
-  font-size: 10.5px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
   transition: color 120ms var(--ease-product);
 }
@@ -993,22 +993,22 @@
 
 .ovp-sources dt {
   color: var(--muted);
-  font-size: 9.5px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
 }
 
 .ovp-sources dd {
   display: grid;
   gap: 1px;
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
 }
 
 .ovp-sources dd small {
   color: var(--muted);
-  font-size: 9px;
-  font-weight: 500;
+  font-size: var(--type-note);
+  font-weight: var(--weight-medium);
   line-height: 1.35;
 }
 
@@ -1031,7 +1031,7 @@
 .ovp-empty-note {
   margin: 0;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--type-note);
   line-height: 1.45;
 }
 

@@ -90,7 +90,7 @@ html.window-chrome-active body {
   pointer-events: none;
 }
 
-/* Keeps the rail's and masthead's own z-index inside the page, below that edge.
+/* Keeps the rail's and page header's own z-index inside the page, below that edge.
    The entrance animation does this too, but not with reduced motion. */
 .window-chrome-content .workspace {
   isolation: isolate;

@@ -6,7 +6,7 @@
   container-type: inline-size;
   min-width: 0;
   color: var(--print);
-  font: 520 14px/1.3 var(--mp-face);
+  font: var(--weight-medium) var(--type-body)/1.3 var(--mp-face);
   letter-spacing: -.02em;
 }
 [data-theme="dark"] .mp { --base: #212320; --leaf: #2c2e2a; --print: #fffef7; --soft: #c0c3b9; --rule: #ffffff2a; --tint: #ffffff10; }
@@ -24,7 +24,7 @@
 .mp :where(.mp-heading, .mp-who, nav, footer, label) { display: flex; align-items: center; gap: 10px; }
 
 .mp-heading { flex-wrap: wrap; padding: 0 0 12px; }
-.mp-heading h3 { margin: 0; padding-left: 14px; border-left: 1px solid var(--rule); color: inherit; font: 670 19px/1.3 var(--mp-face); letter-spacing: -.045em; outline: none; }
+.mp-heading h3 { margin: 0; padding-left: 14px; border-left: 1px solid var(--rule); color: inherit; font: var(--weight-semibold) var(--type-lead)/1.3 var(--mp-face); letter-spacing: -.045em; outline: none; }
 .mp-heading button { margin-left: -13px; }
 
 .mp-grid { display: grid; grid-template-columns: 30% minmax(0, 1fr); gap: 18px; }
@@ -53,21 +53,21 @@ body.folio-settings-open .settings-content-page .settings-content-body:has(> .mp
 .mp input { width: 100%; height: 43px; outline: none; color: var(--print); }
 .mp input::placeholder { color: var(--soft); opacity: 1; }
 .mp-list { display: grid; align-content: start; gap: 1px; max-height: 640px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.mp-list button { justify-content: flex-start; width: 100%; height: 70px; gap: 12px; border-radius: 13px; text-align: left; font-size: 15px; font-weight: 620; }
+.mp-list button { justify-content: flex-start; width: 100%; height: 70px; gap: 12px; border-radius: 13px; text-align: left; font-size: var(--type-body); font-weight: var(--weight-semibold); }
 .mp-list button:focus-visible { outline-offset: -3px; }
 .mp-list button[aria-pressed="true"] { background: #324ce0; color: #fff; }
 .mp-list button[aria-pressed="true"]:focus-visible { outline-color: #fff; outline-offset: -5px; }
 .mp-list button > svg { flex: none; margin-left: auto; }
-.mp-list .mp-clear { justify-content: center; font-size: 13px; }
+.mp-list .mp-clear { justify-content: center; font-size: var(--type-small); }
 .mp-list .mp-clear > svg { margin-left: 0; }
 .mp-row-copy, .mp-who > div { min-width: 0; }
 .mp :is(.mp-row-copy, .mp-who > div) :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mp-row-copy b { font-weight: inherit; }
-.mp small { color: var(--soft); font: 480 12px/1.5 var(--mp-face); }
+.mp small { color: var(--soft); font: var(--weight-medium) var(--type-note)/1.5 var(--mp-face); }
 .mp-list button[aria-pressed="true"] small { color: #fff; }
 .mp-face {
   display: grid; place-items: center; flex: none; width: 42px; height: 42px; overflow: hidden;
-  border-radius: 50%; background: #e6e5dc; color: #22231e; font-size: 15px; font-weight: 680;
+  border-radius: 50%; background: #e6e5dc; color: #22231e; font-size: var(--type-body); font-weight: var(--weight-semibold);
 }
 
 /* --- Pass ---------------------------------------------------------------- */
@@ -84,19 +84,19 @@ body.folio-settings-open .settings-content-page .settings-content-body:has(> .mp
 .mp-lines { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; fill: none; stroke: #191b15; stroke-width: .6; opacity: .42; }
 .mp-print { display: flex; align-items: flex-end; justify-content: center; height: calc(100% - 28px); aspect-ratio: 120 / 116; max-width: 62%; }
 .mp-print > svg { height: 100%; }
-.mp-print > .mp-face { align-self: center; width: 100px; height: 100px; background: #fffef7; color: #191b15; font-size: 36px; }
-.mp-num { position: absolute; top: 15px; left: 17px; font: 600 13px/1.2 ui-monospace, monospace; }
+.mp-print > .mp-face { align-self: center; width: 100px; height: 100px; background: #fffef7; color: #191b15; font-size: var(--type-title-small); }
+.mp-num { position: absolute; top: 15px; left: 17px; font: var(--weight-semibold) var(--type-small)/1.2 ui-monospace, monospace; }
 .mp-code {
   position: absolute; right: 16px; bottom: 15px; width: 75px; height: 25px;
   background: repeating-linear-gradient(90deg, #191b15 0 2px, transparent 2px 4px, #191b15 4px 5px, transparent 5px 7px, #191b15 7px 11px, transparent 11px 14px);
 }
 .mp-who { padding: 14px 0 6px; }
 .mp-who > .mp-face { width: 40px; height: 40px; }
-.mp-who b { font-size: 17px; font-weight: 660; letter-spacing: -.04em; }
+.mp-who b { font-size: var(--type-lead); font-weight: var(--weight-semibold); letter-spacing: -.04em; }
 .mp-who button { flex: none; width: 40px; padding: 0; border: 1px solid var(--rule); }
 .mp-who button:first-of-type { margin-left: auto; }
 
-.mp-notice { margin: 8px 0 0; padding: 11px 14px; border-radius: 12px; background: var(--tint); font-size: 13px; line-height: 1.45; }
+.mp-notice { margin: 8px 0 0; padding: 11px 14px; border-radius: 12px; background: var(--tint); font-size: var(--type-small); line-height: 1.45; }
 .mp-notice.is-problem { background: #ffd9cc; color: #4a1503; }
 .mp-notice button { min-height: 36px; padding: 0 4px; text-decoration: underline; text-underline-offset: 3px; }
 
@@ -104,33 +104,33 @@ body.folio-settings-open .settings-content-page .settings-content-body:has(> .mp
 
 .mp nav { gap: 24px; margin: 5px 0 15px; border-bottom: 1px solid var(--rule); }
 .mp nav button { min-height: 44px; padding: 0 2px; border-bottom: 2px solid transparent; border-radius: 0; color: var(--soft); }
-.mp nav button[aria-pressed="true"] { border-color: var(--print); color: var(--print); font-weight: 675; }
+.mp nav button[aria-pressed="true"] { border-color: var(--print); color: var(--print); font-weight: var(--weight-semibold); }
 .mp-fields, .mp-empty { display: grid; align-content: start; gap: 14px; min-height: 256px; }
 .mp-empty { place-items: center; align-content: center; text-align: center; }
-.mp-empty b { font-size: 21px; font-weight: 670; letter-spacing: -.046em; }
+.mp-empty b { font-size: var(--type-section); font-weight: var(--weight-semibold); letter-spacing: -.046em; }
 .mp-empty p { max-width: 44ch; margin: -6px 0 2px; color: var(--soft); line-height: 1.5; }
 /* The profile dialog styles every fieldset inside it, so these name .mp too. */
 .mp .mp-options.mp-options { display: block; min-width: 0; margin: 0; padding: 0; border: 0; }
-.mp .mp-options.mp-options legend { margin: 0 0 6px; padding: 0; color: inherit; font: 620 13px/1.3 var(--mp-face); letter-spacing: inherit; }
-.mp .mp-options.mp-options legend span { color: var(--soft); font-weight: 460; }
+.mp .mp-options.mp-options legend { margin: 0 0 6px; padding: 0; color: inherit; font: var(--weight-semibold) var(--type-small)/1.3 var(--mp-face); letter-spacing: inherit; }
+.mp .mp-options.mp-options legend span { color: var(--soft); font-weight: var(--weight-medium); }
 .mp-options > div { display: flex; flex-wrap: wrap; gap: 7px; }
-.mp .mp-cut { flex: 1; flex-direction: column; gap: 3px; padding: 5px 3px; border: 1px solid var(--rule); border-radius: 11px; font-size: 11.5px; }
+.mp .mp-cut { flex: 1; flex-direction: column; gap: 3px; padding: 5px 3px; border: 1px solid var(--rule); border-radius: 11px; font-size: var(--type-note); }
 .mp .mp-cut svg { max-width: 48px; }
 /* Dark hair needs a light ground to stay legible as a thumbnail. */
 [data-theme="dark"] .mp .mp-cut:not([aria-pressed="true"]) svg { border-radius: 8px; background: #d5d3ca; }
-.mp .mp-cut[aria-pressed="true"] { border-color: #191b15; background: #d6fc72; color: #191b15; font-weight: 680; }
+.mp .mp-cut[aria-pressed="true"] { border-color: #191b15; background: #d6fc72; color: #191b15; font-weight: var(--weight-semibold); }
 .mp .mp-color { width: 41px; padding: 3px; border: 2px solid transparent; }
 .mp-color span { width: 31px; height: 31px; border-radius: 50%; box-shadow: inset 0 0 0 1px #191b1540; }
 [data-theme="dark"] .mp-color span { box-shadow: inset 0 0 0 1px #ffffff59; }
 .mp .mp-color[aria-pressed="true"] { border-color: var(--print); }
-.mp .mp-chip { border: 1px solid var(--rule); font-size: 13px; }
+.mp .mp-chip { border: 1px solid var(--rule); font-size: var(--type-small); }
 .mp :is(.mp-chip[aria-pressed="true"], .mp-save, .mp-empty button) { background: var(--print); color: var(--leaf); }
 
-.mp footer { flex-wrap: wrap; margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 13px; }
+.mp footer { flex-wrap: wrap; margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: var(--type-small); }
 .mp footer > button:first-child { margin-left: -13px; }
-.mp-status { flex: 1; min-width: 0; color: var(--soft); text-align: right; font-size: 12.5px; }
-.mp-status.is-saved { color: var(--print); font-weight: 620; }
-.mp .mp-save { min-height: 44px; padding: 0 18px; font-weight: 610; }
+.mp-status { flex: 1; min-width: 0; color: var(--soft); text-align: right; font-size: var(--type-small); }
+.mp-status.is-saved { color: var(--print); font-weight: var(--weight-semibold); }
+.mp .mp-save { min-height: 44px; padding: 0 18px; font-weight: var(--weight-semibold); }
 
 @media (hover: hover) {
   .mp button:not(:disabled, [aria-disabled="true"], [aria-pressed="true"], .mp-save, .mp-empty button):hover { background: var(--tint); color: var(--print); }
@@ -159,11 +159,11 @@ body.folio-settings-open .settings-content-page .settings-content-body:has(> .mp
 @container (max-width: 520px) {
   .mp article { padding: 11px 11px 12px; }
   .mp-cover { height: 168px; }
-  .mp-num { top: 12px; left: 11px; font-size: 11px; }
+  .mp-num { top: 12px; left: 11px; font-size: var(--type-note); }
   .mp-code { right: 11px; bottom: 12px; width: 42px; height: 18px; }
   .mp-who { gap: 6px; }
-  .mp-who b { font-size: 15px; }
-  .mp nav { gap: 0; justify-content: space-between; font-size: 13px; }
+  .mp-who b { font-size: var(--type-body); }
+  .mp nav { gap: 0; justify-content: space-between; font-size: var(--type-small); }
   .mp-options > div { gap: 5px; }
   .mp :is(.mp-hair, .mp-ink, .mp-skin, .mp-paper, .mp-shirt) > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; }
   .mp .mp-cut { width: 100%; }

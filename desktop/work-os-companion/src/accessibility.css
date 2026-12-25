@@ -60,14 +60,14 @@ html[data-mascot-size="small"] .avatar-admin-shell .avatar-admin-label {
 }
 .settings-preview-card h4 {
   margin: 0;
-  font-size: 10px;
+  font-size: var(--type-note);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
 }
 .settings-preview-sample {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--type-body);
   line-height: 22px;
 }
 .settings-preview-pet {

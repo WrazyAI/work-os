@@ -15,7 +15,7 @@
   border-radius: 9px;
   background: transparent;
   color: var(--pd-ink);
-  font: 560 calc(12px * var(--text-scale, 1))/1.2 var(--pt-face, TrailInter, "Segoe UI", sans-serif);
+  font: var(--weight-semibold) var(--type-note)/1.2 var(--pt-face, TrailInter, "Segoe UI", sans-serif);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -96,7 +96,7 @@
   border-radius: 7px;
   background: transparent;
   color: var(--pd-ink);
-  font: 650 calc(13.5px * var(--text-scale, 1))/1.2 var(--pd-face);
+  font: var(--weight-semibold) var(--type-body)/1.2 var(--pd-face);
   letter-spacing: -0.015em;
   cursor: pointer;
 }
@@ -124,8 +124,8 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   padding: 10px 0 4px;
   color: var(--pd-muted);
-  font-size: calc(10px * var(--text-scale, 1));
-  font-weight: 650;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   letter-spacing: .04em;
   text-align: center;
 }
@@ -146,13 +146,13 @@
   border-radius: 9px;
   background: transparent;
   color: var(--pd-ink);
-  font: 560 calc(13px * var(--text-scale, 1))/1 var(--pd-face);
+  font: var(--weight-semibold) var(--type-small)/1 var(--pd-face);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: background-color 120ms ease-out, color 120ms ease-out;
 }
 .paper-datepicker-day:hover:not(:disabled) { background: color-mix(in srgb, var(--pd-ink) 9%, transparent); }
-.paper-datepicker-day.is-today { font-weight: 760; box-shadow: inset 0 0 0 1px var(--pd-rule-strong); }
+.paper-datepicker-day.is-today { font-weight: var(--weight-semibold); box-shadow: inset 0 0 0 1px var(--pd-rule-strong); }
 .paper-datepicker-day.is-today::after {
   content: "";
   position: absolute;
@@ -167,7 +167,7 @@
 .paper-datepicker-day.is-selected {
   background: var(--pd-ink);
   color: var(--pd-sheet);
-  font-weight: 720;
+  font-weight: var(--weight-semibold);
   box-shadow: none;
 }
 .paper-datepicker-day.is-selected:hover { background: var(--pd-ink); }
@@ -202,7 +202,7 @@
   border-radius: 8px;
   background: var(--pd-ticket);
   color: var(--pd-ticket-ink);
-  font: 680 calc(11.5px * var(--text-scale, 1))/1 var(--pd-face);
+  font: var(--weight-semibold) var(--type-note)/1 var(--pd-face);
   cursor: pointer;
 }
 .paper-datepicker-today:hover:not(:disabled) { background: color-mix(in srgb, var(--pd-ticket) 86%, #ffffff); }
@@ -214,7 +214,7 @@
   border-radius: 8px;
   background: transparent;
   color: var(--pd-muted);
-  font: 600 calc(11.5px * var(--text-scale, 1))/1 var(--pd-face);
+  font: var(--weight-semibold) var(--type-note)/1 var(--pd-face);
   cursor: pointer;
 }
 .paper-datepicker-clear:hover { color: var(--pd-ink); text-decoration: underline; text-underline-offset: 3px; }

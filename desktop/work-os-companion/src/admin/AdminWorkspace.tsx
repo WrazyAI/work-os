@@ -1,11 +1,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowLeftRight, CircleCheck, CircleHelp, MessageCircle, RefreshCw, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, CircleCheck, ShieldAlert } from "lucide-react";
 import { concernButtonLabel, concernCountLabel, concernTone } from "@wrazy/work-os-shared/admin-concerns";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import SidebarNav, { type SidebarCount } from "../SidebarNav";
 import { NotificationsBell } from "../NotificationsBell";
-import { ProfileAvatar } from "../ProfileSettings";
-import { FadeArc } from "../LoadingUi";
+import { Button } from "../ui/Button";
+import { PageFrame, PageHeader } from "../ui/PageFrame";
 import { adminSectionQueryMatches } from "./adminRefresh";
 import { adminSidebarCounts } from "./adminNotificationModel";
 import OverviewPage from "./OverviewPage";
@@ -58,7 +58,7 @@ function startOver(memory: AdminMemory, section: AdminSection, focus: AdminSecti
 export type AdminNotifications = Parameters<typeof NotificationsBell>[0];
 
 /** The signed-in admin's own profile, the same record and modal the employee
- * masthead's avatar opens. The shell owns the modal; the workspace renders the
+ * header's avatar opens. The shell owns the modal; the workspace renders the
  * control and calls `onOpen`. */
 export type AdminProfileEntry = {
   name: string;
@@ -90,7 +90,7 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
   /** Absent (or a session with no mapped personal workday) renders no bell:
    * there is no employee record for it to report. */
   notifications?: AdminNotifications | null;
-  /** The administrator's live concern count. It drives the People masthead
+  /** The administrator's live concern count. It drives the People header
    * entry and the rail badge; absent means the read is not available yet. */
   concernSummary?: AdminConcernSummary | null;
   /** Absent renders no avatar: the page-fixture preview mounts the workspace
@@ -107,7 +107,7 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
   /** The administration New chat entry. It starts the shared admin Otto
    * thread; it is never a dead sidebar control. */
   onNewChat?: (() => void) | undefined;
-  /** The masthead's Ask Otto entry. It resumes the shared conversation when
+  /** The header's Ask Otto entry. It resumes the shared conversation when
    * one is retained; it is not a second New chat. Falls back to the New chat
    * callback for hosts that predate the split. */
   onOpenOtto?: (() => void) | undefined;
@@ -196,14 +196,14 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
   const openOtto = onOpenOtto ?? onNewChat;
   const meta = ADMIN_SECTIONS[section];
   const sidebarCounts = adminSidebarCounts(notifications?.admin?.overview);
-  /* One notifications entry at a time: the rail owns it, and the masthead
+  /* One notifications entry at a time: the rail owns it, and the page header
    * carries it only while Settings replaces the rail with its own navigation. */
   const railReplaced = section === "settings" && !!personalSettingsProps;
-  const notificationsBell = (placement: "rail" | "masthead") => session.personId && notifications
+  const notificationsBell = (placement: "rail" | "header") => session.personId && notifications
     ? <NotificationsBell {...notifications} placement={placement} /> : null;
 
   const queryClient = useQueryClient();
-  /* The masthead refresh control mirrors the employee one (App.tsx): it
+  /* The refresh control mirrors the employee one (App.tsx): it
    * revalidates only the reads backing the current section — never a blanket
    * app refresh. The same control spins whenever that section's data is
    * fetching, because `useIsFetching` observes the live query cache: the
@@ -318,77 +318,36 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
         notifications={notificationsBell("rail")}
         identity={profile ? { name: profile.name, avatarUrl: profile.avatarUrl, status: session.role === "admin" ? { label: "Admin mode", tone: "admin" } : null } : null}
       />}
-      <div className="stage admin-stage">
-        <header className="masthead admin-masthead">
-          <div className="admin-masthead-copy">
-            <div className="masthead-title-row">
-              <h1>{meta.title}</h1>
-              {session.role === "admin" && guideView && onOpenGuide ? (
-                <button
-                  type="button"
-                  className="icon guide-launch"
-                  title={`How ${meta.title} works`}
-                  aria-label={`How ${meta.title} works`}
-                  onClick={() => onOpenGuide(guideView)}
-                >
-                  <CircleHelp size={14} aria-hidden />
-                </button>
-              ) : null}
-            </div>
-          </div>
-          <div className="mast-actions">
-            {section !== "insights" && insightsTrip && insightsTrip === focus ? (
-              <button type="button" className="admin-switch" onClick={() => { memory.insights.resume = true; navigate("insights"); }}>
-                <ArrowLeft size={14} aria-hidden /> Back to Insights
-              </button>
-            ) : null}
-            {section === "people" && concernSummary ? (
-              <button
-                type="button"
-                className={`admin-switch admin-concerns-button is-${concernTone(concernSummary.counts.pending)}`}
-                aria-label={`Open employee concerns, ${concernCountLabel(concernSummary.counts.pending)}`}
-                onClick={() => navigate("people", { peopleView: "concerns" })}
-              >
-                {concernSummary.counts.pending > 0
-                  ? <ShieldAlert size={14} aria-hidden />
-                  : <CircleCheck size={14} aria-hidden />}
-                {concernButtonLabel(concernSummary.counts.pending)}
-              </button>
-            ) : null}
-            {openOtto ? (
-              <button type="button" className="admin-switch admin-ask-otto" onClick={openOtto}>
-                <MessageCircle size={14} aria-hidden /> Ask Otto
-              </button>
-            ) : null}
-            {session.personId ? (
-              onSwitchToEmployee ? (
-                <button type="button" className="admin-switch" onClick={switchToEmployee} title="Switch to employee view">
-                  <ArrowLeftRight size={14} aria-hidden /> <span className="admin-switch-label">Switch to employee view</span>
-                </button>
-              ) : null
-            ) : (
-              <span className="admin-quiet">No personal workday is mapped to this account</span>
-            )}
-            {railReplaced ? notificationsBell("masthead") : null}
-            {session.role === "admin" && section !== "settings" ? (
-              <button
-                type="button"
-                className="icon"
-                title="Refresh this page"
-                aria-label="Refresh this page"
-                disabled={preview ? preview.busy : fetching > 0}
-                onClick={preview?.refresh ?? (section === "tasks" && taskPreview ? taskPreview.refresh : () => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" }))}
-              >
-                {(preview ? preview.busy : fetching > 0) ? <FadeArc size={17} /> : <RefreshCw size={17} />}
-              </button>
-            ) : null}
-            {profile ? (
-              <button type="button" className="avatar" aria-label={`Profile for ${profile.name}`} title="Open profile settings" onClick={profile.onOpen}>
-                <ProfileAvatar name={profile.name} avatarUrl={profile.avatarUrl} />
-              </button>
-            ) : null}
-          </div>
-        </header>
+      <PageFrame width={section === "settings" ? "reading" : "standard"} className="admin-stage">
+        <PageHeader
+          title={meta.title}
+          titleHidden={railReplaced}
+          help={session.role === "admin" && guideView && onOpenGuide ? { label: `How ${meta.title} works`, onOpen: () => onOpenGuide(guideView) } : undefined}
+          otto={openOtto ? { onOpen: openOtto } : undefined}
+          refresh={session.role === "admin" && section !== "settings" ? {
+            busy: preview ? preview.busy : fetching > 0,
+            onRefresh: preview?.refresh ?? (section === "tasks" && taskPreview ? taskPreview.refresh : () => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" })),
+          } : undefined}
+          profile={profile ?? undefined}
+        >
+          {section !== "insights" && insightsTrip && insightsTrip === focus ? (
+            <Button kind="quiet" icon={ArrowLeft} onClick={() => { memory.insights.resume = true; navigate("insights"); }}>Back to Insights</Button>
+          ) : null}
+          {section === "people" && concernSummary ? (
+            <Button
+              className={`admin-concerns-button is-${concernTone(concernSummary.counts.pending)}`}
+              icon={concernSummary.counts.pending > 0 ? ShieldAlert : CircleCheck}
+              aria-label={`Open employee concerns, ${concernCountLabel(concernSummary.counts.pending)}`}
+              onClick={() => navigate("people", { peopleView: "concerns" })}
+            >{concernButtonLabel(concernSummary.counts.pending)}</Button>
+          ) : null}
+          {session.personId ? (
+            onSwitchToEmployee ? <Button kind="quiet" icon={ArrowLeftRight} collapse title="Switch to employee view" onClick={switchToEmployee}>Switch to employee view</Button> : null
+          ) : (
+            <span className="admin-quiet">No personal workday is mapped to this account</span>
+          )}
+          {railReplaced ? notificationsBell("header") : null}
+        </PageHeader>
         <div id="work-os-main" className="skip-target" tabIndex={-1} />
         <main className="page admin-page">
           {ottoNotice ? <Notice tone="warn">{ottoNotice}</Notice> : null}
@@ -403,7 +362,7 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
             </AdminCard>
           )}
         </main>
-      </div>
+      </PageFrame>
     </div>
     </TaskRecordViewProvider>
   );

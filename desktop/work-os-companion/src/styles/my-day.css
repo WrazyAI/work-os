@@ -32,39 +32,7 @@
 }
 .my-day .stage { font-family: var(--trail-face); }
 
-/* Header */
-.my-day .stage:has(> .dashboard-shell) .masthead {
-  align-items: center;
-  margin-bottom: 26px;
-}
-.my-day .masthead h1 {
-  font: 720 calc(clamp(32px, 3.2vw, 50px) * var(--text-scale, 1))/1.1 var(--trail-face);
-  letter-spacing: -0.066em;
-  color: var(--print);
-}
-.my-day .masthead .day-add {
-  min-height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 40px;
-  background: var(--print);
-  color: var(--stationery);
-  font-weight: 570;
-  letter-spacing: -0.02em;
-}
-.my-day .masthead .day-add:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--print) 84%, var(--stationery));
-}
-.my-day .masthead .avatar {
-  border: 0;
-  background: var(--trail-orange);
-  color: #1d190d;
-  font-weight: 640;
-}
-
 /* Composition */
-/* The heading and notices share the dashboard's 1260px axis on wide windows. */
-.my-day .stage:has(> .dashboard-shell) > :is(.masthead, .ui-notice) { width: 100%; max-width: 1260px; }
 .my-day .dashboard-shell:is(.active-dashboard, .off-shift-dashboard) {
   gap: clamp(18px, 2.3vw, 36px);
 }
@@ -115,7 +83,7 @@
   align-items: center;
   gap: 8px;
   color: inherit;
-  font: 670 13px/1.25 var(--trail-face);
+  font: var(--weight-semibold) var(--type-small)/1.25 var(--trail-face);
   letter-spacing: -0.025em;
 }
 .my-day .up-next header strong::before {
@@ -133,13 +101,14 @@
 }
 .my-day .up-next .dashboard-task-row-copy strong {
   color: var(--ticket-ink);
-  font: 640 calc(clamp(19px, 1.8vw, 27px) * var(--text-scale, 1))/1.2 var(--trail-face);
+  font: var(--weight-semibold) var(--type-feature)/1.2 var(--trail-face);
   letter-spacing: -0.045em;
 }
 .my-day .up-next .dashboard-task-check:not(.is-complete) {
   border-color: var(--task-check-edge);
   background: transparent;
 }
+.my-day .up-next footer .ui-button { margin: 0 -12px 0 auto; }
 .my-day .up-next footer {
   padding: 5px 0 0;
   border-top: 1px solid var(--dash-line);
@@ -155,7 +124,7 @@
 /* Working time. Only a confirmed state earns the sunburst; paused, stale and
    uncertain attendance keep their plain amber, red or quiet dot. */
 .my-day .workday-band-state .workday-band-label {
-  font: 650 16px/1.3 var(--trail-face);
+  font: var(--weight-semibold) var(--type-item)/1.3 var(--trail-face);
   letter-spacing: -0.035em;
 }
 .my-day .day-context .dashboard-status-dot.dashboard-status-signal {
@@ -173,7 +142,7 @@
 .my-day .workday-band-detail.dashboard-status-danger { color: var(--dash-danger); }
 .my-day .day-context .dashboard-pulse-line i { background: var(--trail-orange); }
 .my-day .day-context .band-reading strong {
-  font-size: calc(clamp(17px, 1.6vw, 24px) * var(--text-scale, 1));
+  font-size: var(--type-section);
   letter-spacing: -0.055em;
 }
 
@@ -210,8 +179,8 @@
 }
 .my-day .day-context .day-focus-copy {
   max-width: 100%;
-  font-size: calc(clamp(17px, 1.4vw, 21px) * var(--text-scale, 1));
-  font-weight: 550;
+  font-size: var(--type-section);
+  font-weight: var(--weight-semibold);
   line-height: 1.28;
   letter-spacing: -0.035em;
 }
@@ -226,24 +195,16 @@
 .my-day .day-focus-copy > svg { align-self: flex-end; margin-bottom: 5px; }
 
 /* Queue */
-.my-day .work-queue-tabs button.active { color: var(--print); font-weight: 690; }
-.my-day .dashboard-body .work-queue-tabs button.active::after { background: var(--print); }
-.my-day .work-queue-tabs button.active em {
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: var(--ticket);
-  color: #151713;
-}
 .my-day .work-queue-list .dashboard-task-row { min-height: 57px; }
 .my-day .work-queue-list .dashboard-task-row-copy strong {
-  font-weight: 540;
+  font-weight: var(--weight-medium);
   letter-spacing: -0.025em;
 }
 
 @media (max-width: 800px) {
   .my-day .dashboard-shell .dashboard-body { gap: 16px; }
-  .my-day .masthead .day-add { padding: 0 12px; }
   .my-day .up-next { padding: 15px 16px 10px; }
+  .my-day .up-next .dashboard-task-row-copy strong { font-size: var(--type-section); }
   .my-day .up-next .dashboard-task-row { row-gap: 3px; }
   .my-day .up-next .dashboard-task-row-meta { flex-wrap: wrap; }
   .my-day .up-next footer::before { width: 34px; }

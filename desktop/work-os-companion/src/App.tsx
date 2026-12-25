@@ -6441,7 +6441,7 @@ export default function App() {
   };
   /* One notifications entry at a time. The rail owns it; Settings swaps the
      rail for its own navigation, so there the masthead carries it instead. */
-  const notificationsBell = (placement: "rail" | "masthead") => signedIn && !syncBypass ? <NotificationsBell
+  const notificationsBell = (placement: "rail" | "header") => signedIn && !syncBypass ? <NotificationsBell
       placement={placement}
         memoryCandidates={memoryCandidateCount}
         recap={recapSummary}
@@ -6498,19 +6498,25 @@ export default function App() {
         status: !visibleDay ? null : active ? { label: "On shift", tone: "on" } : { label: "Off shift", tone: "off" },
       }}
     />}
-    <PageFrame width={view === "tasks" ? "standard" : undefined} className={dockVisible ? "has-dock" : undefined}>
+    <PageFrame width={view === "settings" ? "reading" : "standard"} className={dockVisible ? "has-dock" : undefined}>
       <WinterSnow view={view} />
-      {view === "tasks" ? <PageHeader
-        title="Tasks"
+      <PageHeader
+        title={views.find((item) => item.id === view)?.label ?? ""}
+        titleHidden={view === "settings"}
+        note={view === "day" || view === "review" ? <>
+          <span>{formatWorkOsDate(visibleDay?.shiftDate)}</span>
+          {view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}
+        </> : undefined}
         help={pageGuideView ? { label: `How ${pageGuideLabel} works`, onOpen: () => openGuide(pageGuideView) } : undefined}
-        action={!viewingHistorical || taskView === "overdue" ? <Button kind="primary" icon={Plus} onClick={() => void openTaskComposer()}>Add task</Button> : null}
+        action={(view === "day" && visibleDay) || (view === "tasks" && (!viewingHistorical || taskView === "overdue")) ? <Button kind="primary" icon={Plus} onClick={() => void openTaskComposer()}>Add task</Button> : null}
         refresh={{ busy: refreshing, onRefresh: () => void refreshActiveView() }}
         profile={{ name: visibleOnboarding.profile.displayName, avatarUrl: visibleOnboarding.profile.avatarUrl, onOpen: openProfile }}
       >
-        {taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}
+        {view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}
         {workSessionQuery.data?.role === "admin" && <Button kind="quiet" icon={LayoutDashboard} collapse title="Open the administration workspace" onClick={openAdministration}>Administration</Button>}
-        <SnowToggle shared />
-      </PageHeader> : <header className="masthead"><div>{view !== "evidence" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "day" && visibleDay && <button className="dashboard-primary-action day-add" onClick={() => void openTaskComposer()}><Plus size={15} />Add task</button>}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={openAdministration}><LayoutDashboard size={15} aria-hidden />Administration</button>}<SnowToggle />{view === "settings" ? notificationsBell("masthead") : null}<button className="icon" title="Refresh this page" disabled={refreshing} onClick={() => void refreshActiveView()}>{refreshing ? <FadeArc size={17} /> : <RefreshCw size={17} />}</button><button className="avatar" aria-label={`Profile for ${visibleOnboarding.profile.displayName}`} title="Open profile settings" onClick={openProfile}><ProfileAvatar name={visibleOnboarding.profile.displayName} avatarUrl={visibleOnboarding.profile.avatarUrl} /></button></div></header>}
+        <SnowToggle />
+        {view === "settings" ? notificationsBell("header") : null}
+      </PageHeader>
       <div id="work-os-main" className="skip-target" tabIndex={-1} />
       {debugScenario.enabled && <Notice tone="warning" icon={Bug} action={<Button kind="quiet" onClick={() => setScenario(DEFAULT_DEBUG_SCENARIO)}>Reset</Button>}>
         {syncBypass ? "Offline playground. Nothing is sent, and changes stay on this device." : debugScenario.liveWrites ? "Scenario mode. Real updates are sent to the connected server." : "Scenario mode. Nothing you change is saved."}

@@ -13,11 +13,11 @@
   gap: 8px;
 }
 .triage-meta { margin-bottom: 14px; }
-.triage-top h2 { margin: 0; font-size: 18px; letter-spacing: -.025em; }
+.triage-top h2 { margin: 0; font-size: var(--type-lead); letter-spacing: -.025em; }
 .triage-meta span, .triage-period span, .triage-feed time {
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--type-note);
+  font-weight: var(--weight-medium);
   letter-spacing: 0;
 }
 .triage-desk {
@@ -29,7 +29,7 @@
   overflow: hidden;
 }
 .triage-list { padding: 10px; border-right: 1px solid var(--line); }
-.triage-list label { padding: 0 8px 6px; font-size: 13px; font-weight: 650; }
+.triage-list label { padding: 0 8px 6px; font-size: var(--type-small); font-weight: var(--weight-semibold); }
 .triage-list select {
   padding: 0 8px;
   background: var(--paper);
@@ -37,7 +37,7 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--type-note);
 }
 .triage-list button, .triage-feed summary {
   display: grid;
@@ -51,8 +51,8 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  font-size: 13px;
-  font-weight: 550;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
 }
 .triage-list button svg, .triage-feed summary svg { color: var(--muted); }
 .triage-list button:hover, .triage-feed summary:hover { background: var(--inset); }
@@ -69,15 +69,15 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  font-weight: 650;
-  font-size: 13px;
+  font-weight: var(--weight-semibold);
+  font-size: var(--type-small);
 }
 .triage-kind { color: var(--muted); }
 .triage-detail h3 {
   margin: 9px 0 6px;
   text-wrap: balance;
-  font-size: clamp(22px, 2.4cqi, 30px);
-  font-weight: 640;
+  font-size: var(--type-feature);
+  font-weight: var(--weight-semibold);
   line-height: 1.12;
   letter-spacing: -.035em;
 }
@@ -85,7 +85,7 @@
   margin: 0;
   max-width: 62ch;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.55;
 }
 .triage-detail button, .triage-notice button {
@@ -96,9 +96,9 @@
   color: var(--ink-on-signal);
 }
 .triage-detail button:hover, .triage-notice button:hover { filter: brightness(.94); }
-.triage-top .triage-period { margin-top: 26px; font-size: 16px; }
+.triage-top .triage-period { margin-top: 26px; font-size: var(--type-item); }
 .triage-period span { margin-left: 4px; }
-.triage-notice { margin-bottom: 14px; background: var(--inset); border-radius: 10px; padding: 10px 16px; font-size: 14px; }
+.triage-notice { margin-bottom: 14px; background: var(--inset); border-radius: 10px; padding: 10px 16px; font-size: var(--type-body); }
 .triage .triage-feed { gap: 0; }
 .triage-feed .ovp-module-head { margin-bottom: 14px; }
 .triage-feed details { border-top: 1px solid var(--line); padding: 4px 0; }
@@ -107,9 +107,9 @@
 .triage-feed details[open] button svg { transform: none; }
 .triage-feed button { background: transparent; border: 0; padding: 0; }
 .triage .ovp-icon-action { width: 40px; }
-.triage .ovp-metric-switch button { min-height: 40px; font-size: 12px; }
+.triage .ovp-metric-switch button { min-height: 40px; font-size: var(--type-note); }
 .triage .ovp-module-head { flex-wrap: wrap; }
-.triage .ovp-pulse-cell { font-size: 13px; }
+.triage .ovp-pulse-cell { font-size: var(--type-small); }
 @container (max-width: 760px) {
   .triage-desk { grid-template-columns: minmax(0, 1fr); }
   .triage-list { border-right: 0; border-bottom: 1px solid var(--line); }

@@ -11,7 +11,7 @@ const LEDGES = [
   ".settings-content-body",
   ".conversation-launcher",
 ] as const;
-const HEADER_LINE = ":is(.masthead, .page-header)";
+const HEADER_LINE = ".page-header";
 const MIN_LEDGE_WIDTH = 150;
 /** Twenty redraws a second: enough for slow flakes, a third of the cost of 60. */
 const FRAME_MS = 50;

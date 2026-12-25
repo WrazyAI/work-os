@@ -98,7 +98,7 @@
   resize: none;
   background: transparent;
   color: var(--ink, #182018);
-  font: 400 13px/1.4 Manrope, Inter, "Segoe UI", sans-serif;
+  font: var(--weight-regular) var(--type-small)/1.4 Manrope, Inter, "Segoe UI", sans-serif;
   outline: none;
   overflow-wrap: anywhere;
 }
@@ -197,8 +197,8 @@
 .workos-menu-name {
   flex: 0 0 auto;
   color: var(--ink, #182018);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--type-small);
+  font-weight: var(--weight-semibold);
 }
 
 .workos-menu-desc {
@@ -208,7 +208,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted, #626a61);
-  font-size: 12px;
+  font-size: var(--type-note);
 }
 
 .workos-menu-empty {
@@ -217,7 +217,7 @@
   min-height: 36px;
   padding: 6px 8px;
   color: var(--muted, #626a61);
-  font-size: 12px;
+  font-size: var(--type-note);
 }
 
 .workos-menu-foot {
@@ -225,7 +225,7 @@
   padding: 6px 8px 4px;
   border-top: 1px solid var(--line, #d9ded5);
   color: var(--muted, #626a61);
-  font-size: 11px;
+  font-size: var(--type-note);
 }
 
 /* ── Shell integration (shells keep their established treatment) ── */

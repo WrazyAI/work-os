@@ -27,15 +27,15 @@
   background: var(--relay-canvas);
   box-shadow: var(--relay-shadow);
   color: var(--relay-ink);
-  font: 450 13px/1.4 var(--relay-face);
+  font: var(--weight-regular) var(--type-small)/1.4 var(--relay-face);
   letter-spacing: -0.014em;
   animation: otto-view-menu-in 160ms cubic-bezier(.2,.75,.2,1) both;
 }
 .otto-view-menu button { font-family: inherit; letter-spacing: inherit; }
 .otto-view-menu button:focus-visible { outline: 2px solid var(--relay-focus); outline-offset: 1px; }
 .otto-view-menu-heading { display: grid; gap: 1px; padding: 8px 11px 7px; }
-.otto-view-menu-heading span { font-size: 14px; font-weight: 640; letter-spacing: -0.03em; }
-.otto-view-menu-heading small { color: var(--relay-muted); font-size: 12px; }
+.otto-view-menu-heading span { font-size: var(--type-body); font-weight: var(--weight-semibold); letter-spacing: -0.03em; }
+.otto-view-menu-heading small { color: var(--relay-muted); font-size: var(--type-note); }
 .otto-view-option {
   display: grid;
   width: 100%;
@@ -57,10 +57,10 @@
 .otto-view-option[aria-disabled="true"] .otto-view-option-copy strong { color: var(--relay-muted); }
 .otto-view-option-mark { display: grid; width: 22px; height: 22px; place-items: center; color: var(--relay-check); }
 .otto-view-option-copy { display: grid; min-width: 0; gap: 1px; }
-.otto-view-option-copy strong { font-size: 14px; font-weight: 600; letter-spacing: -0.02em; }
-.otto-view-option-copy small { color: var(--relay-muted); font-size: 12px; line-height: 1.35; }
-.otto-view-current { align-self: center; color: var(--relay-muted); font-size: 12px; font-weight: 540; }
-.otto-view-status { margin: 2px 11px 6px; color: var(--relay-muted); font-size: 12px; }
+.otto-view-option-copy strong { font-size: var(--type-body); font-weight: var(--weight-semibold); letter-spacing: -0.02em; }
+.otto-view-option-copy small { color: var(--relay-muted); font-size: var(--type-note); line-height: 1.35; }
+.otto-view-current { align-self: center; color: var(--relay-muted); font-size: var(--type-note); font-weight: var(--weight-medium); }
+.otto-view-status { margin: 2px 11px 6px; color: var(--relay-muted); font-size: var(--type-note); }
 .otto-view-error { display: grid; gap: 7px; padding: 10px 12px; border-radius: 14px; background: var(--relay-danger-soft); }
 .otto-view-error p { margin: 0; }
 .otto-view-error button {
@@ -74,8 +74,8 @@
   border-radius: 999px;
   background: var(--relay-action);
   color: var(--relay-on-action);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--type-note);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 @keyframes otto-view-menu-in {

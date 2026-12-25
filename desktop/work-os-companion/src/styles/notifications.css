@@ -68,15 +68,15 @@
   gap: 1px 12px;
   min-width: 0;
 }
-.update-strip-copy strong { font-size: 14px; font-weight: 680; line-height: 1.35; letter-spacing: -.01em; }
-.update-strip-copy span { font-size: 12.5px; font-weight: 460; line-height: 1.4; overflow-wrap: anywhere; }
+.update-strip-copy strong { font-size: var(--type-body); font-weight: var(--weight-semibold); line-height: 1.35; letter-spacing: -.01em; }
+.update-strip-copy span { font-size: var(--type-small); font-weight: var(--weight-medium); line-height: 1.4; overflow-wrap: anywhere; }
 .update-strip-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
 .update-strip-actions button {
   min-height: 34px;
   padding: 0 14px;
   border: 1px solid var(--nc-ticket-ink);
   border-radius: 8px;
-  font: 640 12.5px/1.2 TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-small)/1.2 TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -198,8 +198,8 @@ body:has(.notification-flyouts) .notifications-card { z-index: 5100; }
 .notification-icon.is-mascot { overflow: hidden; border: 1px solid var(--nc-rule); background: transparent; }
 .notification-icon.is-mascot :is(.chat-mascot-mark, .chat-mascot-art) { display: block; width: 100%; height: 100%; }
 .notification-flyout > div { min-width: 0; padding-top: 4px; }
-.notification-flyout strong { display: block; font-size: 13px; font-weight: 660; line-height: 1.35; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.notification-flyout p { margin: 2px 0 0; color: var(--nc-muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.notification-flyout strong { display: block; font-size: var(--type-small); font-weight: var(--weight-semibold); line-height: 1.35; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.notification-flyout p { margin: 2px 0 0; color: var(--nc-muted); font-size: var(--type-note); line-height: 1.45; overflow-wrap: anywhere; }
 .notification-flyout.error p { color: color-mix(in srgb, var(--nc-ink) 82%, var(--nc-danger-soft)); }
 .notification-dismiss {
   display: grid;
@@ -223,7 +223,7 @@ body:has(.notification-flyouts) .notifications-card { z-index: 5100; }
   border-radius: 8px;
   background: transparent;
   color: var(--nc-ink);
-  font: 630 12px/1.2 TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: var(--weight-semibold) var(--type-note)/1.2 TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   cursor: pointer;
 }
 .notification-action:hover { border-color: var(--nc-ticket-ink); background: var(--nc-ticket); color: var(--nc-ticket-ink); }

@@ -17,7 +17,7 @@
   padding: 0;
   margin-bottom: 8px;
   color: var(--fs-ink, var(--ink));
-  font: 640 13px/1.4 var(--fs-face, Inter, sans-serif);
+  font: var(--weight-semibold) var(--type-small)/1.4 var(--fs-face, Inter, sans-serif);
 }
 .profile-picture-pick p { grid-column: 1 / -1; }
 .profile-photo-stack .profile-picture-pick label {
@@ -58,8 +58,8 @@
   border-radius: 50%;
   background: #ffc298;
   color: #181913;
-  font: 640 14px/1 var(--fs-face, Inter, sans-serif);
+  font: var(--weight-semibold) var(--type-body)/1 var(--fs-face, Inter, sans-serif);
 }
 .profile-picture-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.profile-picture-pick b { display: block; font: 640 14px/1.35 var(--fs-face, Inter, sans-serif); }
-.profile-picture-pick small { display: block; color: var(--fs-low, var(--muted)); font: 480 12px/1.4 var(--fs-face, Inter, sans-serif); }
+.profile-picture-pick b { display: block; font: var(--weight-semibold) var(--type-body)/1.35 var(--fs-face, Inter, sans-serif); }
+.profile-picture-pick small { display: block; color: var(--fs-low, var(--muted)); font: var(--weight-medium) var(--type-note)/1.4 var(--fs-face, Inter, sans-serif); }

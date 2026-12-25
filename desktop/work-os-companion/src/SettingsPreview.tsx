@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { MascotPet } from "./MascotPet";
 import { applyAppearance, type MascotSize, type TextSize, type ThemePreference } from "./appearance";
+import { PageFrame, PageHeader } from "./ui/PageFrame";
 
 /** Dev-only fixture for the appearance settings: the real Reading & display
  * group wired to a live document, plus sample text and Otto so the rendered
@@ -13,7 +14,7 @@ export default function SettingsPreview() {
 
   useEffect(() => { applyAppearance({ textSize, mascotSize, theme }); }, [textSize, mascotSize, theme]);
 
-  return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 29</p><h1>Settings</h1></div></header>
+  return <div className="workspace preview-workspace"><PageFrame><PageHeader title="Settings" note="September 29" />
     <main className="page">
       <AppearanceSettings
         theme={theme}
@@ -34,5 +35,5 @@ export default function SettingsPreview() {
         </article>
       </section>
     </main>
-  </section></div>;
+  </PageFrame></div>;
 }
