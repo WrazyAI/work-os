@@ -3,6 +3,7 @@ import { Check, ChevronDown, CircleDashed, CornerDownRight, ExternalLink, Lock }
 import { EodEvidenceIcon } from "./EodEvidenceIcon";
 import type { EodEvidenceGroup, EodStructuredReport } from "./eodStructured";
 import "./styles/eod-report.css";
+import { formatWorkOsTime } from "./dateFormat";
 
 const FIELD_META = [
   { key: "completed", title: "Completed today" },
@@ -22,12 +23,6 @@ function summaryOwner(report: EodStructuredReport): string {
   return report.summarySignature ? "Written by you" : "Summary from your report";
 }
 
-function formatAt(value: string | null): string | null {
-  if (!value) return null;
-  const at = new Date(value);
-  return Number.isNaN(at.getTime()) ? null : at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
 function EvidenceSource({ group }: { group: EodEvidenceGroup }) {
   const count = group.items.length;
   return <details className="eod-report-source">
@@ -39,7 +34,7 @@ function EvidenceSource({ group }: { group: EodEvidenceGroup }) {
     </summary>
     {count ? <ul className="eod-report-records">
       {group.items.map((item, index) => {
-        const time = formatAt(item.at);
+        const time = formatWorkOsTime(item.at, undefined, "");
         return <li key={`${item.id}-${index}`}>
           <div>
             {item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.title} <ExternalLink size={12} aria-hidden /></a> : <strong>{item.title}</strong>}

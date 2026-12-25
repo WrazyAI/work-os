@@ -113,10 +113,8 @@ Evidence. Both roles use the same shell, page header, groups, and controls.
   repeats the title or description; a group's heading names the group.
 - **Paper.** One printed sheet per page, with groups split by a dashed rule.
   Add no card inside a card.
-- **Dark palette.** Settings uses the greys of My Day and Tasks, not the
-  theme canvas: canvas `#232422`, raised `#2C2D2B`, inset `#30312F`, deep
-  `#1D1E1C`, text `#F6F4EC`, secondary `#B6B5A9`, lime `#C3EF58`, and dividers
-  `rgba(246, 244, 236, .2)`. This holds for every Settings dialog and menu.
+- **Colours.** The [shared set](../tokens.md#companion), like every other page,
+  including every Settings dialog and menu.
 - **Scope of the styles.** Rules live in `folio-settings.css` and apply only
   while Settings is open. For the Memory and Suggestion review dialogs they set
   size and layout only: their tint comes from the shared

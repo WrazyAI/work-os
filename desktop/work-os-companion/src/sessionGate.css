@@ -1,6 +1,6 @@
 .session-gate {
-  background: #f2f0db;
-  border-color: #d8d39e;
+  background: var(--ui-warning-soft);
+  border-color: var(--ui-rule);
 }
 
 .session-gate span {

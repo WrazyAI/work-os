@@ -1023,7 +1023,7 @@ export default function SettingsPaper() {
   return (
     <div
       className={"sp sp-" + design}
-      data-dark={dark}
+      data-theme={dark ? "dark" : undefined}
       data-large={get("Text size") === "Medium"}
       data-workspace={workspace(page)}
     >

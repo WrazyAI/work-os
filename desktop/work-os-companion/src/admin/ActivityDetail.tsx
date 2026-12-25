@@ -7,11 +7,12 @@ import {
   MessageSquareText,
   Users,
 } from "lucide-react";
-import { formatWorkOsFullDate } from "../dateFormat";
+import { formatWorkOsDay } from "../dateFormat";
 import { relativeTime, statusLabel } from "./data";
 import { evidenceSourceLabel } from "./evidenceModel";
 import type { AdminOverviewActivity, AdminSection, AdminSectionFocus } from "./types";
-import { AdminButton, Avatar, Drawer, KeyValue, Pill } from "./ui";
+import { Avatar, Drawer, KeyValue, Pill } from "./ui";
+import { Button } from "../ui/Button";
 
 /** One activity or update record as the detail drawer shows it.
  *
@@ -122,7 +123,7 @@ export function activityRecordFromUpdate(
     { label: "Update kind", value: statusLabel(kind) },
     { label: "Counted as progress", value: substantive ? "Yes" : "No, routine check-in" },
   ];
-  if (update.shift_date) facts.push({ label: "Workday", value: formatWorkOsFullDate(update.shift_date) });
+  if (update.shift_date) facts.push({ label: "Workday", value: formatWorkOsDay(update.shift_date) });
   return {
     id: `update:${String(update.id ?? at ?? "record")}`,
     kind: "update",
@@ -155,16 +156,16 @@ export function ActivityDetailDrawer({ record, onClose, onOpenPerson, onOpenSect
   const actions = [];
   if (record?.personId && onOpenPerson) {
     actions.push(
-      <AdminButton key="person" icon={Users} onClick={() => onOpenPerson(record.personId!)}>
+      <Button key="person" icon={Users} onClick={() => onOpenPerson(record.personId!)}>
         {record.personName ? `Open ${record.personName}` : "Open person"}
-      </AdminButton>,
+      </Button>,
     );
   }
   if (record?.reportId && onOpenReport && sectionAction?.section !== "review") {
     actions.push(
-      <AdminButton key="report" icon={FileCheck2} onClick={() => onOpenReport(record.reportId!)}>
+      <Button key="report" icon={FileCheck2} onClick={() => onOpenReport(record.reportId!)}>
         Open EOD review
-      </AdminButton>,
+      </Button>,
     );
   }
   if (sectionAction && onOpenSection) {
@@ -172,9 +173,9 @@ export function ActivityDetailDrawer({ record, onClose, onOpenPerson, onOpenSect
     // One person's activity opens that person's evidence, never everyone's.
     const focus = sectionAction.section === "evidence" && record?.personId ? { ...sectionAction.focus, personId: record.personId } : sectionAction.focus;
     actions.push(
-      <AdminButton key="section" icon={SectionIcon} onClick={() => onOpenSection(sectionAction.section, focus)}>
+      <Button key="section" icon={SectionIcon} onClick={() => onOpenSection(sectionAction.section, focus)}>
         {sectionAction.label}
-      </AdminButton>,
+      </Button>,
     );
   }
   const readAt = record?.asOf;

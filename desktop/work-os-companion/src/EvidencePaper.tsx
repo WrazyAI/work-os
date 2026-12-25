@@ -378,7 +378,7 @@ export default function EvidencePaper() {
         }}
         onNewChat={() => setNotice("Chat is outside this preview.")}
       />
-      <div className="stage ev-stage" data-night={dark}>
+      <div className="stage ev-stage" data-theme={dark ? "dark" : undefined}>
         <main className={"ev ev-" + style}>
           <header className="ev-flex">
             <h1>Evidence</h1>

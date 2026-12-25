@@ -4,6 +4,7 @@ import { useNotifications } from "./NotificationFlyouts";
 import { NotificationsBell } from "./NotificationsBell";
 import { EodComposer } from "./taskSurfaces";
 import type { OutstandingEodDay } from "./types";
+import { PageFrame, PageHeader } from "./ui/PageFrame";
 
 const DRAFT = [
   "# EOD Report: Preview Employee — September 10, 2026",
@@ -73,9 +74,12 @@ export default function EodOutstandingPreview() {
   const overdueKeys = state === "empty" || state === "loading" ? [] : ["overdue:preview-a:2026-09-10", "overdue:preview-b:2026-09-10"];
   const overdueDigestKey = overdueKeys.length ? "overdue:digest:2026-09-11" : null;
   const readKeys = new Set(overdueKeys);
-  const masthead = <header className="masthead">
-    <div><p>September 11</p><div className="masthead-title-row"><h1>{state === "selected" ? "EOD Review" : "My Day"}</h1>{days.length > 0 && <button type="button" className="eod-attention-pill"><AlertTriangle size={12} />{days.length} prior EOD{days.length === 1 ? "" : "s"} need attention</button>}</div></div>
-    <div className="mast-actions">
+  const header = <PageHeader
+    title={state === "selected" ? "EOD Review" : "My Day"}
+    note={<><span>September 11</span>{days.length > 0 && <button type="button" className="eod-attention-pill"><AlertTriangle size={12} />{days.length} prior EOD{days.length === 1 ? "" : "s"} need attention</button>}</>}
+    refresh={{ busy: false, onRefresh: () => undefined }}
+    profile={{ name: "Preview", onOpen: () => undefined }}
+  >
       <NotificationsBell
         memoryCandidates={0}
         recap={null}
@@ -95,12 +99,9 @@ export default function EodOutstandingPreview() {
         onOpenOverdue={() => undefined}
         onRetry={() => undefined}
       />
-      <button className="icon" title="Refresh this page" disabled><span /></button>
-      <button className="avatar" aria-label="Profile for Preview">PV</button>
-    </div>
-  </header>;
+  </PageHeader>;
   if (state === "selected") {
-    return <div className="workspace preview-workspace"><section className="stage">{masthead}<main className="page">
+    return <div className="workspace preview-workspace"><PageFrame>{header}<main className="page">
       <div className="eod-day-context"><button type="button"><ArrowLeft size={14} /> Back to today</button><span>EOD for September 10.</span></div>
       <EodComposer
         initialMarkdown={DRAFT}
@@ -111,7 +112,7 @@ export default function EodOutstandingPreview() {
         onRedraft={() => undefined}
         onRefine={async () => true}
         onSubmit={() => undefined}
-      /></main></section></div>;
+      /></main></PageFrame></div>;
   }
-  return <div className="workspace preview-workspace"><section className="stage">{masthead}</section></div>;
+  return <div className="workspace preview-workspace"><PageFrame>{header}</PageFrame></div>;
 }

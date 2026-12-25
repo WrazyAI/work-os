@@ -3,12 +3,14 @@ import { todayIso } from "../data";
 import type { AdminInsights } from "../types";
 import { Bars, type Bar } from "./Bars";
 import {
-  METRICS, barText, bucketTick, buildChart, comparison, describeMetric, earlierValue, formatMetric, hasEarlierRecord, metricOf, percent, periodLabel, plural, rangeDays,
-  sessionMinutes, whole, type Member, type MetricId,
+  METRICS, barText, bucketTick, buildChart, comparison, describeMetric, earlierValue, formatMetric, hasEarlierRecord, metricOf, percent,
+  plural, rangeDays, sessionMinutes, whole, type Member, type MetricId,
 } from "./model";
 import { Meter, SourceLink } from "./parts";
 import type { OpenSection } from "./records";
-import { MetricTabs, Rosette, barsFor, type OpenSource } from "./Signal";
+import { MetricTabs, Rosette, type OpenSource, barsFor } from "./Signal";
+import { Button } from "../../ui/Button";
+import { formatWorkOsRange } from "../../dateFormat";
 
 /** This period beside the one before it, on one scale. */
 export function Trends({ data, team, solo, metric, onMetric, earlier, onRetryEarlier, openSource, onOpenSection }: {
@@ -30,7 +32,7 @@ export function Trends({ data, team, solo, metric, onMetric, earlier, onRetryEar
   const bars: Bar[] = useMemo(() => [
     ...(before?.intervals ?? []).map(({ bucket, total }) => ({
       key: `before:${bucket.key}`, tick: bucketTick(bucket), total, text: barText(metric, total), parts: [], earlier: true,
-      label: `Previous period, ${periodLabel(bucket.start, bucket.end)}: ${describeMetric(metric, total)}`,
+      label: `Previous period, ${formatWorkOsRange(bucket.start, bucket.end)}: ${describeMetric(metric, total)}`,
     })),
     ...barsFor(now.intervals, team, metric, today),
   ], [before, now, team, metric, today]);
@@ -64,7 +66,7 @@ export function Trends({ data, team, solo, metric, onMetric, earlier, onRetryEar
       <header>
         <div>
           <h2>{title}</h2>
-          <p>{comparisonLine()}{earlier.failed ? <> <button type="button" className="sg-link" onClick={onRetryEarlier}>Try again</button></> : null}</p>
+          <p>{comparisonLine()}{earlier.failed ? <> <Button kind="quiet" onClick={onRetryEarlier}>Try again</Button></> : null}</p>
         </div>
         <MetricTabs value={metric} onChange={onMetric} />
       </header>
@@ -73,13 +75,13 @@ export function Trends({ data, team, solo, metric, onMetric, earlier, onRetryEar
         <p className="sg-reading" aria-live="polite">{current.label}</p>
         {now.weekend || before?.weekend ? <p className="sg-quiet">Dated on a weekend, so not in the bars: {[now.weekend ? `${now.weekend} in this period` : "", before?.weekend ? `${before.weekend} in the previous period` : ""].filter(Boolean).join(", ")}.</p> : null}
         <dl className="sg-averages">
-          <div><dt><i className="sg-swatch is-earlier" />{before && earlier.data ? periodLabel(earlier.data.from, earlier.data.through) : `Previous ${rangeDays(data.range)} days`}</dt><dd>{before ? <><b>{average(before)}</b> per workday</> : earlier.failed ? "Couldn’t load" : earlier.data ? "Nothing on record" : "Loading…"}</dd></div>
-          <div><dt><i className="sg-swatch is-now" />{periodLabel(data.from, data.through)}</dt><dd><b>{average(now)}</b> per workday</dd></div>
+          <div><dt><i className="sg-swatch is-earlier" />{before && earlier.data ? formatWorkOsRange(earlier.data.from, earlier.data.through) : `Previous ${rangeDays(data.range)} days`}</dt><dd>{before ? <><b>{average(before)}</b> per workday</> : earlier.failed ? "Couldn’t load" : earlier.data ? "Nothing on record" : "Loading…"}</dd></div>
+          <div><dt><i className="sg-swatch is-now" />{formatWorkOsRange(data.from, data.through)}</dt><dd><b>{average(now)}</b> per workday</dd></div>
         </dl>
       </> : <p className="sg-quiet">The daily breakdown isn’t available for this period.</p>}
     </section>
     <div className="sg-pair">
-      <section className="sg-plan" aria-labelledby="sg-plan-title">
+      <section className="sg-plan" data-sheet="tint" aria-labelledby="sg-plan-title">
         <Rosette />
         <h2 id="sg-plan-title">Planned items completed</h2>
         <strong>{rate === null ? "—" : `${rate}%`}</strong>
@@ -119,7 +121,7 @@ export function Trends({ data, team, solo, metric, onMetric, earlier, onRetryEar
           <thead><tr><th scope="col">Dates</th><th scope="col">Period</th><th scope="col">{title}</th></tr></thead>
           <tbody>
             {[...(before?.intervals ?? []).map((interval) => ({ ...interval, when: "Previous" })), ...now.intervals.map((interval) => ({ ...interval, when: "This period" }))].map(({ bucket, total, when }) =>
-              <tr key={bucket.start}><th scope="row">{periodLabel(bucket.start, bucket.end)}</th><td>{when}</td><td>{formatMetric(metric, total)}</td></tr>)}
+              <tr key={bucket.start}><th scope="row">{formatWorkOsRange(bucket.start, bucket.end)}</th><td>{when}</td><td>{formatMetric(metric, total)}</td></tr>)}
           </tbody>
         </table></div>
       </details>

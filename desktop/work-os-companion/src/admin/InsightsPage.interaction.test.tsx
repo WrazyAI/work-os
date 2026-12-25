@@ -71,12 +71,12 @@ const returnKey = () => (document.activeElement as HTMLElement).dataset.return;
 it("moves the headline, chart, reading and people together", async () => {
   await show();
   expect(one(".sg-headline strong").textContent).toBe(String(done("", "2026-12-17")));
-  expect(one(".sg-when b").textContent).toContain("2026");
+  expect(one(".sg-when b").textContent).toBe("Dec 17–23");
   await press(all(".sg-plot button")[1]!);
   const day = done("", "2026-12-18", "2026-12-18");
   expect(one(".sg-walk small").textContent).toContain(String(day));
   expect(all(".sg-person b").reduce((sum, node) => sum + Number(node.textContent), 0)).toBe(day);
-  await press(button("Check-ins", ".sg-metrics button"));
+  await press(button("Check-ins", ".sg-signal .ui-switch button"));
   expect(one(".sg-headline h2").textContent).toBe("Check-ins");
   expect(one(".sg-people header p").textContent).toBe("Check-ins by person");
   expect(all(".sg-plot button")[1]!.getAttribute("aria-pressed")).toBe("true");
@@ -107,7 +107,7 @@ it("opens a person's records on the figure's own days and returns to it", async 
   await press(one('[data-return="matrix:p-2:2026-12-17"]'));
   const drawer = one('[role="dialog"]');
   expect(drawer.textContent).toContain("Ben Sato");
-  expect(drawer.textContent).toContain("Dec 17, 2026");
+  expect(drawer.textContent).toContain("Dec 17");
   await press(button("Full range"));
   await press(one('[data-return="record:tasks"]'));
   expect(one(".sg-sources header").textContent).toContain("Ben Sato");
@@ -116,7 +116,7 @@ it("opens a person's records on the figure's own days and returns to it", async 
   expect(one("#sg-source-title").textContent).toContain(`${count} in Insights`);
   const read = new URL(asked.at(-1)!, "https://fixture.invalid").searchParams;
   expect(Object.fromEntries(read)).toMatchObject({ personIds: "p-2", from: "2026-12-17", through: today, source: "task" });
-  await press(one(".sg-back"));
+  await press(button("Back to Insights"));
   expect(returnKey()).toBe("record:tasks");
 });
 
@@ -135,9 +135,9 @@ it("comes back from another page to the same record, days and control", async ()
   await show({ memory });
   expect(one(".sg-sources header").textContent).toContain("Ben Sato");
   expect(returnKey()).toBe("source:owner");
-  await press(one(".sg-back"));
+  await press(button("Back to Insights"));
   expect(returnKey()).toBe("record:reports");
-  expect(one('[role="dialog"]').textContent).toContain("Nov 24 – Dec 23, 2026");
+  expect(one('[role="dialog"]').textContent).toContain("Nov 24 – Dec 23");
 });
 
 it("keeps figures through a failed refresh and offers another try", async () => {
@@ -197,7 +197,7 @@ it("returns to app records inside a folded part of the employee record", async (
   await settle();
   await press(one('[data-return="record:apps"]'));
   expect(one("#sg-source-title").textContent).toContain("Apps & sites");
-  await press(one(".sg-back"));
+  await press(button("Back to Insights"));
   expect(returnKey()).toBe("record:apps");
 });
 

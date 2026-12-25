@@ -1,6 +1,7 @@
 import { memo, useRef, type CSSProperties, type PointerEvent } from "react";
-import { dailyPlanProgress, formatInsightDayHeading, formatInsightDuration, formatInsightMetricValue, insightMetricValue, INSIGHT_METRICS, type InsightMetricKey } from "./insights";
+import { dailyPlanProgress, formatInsightMetricValue, insightMetricValue, INSIGHT_METRICS, type InsightMetricKey } from "./insights";
 import type { InsightDay } from "./types";
+import { formatWorkOsDay, formatWorkOsDuration, formatWorkOsHours, formatWorkOsWeekday } from "./dateFormat";
 
 /** Static engraved guilloche rosette. Memoized with no props so selecting a
  * different day only updates the progress ring, never the 72 ellipses. */
@@ -39,7 +40,7 @@ export function Seal({
     <div className={`ip-seal${className ? ` ${className}` : ""}`} role="img" aria-label={accessibleLabel}>
       <svg viewBox="-105 -105 210 210" aria-hidden="true" focusable="false">
         <SealEngraving />
-        <circle r="62" className="ip-seal-stock" fill="var(--press-stock)" stroke="currentColor" strokeWidth="1.5" />
+        <circle r="62" className="ip-seal-stock" fill="var(--ui-sheet)" stroke="currentColor" strokeWidth="1.5" />
         <circle r="56" className="ip-seal-track" fill="none" stroke="currentColor" strokeWidth="4" opacity="0.16" />
         {value !== null ? (
           <circle
@@ -65,14 +66,12 @@ export function Barcode() {
 
 function formatChartValue(value: number, metric: InsightMetricKey): string {
   if (metric !== "session") return String(Math.max(0, Math.round(value)));
-  if (value <= 0) return "0m";
-  if (value >= 3600) return `${(value / 3600).toFixed(1).replace(/\.0$/, "")}h`;
-  return `${Math.round(value / 60)}m`;
+  return formatWorkOsHours(value / 60);
 }
 
 function formatMetricAria(value: number, metric: InsightMetricKey): string {
   if (metric === "tasks") return `${formatInsightMetricValue(value, metric)} ${value === 1 ? "task" : "tasks"} completed`;
-  if (metric === "session") return `${formatInsightDuration(value)} in sessions`;
+  if (metric === "session") return `${formatWorkOsDuration(value / 60)} in sessions`;
   return `${formatInsightMetricValue(value, metric)} ${value === 1 ? "check-in" : "check-ins"}`;
 }
 
@@ -153,7 +152,7 @@ export function MetricDayChart({
           : true;
         const visibleLabel = dense
           ? showLabel ? String(Number(day.date.slice(-2))) : ""
-          : new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" }).format(new Date(`${day.date}T12:00:00Z`));
+          : formatWorkOsWeekday(day.date, "short");
         return (
           <button
             key={day.date}
@@ -163,7 +162,7 @@ export function MetricDayChart({
             className={`ip-day-button${active ? " is-active" : ""}`}
             tabIndex={active ? 0 : -1}
             aria-pressed={active}
-            aria-label={`${formatInsightDayHeading(day.date)}, ${day.date.slice(0, 4)}: ${formatMetricAria(value, metric)}`}
+            aria-label={`${formatWorkOsDay(day.date, { weekday: "long" })}: ${formatMetricAria(value, metric)}`}
             onClick={() => onSelect(day.date)}
             style={{ "--pct": `${percent}%`, "--bar-height": `${Math.max(1.5, percent * 0.84)}%` } as CSSProperties}
           >
@@ -177,7 +176,7 @@ export function MetricDayChart({
       })}
       <div className="ip-sr-only">
       <table>
-        <caption>{metricLabel} by day for {formatInsightDayHeading(days[0]!.date)}, {days[0]!.date.slice(0, 4)} to {formatInsightDayHeading(days.at(-1)!.date)}, {days.at(-1)!.date.slice(0, 4)}</caption>
+        <caption>{metricLabel} by day for {formatWorkOsDay(days[0]!.date, { weekday: "long" })} to {formatWorkOsDay(days.at(-1)!.date, { weekday: "long" })}</caption>
         <thead>
           <tr>
             <th scope="col">Day</th>
@@ -190,9 +189,9 @@ export function MetricDayChart({
         <tbody>
           {days.map((day) => (
             <tr key={day.date}>
-              <th scope="row">{formatInsightDayHeading(day.date)}, {day.date.slice(0, 4)}</th>
+              <th scope="row">{formatWorkOsDay(day.date, { weekday: "long" })}</th>
               <td>{day.tasksCompleted}</td>
-              <td>{formatInsightDuration(day.observedSeconds)}</td>
+              <td>{formatWorkOsDuration(day.observedSeconds / 60)}</td>
               <td>{day.updates}</td>
               <td>{planSummary(day)}</td>
             </tr>

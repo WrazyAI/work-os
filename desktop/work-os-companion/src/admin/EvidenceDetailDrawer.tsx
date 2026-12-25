@@ -3,11 +3,11 @@ import { useMutation } from "@tanstack/react-query";
 import { Camera, ChevronLeft, ChevronRight, ExternalLink, Flag, Lock } from "lucide-react";
 import { ScreenshotImage } from "../ScreenshotImage";
 import { useNotifications } from "../NotificationFlyouts";
-import { formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
+import { formatWorkOsTime, formatWorkOsDay } from "../dateFormat";
 import { relativeTime, requestScreenshotAccess, statusLabel } from "./data";
 import { ExitMotion } from "./ExitMotion";
 import { EvidenceGlyph, EvidenceWho } from "./EvidenceParts";
-import { AdminButton, Drawer, Notice, TextField } from "./ui";
+import { Drawer, Notice, TextField } from "./ui";
 import {
   evidenceActor,
   evidenceAssignee,
@@ -26,6 +26,7 @@ import {
   UNTITLED,
 } from "./evidenceModel";
 import type { EvidenceRow } from "./types";
+import { Button, IconButton } from "../ui/Button";
 
 type GhlDetails = NonNullable<EvidenceRow["ghl"]>;
 
@@ -64,8 +65,8 @@ export default function EvidenceDetailDrawer({ row, role, viewerPersonId = "", o
 
   const provider: Array<[string, ReactNode]> = row ? [
     ["Outcome", status!.label],
-    ["Occurred", `${formatWorkOsFullDate(occurred)} · ${formatWorkOsTime(occurred)}`],
-    ["Copied in", sameInstant(occurred, row.created_at) ? "Same as occurred" : `${formatWorkOsFullDate(row.created_at)} · ${formatWorkOsTime(row.created_at)}`],
+    ["Occurred", `${formatWorkOsDay(occurred)} · ${formatWorkOsTime(occurred)}`],
+    ["Copied in", sameInstant(occurred, row.created_at) ? "Same as occurred" : `${formatWorkOsDay(row.created_at)} · ${formatWorkOsTime(row.created_at)}`],
     ["Evidence type", statusLabel(row.event?.evidence_class ?? "—")],
     ["Content", evidenceContentLabel(row)],
   ] : [];
@@ -79,10 +80,10 @@ export default function EvidenceDetailDrawer({ row, role, viewerPersonId = "", o
       onClose={onClose}
       lead={row ? <EvidenceGlyph row={row} size={20} /> : undefined}
       title={row ? row.title || UNTITLED : "Evidence"}
-      subtitle={row ? `${evidenceSourceLabel(row.source)} · ${personHeading} · ${formatWorkOsFullDate(evidenceDate(row))}` : undefined}
+      subtitle={row ? `${evidenceSourceLabel(row.source)} · ${personHeading} · ${formatWorkOsDay(evidenceDate(row))}` : undefined}
       actions={onPrev || onNext ? <>
-        <button type="button" className="icon" aria-label="Previous record" disabled={!onPrev} onClick={onPrev}><ChevronLeft size={18} aria-hidden /></button>
-        <button type="button" className="icon" aria-label="Next record" disabled={!onNext} onClick={onNext}><ChevronRight size={18} aria-hidden /></button>
+        <IconButton icon={ChevronLeft} label="Previous record" disabled={!onPrev} onClick={onPrev} />
+        <IconButton icon={ChevronRight} label="Next record" disabled={!onNext} onClick={onNext} />
       </> : undefined}
       width={560}
       backdropClassName="dk-panel cf-panel"
@@ -173,12 +174,12 @@ function ScreenshotFrame({ row, viewerPersonId }: { row: EvidenceRow; viewerPers
         <p className="admin-quiet">Your own screenshot. Each time it is opened is recorded.</p>
         {showOwn
           ? <ScreenshotImage summaryId={shot.id} size="preview" alt="Your Worktivity screenshot for this record" className="cf-shot" unavailableLabel="This screenshot is no longer available" />
-          : <AdminButton icon={Camera} onClick={() => setShowOwn(true)}>View screenshot</AdminButton>}
+          : <Button icon={Camera} onClick={() => setShowOwn(true)}>View screenshot</Button>}
       </> : state === "reviewable" ? <>
         <p className="admin-quiet">Screenshots open only for flagged or disputed records. Every view is recorded with the reason you give.</p>
         <form className="cf-reason" onSubmit={(event) => { event.preventDefault(); if (reason.trim() && !access.isPending) access.mutate({ summaryId: shot.id, reason: reason.trim() }); }}>
           <TextField label="Reason" value={reason} onChange={setReason} ariaLabel="Reason for viewing this retained screenshot" placeholder="Why this screenshot is being reviewed" />
-          <AdminButton type="submit" icon={Camera} disabled={!reason.trim() || access.isPending}>{access.isPending ? "Preparing…" : "View screenshot"}</AdminButton>
+          <Button type="submit" icon={Camera} disabled={!reason.trim() || access.isPending}>{access.isPending ? "Preparing…" : "View screenshot"}</Button>
         </form>
         {access.error ? <Notice tone="err">{(access.error as Error).message}</Notice> : null}
         {access.data ? <img className="cf-shot" src={access.data.url} alt="Screenshot for this record" /> : null}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { Check, Monitor, Moon, Sun, X } from "lucide-react";
 import { systemPrefersDark, type ThemePreference } from "./appearance";
+import { Button, IconButton } from "./ui/Button";
 
 export type ThemePromptProps = {
   selected: ThemePreference;
@@ -74,9 +75,7 @@ export default function ThemePrompt({ selected, saving = false, error = null, on
     >
       <header className="theme-prompt-head">
         <span className="theme-prompt-mark" aria-hidden="true" />
-        <button type="button" className="theme-prompt-close" aria-label="Close theme preview" disabled={saving} onClick={onDismiss}>
-          <X size={17} aria-hidden="true" />
-        </button>
+        <IconButton icon={X} label="Close theme preview" disabled={saving} onClick={onDismiss} />
       </header>
 
       <h2 id="theme-prompt-title">How should Work OS look?</h2>
@@ -115,9 +114,7 @@ export default function ThemePrompt({ selected, saving = false, error = null, on
       </div>
 
       <div className="theme-prompt-footer">
-        <button type="button" className="theme-prompt-use" onClick={onUse} disabled={saving}>
-          {saving ? "Saving…" : `Use ${label(selected)}`}
-        </button>
+        <Button kind="primary" onClick={onUse} disabled={saving}>{saving ? "Saving…" : `Use ${label(selected)}`}</Button>
       </div>
     </section>
   </div>;

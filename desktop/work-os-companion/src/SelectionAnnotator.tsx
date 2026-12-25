@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Check, Pencil, Trash2, X } from "lucide-react";
+import { Button, IconButton } from "./ui/Button";
 import { isAnnotationCommentValid, sanitizeComment, type PlanAnnotation } from "./planningAnnotations";
 
 export type SelectionRect = { top: number; left: number; width: number; height: number; bottom: number };
@@ -74,8 +75,8 @@ export function SelectionAnnotator({ quote, anchor, value, canSave, disabled = f
           if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); if (canSave && !disabled) onSave(); }
         }}
       />
-      <button type="button" className="selection-annotator-save" aria-label="Add feedback" title="Add feedback (Enter)" disabled={disabled || !canSave} onClick={onSave}><Check size={15} /></button>
-      <button type="button" className="selection-annotator-cancel" aria-label="Cancel feedback" title="Cancel (Esc)" onClick={onCancel}><X size={15} /></button>
+      <IconButton icon={Check} label="Add feedback" title="Add feedback (Enter)" disabled={disabled || !canSave} onClick={onSave} />
+      <IconButton quiet icon={X} label="Cancel feedback" title="Cancel (Esc)" onClick={onCancel} />
     </div>
   </div>;
   return portal(card);
@@ -108,15 +109,15 @@ export function AnnotationPopover({ annotations, anchor, onEdit, onDelete, onClo
         ? <>
           <textarea autoFocus rows={2} maxLength={1000} value={draft} aria-label="Edit annotation feedback" onChange={(event) => setDraft(event.target.value)} />
           <div className="annotation-actions">
-            <button type="button" className="primary" disabled={!isAnnotationCommentValid(draft)} onClick={() => { onEdit(annotation.id, sanitizeComment(draft)); setEditingId(null); }}><Check size={13} /> Save</button>
-            <button type="button" onClick={() => setEditingId(null)}>Cancel</button>
+            <Button kind="primary" disabled={!isAnnotationCommentValid(draft)} onClick={() => { onEdit(annotation.id, sanitizeComment(draft)); setEditingId(null); }}>Save</Button>
+            <Button onClick={() => setEditingId(null)}>Cancel</Button>
           </div>
         </>
         : <>
           <p className="annotation-comment">{annotation.comment}</p>
           <div className="annotation-actions">
-            <button type="button" onClick={() => { setEditingId(annotation.id); setDraft(annotation.comment); }}><Pencil size={13} /> Edit</button>
-            <button type="button" className="danger" onClick={() => onDelete(annotation.id)}><Trash2 size={13} /> Delete</button>
+            <Button icon={Pencil} onClick={() => { setEditingId(annotation.id); setDraft(annotation.comment); }}>Edit</Button>
+            <Button kind="danger" icon={Trash2} onClick={() => onDelete(annotation.id)}>Delete</Button>
           </div>
         </>}
     </div>)}

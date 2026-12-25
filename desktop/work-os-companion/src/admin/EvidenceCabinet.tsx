@@ -1,6 +1,7 @@
 import { ArrowUpRight, Files } from "lucide-react";
 import { PersonPrint } from "./DispatchArt";
 import { evidenceSourceLabel, type EvidenceFolder } from "./evidenceModel";
+import { Button } from "../ui/Button";
 
 /** Folders drawn at once. The page keeps the number, so coming back from a
  * later folder still finds it. */
@@ -39,6 +40,6 @@ export default function EvidenceCabinet({ folders, capped, limit, onMore, onOpen
         </li>
       ))}
     </ul>
-    {people.length > limit ? <button type="button" className="cf-more" onClick={onMore}>Show {Math.min(FOLDER_PAGE, people.length - limit)} more of {people.length} folders</button> : null}
+    {people.length > limit ? <Button onClick={onMore}>Show {Math.min(FOLDER_PAGE, people.length - limit)} more of {people.length} folders</Button> : null}
   </>;
 }

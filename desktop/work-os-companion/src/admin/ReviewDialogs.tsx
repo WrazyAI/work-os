@@ -1,13 +1,14 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { formatWorkOsFullDate } from "../dateFormat";
+import { formatWorkOsDay } from "../dateFormat";
 import { PaperDatePicker } from "../PaperDatePicker";
 import { adminKeys, fetchAdminReports, normalizeReports, todayIso } from "./data";
 import { ExitMotion } from "./ExitMotion";
 import { Picker, type PickerOption } from "./Picker";
 import { filedText, personNameOf, reportStatusText, type Decision } from "./reviewModel";
 import type { ReportsResponse, WorkOsReportRow } from "./types";
-import { AdminButton, CheckField, Drawer, Notice } from "./ui";
+import { CheckField, Drawer, Notice } from "./ui";
+import { Button } from "../ui/Button";
 
 /** What a manager has typed for one decision on one report. */
 export type DecisionNote = { text: string; edited: boolean; version: string };
@@ -52,12 +53,12 @@ export function DecisionDialog({ report, decision, note, saving, error, onNote, 
       open
       onClose={onClose}
       title={approving ? "Approve this report?" : "Request changes?"}
-      subtitle={`${personNameOf(report)} · ${formatWorkOsFullDate(report.report_date, "No date")}`}
+      subtitle={`${personNameOf(report)} · ${formatWorkOsDay(report.report_date, { fallback: "No date" })}`}
       width={540}
       backdropClassName="dk-panel dk-confirm db-dialog"
       footer={<div className="dk-foot">
-        <AdminButton variant="ghost" onClick={onClose}>{saving ? "Close" : "Cancel"}</AdminButton>
-        <AdminButton variant="primary" disabled={saving} onClick={confirm}>{saving ? approving ? "Approving…" : "Sending…" : approving ? "Approve report" : "Request changes"}</AdminButton>
+        <Button kind="quiet" onClick={onClose}>{saving ? "Close" : "Cancel"}</Button>
+        <Button kind={approving ? "confirm" : "primary"} disabled={saving} onClick={confirm}>{saving ? approving ? "Approving…" : "Sending…" : approving ? "Approve report" : "Request changes"}</Button>
       </div>}
     >
       <div className="dk-form">
@@ -124,9 +125,9 @@ export function DraftDialog({ people, peopleError, initialPersonId, saving, erro
       width={500}
       backdropClassName="dk-panel dk-confirm db-dialog"
       footer={<div className="dk-foot">
-        {found && rebuildable ? <AdminButton variant="ghost" disabled={saving} onClick={submit}>{saving ? "Rebuilding…" : "Rebuild draft"}</AdminButton> : <AdminButton variant="ghost" onClick={onClose}>{saving ? "Close" : "Cancel"}</AdminButton>}
-        {found ? <AdminButton variant="primary" disabled={saving} onClick={() => onOpenReport(found)}>Open existing report</AdminButton>
-          : <AdminButton variant="primary" disabled={saving || checking} onClick={submit}>{saving ? "Drafting…" : checking ? "Checking…" : "Draft report"}</AdminButton>}
+        {found && rebuildable ? <Button kind="quiet" disabled={saving} onClick={submit}>{saving ? "Rebuilding…" : "Rebuild draft"}</Button> : <Button kind="quiet" onClick={onClose}>{saving ? "Close" : "Cancel"}</Button>}
+        {found ? <Button kind="primary" disabled={saving} onClick={() => onOpenReport(found)}>Open existing report</Button>
+          : <Button kind="primary" disabled={saving || checking} onClick={submit}>{saving ? "Drafting…" : checking ? "Checking…" : "Draft report"}</Button>}
       </div>}
     >
       <div className="dk-form" ref={body}>

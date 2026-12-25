@@ -10,10 +10,8 @@
 
 /* from styles/legacy-surfaces.css */
 :root {
-  --surface-elevated: #fbfaf5;
-  --surface-muted: #efeee7;
-  --shadow-soft: 0 10px 34px rgba(26, 29, 23, 0.055);
-  --shadow-raised: 0 18px 54px rgba(23, 25, 20, 0.09);
+  --shadow-soft: 0 10px 34px color-mix(in srgb, var(--ui-ink) 5.5%, transparent);
+  --shadow-raised: 0 18px 54px color-mix(in srgb, var(--ui-ink) 9%, transparent);
   --ease-product: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -46,11 +44,11 @@ summary {
 }
 
 /* from styles/legacy-surfaces.css */
-::selection { background: rgba(184, 255, 90, 0.55); color: var(--ink); }
+::selection { background: color-mix(in srgb, var(--ui-lime) 55%, transparent); color: var(--ui-text); }
 
 /* from styles/legacy-surfaces.css */
 :where(button, a, input, textarea, select, summary, [role="button"], [role="menuitem"]):focus-visible {
-  outline: 3px solid rgba(132, 190, 59, 0.42);
+  outline: 3px solid var(--ui-text);
   outline-offset: 3px;
-  box-shadow: 0 0 0 1px #4e7b1a;
+  box-shadow: 0 0 0 1px var(--ui-ground);
 }

@@ -19,7 +19,7 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { formatWorkOsDateTime, formatWorkOsLetterDate } from "./dateFormat";
+import { formatWorkOsDateTime, formatWorkOsDay } from "./dateFormat";
 import { EodEvidenceDrawer, type EodScreenshotContent } from "./EodEvidenceDrawer";
 import { EodLetterStamp } from "./EodLetterArt";
 import "./styles/eod-guided.css";
@@ -40,6 +40,7 @@ import {
   type EodEvidenceGroup,
   type EodStructuredReport,
 } from "./eodStructured";
+import { Button, IconButton } from "./ui/Button";
 
 export type EodStructuredSaveResult = "saved" | "queued";
 
@@ -653,7 +654,7 @@ export function EodLetterComposer({
   const editedSummary = Boolean(summary.trim()) && summarySource === null;
   const showSummaryEditor = !summaryPending && (summaryEditing || (current && Boolean(summary.trim())) || editedSummary);
   const filledCount = FIELDS.filter((field) => composition[field].length > 0).length;
-  const dateLabel = reportDate ? formatWorkOsLetterDate(reportDate) : dayLabel === "today" ? "Today’s report" : dayLabel;
+  const dateLabel = reportDate ? formatWorkOsDay(reportDate, { weekday: "long" }) : dayLabel === "today" ? "Today’s report" : dayLabel;
   const evidenceRows = eodDayRecordRows(structured.evidence);
   const loomGroup = structured.evidence.find((group) => group.source === "loom");
   const loomRecordedCount = loomGroup?.items.length ?? 0;
@@ -724,8 +725,8 @@ export function EodLetterComposer({
 
           {notice ? <p className={`eod-letter-notice${notice.tone === "info" ? " is-info" : ""}`} role="status">
             {notice.text}
-            {notice.conflict && onReload ? <button type="button" disabled={locked} onClick={reloadReport}>Reload report</button> : null}
-            {recoveryAvailable ? <button type="button" disabled={locked} onClick={restoreRecovery}>Restore my text</button> : null}
+            {notice.conflict && onReload ? <Button disabled={locked} onClick={reloadReport}>Reload report</Button> : null}
+            {recoveryAvailable ? <Button disabled={locked} onClick={restoreRecovery}>Restore my text</Button> : null}
           </p> : null}
 
           {view === "compose" ? (
@@ -794,26 +795,10 @@ export function EodLetterComposer({
                           placeholder={lineIndex === 0 ? meta.placeholder : "Add another line…"}
                         />
                       </div>
-                      <button
-                        type="button"
-                        className="eod-letter-line-remove"
-                        onClick={() => removeLine(field, lineIndex)}
-                        aria-label={`Delete ${meta.title} line ${lineIndex + 1}`}
-                        title="Delete this line"
-                        disabled={locked}
-                      >
-                        <X aria-hidden />
-                      </button>
+                      <IconButton quiet icon={X} label={`Delete ${meta.title} line ${lineIndex + 1}`} onClick={() => removeLine(field, lineIndex)} title="Delete this line" disabled={locked} />
                     </div>)}
                   </div>
-                  <button
-                    type="button"
-                    className="eod-letter-add"
-                    onClick={() => addLine(field)}
-                    disabled={locked || lines.length >= MAX_LINES}
-                  >
-                    <Plus aria-hidden /> Add a line
-                  </button>
+                  <Button kind="quiet" icon={Plus} onClick={() => addLine(field)} disabled={locked || lines.length >= MAX_LINES}>Add a line</Button>
                   {fieldNotice?.field === field ? <p className="eod-letter-section-note" role="status">{fieldNotice.text}</p> : null}
                 </section>;
               })}
@@ -843,10 +828,8 @@ export function EodLetterComposer({
                   <strong id="eod-letter-summary-title" ref={summaryHeading} tabIndex={-1}>Summary</strong>
                   {summary.trim() && !summaryPending ? <small>{summaryOwner}</small> : null}
                   <div className="eod-letter-summary-actions">
-                    {summaryPending ? <button type="button" onClick={cancelSummary}>Cancel</button> : null}
-                    {!summaryPending && current && summary.trim() ? <button type="button" onClick={requestRegenerate} disabled={locked || !complete}>
-                      <RotateCw aria-hidden /> Regenerate
-                    </button> : null}
+                    {summaryPending ? <Button kind="quiet" onClick={cancelSummary}>Cancel</Button> : null}
+                    {!summaryPending && current && summary.trim() ? <Button kind="quiet" icon={RotateCw} onClick={requestRegenerate} disabled={locked || !complete}>Regenerate</Button> : null}
                   </div>
                 </header>
                 {summaryPending ? <>
@@ -874,17 +857,13 @@ export function EodLetterComposer({
                       : complete
                         ? "Entries changed since this summary. Write a fresh summary before sending."
                         : "Complete all three sections to rewrite the summary."}</span>
-                    <button type="button" onClick={() => editedSummary ? setSummaryConfirmRegenerate(true) : void writeSummary()} disabled={locked || !complete}>
-                      {editedSummary ? "Rewrite summary" : summaryError ? "Retry summary" : "Write summary"}
-                    </button>
+                    <Button onClick={() => editedSummary ? setSummaryConfirmRegenerate(true) : void writeSummary()} disabled={locked || !complete}>{editedSummary ? "Rewrite summary" : summaryError ? "Retry summary" : "Write summary"}</Button>
                   </div> : null}
-                  {current && summary.trim() && summaryError ? <button type="button" className="eod-letter-summary-retry" onClick={requestRegenerate} disabled={locked}>
-                    Retry summary
-                  </button> : null}
+                  {current && summary.trim() && summaryError ? <Button onClick={requestRegenerate} disabled={locked}>Retry summary</Button> : null}
                   {summaryConfirmRegenerate ? <div className="eod-letter-summary-confirm" role="status">
                     <span>Replace your edited summary with a new one?</span>
-                    <button type="button" onClick={() => void writeSummary()} disabled={locked || !complete}>Replace</button>
-                    <button type="button" onClick={() => setSummaryConfirmRegenerate(false)} disabled={locked}>Cancel</button>
+                    <Button onClick={() => void writeSummary()} disabled={locked || !complete}>Replace</Button>
+                    <Button kind="quiet" onClick={() => setSummaryConfirmRegenerate(false)} disabled={locked}>Cancel</Button>
                   </div> : null}
                 </> : <>
                   <p className={`eod-letter-summary-status${summaryError ? " is-error" : ""}`} role="status">
@@ -896,18 +875,14 @@ export function EodLetterComposer({
                         ? "Write the opening paragraph once each section has a line."
                         : "Your opening paragraph writes itself once Completed, In progress and Next each carry a line.")}
                   </p>
-                  {complete ? <button type="button" className="eod-letter-summary-retry" onClick={() => void writeSummary()} disabled={locked}>
-                    {summaryError ? "Retry summary" : "Write summary"}
-                  </button> : null}
+                  {complete ? <Button onClick={() => void writeSummary()} disabled={locked}>{summaryError ? "Retry summary" : "Write summary"}</Button> : null}
                 </>}
               </section>
 
               <footer className="eod-letter-sheet-foot">
                 <span className={`eod-letter-save is-${saveState}`} role="status"><i aria-hidden /> {saveLabel}</span>
                 <div className="eod-letter-foot-actions">
-                  <button type="button" onClick={backToDraft} disabled={submitting || submissionSent}>
-                    <ArrowLeft aria-hidden /> Back to editing
-                  </button>
+                  <Button kind="quiet" icon={ArrowLeft} onClick={backToDraft} disabled={submitting || submissionSent}>Back to editing</Button>
                 </div>
               </footer>
             </div>
@@ -924,13 +899,13 @@ export function EodLetterComposer({
               <p className="eod-evidence-note">Optional · Added by you · Not analyzed by Otto</p>
               {loomUrl ? <div className="eod-evidence-loom-row">
                 <a href={loomUrl} target="_blank" rel="noreferrer">Open attached Loom <ExternalLink size={14} aria-hidden /></a>
-                <button type="button" className="quiet-action" onClick={removeLoom} disabled={locked}>Remove</button>
+                <Button onClick={removeLoom} disabled={locked}>Remove</Button>
               </div> : <form noValidate onSubmit={(event) => { event.preventDefault(); attachLoom(); }}>
                 <label htmlFor={loomInputId}>Loom share link</label>
                 <div className="eod-evidence-loom-row">
                   <input id={loomInputId} type="url" value={loomDraft} onChange={(event) => { setLoomDraft(event.target.value); setLoomError(false); }}
                     placeholder="https://www.loom.com/share/…" readOnly={locked} aria-invalid={loomError} aria-describedby={loomError ? loomErrorId : undefined} />
-                  <button type="submit" className="quiet-action" disabled={locked || !loomDraft.trim()}>Attach</button>
+                  <Button type="submit" disabled={locked || !loomDraft.trim()}>Attach</Button>
                 </div>
                 {loomError ? <p id={loomErrorId} className="eod-guided-error" role="status">Use a loom.com share link.</p> : null}
               </form>}
@@ -944,7 +919,7 @@ export function EodLetterComposer({
             </section>
           ) : null}
           renderTriggers={(openEvidence) => <aside className="eod-letter-aside" aria-label="Report status and day record">
-            <section className="eod-letter-ticket" aria-label="Report status">
+            <section className="eod-letter-ticket" data-sheet="lime" aria-label="Report status">
               <p className="eod-letter-ticket-label">Report status</p>
               <h2>{ticketTitle}</h2>
               <div className="eod-letter-progress" aria-hidden>
@@ -952,15 +927,7 @@ export function EodLetterComposer({
               </div>
               <p className="eod-letter-ticket-count" aria-live="polite">{filledCount} of 3 sections filled</p>
               {ticketNote ? <p className="eod-letter-ticket-note">{ticketNote}</p> : null}
-              <button
-                type="button"
-                ref={ctaRef}
-                className="eod-letter-cta eod-structured-submit"
-                disabled={ctaDisabled}
-                onClick={() => view === "compose" ? enterReview() : openConfirm()}
-              >
-                {ctaLabel} <ArrowRight aria-hidden />
-              </button>
+              <Button kind={view === "compose" ? "primary" : "confirm"} trailingIcon={ArrowRight} ref={ctaRef} disabled={ctaDisabled} onClick={() => view === "compose" ? enterReview() : openConfirm()}>{ctaLabel}</Button>
             </section>
 
             <section className="eod-letter-record" aria-labelledby="eod-letter-record-title">
@@ -993,13 +960,9 @@ export function EodLetterComposer({
               <div className="eod-letter-record-foot">
                 <span className={`eod-letter-save is-${saveState}`} role="status"><i aria-hidden /> {saveLabel}</span>
                 <div className="eod-letter-record-actions">
-                  {onShowAllEods ? <button type="button" onClick={onShowAllEods}>All EODs</button> : null}
-                  <button type="button" onClick={onRedraft} disabled={saveState === "saving" || locked}>
-                    <RotateCw aria-hidden /> Rebuild from record
-                  </button>
-                  {onDelete ? <button type="button" className="eod-letter-delete" onClick={onDelete} disabled={saveState === "saving" || locked}>
-                    <Trash2 aria-hidden /> Delete draft
-                  </button> : null}
+                  {onShowAllEods ? <Button kind="quiet" onClick={onShowAllEods}>All EODs</Button> : null}
+                  <Button kind="quiet" icon={RotateCw} onClick={onRedraft} disabled={saveState === "saving" || locked}>Rebuild from record</Button>
+                  {onDelete ? <Button kind="danger" icon={Trash2} onClick={onDelete} disabled={saveState === "saving" || locked}>Delete draft</Button> : null}
                 </div>
               </div>
             </section>
@@ -1025,9 +988,7 @@ export function EodLetterComposer({
               <p className="eod-letter-eyebrow">Final review</p>
               <h2 id="eod-letter-confirm-title">Send this report?</h2>
             </div>
-            <button type="button" className="eod-letter-dialog-close" aria-label="Close confirmation" onClick={closeConfirm} disabled={submitting}>
-              <X aria-hidden />
-            </button>
+            <IconButton icon={X} label="Close confirmation" onClick={closeConfirm} disabled={submitting} />
           </header>
           <p>
             {dateLabel} will be submitted to your {recipientLabel.toLowerCase()} for review. You can edit it again if changes are requested.
@@ -1046,10 +1007,8 @@ export function EodLetterComposer({
           </div>
           {confirmError ? <p className="eod-letter-confirm-error" role="alert">{confirmError}</p> : null}
           <footer>
-            <button type="button" className="eod-letter-dialog-secondary" onClick={closeConfirm} disabled={submitting}>Cancel</button>
-            <button type="button" className="eod-letter-dialog-primary" onClick={() => void submit()} disabled={submitting || !complete || !current || locked}>
-              {submitting ? "Sending…" : "Send report"} <ArrowRight aria-hidden />
-            </button>
+            <Button kind="quiet" onClick={closeConfirm} disabled={submitting}>Cancel</Button>
+            <Button kind="confirm" trailingIcon={ArrowRight} onClick={() => void submit()} disabled={submitting || !complete || !current || locked}>{submitting ? "Sending…" : "Send report"}</Button>
           </footer>
         </article>
       </dialog>

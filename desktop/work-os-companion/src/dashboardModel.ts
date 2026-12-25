@@ -1,5 +1,5 @@
 import { holidayTitle } from "./sessionGate";
-import { formatWorkOsDateTime } from "./dateFormat";
+import { formatWorkOsDateTime, workOsLocalParts, formatWorkOsDuration } from "./dateFormat";
 import type { AttendanceProjection, DayData, OnboardingSchedule, WorkSession } from "./types";
 import type { ShiftPulse } from "./shiftPulse";
 import type { AttendanceWatchExpectation } from "./attendanceWatch";
@@ -81,28 +81,6 @@ function addCalendarDays(value: string, amount: number) {
   return date.toISOString().slice(0, 10);
 }
 
-function localParts(at: Date, timezone: string) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(at);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
-  return {
-    year: Number(part("year")),
-    month: Number(part("month")),
-    day: Number(part("day")),
-    hour: Number(part("hour")),
-    minute: Number(part("minute")),
-    second: Number(part("second")),
-  };
-}
-
 /** Converts a schedule's wall-clock time into the instant used by the rest of
  * the companion. Round-tripping candidates makes spring-forward gaps
  * explicit (no invented instant) and chooses the first occurrence during a
@@ -117,7 +95,7 @@ function zonedDateTimeToUtc(date: string, time: string, timezone: string) {
     // Timezone offsets are stable for hours at a time. Sampling the local
     // neighborhood collects both offsets when a fall-back overlap exists.
     for (let sample = desired - 36 * 60 * 60 * 1000; sample <= desired + 36 * 60 * 60 * 1000; sample += 30 * 60 * 1000) {
-      const observed = localParts(new Date(sample), timezone);
+      const observed = workOsLocalParts(new Date(sample), timezone);
       const observedWall = Date.UTC(observed.year, observed.month - 1, observed.day, observed.hour, observed.minute, observed.second);
       offsets.add(observedWall - sample);
     }
@@ -128,7 +106,7 @@ function zonedDateTimeToUtc(date: string, time: string, timezone: string) {
     .map((offset) => desired - offset)
     .filter((candidate) => {
       try {
-        const observed = localParts(new Date(candidate), timezone);
+        const observed = workOsLocalParts(new Date(candidate), timezone);
         return observed.year === year && observed.month === month && observed.day === day && observed.hour === hour && observed.minute === minute && observed.second === second;
       } catch {
         return false;
@@ -199,7 +177,7 @@ function remainingLabel(endsAt: string | null, now = Date.now()) {
   if (!Number.isFinite(milliseconds)) return "End time unavailable";
   if (milliseconds <= 0) return "Scheduled window ended";
   const minutes = Math.ceil(milliseconds / 60_000);
-  return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m remaining` : `${minutes}m remaining`;
+  return `${formatWorkOsDuration(minutes)} remaining`;
 }
 
 export function buildWorkdayDashboardModel(input: DashboardModelInput, now = Date.now()): WorkdayDashboardModel {
@@ -255,7 +233,7 @@ export function buildWorkdayDashboardModel(input: DashboardModelInput, now = Dat
     : input.niftySync?.syncing
       ? { label: "Saving", tone: "warning" as const, detail: "Refreshing task records" }
       : input.niftySync?.fresh
-        ? { label: localAuthority ? "Saved" : "Synced", tone: "signal" as const, detail: input.niftySync.syncedAt ? `Updated ${formatWorkOsDateTime(input.niftySync.syncedAt, input.timezone ?? input.shift?.timezone ?? undefined, "—", new Date(now))}` : "Task records are current" }
+        ? { label: localAuthority ? "Saved" : "Synced", tone: "signal" as const, detail: input.niftySync.syncedAt ? `Updated ${formatWorkOsDateTime(input.niftySync.syncedAt, input.timezone ?? input.shift?.timezone ?? undefined)}` : "Task records are current" }
         : { label: "Save status unknown", tone: "quiet" as const, detail: "Task freshness is unavailable" };
 
   const focusText = safeTaskText(input.focus, "Your open tasks define today’s work.");

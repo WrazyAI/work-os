@@ -11,6 +11,8 @@ import { EodSubmittedReport } from "./EodSubmittedReport";
 import { EodScreenshotPanel } from "./ScreenshotGallery";
 import { EOD_SHIFT_OPEN_PREFIX, EOD_SHIFT_OPEN_SUFFIX } from "@wrazy/work-os-shared/shift-gate";
 import type { EodScreenshotGallery } from "./types";
+import { Button } from "./ui/Button";
+import { PageFrame, PageHeader } from "./ui/PageFrame";
 
 const draft = [
   "# EOD Report: Preview Employee — September 14, 2026",
@@ -337,7 +339,7 @@ function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary, the
         else if (next === "settings") window.location.search = "?preview-settings-workspace";
       }}
     />
-    <div className="stage"><header className="masthead"><div><p>September 14</p><h1>EOD review</h1></div><div className="mast-actions"><button className="icon" type="button" aria-label="Notifications"><Bell size={17} aria-hidden /></button><button className="icon" type="button" aria-label="Refresh this page"><RefreshCw size={17} aria-hidden /></button><button className="avatar" type="button" aria-label="Profile for Preview Employee">PE</button></div></header><main className="page">
+    <PageFrame><PageHeader title="EOD Review" note="September 14" refresh={{ busy: false, onRefresh: () => undefined }} profile={{ name: "Preview Employee", onOpen: () => undefined }} /><main className="page">
     {submitted ? <EodSubmittedReport
       status="submitted"
       date="2026-09-14"
@@ -398,7 +400,7 @@ function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary, the
       onReload={() => new Promise((resolve) => window.setTimeout(resolve, 400))}
       onShowAllEods={() => undefined}
     />}
-  </main></div></div>;
+  </main></PageFrame></div>;
 }
 
 export default function EodPreview() {
@@ -436,31 +438,31 @@ function LegacyEodPreview({ params }: { params: URLSearchParams }) {
   const [recordedOpen, setRecordedOpen] = useState(Boolean(recordedStatus));
   const [markdown, setMarkdown] = useState(draft);
   const [submitted, setSubmitted] = useState(false);
-  if (recordedStatus && recordedOpen) return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 14</p><h1>EOD review</h1></div></header><main className="page">
+  if (recordedStatus && recordedOpen) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD Review" note="September 14" /><main className="page">
     <EodSubmittedReport status={recordedStatus} markdown={params.has("no-content") ? null : markdown} date="2026-09-14" onAllEods={() => setRecordedOpen(false)} onToday={() => setRecordedOpen(false)} />
-  </main></section></div>;
-  if (recordedStatus) return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 14</p><h1>EOD review</h1></div></header><main className="page">
+  </main></PageFrame></div>;
+  if (recordedStatus) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD Review" note="September 14" /><main className="page">
     <section className="panel eod-start">
       <header className="eod-start-head"><FileCheck2 size={20} /><div><h2>Your EODs</h2><p>Read your submitted report or finish an earlier day’s EOD.</p></div></header>
       <div className="eod-start-earlier"><ul><li><button type="button" onClick={() => setRecordedOpen(true)}><span className="eod-start-earlier-main"><strong>September 14</strong><small>Read submitted report</small></span><span className={`eod-pill ${recordedStatus}`}>{recordedStatus === "approved" ? "Approved" : "Submitted"}</span></button></li></ul></div>
     </section>
-  </main></section></div>;
-  if (loadingPreview) return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 2</p><h1>EOD review</h1></div></header><main className="page">
+  </main></PageFrame></div>;
+  if (loadingPreview) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD Review" note="September 2" /><main className="page">
     <EodLoadingState title="Preparing Worktivity analysis…" detail="Checking today’s screenshots." progress="23 of 117 frames analyzed — 40 still analyzing." onDraftAnyway={() => undefined} />
-  </main></section></div>;
+  </main></PageFrame></div>;
   // The pending fixture keeps the preparing state visible until the employee
   // takes the Draft Anyway escape hatch, matching the live flow.
-  if (waitingPreview) return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 2</p><h1>EOD review</h1></div></header><main className="page">
+  if (waitingPreview) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD Review" note="September 2" /><main className="page">
     <EodLoadingState
       title="Preparing Worktivity analysis…"
       detail="Checking today’s screenshots."
       progress="3 of 9 frames analyzed — 6 still analyzing."
       onDraftAnyway={() => setDraftedAnyway(true)}
     />
-  </main></section></div>;
+  </main></PageFrame></div>;
   // The landing state with an open shift: no draft can be written yet, so the
   // page offers the clock-out on the dashboard instead.
-  if (startPreview) return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 2</p><h1>EOD review</h1></div></header><main className="page">
+  if (startPreview) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD Review" note="September 2" /><main className="page">
     <section className="panel eod-start">
       <header className="eod-start-head">
         <FileCheck2 size={20} />
@@ -472,13 +474,13 @@ function LegacyEodPreview({ params }: { params: URLSearchParams }) {
       <EodShiftOpenNotice prefix={EOD_SHIFT_OPEN_PREFIX} suffix={EOD_SHIFT_OPEN_SUFFIX.companion} onClockOut={() => undefined} />
       <div className="eod-start-actions" />
     </section>
-  </main></section></div>;
-  return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 2</p><h1>EOD review</h1></div></header><main className="page">
+  </main></PageFrame></div>;
+  return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD Review" note="September 2" /><main className="page">
     {submitted ? <section className="panel eod-submitted" role="status">
-      <div className="eod-submitted-head"><button type="button" className="quiet-action" onClick={() => setSubmitted(false)}><ArrowLeft size={14} aria-hidden="true" /> All EODs</button></div>
+      <div className="eod-submitted-head"><Button kind="quiet" icon={ArrowLeft} onClick={() => setSubmitted(false)}>All EODs</Button></div>
       <CheckedMoment />
       <strong>EOD submitted</strong>
       <p>Your report is with your manager. You are done for today.</p>
     </section> : <EodComposer initialMarkdown={markdown} source="ai" redrafting={refiningPreview} busy={false} screenshotContext={pendingPreview ? PENDING_CONTEXT : stressPreview ? STRESS_CONTEXT : shotsPreview ? SCREENSHOT_CONTEXT : null} screenshotGallery={pendingPreview ? PENDING_GALLERY : stressPreview ? STRESS_GALLERY : shotsPreview ? SCREENSHOT_GALLERY : null} screenshotResolveSrc={stressPreview ? STRESS_RESOLVE_SRC : shotsPreview ? RESOLVE_SRC : undefined} screenshotSyncUnavailable={params.has("shots-unavailable")} loomEnabled={loomPreview} onLoomPreview={async () => ({ title: "Settlement walkthrough", durationSeconds: 326, createdLocalDate: "2026-09-14", verdict: "same_day", usableForDay: true, metadataAvailable: true })} onLoomDraft={async () => ({ ok: true })} onRedraft={() => setMarkdown(draft)} onDelete={deletePreview ? () => undefined : undefined} shiftOpen={shiftOpenPreview} onOpenDashboard={shiftOpenPreview ? () => undefined : undefined} onRefine={async (_current, feedback, annotations) => { setMarkdown(`${draft}\n\n## Notes\n- Refined from employee feedback: ${feedback || "(none)"}${annotations.length ? ` (+ ${annotations.length} notes)` : ""}`); return true; }} onSubmit={(final) => { setMarkdown(final); setSubmitted(true); }} />}
-  </main></section></div>;
+  </main></PageFrame></div>;
 }

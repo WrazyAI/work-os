@@ -54,8 +54,8 @@ describe("EOD Review", () => {
   it("opens on the reports awaiting review, newest first, with the first one read", async () => {
     await mount();
     await ready();
-    expect(all('.dk-views button[aria-pressed="true"]').map((node) => node.textContent)).toEqual(["Awaiting review5"]);
-    expect(all(".dk-views button span").map((node) => node.textContent)).toEqual(["5", "2", "2", "3", "12"]);
+    expect(all('.ui-filters button[aria-pressed="true"]').map((node) => node.textContent)).toEqual(["Awaiting review 5"]);
+    expect(all(".ui-filters button em").map((node) => node.textContent)).toEqual(["5", "2", "2", "3", "12"]);
     expect(names()).toEqual(["Ben Sato", "Amara Okafor", "Hugo Berg", "Chloe Marin", "Daniel Osei"]);
     expect(reader()).toBe("Ben Sato");
     expect(all(".db-days-strip button").map((node) => node.textContent)).toEqual(["All days 5", "Wed, Oct 14 2", "Tue, Oct 13 1", "Sun, Oct 11 1", "Wed, Oct 7 1"]);
@@ -64,12 +64,12 @@ describe("EOD Review", () => {
   it("shows every status when opened for a closed period, and only the queue otherwise", async () => {
     await mount("dense", { initialFrom: "2026-10-01", initialTo: "2026-10-14" });
     await ready();
-    expect(all('.dk-views button[aria-pressed="true"]')[0]!.textContent).toMatch(/^All/);
+    expect(all('.ui-filters button[aria-pressed="true"]')[0]!.textContent).toMatch(/^All/);
     await close();
     uninstall();
     await mount("dense", { initialFrom: "2026-10-01" });
     await ready();
-    expect(all('.dk-views button[aria-pressed="true"]')[0]!.textContent).toMatch(/^Awaiting review/);
+    expect(all('.ui-filters button[aria-pressed="true"]')[0]!.textContent).toMatch(/^Awaiting review/);
   });
 
   it("shows saved portraits in the queue, and initials without one", async () => {
@@ -154,7 +154,7 @@ describe("EOD Review", () => {
     expect(requests("PATCH", "/api/work-os/reports/")[0]!.body).toEqual({ status: "approved", manager_notes: "Thank you." });
     expect(dialog()).toBeNull();
     expect(names()).not.toContain("Ben Sato");
-    expect(all(".dk-views button span").map((node) => node.textContent)).toEqual(["4", "2", "2", "4", "12"]);
+    expect(all(".ui-filters button em").map((node) => node.textContent)).toEqual(["4", "2", "2", "4", "12"]);
     expect(document.body.textContent).toContain("Ben Sato's EOD report was approved.");
   });
 

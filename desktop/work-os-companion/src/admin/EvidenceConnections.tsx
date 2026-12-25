@@ -28,7 +28,8 @@ import { PersonPrint } from "./DispatchArt";
 import { ExitMotion } from "./ExitMotion";
 import { Picker } from "./Picker";
 import { isAutomationLogin, type EvidencePerson } from "./evidenceModel";
-import { AdminButton, AdminRowsSkeleton, Drawer, Notice } from "./ui";
+import { AdminRowsSkeleton, Drawer, Notice } from "./ui";
+import { Button } from "../ui/Button";
 
 const PAGE = 12;
 const plural = (count: number, one: string) => `${count.toLocaleString("en-US")} ${one}${count === 1 ? "" : "s"}`;
@@ -57,13 +58,13 @@ function MappingQueue({ accounts, people, pending, onChoose }: { accounts: Accou
           <span><b>{account.name}</b><small>{account.detail}</small></span>
           <div>
             <Picker ariaLabel={account.mapLabel} searchLabel="Find a person" value={account.value} options={options} onChange={(personId) => onChoose(account.key, personId)} />
-            <AdminButton variant="primary" disabled={!account.value || !account.ready || pending} onClick={() => account.map(account.value)}>Map account</AdminButton>
+            <Button kind="primary" disabled={!account.value || !account.ready || pending} onClick={() => account.map(account.value)}>Map account</Button>
           </div>
           {account.suggested ? <small className="cf-suggested">Suggested from the employee’s GitHub username</small> : null}
         </li>
       ))}
     </ul>
-    {accounts.length > limit ? <button type="button" className="cf-more" onClick={() => setLimit((now) => now + PAGE)}>Show {Math.min(PAGE, accounts.length - limit)} more of {accounts.length}</button> : null}
+    {accounts.length > limit ? <Button onClick={() => setLimit((now) => now + PAGE)}>Show {Math.min(PAGE, accounts.length - limit)} more of {accounts.length}</Button> : null}
   </>;
 }
 
@@ -125,7 +126,7 @@ export default function EvidenceConnections({ people }: { people: EvidencePerson
   const choose = (key: string, personId: string) => setChosen((now) => ({ ...now, [key]: personId }));
 
   if (connections.isPending) return <div className="cf-provider"><AdminRowsSkeleton label="Loading provider connections" rows={5} /></div>;
-  if (connections.isLoadingError) return <div className="cf-empty" role="alert"><h2>Couldn’t load connections</h2><p>{connections.error.message}</p><AdminButton onClick={() => void connections.refetch()}>Retry</AdminButton></div>;
+  if (connections.isLoadingError) return <div className="cf-empty" role="alert"><h2>Couldn’t load connections</h2><p>{connections.error.message}</p><Button onClick={() => void connections.refetch()}>Retry</Button></div>;
 
   const seen = (events: number, lastSeen: string | null, title?: string) => `${plural(events, "event")} · last ${relativeTime(lastSeen)}${title ? ` · ${title}` : ""}`;
   const githubWorkspace = github?.external_workspace_id ? String(github.external_workspace_id) : null;
@@ -169,7 +170,7 @@ export default function EvidenceConnections({ people }: { people: EvidencePerson
           ["Last event", totals?.lastEventAt ? relativeTime(totals.lastEventAt) : "None yet"],
         ]}>
           <p className="cf-note">{github ? "Pushes, pull requests, reviews, workflow runs, deployments and issues." : "Connect GitHub so commits, pull requests, reviews and workflow runs become evidence."}</p>
-          <AdminButton disabled={!github} onClick={() => setReposOpen(true)}>Manage repositories</AdminButton>
+          <Button disabled={!github} onClick={() => setReposOpen(true)}>Manage repositories</Button>
         </Provider>
         <Provider source="ghl" icon={Cable} name="GoHighLevel" on={!!ghl} state={ghl ? "Connected" : "Not connected"} facts={[
           ["Location", ghlWorkspace ? <code>{ghlWorkspace}</code> : "—"],
@@ -178,14 +179,14 @@ export default function EvidenceConnections({ people }: { people: EvidencePerson
           ["Last sync", ghlStatus.data?.lastSyncedAt ? relativeTime(ghlStatus.data.lastSyncedAt) : "—"],
         ]}>
           {ghlStatus.data?.coverage.length ? <p className="cf-note">Coverage: {ghlStatus.data.coverage.map((entry) => `${entry.kind} ${entry.state}`).join(" · ")}</p> : null}
-          {ghlStatus.error ? <Notice tone="warn" action={<AdminButton onClick={() => void ghlStatus.refetch()}>Retry</AdminButton>}>{(ghlStatus.error as Error).message}</Notice> : null}
+          {ghlStatus.error ? <Notice tone="warn" action={<Button onClick={() => void ghlStatus.refetch()}>Retry</Button>}>{(ghlStatus.error as Error).message}</Notice> : null}
           <p className="cf-note">{ghl ? "Work OS reads calls, messages, email, appointments and CRM activity, and changes nothing in GoHighLevel. Shared, automated and assigned-only records stay context, never personal work." : "Once GoHighLevel is set up on the server, its calls, messages, email and CRM activity appear here."}</p>
         </Provider>
       </div>
 
       <section className="cf-mapping" aria-label="Unmapped GitHub accounts">
         <header><h2>Unmapped GitHub accounts</h2>{githubAccounts.length ? <span>{githubAccounts.length}</span> : null}</header>
-        {unmapped.github.isPending ? <AdminRowsSkeleton label="Loading GitHub accounts" rows={2} /> : unmapped.github.isLoadingError ? <Notice tone="err" action={<AdminButton onClick={() => void unmapped.github.refetch()}>Retry</AdminButton>}>{unmapped.github.error.message}</Notice> : <>
+        {unmapped.github.isPending ? <AdminRowsSkeleton label="Loading GitHub accounts" rows={2} /> : unmapped.github.isLoadingError ? <Notice tone="err" action={<Button onClick={() => void unmapped.github.refetch()}>Retry</Button>}>{unmapped.github.error.message}</Notice> : <>
           <p className="cf-note">{githubAccounts.length ? `${plural(totals?.unattributedEvents ?? 0, "event")} not credited to anyone. Mapping an account also credits its earlier events.` : unmapped.bots.length ? "Only automation accounts are unmapped, so nothing is waiting for a person." : "Every GitHub account with evidence has a person."}</p>
           {githubAccounts.length ? <MappingQueue accounts={githubAccounts} people={people} pending={mapGithub.isPending} onChoose={choose} /> : null}
           {unmapped.bots.length ? (
@@ -198,9 +199,9 @@ export default function EvidenceConnections({ people }: { people: EvidencePerson
       {ghl || ghlAccounts.length ? (
         <section className="cf-mapping" aria-label="Unmapped GoHighLevel accounts">
           <header><h2>Unmapped GoHighLevel accounts</h2>{ghlAccounts.length ? <span>{ghlAccounts.length}</span> : null}
-            {ghlAccounts.length && !ghlUsers.data ? <AdminButton disabled={ghlUsers.isFetching} onClick={() => { if (namesAsked) void ghlUsers.refetch(); else setNamesAsked(true); }}>{ghlUsers.isFetching ? "Loading names…" : "Load names"}</AdminButton> : null}
+            {ghlAccounts.length && !ghlUsers.data ? <Button disabled={ghlUsers.isFetching} onClick={() => { if (namesAsked) void ghlUsers.refetch(); else setNamesAsked(true); }}>{ghlUsers.isFetching ? "Loading names…" : "Load names"}</Button> : null}
           </header>
-          {unmapped.ghl.isPending ? <AdminRowsSkeleton label="Loading GoHighLevel accounts" rows={2} /> : unmapped.ghl.isLoadingError ? <Notice tone="err" action={<AdminButton onClick={() => void unmapped.ghl.refetch()}>Retry</AdminButton>}>{unmapped.ghl.error.message}</Notice> : <>
+          {unmapped.ghl.isPending ? <AdminRowsSkeleton label="Loading GoHighLevel accounts" rows={2} /> : unmapped.ghl.isLoadingError ? <Notice tone="err" action={<Button onClick={() => void unmapped.ghl.refetch()}>Retry</Button>}>{unmapped.ghl.error.message}</Notice> : <>
             <p className="cf-note">{ghlAccounts.length ? "Mapping also credits earlier outgoing and manual activity. Incoming, API and automated records stay context." : "Every GoHighLevel account with eligible evidence has a person."}</p>
             {ghlUsers.error ? <Notice tone="err">{(ghlUsers.error as Error).message}</Notice> : null}
             {ghlAccounts.length ? <MappingQueue accounts={ghlAccounts} people={people} pending={mapGhl.isPending} onChoose={choose} /> : null}
@@ -249,7 +250,7 @@ function Repositories({ open, onClose }: { open: boolean; onClose: () => void })
   const error = (connect.error ?? disconnect.error) as Error | null;
   return (
     <Drawer open={open} onClose={onClose} title="GitHub repositories" subtitle={data?.organization ? `Organization ${data.organization}` : "Connected repositories"} width={600} backdropClassName="dk-panel cf-panel is-plain">
-      {repos.isPending ? <AdminRowsSkeleton label="Loading GitHub repositories" rows={5} /> : repos.isLoadingError ? <Notice tone="err" action={<AdminButton onClick={() => void repos.refetch()}>Retry</AdminButton>}>{repos.error.message}</Notice> : (
+      {repos.isPending ? <AdminRowsSkeleton label="Loading GitHub repositories" rows={5} /> : repos.isLoadingError ? <Notice tone="err" action={<Button onClick={() => void repos.refetch()}>Retry</Button>}>{repos.error.message}</Notice> : (
         <>
           {receipt ? <Notice tone="ok">{receipt}</Notice> : null}
           {error ? <Notice tone="err">{error.message}</Notice> : null}
@@ -261,11 +262,11 @@ function Repositories({ open, onClose }: { open: boolean; onClose: () => void })
                 <li key={repo.full_name}>
                   <span><b>{repo.full_name}</b><small>{repo.private ? "Private" : "Public"} · default {repo.default_branch} · pushed {repo.pushed_at ? relativeTime(repo.pushed_at) : "—"}</small></span>
                   <div>
-                    {!connected.has(repo.full_name) ? <AdminButton disabled={busy} ariaLabel={`Connect ${repo.full_name}`} onClick={() => connect.mutate(repo.full_name)}>{connect.isPending && connect.variables === repo.full_name ? "Connecting…" : "Connect"}</AdminButton>
+                    {!connected.has(repo.full_name) ? <Button disabled={busy} aria-label={`Connect ${repo.full_name}`} onClick={() => connect.mutate(repo.full_name)}>{connect.isPending && connect.variables === repo.full_name ? "Connecting…" : "Connect"}</Button>
                       : removing === repo.full_name ? <>
-                        <AdminButton variant="ghost" disabled={busy} onClick={() => setRemoving(null)}>Keep</AdminButton>
-                        <AdminButton variant="danger" disabled={busy} ariaLabel={`Disconnect ${repo.full_name}`} onClick={() => disconnect.mutate(repo.full_name)}>{disconnect.isPending ? "Removing…" : "Disconnect"}</AdminButton>
-                      </> : <><span className="cf-state" data-on><Check size={13} aria-hidden />Connected</span><AdminButton variant="ghost" disabled={busy} ariaLabel={`Remove ${repo.full_name}`} onClick={() => setRemoving(repo.full_name)}>Remove</AdminButton></>}
+                        <Button kind="quiet" disabled={busy} onClick={() => setRemoving(null)}>Keep</Button>
+                        <Button kind="danger" disabled={busy} aria-label={`Disconnect ${repo.full_name}`} onClick={() => disconnect.mutate(repo.full_name)}>{disconnect.isPending ? "Removing…" : "Disconnect"}</Button>
+                      </> : <><span className="cf-state" data-on><Check size={13} aria-hidden />Connected</span><Button kind="quiet" disabled={busy} aria-label={`Remove ${repo.full_name}`} onClick={() => setRemoving(repo.full_name)}>Remove</Button></>}
                   </div>
                   {removing === repo.full_name ? <small className="cf-suggested">New events from this repository stop arriving. Evidence already filed stays.</small> : null}
                 </li>

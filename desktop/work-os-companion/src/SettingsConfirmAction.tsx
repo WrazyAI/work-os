@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useModalScrollLock } from "./modalScrollLock";
+import { Button } from "./ui/Button";
 
 function ConfirmDialog({ title, detail, confirmLabel, disabled, onDone }: {
   title: string;
@@ -36,8 +37,8 @@ function ConfirmDialog({ title, detail, confirmLabel, disabled, onDone }: {
       <h2 id={titleId}>{title}</h2>
       <p id={detailId}>{detail}</p>
       <div className="settings-confirm-actions">
-        <button ref={keepRef} type="button" className="settings-confirm-cancel" onClick={() => finish(false)}>Cancel</button>
-        <button type="button" className="settings-confirm-accept" disabled={disabled} onClick={() => finish(true)}>{confirmLabel}</button>
+        <Button ref={keepRef} onClick={() => finish(false)}>Cancel</Button>
+        <Button kind="danger" disabled={disabled} onClick={() => finish(true)}>{confirmLabel}</Button>
       </div>
     </div>
   </dialog>;
@@ -57,7 +58,7 @@ export function SettingsConfirmAction({ children, disabled, title, detail, confi
 }) {
   const [open, setOpen] = useState(false);
   return <>
-    <button type="button" className="quiet-action danger" disabled={disabled} onClick={() => setOpen(true)}>{children}</button>
+    <Button kind="danger" disabled={disabled} onClick={() => setOpen(true)}>{children}</Button>
     {open ? <ConfirmDialog
       title={title}
       detail={detail}

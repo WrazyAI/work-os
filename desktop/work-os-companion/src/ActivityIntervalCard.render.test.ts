@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
-import { ActivityIntervalCard, localDateKey, splitActivityTime } from "./ActivityIntervalCard";
+import { ActivityIntervalCard, splitActivityTime } from "./ActivityIntervalCard";
 import { ActivityIntervalList } from "./ActivityIntervalList";
 import { workOsKeys } from "./queryClient";
 import type { ActivityInterval } from "./types";
@@ -316,17 +316,9 @@ describe("ActivityIntervalCard", () => {
 
   it("shows the calendar date only for older intervals", () => {
     const sameDay = renderToStaticMarkup(createElement(ActivityIntervalCard, { interval: baseInterval, timezone: "UTC", currentDate: "2026-09-28" }));
-    expect(sameDay).not.toContain("September 28, 2026");
+    expect(sameDay).not.toContain("Sep 28");
     const older = renderToStaticMarkup(createElement(ActivityIntervalCard, { interval: baseInterval, timezone: "UTC", currentDate: "2026-09-29" }));
-    expect(older).toContain("September 28, 2026");
-  });
-});
-
-describe("localDateKey", () => {
-  it("resolves the employee-local calendar day", () => {
-    expect(localDateKey("2026-09-28T23:30:00.000Z", "America/New_York")).toBe("2026-09-28");
-    expect(localDateKey("2026-09-29T02:30:00.000Z", "America/New_York")).toBe("2026-09-28");
-    expect(localDateKey("not-a-date", "UTC")).toBeNull();
+    expect(older).toContain("Sep 28");
   });
 });
 

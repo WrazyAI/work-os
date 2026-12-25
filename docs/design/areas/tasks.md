@@ -12,6 +12,7 @@
 - Changing row layout, selection, status, or completion: [Task rows, status, and selection](../patterns/task-rows.md).
 - Changing the task drawer or attachments: [Task drawers and completion evidence](../patterns/task-details.md).
 - Changing the focus strip or plan disclosure: [Planning, focus, and suggested goals](planning-and-focus.md).
+- Changing the header, tabs, buttons, or type sizes: [Shared look](../patterns/shared-look.md).
 - Changing finder focus, menus, or keyboard interactions: [Actions, forms, menus, and keyboard behavior](../patterns/controls.md).
 
 **Implementation starting points:** [TaskFinder.tsx](../../../desktop/work-os-companion/src/TaskFinder.tsx), [taskWorkspace.ts](../../../desktop/work-os-companion/src/taskWorkspace.ts), [EmployeeTasks.tsx](../../../src/modules/work-os/employee/EmployeeTasks.tsx).
@@ -21,21 +22,19 @@ workspace than a list of cards.
 
 ## Page order
 
-1. Masthead title and date navigator. The navigator states the date, so the
-   title does not repeat it.
+1. Page header: title, date navigator, Add task, refresh, avatar. The
+   navigator states the date, so the title does not repeat it. Add task is left
+   out on a past day, which is read only.
 2. One compact agenda strip on the page surface, with no box, gradient, or
    meter: a sentence-case label, the focus statement, a truthful plan read in
    words (`N of M planned tasks done`), one open-focus control, and the
    unfinished-work action only when there is some. A saved focus says nothing;
    the strip mentions saving only while it runs or when it needs a retry.
-3. One flat task-list panel whose header borrows the dashboard queue's outline:
-   the four views (My day, Unfinished, Completed, All tasks) are the panel title,
-   and two icon-only controls — Search and Add task — ride the trailing
-   edge. Search holds the date filters, so there is no second button for them.
-   They wrap below the views only when the header runs out of width.
+3. One flat task-list panel led by the shared tabs (My Day, Unfinished, Overdue,
+   Completed, All tasks) with the Search button at the end of their row. Search
+   holds the date filters, so there is no second button for them.
 4. The list's own header row — the quiet sortable column row for Name, Date
-   Due, and Status — carries labels only; Add task belongs beside the finder
-   controls above it. The date and status tracks keep the width the rows use.
+   Due, and Status — carries labels only. The date and status tracks keep the width the rows use.
    The column labels are written as words, not
    shouted labels, so the row reads as a quiet table header.
 5. Shared anchored composer with reserved bottom clearance.
@@ -46,9 +45,7 @@ editing belongs to the shared composer/editor.
 ## Toolbar and task finder
 
 The Tasks page has one date navigator in the masthead, one task-list panel, and
-one task list. The panel header carries the views and compact icon-only Search
-and Add task controls on one row while width permits; controls ride the
-right edge and wrap beneath the views rather than compressing them. Do not repeat a Task queue heading or
+one task list. The panel header carries the views and Search on one row. Do not repeat a Task queue heading or
 status section headers. The list begins with one quiet sortable column row for
 Name, Date Due, and Status; the row aligns to the task, due, and status tracks
 and carries no action. Keep the canonical default order visible through the row
@@ -80,7 +77,7 @@ Tasks, or Evidence view is mounted and, on any other employee page, only while a
 task is open, being created, or being edited. Portalled task dialogs, menus and calendars then inherit the
 material without changing Settings, Insights, or Administration.
 
-- **Composition.** A clean masthead with the date navigator; the task ledger on
+- **Composition.** The shared page frame and header; the task ledger on
   the left and, at stage widths of 810px and above, a right-hand rail with the
   Up next ticket above today's focus card. Below 810px the focus card, then the
   ticket, then the task list stack in that order so the work stays reachable.
@@ -128,19 +125,13 @@ material without changing Settings, Insights, or Administration.
   fields, validation, capability gating, dirty-draft discard guard, Enter
   submission where supported, file validation, persisted completion phases, and
   error recovery. Completed evidence is a printed slip, not a native file input.
-- **Date picking.** The date navigator, finder From/To range and task due date
-  use one accessible calendar popover: Monday-first month grid, month and year
-  selectors, bounded previous/next month, selected and current-day treatments,
-  disabled out-of-range dates with an accessible reason, arrow/Home/End/
-  PageUp/PageDown keyboard navigation, Escape dismissal and focus return, and a
-  bottom-sheet presentation on narrow viewports. The finder keeps its native
-  modal top-layer ownership by mounting the calendar inside that dialog.
+- **Date picking.** The date navigator, the finder's dates and a task's due date
+  use the [shared calendar](../patterns/shared-look.md#calendar). The finder keeps
+  its native modal top-layer ownership by mounting the calendar inside that dialog.
 - **Finder.** The search surface keeps its unified all-tasks scope, status
-  pills, attributed-workday date range, presets, result paging and keyboard
-  navigation. Its date panel is a flat editorial section (presets as
-  typographic toggles and two range plates with an arrow axis) instead of a
-  nested filter card; the finder heading states the page purpose without a
-  subtitle.
+  pills, attributed-workday date range, result paging and keyboard navigation.
+  One button names the dates in use and opens the calendar; the finder heading
+  states the page purpose without a subtitle.
 - **Task sheet.** The detail drawer opens with a slim printed folio rail
   (barcode, project/milestone or `Task` fallback, hairline underside) and its
   more/close actions as an inline row of quiet 40px buttons that never wrap.
@@ -148,10 +139,9 @@ material without changing Settings, Insights, or Administration.
   focus ring, while Tab and Shift+Tab stay inside the panel; the task finder
   and the docket/evidence modals open from the same sheet language. On narrow
   viewports the drawer is a bottom sheet with the same rail.
-- **Material and type.** Warm stationery (`#f3f1e9`, Soft ash `#232422` in
-  dark), near-black ink, lime task identity (`#d2fc64` / `#c3ef58`), cobalt
-  focus (`#344fe4` / `#344fd4`) and restrained orange for the avatar; the
-  bundled TrailInter face supplies all type. Fluid type multiplies the complete
+- **Material and type.** Warm stationery, near-black ink, lime task identity,
+  cobalt focus, and restrained orange for the avatar, all from the
+  [shared set](../tokens.md#companion); the bundled TrailInter face supplies all type. Fluid type multiplies the complete
   fluid expression by `var(--text-scale, 1)` so appearance text scaling remains
   exact; dark mode keeps the lime ticket with its own ink.
 - **Motion.** Short, interruptible opacity/transform transitions only: ticket

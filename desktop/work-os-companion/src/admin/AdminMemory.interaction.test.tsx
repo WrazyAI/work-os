@@ -72,7 +72,7 @@ const type = async (label: string, value: string) => {
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
 };
-const chosen = (group: string) => one(`[aria-label="${group}"] [aria-pressed="true"]`)?.textContent ?? "";
+const chosen = (group: string) => one(`[aria-label="${group}"] :is([aria-pressed="true"], [aria-checked="true"])`)?.textContent ?? "";
 const dialog = () => one('[role="dialog"]');
 
 beforeEach(() => {
@@ -185,12 +185,12 @@ describe("coming back to a section", () => {
   it("keeps the Insights range, section and open employee record", async () => {
     await open("insights", () => installInsightsPreview("dense"));
     await click("30 days");
-    await click(/^People$/, one('nav[aria-label="Insights"]')!);
+    await click(/^People$/, one('[role="tablist"][aria-label="Insights"]')!);
     await press('[data-return^="people:"]');
     const title = await until(() => dialog()?.querySelector("h2")?.textContent);
     await awayAndBack("insights");
     expect(chosen("Range")).toBe("30 days");
-    expect(one('nav[aria-label="Insights"] [aria-pressed="true"]')!.textContent).toBe("People");
+    expect(one('[role="tablist"][aria-label="Insights"] [aria-selected="true"]')!.textContent).toBe("People");
     await until(() => dialog()?.querySelector("h2")?.textContent === title);
   });
 

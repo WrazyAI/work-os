@@ -3,15 +3,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import type { PayrollDayResult, PayrollFinding, PayrollReview } from "@wrazy/work-os-shared/payroll/contracts";
-import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { desktopPayrollKey } from "./api";
 import { PayrollAuditDetail } from "./PayrollAuditDetail";
 import { findingResolutions } from "./PayrollFindingReview";
 import { firstWorkedDay, reportDays } from "./PayrollHours";
-import { PayrollReportTabs } from "./PayrollReportTabs";
 import { PayrollWeekBriefCard } from "./PayrollWeekBriefCard";
 import { seedPayrollPreview } from "./preview";
-import { formatMinutes } from "../data";
+import { formatWorkOsDay, formatWorkOsDuration } from "../../dateFormat";
 
 const period = {
   payDate: "2026-11-16", from: "2026-11-01", through: "2026-11-15", timezone: "UTC",
@@ -33,7 +31,7 @@ describe("native payroll week brief", () => {
     }));
     expect(markup).toContain('class="pr-brief-week"');
     expect(markup).toContain("Week 1");
-    expect(markup).toContain("November 1, 2026 – November 7, 2026");
+    expect(markup).toContain("Nov 1–7");
     expect(markup).toContain("Grounded in 1 source");
     expect(markup).toContain('class="pr-brief-observation"');
     expect(markup).toContain("Confirm staging.");
@@ -133,23 +131,6 @@ describe("native payroll report chrome", () => {
     expect(markup).not.toContain("Daily breakdown");
   });
 
-  it("renders the report tabs as a controlled tablist, not anchor links", () => {
-    const markup = renderToStaticMarkup(createElement(PayrollReportTabs, {
-      items: [
-        { id: "payroll-hours", label: "Hours" },
-        { id: "payroll-findings", label: "Findings", count: 21 },
-      ],
-      active: "payroll-findings",
-      onChange: () => undefined,
-    }));
-    expect(markup).toContain('role="tablist"');
-    expect(markup.match(/role="tab"/g)).toHaveLength(2);
-    expect(markup.match(/aria-selected="true"/g)).toHaveLength(1);
-    expect(markup).toContain('aria-controls="payroll-findings"');
-    expect(markup).not.toContain('href="#');
-    expect(markup).toContain("Findings");
-  });
-
   it("turns each finding into explicit, bounded resolutions", () => {
     const session = { organizationId: "org-preview", userId: "user-preview" };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -183,7 +164,7 @@ describe("native payroll report chrome", () => {
 
     const days = client.getQueryData<{ items: PayrollDayResult[] }>([...keys, "days", record.id, record.token.analysisRevision])!;
     const first = days.items[0];
-    expect(markup).toContain(`${payrollFullDate(first.date)}: ${formatMinutes(first.minutes.recommended)} payable of ${formatMinutes(first.minutes.recorded)} recorded.`);
+    expect(markup).toContain(`${formatWorkOsDay(first.date)}: ${formatWorkOsDuration(first.minutes.recommended)} payable of ${formatWorkOsDuration(first.minutes.recorded)} recorded.`);
     expect(markup).toContain('aria-label="Daily hours for');
   });
 

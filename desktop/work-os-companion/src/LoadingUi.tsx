@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from "react";
+import { useId, type ComponentPropsWithoutRef, type CSSProperties } from "react";
 
 /* Loading language for the desktop companion.
  * Wave: major waits (launch, gate, long drafting).
@@ -7,14 +7,14 @@ import { useId, type CSSProperties } from "react";
 
 const WAVE_BAR_HEIGHTS = ["50%", "75%", "100%", "75%", "50%"] as const;
 
-export function Wave({ className, ...props }: React.ComponentProps<"span">) {
+export function Wave({ className, ...props }: ComponentPropsWithoutRef<"span">) {
   return <span role="status" className={`loading-wave${className ? ` ${className}` : ""}`} {...props}>
     {WAVE_BAR_HEIGHTS.map((height, index) => <span key={index} aria-hidden="true" className="loading-wave-bar" style={{ height, animationDelay: `calc(var(--delay, 100ms) * ${index})` }} />)}
     <span className="sr-only">Loading</span>
   </span>;
 }
 
-export function FadeArc({ className, size = 16, style, ...props }: React.ComponentProps<"svg"> & { size?: number }) {
+export function FadeArc({ className, size = 16, style, ...props }: ComponentPropsWithoutRef<"svg"> & { size?: number }) {
   const baseId = useId().replace(/:/g, "");
   const leadingGradientId = `${baseId}-leading`;
   const trailingGradientId = `${baseId}-trailing`;

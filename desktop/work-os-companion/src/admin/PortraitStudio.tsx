@@ -10,6 +10,7 @@ import { usePortraitEditor } from "../portraits";
 import { adminRoleLabel } from "./adminNotifications";
 import type { OrganizationMembershipRow } from "./types";
 import { cx, nameInitials } from "./ui";
+import { Button, IconButton } from "../ui/Button";
 import "./portrait-studio.css";
 
 /* --- Members ------------------------------------------------------------- */
@@ -221,7 +222,7 @@ export function PortraitStudio({ members, initialKey, solo = false, onClose }: {
   return (
     <section className={cx("mp", solo && "is-solo")} aria-labelledby={headingId} onKeyDown={onKeyDown}>
       <div className="mp-heading">
-        <button type="button" onClick={() => onClose(member.key)}><ArrowLeft size={17} aria-hidden /> {solo ? "Back to profile" : "Back to members"}</button>
+        <Button kind="quiet" icon={ArrowLeft} onClick={() => onClose(member.key)}>{solo ? "Back to profile" : "Back to members"}</Button>
         <h3 id={headingId} ref={heading} tabIndex={-1}>{solo ? "Your portrait" : "Edit portrait"}</h3>
       </div>
       <div className="mp-grid">
@@ -237,7 +238,7 @@ export function PortraitStudio({ members, initialKey, solo = false, onClose }: {
                 selected={entry.key === member.key} note={noteFor(entry)} select={select}
               />
             ))}
-            {!filtered.length ? <button type="button" className="mp-clear" onClick={() => setQuery("")}>No matches · Clear search <X size={14} aria-hidden /></button> : null}
+            {!filtered.length ? <Button kind="quiet" trailingIcon={X} onClick={() => setQuery("")}>No matches · Clear search</Button> : null}
           </div>
         </aside>}
         <article aria-label={`Portrait for ${name}`} aria-busy={saving || editor.status === "loading"}>
@@ -255,17 +256,14 @@ export function PortraitStudio({ members, initialKey, solo = false, onClose }: {
             <Face name={name} portrait={portrait} />
             <div><b title={name}>{name}</b><small>{member.detail}</small></div>
             {solo ? null : ([[-1, "Previous member", ChevronLeft], [1, "Next member", ChevronRight]] as const).map(([offset, label, Icon]) => (
-              <button
-                key={label} type="button" aria-label={label} title={label}
-                disabled={!filtered.length || (filtered.length < 2 && position >= 0)} onClick={() => step(offset)}
-              ><Icon size={18} aria-hidden /></button>
+              <IconButton icon={Icon} label={label} key={label} disabled={!filtered.length || (filtered.length < 2 && position >= 0)} onClick={() => step(offset)} />
             ))}
           </div>
 
           {editor.status === "loading" ? <p className="mp-notice" role="status">Loading portraits…</p> : null}
           {editor.status === "unavailable" ? <p className="mp-notice" role="status">Portraits need a server update before they can be edited here. Photos and initials still work.</p> : null}
           {editor.status === "error" ? (
-            <p className="mp-notice is-problem" role="alert">Portraits could not be loaded, so editing is paused. <button type="button" onClick={editor.retry}>Try again</button></p>
+            <p className="mp-notice is-problem" role="alert">Portraits could not be loaded, so editing is paused. <Button onClick={editor.retry}>Try again</Button></p>
           ) : null}
           {edit?.problem ? <p className="mp-notice is-problem" role="alert">{edit.problem.message}</p> : null}
 
@@ -290,18 +288,16 @@ export function PortraitStudio({ members, initialKey, solo = false, onClose }: {
               <b>{edit ? "Portrait will be removed" : "No portrait yet"}</b>
               <p>{own ? (edit ? "Your profile photo or initials will show instead." : "Your profile photo or initials show for now.")
                 : `${name} ${edit ? "will appear" : "appears"} with their profile photo or initials.`} {edit ? `${own ? "Your" : "Their"} photo is not changed.` : "Nothing is drawn until you choose it."}</p>
-              <button type="button" ref={create} disabled={saving} onClick={begin}>{saved.config ? "Keep portrait" : "Create portrait"}</button>
+              <Button kind="primary" ref={create} disabled={saving} onClick={begin}>{saved.config ? "Keep portrait" : "Create portrait"}</Button>
             </div>
           ) : null}
 
           {ready ? (
             <footer>
-              {portrait ? <button type="button" disabled={saving} onClick={clear}>Remove</button> : null}
+              {portrait ? <Button kind="danger" disabled={saving} onClick={clear}>Remove</Button> : null}
               <span className={cx("mp-status", !!confirmed && !edit && "is-saved")} role="status">{status}</span>
-              <button type="button" aria-disabled={idle} onClick={() => { if (!idle) { setConfirmed(null); editor.revert(subject); } }}><RotateCcw size={15} aria-hidden /> Revert</button>
-              <button type="button" className="mp-save" aria-disabled={idle} onClick={() => void save()}>
-                <Check size={17} aria-hidden /> {edit && !edit.config ? "Remove portrait" : "Save portrait"}
-              </button>
+              <Button kind="quiet" icon={RotateCcw} aria-disabled={idle} onClick={() => { if (!idle) { setConfirmed(null); editor.revert(subject); } }}>Revert</Button>
+              <Button kind={edit && !edit.config ? "danger" : "primary"} icon={Check} aria-disabled={idle} onClick={() => void save()}>{edit && !edit.config ? "Remove portrait" : "Save portrait"}</Button>
             </footer>
           ) : null}
         </article>

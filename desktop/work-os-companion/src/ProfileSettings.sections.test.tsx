@@ -25,7 +25,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const tab = (id: string) => host.querySelector<HTMLButtonElement>(`#profile-tab-${id}`)!;
+const tab = (id: string) => host.querySelector<HTMLButtonElement>(`#profile-panel-${id}-tab`)!;
 const panel = (id: string) => host.querySelector<HTMLElement>(`#profile-panel-${id}`)!;
 const name = () => host.querySelector<HTMLInputElement>('input[autocomplete="name"]')!;
 const enterName = async (value: string) => act(async () => {
@@ -42,7 +42,7 @@ it("shows one section at a time and carries the draft between them", async () =>
   expect(tab("work").getAttribute("aria-selected")).toBe("true");
   expect(onDirtyChange).toHaveBeenLastCalledWith(true);
   expect(onSave).not.toHaveBeenCalled();
-  await act(async () => { tab("work").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true })); });
+  await act(async () => { tab("work").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true })); await new Promise(requestAnimationFrame); });
   expect(panel("identity").hidden).toBe(false);
   expect(document.activeElement).toBe(tab("identity"));
   expect(name().value).toBe("Jamie M.");

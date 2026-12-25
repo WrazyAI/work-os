@@ -9,6 +9,7 @@ import type { RecapNextStepState, RecapNextStepsMoment } from "./RecapNextStepsC
 import { overdueSummary } from "./notificationsLogic";
 import { holidayTitle } from "./sessionGate";
 import { isOverdueTask } from "./taskWorkspace";
+import { formatWorkOsDuration, formatWorkOsTime } from "./dateFormat";
 
 export interface CompanionDayFacts {
   shiftDate: string;
@@ -205,14 +206,7 @@ function minutesSince(iso: string | null, now: number): number | null {
   return Number.isNaN(t) ? null : (now - t) / 60_000;
 }
 
-function timeLabel(iso: string | null | undefined, timezone: string | null | undefined): string | null {
-  if (!iso || Number.isNaN(Date.parse(iso))) return null;
-  try {
-    return new Intl.DateTimeFormat("en-US", { timeZone: timezone ?? undefined, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
-  } catch {
-    return null;
-  }
-}
+const timeLabel = (iso: string | null | undefined, timezone: string | null | undefined) => formatWorkOsTime(iso, timezone, "") || null;
 
 function shortText(value: string | null | undefined, max = 120): string | null {
   const normalized = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
@@ -536,12 +530,6 @@ export function shiftElapsedFraction(facts: CompanionDayFacts, now: number): { f
     const parsed = value ? Date.parse(value) : Number.NaN;
     return Number.isFinite(parsed) ? parsed : null;
   };
-  const formatMinutes = (minutes: number) => {
-    const safe = Math.max(0, Math.ceil(minutes));
-    const hours = Math.floor(safe / 60);
-    return hours > 0 ? `${hours}h ${String(safe % 60).padStart(2, "0")}m` : `${safe}m`;
-  };
-
   // Elapsed time follows the real session start, matching the main dashboard.
   // The schedule remains the source for the completion fraction.
   const scheduledStart = validTime(facts.shiftStartsAt);
@@ -554,15 +542,12 @@ export function shiftElapsedFraction(facts: CompanionDayFacts, now: number): { f
   const elapsedMinutes = elapsedStart === null
     ? 0
     : Math.floor(Math.max(0, elapsedEnd - elapsedStart - pausedMs) / 60_000);
-  const elapsedHours = Math.floor(elapsedMinutes / 60);
   const pauseBoundaryMissing = facts.sessionState === "paused"
     && clockedOutAt === null
     && (pausedAt === null || elapsedStart === null || pausedAt < elapsedStart);
   const label = elapsedStart === null || pauseBoundaryMissing
     ? ""
-    : elapsedHours > 0
-      ? `${elapsedHours}h ${String(elapsedMinutes % 60).padStart(2, "0")}m`
-      : `${elapsedMinutes}m`;
+    : formatWorkOsDuration(elapsedMinutes);
   const start = scheduledStart;
   const scheduledEnd = validTime(facts.shiftEndsAt);
   if (start === null) return { fraction: 0, label, remaining: "Time unavailable", progressAvailable: false };
@@ -571,10 +556,10 @@ export function shiftElapsedFraction(facts: CompanionDayFacts, now: number): { f
   const total = Math.max(60_000, scheduledEnd - start);
   const elapsed = Math.max(0, Math.min(total, now - start));
   const remaining = now < start
-    ? `${formatMinutes((start - now) / 60_000)} to start`
+    ? `${formatWorkOsDuration(Math.ceil((start - now) / 60_000))} to start`
     : now >= scheduledEnd
       ? "Shift complete"
-      : `${formatMinutes((scheduledEnd - now) / 60_000)} left`;
+      : `${formatWorkOsDuration(Math.ceil((scheduledEnd - now) / 60_000))} left`;
   return { fraction: Math.max(0, Math.min(1, elapsed / total)), label, remaining, progressAvailable: true };
 }
 

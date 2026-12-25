@@ -1,6 +1,6 @@
 import type { DayData, InsightComparison, InsightConsistency, InsightDay, InsightsData, InsightUpdateKinds } from "./types";
 import { isWeekendDate } from "@wrazy/work-os-shared/calendar";
-import { shiftWorkOsDate } from "./dateFormat";
+import { shiftWorkOsDate, formatWorkOsDuration, formatWorkOsWeekday, formatWorkOsMonth } from "./dateFormat";
 
 export interface InsightSignal {
   label: string;
@@ -38,12 +38,6 @@ export function insightChartData(day: DayData | null): InsightChartData {
   };
 }
 
-/** Chart geometry helpers. Every series keeps its own unit and scale; nothing
- * here is ever combined into a composite score. */
-
-export const durationLabel = (seconds: number) => `${Math.floor(seconds / 3600)}h ${Math.round((seconds % 3600) / 60)}m`;
-export const minutesLabel = (minutes: number) => (minutes >= 60 ? `${Math.floor(minutes / 60)}h ${Math.round(minutes % 60)}m` : `${Math.round(minutes)}m`);
-
 export interface InsightSeriesPoint {
   date: string;
   label: string;
@@ -58,11 +52,8 @@ export interface InsightSeriesPoint {
   blocked: number;
 }
 
-function shortDateLabel(date: string) {
-  const parsed = new Date(`${date}T12:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return date;
-  return new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" }).format(parsed);
-}
+/** "Mon 14". */
+const shortDateLabel = (date: string) => `${formatWorkOsWeekday(date, "short")} ${Number(date.slice(-2))}`;
 
 /** Plan items selected and finished across the given days. Days without a plan
  * add nothing, so work nobody planned never moves the percentage. */
@@ -197,12 +188,6 @@ export function sharePercent(value: number, total: number): number {
   return Math.min(100, Math.max(0, Math.round((value / total) * 100)));
 }
 
-function monthLabel(date: string): string {
-  const parsed = new Date(`${date}T12:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return "";
-  return new Intl.DateTimeFormat(undefined, { month: "short", timeZone: "UTC" }).format(parsed);
-}
-
 export interface HeatmapColumn {
   index: number;
   /** Month name on the first column it appears in, else null. */
@@ -219,7 +204,7 @@ export function heatmapColumns(cells: HeatmapCell[]): HeatmapColumn[] {
     const columnCells = cells.filter((cell) => cell.weekIndex === weekIndex);
     const days = Array.from({ length: 7 }, (_, weekday) => columnCells.find((cell) => cell.weekday === weekday) ?? null);
     const first = days.find((cell): cell is HeatmapCell => cell !== null) ?? null;
-    const month = first ? monthLabel(first.date) : "";
+    const month = first ? formatWorkOsMonth(first.date, { short: true }) : "";
     const label = month && month !== lastMonth ? month : null;
     if (month) lastMonth = month;
     return { index: weekIndex, monthLabel: label, days };
@@ -483,37 +468,6 @@ function insightDateValue(value: string | null | undefined): Date | null {
   return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day ? parsed : null;
 }
 
-function formatInsightDateParts(value: string | null | undefined, options: Intl.DateTimeFormatOptions): string {
-  const date = insightDateValue(value);
-  if (!date) return "—";
-  try {
-    return new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(date);
-  } catch {
-    return "—";
-  }
-}
-
-export function formatInsightDayHeading(date: string | null | undefined): string {
-  return formatInsightDateParts(date, { weekday: "long", month: "long", day: "numeric" });
-}
-
-export function formatInsightMonthDay(date: string | null | undefined): string {
-  return formatInsightDateParts(date, { month: "short", day: "numeric" });
-}
-
-export function formatInsightPeriod(from: string | null | undefined, through: string | null | undefined): string {
-  const start = insightDateValue(from);
-  const end = insightDateValue(through);
-  if (!start || !end) return "—";
-  const startYear = start.getUTCFullYear();
-  const endYear = end.getUTCFullYear();
-  if (from === through) return formatInsightDateParts(from, { month: "short", day: "numeric", year: "numeric" });
-  if (startYear === endYear) {
-    return `${formatInsightDateParts(from, { month: "short", day: "numeric" })} – ${formatInsightDateParts(through, { month: "short", day: "numeric" })}, ${endYear}`;
-  }
-  return `${formatInsightDateParts(from, { month: "short", day: "numeric", year: "numeric" })} – ${formatInsightDateParts(through, { month: "short", day: "numeric", year: "numeric" })}`;
-}
-
 /** Moves the period end by one complete range. Forward navigation stops
  * instead of clamping into a partial future window. */
 export function shiftInsightPeriod(
@@ -534,17 +488,8 @@ export function insightMetricValue(row: InsightMetricSource, metric: InsightMetr
   return Math.max(0, Number(value ?? 0) || 0);
 }
 
-/** Press durations always read in hours and minutes with two-digit minutes
- * ("3h 17m", "0h 00m"), matching the printed record. */
-export function formatInsightDuration(seconds: number): string {
-  const totalMinutes = Math.max(0, Math.round((Number(seconds) || 0) / 60));
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  return `${hours}h ${String(minutes).padStart(2, "0")}m`;
-}
-
 export function formatInsightMetricValue(value: number, metric: InsightMetricKey): string {
-  if (metric === "session") return formatInsightDuration(value);
+  if (metric === "session") return formatWorkOsDuration(value / 60);
   return String(Math.max(0, Math.round(Number(value) || 0)));
 }
 
@@ -560,7 +505,7 @@ export function formatInsightMetricComparison(
   const delta = current - previous;
   if (delta === 0) return `Same as ${comparedWith}`;
   if (previous <= 0 && delta > 0) return `Up from 0 compared with ${comparedWith}`;
-  const magnitude = metric === "session" ? formatInsightDuration(Math.abs(delta)) : String(Math.abs(delta));
+  const magnitude = metric === "session" ? formatWorkOsDuration(Math.abs(delta) / 60) : String(Math.abs(delta));
   const direction = metric === "session" ? (delta > 0 ? "more" : "less") : (delta > 0 ? "more" : "fewer");
   return `${magnitude} ${direction} than ${comparedWith}`;
 }
@@ -625,7 +570,7 @@ function comparisonCountDelta(current: number, previous: number): string {
 function comparisonDurationDelta(currentSeconds: number, previousSeconds: number): string {
   if (currentSeconds === previousSeconds) return "No change";
   if (previousSeconds <= 0 && currentSeconds > 0) return "Up from 0";
-  return `${formatInsightDuration(Math.abs(currentSeconds - previousSeconds))} ${currentSeconds > previousSeconds ? "more" : "less"}`;
+  return `${formatWorkOsDuration((Math.abs(currentSeconds - previousSeconds)) / 60)} ${currentSeconds > previousSeconds ? "more" : "less"}`;
 }
 
 function comparisonPointsDelta(currentPercent: number, previousPercent: number): string {
@@ -682,8 +627,8 @@ export function insightComparisonRows(data: InsightsData): InsightComparisonRow[
       key: "observedSeconds",
       label: "Session time",
       kind: "duration",
-      currentDisplay: formatInsightDuration(Number(data.totals.observedSeconds ?? 0)),
-      previousDisplay: comparable ? formatInsightDuration(Number(previousTotals?.observedSeconds ?? 0)) : "—",
+      currentDisplay: formatWorkOsDuration((Number(data.totals.observedSeconds ?? 0)) / 60),
+      previousDisplay: comparable ? formatWorkOsDuration((Number(previousTotals?.observedSeconds ?? 0)) / 60) : "—",
       deltaDisplay: comparable ? comparisonDurationDelta(Number(data.totals.observedSeconds ?? 0), Number(previousTotals?.observedSeconds ?? 0)) : null,
       comparable,
       barCurrent: Math.max(0, Number(data.totals.observedSeconds ?? 0)),
@@ -732,8 +677,8 @@ export function insightComparisonRows(data: InsightsData): InsightComparisonRow[
       key: "trackedMinutes",
       label: "App & site time",
       kind: "duration",
-      currentDisplay: currentHasAppTime ? formatInsightDuration(currentTrackedSeconds) : "No app data",
-      previousDisplay: !comparable ? "—" : previousHasAppTime ? formatInsightDuration(previousTrackedSeconds) : "No app data",
+      currentDisplay: currentHasAppTime ? formatWorkOsDuration(currentTrackedSeconds / 60) : "No app data",
+      previousDisplay: !comparable ? "—" : previousHasAppTime ? formatWorkOsDuration(previousTrackedSeconds / 60) : "No app data",
       deltaDisplay: comparable && currentHasAppTime && previousHasAppTime
         ? comparisonDurationDelta(currentTrackedSeconds, previousTrackedSeconds)
         : null,

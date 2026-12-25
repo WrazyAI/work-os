@@ -11,6 +11,7 @@ import type {
   EvidenceRow,
   WorkOsReportRow,
 } from "./types";
+import { formatWorkOsDay, formatWorkOsClock } from "../dateFormat";
 
 /** What Dispatch says about one overview snapshot.
  *
@@ -57,26 +58,6 @@ export function nameList(names: string[], shown = 2) {
   if (names.length <= shown) return names.join(" and ");
   if (names.length === shown + 1 && shown < 3) return `${names.slice(0, shown).join(", ")} and ${names[shown]}`;
   return `${names.slice(0, shown).join(", ")} and ${names.length - shown} others`;
-}
-
-/** Calendar dates are workdays, not instants: format them in UTC so an
- * administrator west of Greenwich never reads the day before. */
-export function workday(value: string | null | undefined, style: "short" | "long" | "weekday" = "short") {
-  const parsed = Date.parse(`${value ?? ""}T12:00:00Z`);
-  if (!Number.isFinite(parsed)) return "—";
-  return new Date(parsed).toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    month: "short",
-    day: "numeric",
-    ...(style === "long" ? { weekday: "long" } : style === "weekday" ? { weekday: "short" } : {}),
-  });
-}
-
-export function duration(minutes: number) {
-  const total = Math.max(0, Math.round(minutes));
-  const hours = Math.floor(total / 60);
-  if (!hours) return `${total}m`;
-  return total % 60 ? `${hours}h ${total % 60}m` : `${hours}h`;
 }
 
 /** How long a report has waited, measured at the snapshot. */
@@ -152,7 +133,7 @@ export function buildDecisions(
   extra: { issues?: AdminReadiness["issues"]; concerns?: AdminConcernSummary | null } = {},
 ): Decision[] {
   const { counts } = data;
-  const day = workday(data.date);
+  const day = formatWorkOsDay(data.date);
   const items = attention.filter((item) => item.count > 0);
   const pending = extra.concerns?.counts.pending ?? 0;
   if (pending > 0) {
@@ -370,7 +351,7 @@ export function scheduleLabel(person: AdminOverviewPerson) {
   if (!schedule) return "No schedule recorded";
   const zone = schedule.timezone.split("/").pop()?.replaceAll("_", " ") ?? schedule.timezone;
   if (schedule.arrangement === "flexible" || !schedule.start || !schedule.end) return `Flexible hours, ${zone}`;
-  return `${schedule.start}–${schedule.end}, ${zone}`;
+  return `${formatWorkOsClock(schedule.start)}–${formatWorkOsClock(schedule.end)}, ${zone}`;
 }
 
 /* Workdays --------------------------------------------------------------- */

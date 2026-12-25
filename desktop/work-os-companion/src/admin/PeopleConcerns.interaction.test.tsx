@@ -57,7 +57,7 @@ async function show(props: Partial<Parameters<typeof PeopleConcerns>[0]> = {}) {
 const queue = () => [...host.querySelectorAll<HTMLButtonElement>(".pc-queue button")];
 const titles = () => queue().map((node) => node.querySelector("b")!.textContent);
 const open = () => host.querySelector(".pi-cover h2")?.textContent;
-const resolveButton = () => host.querySelector<HTMLButtonElement>(".pc-resolve")!;
+const resolveButton = () => host.querySelector<HTMLButtonElement>('.pc-actions [data-kind="confirm"]')!;
 const click = async (node: HTMLElement) => { await act(async () => node.click()); await settle(); };
 const writes = () => request.mock.calls.filter(([path]) => String(path).includes("/resolve")).map(([path]) => String(path));
 
@@ -78,7 +78,7 @@ it("takes a resolved concern off the queue even when the next read fails", async
   await click(resolveButton());
   expect(titles()).toEqual(["No clock-in after 2 hours", "EOD not submitted"]);
   expect(host.textContent).toContain("Showing the last concern record");
-  expect(host.querySelector('.dk-views [aria-pressed="true"]')!.textContent).toBe("Pending 2");
+  expect(host.querySelector('.ui-filters [aria-pressed="true"]')!.textContent).toBe("Pending 2");
   // Leaving and coming back while the reads still fail must not revive it.
   await act(async () => root.render(null));
   await show();
@@ -132,7 +132,7 @@ it("opens filtered to one person, and Show everyone clears it", async () => {
 
 it("shows who resolved a concern, with no way to resolve it again", async () => {
   await show();
-  await click([...host.querySelectorAll<HTMLButtonElement>(".pc-head .dk-views button")][1]!);
+  await click([...host.querySelectorAll<HTMLButtonElement>(".pc-head .ui-filters button")][1]!);
   expect(host.querySelector(".pc-receipt")!.textContent).toContain("Resolved by Hugo Berg");
   expect(resolveButton()).toBeNull();
 });

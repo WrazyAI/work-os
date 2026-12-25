@@ -2,6 +2,8 @@ import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Reac
 import { ChevronRight, ExternalLink, FolderOpen, Paperclip, X } from "lucide-react";
 import type { EodEvidenceGroup } from "./eodStructured";
 import { useModalScrollLock } from "./modalScrollLock";
+import { IconButton } from "./ui/Button";
+import { formatWorkOsTime } from "./dateFormat";
 
 export type EodScreenshotContent = (portalTarget: HTMLElement) => ReactNode;
 
@@ -23,7 +25,7 @@ function RecordedItems({ group }: { group: EodEvidenceGroup }) {
         {item.summary ? <p>{item.summary}</p> : null}
         {item.meta || item.at ? <div className="eod-evidence-record-meta">
           {item.meta ? <small>{item.meta}</small> : null}
-          {item.at ? <time dateTime={item.at}>{new Date(item.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time> : null}
+          {item.at ? <time dateTime={item.at}>{formatWorkOsTime(item.at)}</time> : null}
         </div> : null}
       </li>)}
     </ul>
@@ -113,7 +115,7 @@ export function EodEvidenceDrawer({ groups, screenshots, loomEditor, loomAttache
     >
       <header className="eod-evidence-head">
         <div><h2 id={`${id}-title`}>Evidence</h2><p>{dayLabel === "today" ? "Today’s report" : dayLabel}</p></div>
-        <button type="button" className="quiet-action" aria-label="Close evidence" title="Close evidence" onClick={() => drawer.current?.close()}><X size={18} aria-hidden /></button>
+        <IconButton icon={X} label="Close evidence" onClick={() => drawer.current?.close()} />
       </header>
       {openDrawer ? <>
         {sources.length ? <>

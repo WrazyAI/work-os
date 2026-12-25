@@ -1,10 +1,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import ConcernFlag from "./ConcernFlag";
 import { adminKeys } from "./data";
 import type { AdminConcernList } from "./types";
+
+// The fixtures are from 2026, and a date leaves out only the current year.
+vi.setSystemTime("2026-12-23T12:00:00Z");
 
 function ledger(filtered: number): AdminConcernList {
   return {

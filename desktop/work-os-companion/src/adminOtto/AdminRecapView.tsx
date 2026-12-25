@@ -80,7 +80,7 @@ export function AdminRecapView({
       </p>
 
       {readingVisible ? (
-        <section className="admin-otto-reading" aria-label="Reading aloud">
+        <section className="admin-otto-reading" data-sheet="lime" aria-label="Reading aloud">
           <div className="admin-otto-reading-head">
             <span>
               {finished

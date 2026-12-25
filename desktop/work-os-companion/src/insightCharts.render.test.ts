@@ -1,9 +1,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ActivityDonut, BarBreakdown, DailyRhythmStrip, FlowDonut, HeatmapGrid, TrackedBars, TrendChart, UpdateKindChart } from "./InsightCharts";
 import { flowBreakdown, heatmapCells, insightSeries, updateKindBreakdown } from "./insights";
 import type { InsightDay } from "./types";
+
+// The fixtures are from 2026, and a date leaves out only the current year.
+vi.setSystemTime("2026-12-23T12:00:00Z");
 
 const day = (overrides: Partial<InsightDay>): InsightDay => ({
   date: "2026-08-18",
@@ -72,7 +75,7 @@ describe("insight chart rendering", () => {
     expect(markup).toContain("Aug");
     expect(markup).toContain("darker means more completed work");
     expect((markup.match(/heatmap-cell bucket-/g) ?? []).length).toBe(2);
-    expect(markup).toContain("August 24: 5 completed tasks");
+    expect(markup).toContain("Aug 24: 5 completed tasks");
   });
 
   it("renders seven-day rhythm as a compact daily strip with exact accessible values", () => {
@@ -89,7 +92,7 @@ describe("insight chart rendering", () => {
     expect(markup).toContain("75% of planned tasks completed");
     expect(markup).toContain("3 of 4 planned tasks finished");
     expect(markup).toContain("No plan");
-    expect(markup).toContain("August 17: 2 completed tasks");
+    expect(markup).toContain("Aug 17: 2 completed tasks");
   });
 
   it("connects consecutive weekly commitment points with one shared line", () => {

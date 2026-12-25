@@ -1,5 +1,7 @@
 import { useId } from "react";
 import type { LateClockIn } from "./clockInTiming";
+import { Button } from "./ui/Button";
+import { formatWorkOsTime } from "./dateFormat";
 
 /** One decision about attendance: what will happen, a reason only when policy
  * needs one, and one signal action. */
@@ -24,20 +26,11 @@ export function AttendanceConfirmation({ title, description, confirmLabel, busy,
         </label>}
       </div>
       <footer className="paper-sheet-actions">
-        <button type="button" disabled={busy} onClick={onCancel}>Cancel</button>
-        <button type="button" className="primary" disabled={busy || (reason && !reason.value.trim())} onClick={onConfirm} autoFocus={!reason}>{confirmLabel}</button>
+        <Button disabled={busy} onClick={onCancel}>Cancel</Button>
+        <Button kind="primary" disabled={busy || (reason && !reason.value.trim())} onClick={onConfirm} autoFocus={!reason}>{confirmLabel}</Button>
       </footer>
     </section>
   </div>;
-}
-
-function clockTime(value: string, timezone?: string) {
-  const options = { hour: "numeric", minute: "2-digit" } as const;
-  try {
-    return new Intl.DateTimeFormat("en-US", { ...options, timeZone: timezone }).format(new Date(value));
-  } catch {
-    return new Intl.DateTimeFormat("en-US", options).format(new Date(value));
-  }
 }
 
 /** Shown after a late clock-in has already gone through. It only tells the
@@ -50,14 +43,14 @@ export function LateClockInNotice({ late, timezone, onClose }: { late: LateClock
         <h2 id={`${id}-title`}>You clocked in late today</h2>
         <div id={`${id}-copy`}>
           {late.startsAt && <dl className="attendance-sheet-times">
-            <div><dt>Shift started</dt><dd>{clockTime(late.startsAt, timezone)}</dd></div>
-            <div><dt>You clocked in</dt><dd>{clockTime(late.clockedInAt, timezone)}</dd></div>
+            <div><dt>Shift started</dt><dd>{formatWorkOsTime(late.startsAt, timezone)}</dd></div>
+            <div><dt>You clocked in</dt><dd>{formatWorkOsTime(late.clockedInAt, timezone)}</dd></div>
           </dl>}
           <p>You’re on the clock. The late start is noted on today’s attendance.</p>
         </div>
       </div>
       <footer className="paper-sheet-actions">
-        <button type="button" className="primary" autoFocus onClick={onClose}>Got it</button>
+        <Button kind="primary" autoFocus onClick={onClose}>Got it</Button>
       </footer>
     </section>
   </div>;

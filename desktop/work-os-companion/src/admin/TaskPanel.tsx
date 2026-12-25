@@ -4,12 +4,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Check, Circle } from "lucide-react";
 import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
 import { TaskEvidenceList } from "../CompletionEvidence";
-import { formatWorkOsFullDate } from "../dateFormat";
+import { formatWorkOsDay } from "../dateFormat";
+import { PaperDatePicker } from "../PaperDatePicker";
 import { displayTaskState, taskStatusLabel, taskStatusOptions } from "../taskActions";
 import { adminKeys, normalizeAdminTaskDetails, statusLabel, type AdminTaskRow } from "./data";
-import { AdminButton, AssigneeNames, Drawer } from "./ui";
+import { AssigneeNames, Drawer } from "./ui";
 import { adminTaskStatusRecord, taskCreatedDate, taskEffectiveDueDate } from "./TasksPage";
 import type { Roster } from "./taskPreviewModel";
+import { Button } from "../ui/Button";
 
 type Mode = "Details" | "Add task" | "Edit task" | "Assign" | "Archive task" | "Delete permanently"
   | "Pending" | "In progress" | "Mark complete" | "Reopen task";
@@ -93,9 +95,9 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
     subtitle={card ? "Otto · Read-only snapshot" : details ? task?.project?.name ?? "No project" : creating ? "TASKS · Local draft" : title}
     backdropClassName={pointer ? "tq-panel tq-pointer" : "tq-panel"} width={568} onClose={close}
     footer={!details ? <div className="tq-foot">
-      <AdminButton onClick={back}>{review ? "Back to draft" : "Cancel"}</AdminButton>
-      {draft && !review ? <AdminButton variant="primary" disabled={!name.trim()} onClick={() => setReview(true)}>Review draft</AdminButton>
-        : <AdminButton onClick={close}>Close preview</AdminButton>}
+      <Button onClick={back}>{review ? "Back to draft" : "Cancel"}</Button>
+      {draft && !review ? <Button kind="primary" disabled={!name.trim()} onClick={() => setReview(true)}>Review draft</Button>
+        : <Button onClick={close}>Close preview</Button>}
     </div> : undefined}>
     <div className="tq-body" ref={body}>
       {card ? <>
@@ -103,8 +105,8 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
         <dl>
           <dt>Status at capture</dt><dd>{statusLabel(card.status)}</dd>
           <dt>Assignees</dt><dd><AssigneeNames people={card.assignees} /></dd>
-          <dt>Created</dt><dd>{formatWorkOsFullDate(card.createdDate)}</dd>
-          <dt>Effective due</dt><dd>{formatWorkOsFullDate(card.effectiveDueDate)}</dd>
+          <dt>Created</dt><dd>{formatWorkOsDay(card.createdDate)}</dd>
+          <dt>Effective due</dt><dd>{formatWorkOsDay(card.effectiveDueDate)}</dd>
         </dl>
       </> : details && task && record ? <>
         <div className="tq-tabs" role="group" aria-label="Task sections">
@@ -118,25 +120,25 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
             <dt>Assignees</dt><dd><AssigneeNames people={task.assignees} /></dd>
             {assignedBy && <><dt>Assigned by</dt><dd>{assignedBy.display_name}</dd></>}
             <dt>Priority</dt><dd>{task.priority ? statusLabel(task.priority) : "—"}</dd>
-            <dt>Created</dt><dd>{formatWorkOsFullDate(taskCreatedDate(task))}</dd>
-            <dt>Due</dt><dd>{task.due_date ? formatWorkOsFullDate(task.due_date) : "No due date"}
-              {!task.due_date && effective && <small>Overdue checks use {formatWorkOsFullDate(effective)}, one day after creation.</small>}</dd>
-            <dt>Updated</dt><dd>{formatWorkOsFullDate(task.updated_at?.slice(0,10))}</dd>
+            <dt>Created</dt><dd>{formatWorkOsDay(taskCreatedDate(task))}</dd>
+            <dt>Due</dt><dd>{task.due_date ? formatWorkOsDay(task.due_date) : "No due date"}
+              {!task.due_date && effective && <small>Overdue checks use {formatWorkOsDay(effective)}, one day after creation.</small>}</dd>
+            <dt>Updated</dt><dd>{formatWorkOsDay(task.updated_at?.slice(0,10))}</dd>
           </dl>
           {caps && <>
             <h3>Task actions</h3>
             <small>Preview only. Changes won’t be saved.</small>
             {caps.statusLocked && !task.completed && <small>Update the due date before changing status.</small>}
             <div className="tq-buttons">
-              {caps.canEdit && <AdminButton onClick={() => setMode("Edit task")}>Edit task</AdminButton>}
-              {caps.canAssign && <AdminButton onClick={() => setMode("Assign")}>Assign</AdminButton>}
-              {taskStatusOptions(record, today).filter(o => !o.disabled).map(o => <AdminButton key={o.value} onClick={() => setMode(o.value === "pending" ? "Pending" : "In progress")}>Set {o.label.toLowerCase()}</AdminButton>)}
-              {caps.canComplete && <AdminButton onClick={() => setMode("Mark complete")}>Mark complete</AdminButton>}
-              {caps.canReopen && <AdminButton onClick={() => setMode("Reopen task")}>Reopen task</AdminButton>}
+              {caps.canEdit && <Button onClick={() => setMode("Edit task")}>Edit task</Button>}
+              {caps.canAssign && <Button onClick={() => setMode("Assign")}>Assign</Button>}
+              {taskStatusOptions(record, today).filter(o => !o.disabled).map(o => <Button key={o.value} onClick={() => setMode(o.value === "pending" ? "Pending" : "In progress")}>Set {o.label.toLowerCase()}</Button>)}
+              {caps.canComplete && <Button onClick={() => setMode("Mark complete")}>Mark complete</Button>}
+              {caps.canReopen && <Button onClick={() => setMode("Reopen task")}>Reopen task</Button>}
             </div>
             {(caps.canArchive || caps.canDelete) && <details><summary>More actions</summary><div className="tq-buttons">
-              {caps.canArchive && <AdminButton onClick={() => setMode("Archive task")}>Archive task</AdminButton>}
-              {caps.canDelete && <AdminButton variant="danger" onClick={() => setMode("Delete permanently")}>Delete permanently</AdminButton>}
+              {caps.canArchive && <Button onClick={() => setMode("Archive task")}>Archive task</Button>}
+              {caps.canDelete && <Button kind="danger" onClick={() => setMode("Delete permanently")}>Delete permanently</Button>}
             </div></details>}
           </>}
         </> : tab === "Subtasks" ? <>
@@ -146,7 +148,7 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
           <TaskEvidenceList evidence={files} readOnly completed={!!task.completed} loadEvidence={loadFile} onDownload={download}/>
           {activity.length > 0 && <h3>GoHighLevel activity · 7 days</h3>}
           {activity.map(entry => <div key={entry.personId} className="tq-sub">{entry.displayName} · {entry.performed} actions
-            <AdminButton onClick={() => openEvidence(entry.personId)}>Open evidence</AdminButton></div>)}
+            <Button onClick={() => openEvidence(entry.personId)}>Open evidence</Button></div>)}
         </>}
       </> : details ? <p>Task unavailable in this preview.</p> : <>
         <small>Preview only. Nothing will be saved or sent.</small>
@@ -155,7 +157,7 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
             <label>Task name<input value={name} placeholder="What needs doing?" onChange={e => setName(e.target.value)} /></label>
             <label>Description<textarea rows={4} value={description} onChange={e => setDescription(e.target.value)}/></label>
             <div className="tq-pair">
-              <label>Due date<input type="date" value={due} onChange={e => setDue(e.target.value)}/></label>
+              <label>Due date<PaperDatePicker showIcon value={due} label="Due date" placeholder="No due date" clearable clearLabel="No due date" triggerClassName="dk-date" onChange={setDue}/></label>
               <label>Priority<select value={priority} onChange={e => setPriority(e.target.value)}><option value="">No priority</option>
                 {["low","medium","high"].map(p => <option value={p} key={p}>{statusLabel(p)}</option>)}</select></label>
             </div>
@@ -169,7 +171,7 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
             </select></label>}
         </div> : draft ? <><h3>{name}</h3>{mode !== "Assign" && <p>{description}</p>}
           <dl><dt>Assignees</dt><dd>{people}</dd>{mode !== "Assign" && <>
-            <dt>Priority</dt><dd>{priority ? statusLabel(priority) : "—"}</dd><dt>Due</dt><dd>{due ? formatWorkOsFullDate(due) : "No due date"}</dd></>}</dl></>
+            <dt>Priority</dt><dd>{priority ? statusLabel(priority) : "—"}</dd><dt>Due</dt><dd>{due ? formatWorkOsDay(due) : "No due date"}</dd></>}</dl></>
           : <p>{mode === "Archive task" ? "Archiving removes this task from the active list. It can be restored." :
             mode === "Delete permanently" ? "Permanent deletion cannot be undone. This preview stops before confirmation." :
             "Proposed change · " + mode}</p>}

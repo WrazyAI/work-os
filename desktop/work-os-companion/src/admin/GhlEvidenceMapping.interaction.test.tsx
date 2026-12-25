@@ -62,7 +62,7 @@ it("opens Connections, loads GHL names, and maps an unmapped GHL actor", async (
         </QueryClientProvider>,
       );
     });
-    const connections = () => [...document.querySelectorAll<HTMLButtonElement>('nav[aria-label="Evidence sections"] button')].find((entry) => entry.textContent?.includes("Connections"));
+    const connections = () => [...document.querySelectorAll<HTMLButtonElement>('[role="tablist"][aria-label="Evidence sections"] button')].find((entry) => entry.textContent?.includes("Connections"));
     await settleUntil(() => !!connections());
     await act(async () => { connections()!.click(); });
     await settleUntil(() => text().includes("Unmapped GoHighLevel accounts"));

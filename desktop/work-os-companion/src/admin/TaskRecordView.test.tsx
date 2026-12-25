@@ -16,7 +16,7 @@ describe("Tasks / Recaps view switch", () => {
   it("names both records and marks the open one", () => {
     const markup = renderToStaticMarkup(createElement(TaskRecordViewSwitch, { view: "recaps", onChange: () => undefined }));
     expect(markup).toContain('role="tablist" aria-label="Tasks and recaps view"');
-    expect(markup).toMatch(/aria-selected="false">.*Tasks<\/button>.*aria-selected="true" class="is-active">.*Recaps<\/button>/);
+    expect(markup).toMatch(/aria-selected="false"[^>]*>Tasks<\/button>.*aria-selected="true"[^>]*>Recaps<\/button>/);
   });
 
   it("shares one view state with the shell and falls back locally without it", () => {

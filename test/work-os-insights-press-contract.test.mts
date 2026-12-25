@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import test from "node:test";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { buildInsightGroundingText, insightSynthesisSource } from "../src/lib/aiInsights";
 import { getPersonalInsights } from "../src/lib/work-os-insights";
-import { DayRecordPanel } from "../desktop/work-os-companion/src/InsightPressDialogs";
 import { comparablePeriod, dailyPlanProgress, insightComparisonRows, insightRangeSummary, insightTrackedMinutes, updateKindBreakdown } from "../desktop/work-os-companion/src/insights";
 import * as webInsights from "../src/modules/work-os/employee/insights";
 import type { EmployeeInsightsResponse } from "../src/modules/work-os/employee/model";
@@ -17,6 +17,12 @@ import { access, fixture, id, now, org, other, owner, person } from "./helpers/w
 // The companion sits outside the root tsconfig, so the runner compiles its JSX to
 // the classic React.createElement form.
 Object.assign(globalThis, { React });
+
+// Its shared buttons bring their stylesheet along, which only the bundler reads.
+registerHooks({
+  resolve: (name, context, next) => (name.endsWith(".css") ? { url: "data:text/javascript,", shortCircuit: true } : next(name, context)),
+});
+const { DayRecordPanel } = await import("../desktop/work-os-companion/src/InsightPressDialogs");
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
 const TODAY = "2026-11-04";

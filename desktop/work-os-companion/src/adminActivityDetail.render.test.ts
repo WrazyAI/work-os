@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ActivityDetailDrawer,
   activityKindLabel,
@@ -11,6 +11,9 @@ import {
   type ActivityDetailRecord,
 } from "./admin/ActivityDetail";
 import type { AdminOverviewActivity } from "./admin/types";
+
+// The fixtures are from 2026, and a date leaves out only the current year.
+vi.setSystemTime("2026-12-23T12:00:00Z");
 
 const AT = new Date(Date.now() - 125_000).toISOString();
 
@@ -55,7 +58,7 @@ describe("administration activity detail", () => {
     expect(record.detail).toBe("Waiting on staging credentials");
     expect(record.provenance).toBe("employee");
     expect(record.reportId).toBe("r-4");
-    expect(record.facts).toContainEqual({ label: "Workday", value: "Oct 14, 2026" });
+    expect(record.facts).toContainEqual({ label: "Workday", value: "Oct 14" });
     expect(record.facts).toContainEqual({ label: "Counted as progress", value: "No, routine check-in" });
   });
 

@@ -2,10 +2,12 @@ import { ArrowUpRight, Search } from "lucide-react";
 import { relativeTime } from "../data";
 import { Picker } from "../Picker";
 import type { AdminInsights } from "../types";
-import { factsFor, hours, percent, trackedLabel, type Member } from "./model";
+import { factsFor, percent, trackedLabel, type Member } from "./model";
 import { Face } from "./parts";
 import type { OpenRecord } from "./Signal";
 import type { PeopleSort } from "./view";
+import { Button } from "../../ui/Button";
+import { formatWorkOsDuration } from "../../dateFormat";
 
 const SORTS: ReadonlyArray<{ value: PeopleSort; label: string }> = [
   { value: "name", label: "Name" },
@@ -16,7 +18,7 @@ const SORTS: ReadonlyArray<{ value: PeopleSort; label: string }> = [
 ];
 const PAGE = 30;
 
-export const sessionText = (minutes: number | undefined) => minutes === undefined ? "Not available" : minutes ? hours(minutes) : "No session";
+export const sessionText = (minutes: number | undefined) => minutes === undefined ? "Not available" : minutes ? formatWorkOsDuration(minutes) : "No session";
 export const lastActivity = (member: Member) => member.row.lastActivityAt ? relativeTime(member.row.lastActivityAt) : "None on record";
 
 export function sortMembers(team: readonly Member[], sort: PeopleSort): Member[] {
@@ -67,8 +69,8 @@ export function People({ data, team, sort, onSort, query, onQuery, limit, onLimi
         <span className="sg-seen"><small>Last activity</small>{lastActivity(member)}</span>
         <ArrowUpRight size={17} aria-hidden />
       </button></li>;
-    })}</ul> : <p className="sg-quiet" role="status">Nobody matches “{query.trim()}”. <button type="button" className="sg-link" onClick={() => onQuery("")}>Show everyone</button></p>}
-    {matches.length > limit ? <button type="button" className="sg-more" onClick={() => onLimit(limit + PAGE)}>Showing {limit} of {matches.length}. Show more</button> : null}
+    })}</ul> : <p className="sg-quiet" role="status">Nobody matches “{query.trim()}”. <Button kind="quiet" onClick={() => onQuery("")}>Show everyone</Button></p>}
+    {matches.length > limit ? <Button onClick={() => onLimit(limit + PAGE)}>Showing {limit} of {matches.length}. Show more</Button> : null}
     <p className="sg-foot">Totals cover {data.range === "7d" ? "all seven days" : "every day in the range"}. Session time covers workdays. App and site time is separate: {trackedLabel(data.totals.trackedMinutes, data.totals.evidenceActivity).toLowerCase()} for this group.</p>
   </section>;
 }

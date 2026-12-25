@@ -32,7 +32,7 @@
   gap: 3px;
   width: 96px;
   height: 30px;
-  color: var(--signal);
+  color: var(--ui-lime);
 }
 
 .loading-wave-bar {
@@ -68,14 +68,14 @@
   display: block;
   border-radius: 7px;
   background:
-    linear-gradient(90deg, var(--skeleton-base, rgba(226, 231, 222, 0.55)) 25%, var(--skeleton-beam, rgba(244, 247, 241, 0.95)) 45%, var(--skeleton-base, rgba(226, 231, 222, 0.55)) 65%);
+    linear-gradient(90deg, var(--skeleton-base, color-mix(in srgb, var(--ui-paper) 55%, transparent)) 25%, var(--skeleton-beam, color-mix(in srgb, var(--ui-paper) 95%, transparent)) 45%, var(--skeleton-base, color-mix(in srgb, var(--ui-paper) 55%, transparent)) 65%);
   background-size: 220% 100%;
   animation: loading-ui-shimmer 1.4s ease-in-out infinite;
 }
 
 :root[data-theme="dark"] .skeleton {
-  --skeleton-base: var(--inset);
-  --skeleton-beam: var(--line-strong);
+  --skeleton-base: var(--ui-inset);
+  --skeleton-beam: var(--ui-rule-strong);
 }
 
 .skeleton-line {
@@ -155,9 +155,9 @@
   gap: 22px;
   min-height: 280px;
   padding: 26px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 18px;
-  background: var(--surface-raised);
+  background: var(--ui-raised);
 }
 
 .skeleton-kpi-row {
@@ -171,9 +171,9 @@
   align-content: start;
   gap: 10px;
   padding: 18px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 14px;
-  background: var(--surface-raised);
+  background: var(--ui-raised);
   box-shadow: var(--shadow-card);
 }
 
@@ -197,7 +197,7 @@
   align-items: center;
   min-height: 56px;
   padding: 10px 8px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }
 
 .skeleton-task-row:first-child {
@@ -230,7 +230,7 @@
   display: grid;
   gap: 2px;
   margin-top: 6px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
   padding-top: 8px;
 }
 
@@ -267,7 +267,7 @@
   height: 132px;
   margin: 12px auto 0;
   border-radius: 50%;
-  background: rgba(23, 25, 20, 0.06);
+  background: color-mix(in srgb, var(--ui-ink) 6%, transparent);
 }
 
 .skeleton-lines-card .skeleton-row {
@@ -341,16 +341,6 @@
   border-radius: 7px;
 }
 
-.loading-wave-large {
-  width: 128px;
-  height: 38px;
-  margin: 26px 0 4px;
-}
-
-.loading-wave-large .loading-wave-bar {
-  width: 6px;
-}
-
 .quiet {
   display: inline-flex;
   align-items: center;
@@ -359,12 +349,12 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #898d83;
+  color: var(--ui-muted);
   cursor: pointer;
 }
 
 .quiet:hover {
-  color: #cfd3c8;
+  color: var(--ui-on-cobalt-muted);
 }
 
 /* Seamless transition: the app content fades in over the loading surface. */
@@ -401,6 +391,6 @@
   }
 
   .skeleton {
-    background: var(--skeleton-base, rgba(226, 231, 222, 0.6));
+    background: var(--skeleton-base, color-mix(in srgb, var(--ui-paper) 60%, transparent));
   }
 }

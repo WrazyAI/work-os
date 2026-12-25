@@ -12,15 +12,6 @@ function block(selector: string): string {
   expect(start, `${selector} is missing`).toBeGreaterThanOrEqual(0);
   return css.slice(start, css.indexOf("}", start));
 }
-const token = (source: string, name: string) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`).exec(source)?.[1] ?? "";
-const luminance = (hex: string) => [1, 3, 5]
-  .map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255)
-  .map((part) => part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)
-  .reduce((sum, part, index) => sum + part * [0.2126, 0.7152, 0.0722][index]!, 0);
-const contrast = (first: string, second: string) => {
-  const [a, b] = [luminance(first), luminance(second)];
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-};
 
 describe("Paper Trail Tasks", () => {
   it("scopes its stylesheet to the pages that share the task panel, and to an open panel elsewhere", () => {
@@ -40,35 +31,13 @@ describe("Paper Trail Tasks", () => {
     expect(read("TaskFinder.tsx")).toContain("PaperDatePicker");
   });
 
-  it("keeps fluid type on the text-scale hook and reduced motion covered", () => {
-    const fluid = css.split("\n").filter((line) => /font(-size)?:[^;]*(vw|vh|cqi|cqw)/.test(line));
-    expect(fluid.length).toBeGreaterThan(4);
-    for (const line of fluid) expect(line).toContain("var(--text-scale");
+  it("keeps reduced motion and its narrow layouts covered", () => {
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
-    expect(css).toContain("@container task-stage");
+    expect(css).toContain("@container page-frame");
     expect(css).toContain("@container (max-width: 440px)");
     // The prototype's layout selector is a development-only preview control.
-    expect(read("App.tsx")).not.toContain("paper-switch");
-    expect(read("TasksPreview.tsx")).toContain('aria-label="Layout"');
-  });
-
-  it("keeps printed text readable on the sheet, ticket, focus and status pills in both themes", () => {
-    const light = block("body.paper-tasks-open");
-    const dark = block(':root[data-theme="dark"] body.paper-tasks-open');
-    const ticket = block("body.paper-tasks-open .paper-ticket");
-    const focus = block("body.paper-tasks-open .paper-tasks .tasks-workspace .task-agenda-strip");
-    for (const theme of [light, dark]) {
-      expect(contrast(token(theme, "pt-ink"), token(theme, "pt-sheet"))).toBeGreaterThanOrEqual(7);
-      expect(contrast(token(theme, "pt-muted"), token(theme, "pt-sheet"))).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(token(theme, "pt-danger-text"), token(theme, "pt-sheet"))).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(token(ticket, "pt-ink"), token(theme, "pt-ticket"))).toBeGreaterThanOrEqual(7);
-      expect(contrast(token(ticket, "pt-muted"), token(theme, "pt-ticket"))).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(token(focus, "pt-ink"), token(theme, "pt-blue"))).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(token(focus, "pt-muted"), token(theme, "pt-blue"))).toBeGreaterThanOrEqual(4.5);
-    }
-    // The ticket stays lime with its own ink in dark mode instead of inheriting dark tokens.
-    expect(dark).toContain("--pt-ticket: #c3ef58");
-    expect(dark).toContain("--pt-ink: #f6f4ec");
+    expect(read("App.tsx")).not.toMatch(/<ViewSwitch\b/);
+    expect(read("TasksPreview.tsx")).toContain('<ViewSwitch label="Layout"');
   });
 
   it("keeps the task sheet header inline and the mobile sheet layer-scoped", () => {

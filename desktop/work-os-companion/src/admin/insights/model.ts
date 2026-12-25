@@ -1,6 +1,6 @@
-import { FULL_DATE, formatDay, shiftDay, weekStart } from "../docketDates";
-import { formatMinutes } from "../data";
+import { shiftDay, weekStart } from "../docketDates";
 import type { AdminInsightPersonDay, AdminInsightPersonRow, AdminInsightRange, AdminInsights } from "../types";
+import { formatWorkOsDay, formatWorkOsWeekday, formatWorkOsDuration, formatWorkOsHours } from "../../dateFormat";
 
 /** Everything Insights derives from one server payload. The aggregation stays
  * on the server; this only groups, names and reconciles what it sent. */
@@ -26,23 +26,11 @@ export function matrixBuckets(series: ReadonlyArray<{ date: string }>, range: Ad
     .map(([key, days]) => ({ key, start: days[0]!, end: days.at(-1)!, days, kind: "week" }));
 }
 
-export const fullDay = (day: string) => formatDay(day, FULL_DATE);
-
-/** "Dec 23, 2026", "Dec 17 – 23, 2026", "Dec 28, 2026 – Jan 3, 2027". */
-export function periodLabel(from: string, to: string): string {
-  if (from === to) return fullDay(from);
-  if (from.slice(0, 4) !== to.slice(0, 4)) return `${fullDay(from)} – ${fullDay(to)}`;
-  const end = from.slice(0, 7) === to.slice(0, 7) ? String(Number(to.slice(-2))) : formatDay(to);
-  return `${formatDay(from)} – ${end}, ${to.slice(0, 4)}`;
-}
-
-export const bucketTitle = (bucket: Bucket) => bucket.kind === "day" ? formatDay(bucket.start) : `Week of ${formatDay(bucket.start)}`;
-export const bucketTick = (bucket: Bucket) => bucket.kind === "day" ? formatDay(bucket.start, { weekday: "short" }) : formatDay(bucket.start);
+export const bucketTitle = (bucket: Bucket) => bucket.kind === "day" ? formatWorkOsDay(bucket.start) : `Week of ${formatWorkOsDay(bucket.start)}`;
+export const bucketTick = (bucket: Bucket) => bucket.kind === "day" ? formatWorkOsWeekday(bucket.start, "short") : formatWorkOsDay(bucket.start);
 
 export const rangeDays = (range: AdminInsightRange) => Number.parseInt(range, 10);
 export const whole = (count: number) => count.toLocaleString("en-US");
-/** "7h 46m", and "3,271h 39m" once a team adds up. */
-export const hours = (minutes: number) => formatMinutes(minutes).replace(/^\d{4,}/, (digits) => whole(Number(digits)));
 export const plural = (count: number, one: string, many = `${one}s`) => `${whole(count)} ${count === 1 ? one : many}`;
 export const percent = (part: number, whole: number) => whole > 0 ? Math.round(part / whole * 100) : null;
 
@@ -67,13 +55,13 @@ export const METRICS: readonly Metric[] = [
   { id: "reports", tab: "Reports", title: "Reports submitted", one: "report submitted", many: "reports submitted", day: "eodSubmitted" },
 ];
 export const metricOf = (id: MetricId) => METRICS.find((metric) => metric.id === id)!;
-export const formatMetric = (id: MetricId, value: number) => id === "time" ? hours(value) : whole(value);
+export const formatMetric = (id: MetricId, value: number) => id === "time" ? formatWorkOsDuration(value) : whole(value);
 /** Above a bar, a hundred hours or more rounds to the hour. The exact time is
  * in the bar's own label, under the chart, and in the table of values. */
-export const barText = (id: MetricId, value: number) => id === "time" && value >= 6_000 ? `${Math.round(value / 60).toLocaleString("en-US")}h` : formatMetric(id, value);
+export const barText = (id: MetricId, value: number) => id === "time" && value >= 6_000 ? formatWorkOsHours(value) : formatMetric(id, value);
 export const describeMetric = (id: MetricId, value: number) => {
   const metric = metricOf(id);
-  return id === "time" ? `${hours(value)} ${metric.many}` : plural(value, metric.one, metric.many);
+  return id === "time" ? `${formatWorkOsDuration(value)} ${metric.many}` : plural(value, metric.one, metric.many);
 };
 
 /* People ------------------------------------------------------------------ */
@@ -222,7 +210,7 @@ export function measureValue(facts: Facts, measure: MeasureId): number {
   if (measure === "checkins") return facts.updates;
   return facts.evidenceOutput + facts.evidenceActivity;
 }
-export const formatMeasure = (measure: MeasureId, value: number) => measure === "time" ? hours(value) : whole(value);
+export const formatMeasure = (measure: MeasureId, value: number) => measure === "time" ? formatWorkOsDuration(value) : whole(value);
 
 /** Five shades against the largest value on the page, the darkest kept for
  * values near it. Every cell prints its number, so shade is only a guide. */
@@ -242,4 +230,4 @@ const KINDS: Record<string, string> = { completion_claim: "Task reported done", 
 export const kindLabel = (kind: string) => KINDS[kind] ?? kind.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase());
 
 /** App time is absent without tracking, which is not the same as none used. */
-export const trackedLabel = (minutes: number, entries: number) => minutes > 0 ? hours(minutes) : entries > 0 ? "0m" : "Not tracked";
+export const trackedLabel = (minutes: number, entries: number) => minutes > 0 ? formatWorkOsDuration(minutes) : entries > 0 ? "0m" : "Not tracked";

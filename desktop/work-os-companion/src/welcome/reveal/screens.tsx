@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type Ref } from "react";
 import { SaveNote } from "../fields";
 import "./reveal.css";
-import { clockText, daysText, listText, minutes, type Form, type Journey } from "../setup";
+import { daysText, listText, minutes, type Form, type Journey } from "../setup";
 import type { PartId } from "../assembly2/geometry";
+import { formatWorkOsClock } from "../../dateFormat";
 import { FOOT } from "./poster";
 
 /** What someone chose under the poster. Both build the board first. */
@@ -29,7 +30,7 @@ export function Choice({ j, up, go }: { j: Journey; up: boolean; go: (goal: Goal
 }
 
 const on = (value: boolean) => (value ? "on" : "off");
-const time = (value: string) => { const at = minutes(value); return at === null ? value : clockText(at); };
+const time = (value: string) => { const at = minutes(value); return at === null ? value : formatWorkOsClock(at); };
 /** One line, and a quieter one under it, for each part. */
 export function summary(form: Form, archetype: Journey["archetype"]): Record<PartId, [label: string, value: string, detail: string]> {
   const specialties = form.specialtyIds.map((id) => [...(archetype?.specialties ?? []), ...form.offered].find((entry) => entry.id === id)?.name).filter((name): name is string => Boolean(name));

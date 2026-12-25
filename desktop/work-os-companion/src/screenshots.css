@@ -26,32 +26,32 @@
   border: 0;
   border-radius: 10px;
   background: none;
-  color: var(--ink-2, #626a61);
+  color: var(--ui-text-soft);
   font: inherit;
   text-align: left;
   box-shadow: none;
   cursor: zoom-in;
 }
-.shot-tile time { padding-left: 2px; font-size: 12px; font-weight: 520; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.shot-tile time { padding-left: 2px; font-size: var(--type-note); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .shot-tile-image {
   display: grid;
   place-items: center;
   box-sizing: border-box;
   width: 100%;
   height: var(--shot-tile-height);
-  border: 1px solid var(--line-strong, #b9baae);
+  border: 1px solid var(--ui-rule-strong);
   border-radius: 10px;
-  background: var(--inset, #f1f0e9);
-  color: var(--ink-3, #65675d);
-  font-size: 12px;
+  background: var(--ui-inset);
+  color: var(--ui-muted);
+  font-size: var(--type-note);
   object-fit: cover;
   object-position: top left;
   transition: border-color 120ms ease;
 }
 .shot-tile-image.is-gone { border-style: dashed; background: none; }
-.shot-tile:hover { color: var(--ink, #191b15); }
-.shot-tile:hover .shot-tile-image { border-color: var(--ink, #191b15); }
-.shot-reel-frame .shot-tile:focus-visible { outline: 2px solid var(--relay-focus, #334ce2); outline-offset: 1px; }
+.shot-tile:hover { color: var(--ui-text); }
+.shot-tile:hover .shot-tile-image { border-color: var(--ui-text); }
+.shot-reel-frame .shot-tile:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 1px; }
 
 /* More to see: the strip blurs away at whichever edge hides something. */
 .shot-reel-edge {
@@ -82,8 +82,8 @@
   padding: 0;
   border: 4px solid transparent;
   border-radius: 50%;
-  background: var(--relay-action, #181a15) padding-box;
-  color: var(--relay-on-action, #fffef8);
+  background: var(--ui-text) padding-box;
+  color: var(--ui-on-fill);
   box-shadow: none;
   cursor: pointer;
 }
@@ -100,7 +100,7 @@
   place-items: center;
   padding: 24px;
   background: var(--scrim);
-  color: var(--relay-ink);
+  color: var(--ui-text);
   font-family: var(--relay-face);
   overscroll-behavior: none;
   animation: shot-viewer-in 160ms ease both;
@@ -116,18 +116,18 @@ body:has(.avatar-shell) > .shot-viewer { border-radius: 23px; }
   max-height: 100%;
   margin: 0;
   overflow: hidden;
-  border: 1px solid var(--relay-line-strong);
+  border: 1px solid var(--ui-rule-strong);
   border-radius: 22px;
-  background: var(--relay-canvas);
+  background: var(--ui-sheet);
   box-shadow: var(--relay-shadow);
   animation: shot-viewer-rise 200ms var(--relay-ease) both;
 }
 .shot-viewer-head { display: flex; flex: none; align-items: center; gap: 4px; min-height: 64px; padding: 8px 10px 8px 18px; }
 .shot-viewer-title { display: grid; flex: 1; min-width: 0; gap: 1px; }
-.shot-viewer-title time { font-size: 18px; font-weight: 640; line-height: 1.2; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
-.shot-viewer-app { overflow: hidden; color: var(--relay-muted); font-size: 13px; line-height: 1.35; letter-spacing: -0.01em; text-overflow: ellipsis; white-space: nowrap; }
+.shot-viewer-title time { font-size: var(--type-lead); font-weight: var(--weight-semibold); line-height: 1.2; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.shot-viewer-app { overflow: hidden; color: var(--ui-muted); font-size: var(--type-small); line-height: 1.35; letter-spacing: -0.01em; text-overflow: ellipsis; white-space: nowrap; }
 .shot-viewer-steps { display: flex; flex: none; align-items: center; }
-.shot-viewer-count { margin-right: 6px; color: var(--relay-muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.shot-viewer-count { margin-right: 6px; color: var(--ui-muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .shot-viewer .shot-viewer-head button {
   display: grid;
   flex: none;
@@ -138,14 +138,14 @@ body:has(.avatar-shell) > .shot-viewer { border-radius: 23px; }
   border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--relay-ink);
+  color: var(--ui-text);
   box-shadow: none;
   cursor: pointer;
   transition: background-color 100ms ease;
 }
-.shot-viewer .shot-viewer-head button:hover { background: var(--relay-soft); }
+.shot-viewer .shot-viewer-head button:hover { background: var(--ui-soft); }
 .shot-viewer .shot-viewer-head button[aria-disabled="true"] { background: none; opacity: 0.35; cursor: default; }
-.shot-viewer .shot-viewer-head button:focus-visible { outline: 2px solid var(--relay-focus); outline-offset: -2px; }
+.shot-viewer .shot-viewer-head button:focus-visible { outline: 2px solid var(--ui-text); outline-offset: -2px; }
 .shot-viewer-stage {
   position: relative;
   flex: 0 1 auto;
@@ -153,18 +153,18 @@ body:has(.avatar-shell) > .shot-viewer { border-radius: 23px; }
   overflow: hidden;
   aspect-ratio: var(--shot-ratio, 1.78);
   /* A rule above and below that takes no room, so the picture meets the edges. */
-  box-shadow: 0 -1px var(--relay-line), 0 1px var(--relay-line);
-  background: var(--relay-soft);
+  box-shadow: 0 -1px var(--ui-rule), 0 1px var(--ui-rule);
+  background: var(--ui-soft);
 }
 .shot-viewer-stage > :is(img, span) { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; border: 0; border-radius: 0; background: none; }
 .shot-viewer-stage > img { object-fit: contain; }
 .shot-viewer-placeholder { filter: blur(3px); }
 .shot-viewer-placeholder:has(+ img) { visibility: hidden; }
-.shot-viewer-stage > .shot-viewer-image:is(span):not(:empty) { display: grid; place-items: center; padding: 20px; background: var(--relay-soft); color: var(--relay-ink-2); font-size: 14px; text-align: center; }
-.shot-viewer-gone { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; color: var(--relay-ink-2); font-size: 14px; text-align: center; text-wrap: balance; }
+.shot-viewer-stage > .shot-viewer-image:is(span):not(:empty) { display: grid; place-items: center; padding: 20px; background: var(--ui-soft); color: var(--ui-text-soft); font-size: var(--type-body); text-align: center; }
+.shot-viewer-gone { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; color: var(--ui-text-soft); font-size: var(--type-body); text-align: center; text-wrap: balance; }
 /* A long description scrolls before it takes room from the picture. */
-.shot-viewer-notes { flex: none; min-height: 52px; max-height: max(84px, 28dvh); box-sizing: border-box; padding: 15px 18px 18px; overflow-y: auto; color: var(--relay-ink); font-size: 14px; line-height: 1.5; letter-spacing: -0.012em; overflow-wrap: anywhere; text-wrap: pretty; }
-.shot-viewer-notes:focus-visible { outline: 2px solid var(--relay-focus); outline-offset: -3px; }
+.shot-viewer-notes { flex: none; min-height: 52px; max-height: max(84px, 28dvh); box-sizing: border-box; padding: 15px 18px 18px; overflow-y: auto; color: var(--ui-text); font-size: var(--type-body); line-height: 1.5; letter-spacing: -0.012em; overflow-wrap: anywhere; text-wrap: pretty; }
+.shot-viewer-notes:focus-visible { outline: 2px solid var(--ui-text); outline-offset: -3px; }
 
 @keyframes shot-viewer-in { from { opacity: 0; } }
 @keyframes shot-viewer-rise { from { transform: translateY(8px); } }

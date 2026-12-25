@@ -36,7 +36,7 @@ describe("desktop Admin Tasks pagination", () => {
   it("renders 100 initial tasks, workload counts and an explicit continuation", () => {
     const markup = renderTasks(100);
     expect(markup.match(/data-pan-row="true"/g)).toHaveLength(100);
-    expect(markup).toContain(">Show more</button>");
+    expect(markup).toContain("><span>Show more</span></button>");
     // The summary states the whole record, and the ledger says how much of it is shown.
     expect(markup).toContain("<strong>245</strong>");
     expect(markup).toContain("<b>12 overdue</b>");
@@ -49,13 +49,13 @@ describe("desktop Admin Tasks pagination", () => {
     expect(markup.match(/data-pan-row="true"/g)).toHaveLength(245);
     expect(markup).toContain('aria-label="Open task Pagination task 1"');
     expect(markup).toContain('aria-label="Open task Pagination task 245"');
-    expect(markup).not.toContain(">Show more</button>");
+    expect(markup).not.toContain("><span>Show more</span></button>");
   });
 
   it("renders a genuine empty record without a continuation", () => {
     const markup = renderPages({ open: 0, overdue: 0, completedWeek: 0 }, 0);
     expect(markup).toContain("The docket is clear.");
     expect(markup).not.toContain("No tasks match these filters.");
-    expect(markup).not.toContain(">Show more</button>");
+    expect(markup).not.toContain("><span>Show more</span></button>");
   });
 });

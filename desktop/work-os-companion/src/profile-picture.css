@@ -16,8 +16,8 @@
 .profile-photo-stack .profile-picture-pick.profile-picture-pick legend {
   padding: 0;
   margin-bottom: 8px;
-  color: var(--fs-ink, var(--ink));
-  font: 640 13px/1.4 var(--fs-face, Inter, sans-serif);
+  color: var(--ui-text);
+  font: var(--weight-semibold) var(--type-small)/1.4 var(--fs-face, Inter, sans-serif);
 }
 .profile-picture-pick p { grid-column: 1 / -1; }
 .profile-photo-stack .profile-picture-pick label {
@@ -28,17 +28,17 @@
   min-width: 0;
   min-height: 64px;
   padding: 10px 14px 10px 10px;
-  border: 1px solid var(--fs-line-strong, var(--line));
+  border: 1px solid var(--ui-rule-strong);
   border-radius: 14px;
-  color: var(--fs-ink, var(--ink));
+  color: var(--ui-text);
   cursor: pointer;
 }
-.profile-picture-pick label:hover { background: var(--fs-inset, var(--inset)); }
+.profile-picture-pick label:hover { background: var(--ui-inset); }
 .profile-picture-pick label:has(input:checked) {
-  border-color: var(--fs-ink, var(--ink));
-  box-shadow: inset 0 0 0 1px var(--fs-ink, var(--ink));
+  border-color: var(--ui-text);
+  box-shadow: inset 0 0 0 1px var(--ui-text);
 }
-.profile-picture-pick label:has(input:focus-visible) { outline: 3px solid var(--fs-focus, var(--ink)); outline-offset: 2px; }
+.profile-picture-pick label:has(input:focus-visible) { outline: 3px solid var(--ui-text); outline-offset: 2px; }
 .profile-picture-pick:disabled label { opacity: .6; cursor: default; }
 .profile-picture-pick input {
   order: 3;
@@ -46,7 +46,7 @@
   width: 18px;
   height: 18px;
   margin: 0 0 0 auto;
-  accent-color: var(--fs-ink, var(--ink));
+  accent-color: var(--ui-text);
 }
 .profile-picture-face {
   display: grid;
@@ -56,10 +56,10 @@
   height: 44px;
   overflow: hidden;
   border-radius: 50%;
-  background: #ffc298;
-  color: #181913;
-  font: 640 14px/1 var(--fs-face, Inter, sans-serif);
+  background: var(--ui-peach);
+  color: var(--ui-ink);
+  font: var(--weight-semibold) var(--type-body)/1 var(--fs-face, Inter, sans-serif);
 }
 .profile-picture-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.profile-picture-pick b { display: block; font: 640 14px/1.35 var(--fs-face, Inter, sans-serif); }
-.profile-picture-pick small { display: block; color: var(--fs-low, var(--muted)); font: 480 12px/1.4 var(--fs-face, Inter, sans-serif); }
+.profile-picture-pick b { display: block; font: var(--weight-semibold) var(--type-body)/1.35 var(--fs-face, Inter, sans-serif); }
+.profile-picture-pick small { display: block; color: var(--ui-muted); font: var(--weight-medium) var(--type-note)/1.4 var(--fs-face, Inter, sans-serif); }

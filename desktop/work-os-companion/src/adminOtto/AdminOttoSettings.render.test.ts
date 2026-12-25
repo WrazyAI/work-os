@@ -253,7 +253,7 @@ describe("admin Otto recap follows", () => {
     const conflicted = renderGroup(controller);
     expect(conflicted).toContain("Reload newer choices");
     expect(conflicted).toContain("Follow settings changed on another device");
-    expect(conflicted).toMatch(/class="settings-follow-save"[^>]*disabled/);
+    expect(conflicted).toMatch(/disabled=""[^>]*data-kind="primary"/);
 
     await controller.reload();
     expect(controller.snapshot().conflict).toBe(false);
@@ -280,7 +280,7 @@ describe("admin Otto recap follows", () => {
     const failed = renderGroup(controller);
     expect(failed).toContain("Reload newer choices");
     expect(failed).toContain("could not be loaded");
-    expect(failed).toMatch(/class="settings-follow-save"[^>]*disabled/);
+    expect(failed).toMatch(/disabled=""[^>]*data-kind="primary"/);
 
     fixture.setPreferencesFailure(false);
     await controller.reload();
@@ -457,7 +457,7 @@ describe("admin Otto recap follows", () => {
     expect(controller.snapshot().draft).toMatchObject({ mode: "selected", selectedPersonIds: [] });
     const markup = renderGroup(controller);
     expect(markup).toContain("No recap alerts");
-    expect(markup).toMatch(/class="settings-follow-save"(?![^>]*disabled)/);
+    expect(markup).toMatch(/<button type="button" class="ui-button" data-kind="primary"/);
     await controller.save();
     expect(fixture.state()).toMatchObject({ mode: "selected", personIds: [] });
   });

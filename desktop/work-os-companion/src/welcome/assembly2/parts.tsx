@@ -3,9 +3,10 @@ import { Bell, BellOff, Check, Gauge, LayoutDashboard, ListChecks, MessageSquare
 import mark from "../../assets/work-os-mark.png";
 import { LauncherFace } from "../../chat/ConversationLauncher";
 import { guilloche, range } from "../art";
-import { DAY_NAMES, clock, clockText, daysText, hoursText, initials, minutes, shiftLength, type Journey } from "../setup";
+import { DAY_NAMES, clock, daysText, initials, minutes, shiftLength, type Journey } from "../setup";
 import { hole, PART_IDS, RAIL, type Layout, type PartId, type Rect } from "./geometry";
 import { ToolIcon } from "./tools";
+import { formatWorkOsClock, formatWorkOsDuration } from "../../dateFormat";
 
 /** The kit: real pieces of My Day, drawn from the answers as they change. */
 const SAMPLE: Record<string, string> = {
@@ -61,9 +62,9 @@ function Shift({ j, live, hours }: { j: Journey; live: boolean; hours: HoursDrag
   const on = (slot: number) => { const at = slot * 30 + 15; return set && (end > start ? at >= start && at < end : at >= start || at < end); };
   const grip = (kind: "start" | "end", at: number) => <i key={kind} className="a2-grip" data-kind={kind} style={{ left: `${(at / 1440) * 100}%` }} onPointerDown={(event) => dragHours(event, kind, j, hours)} />;
   return <div className="a2-shift" data-flex={flexible || undefined}><header><svg viewBox="-15 -15 30 30" aria-hidden="true"><path d={SEAL} /></svg><b>Your shift</b>{form.voice && <Mic size={15} />}{form.notifications ? <Bell size={15} /> : <BellOff size={15} />}</header>
-    <strong>{flexible ? "Flexible" : length ? hoursText(length) : "No hours yet"}</strong>
+    <strong>{flexible ? "Flexible" : length ? formatWorkOsDuration(length) : "No hours yet"}</strong>
     <div className="a2-bar" data-live={(live && set) || undefined}>{range(48).map((slot) => <i key={slot} data-on={on(slot) || undefined} onPointerDown={live && on(slot) ? (event) => dragHours(event, "both", j, hours) : undefined} />)}{live && set && <>{grip("start", start)}{grip("end", end)}</>}</div>
-    <p>{flexible ? "No start, end or target" : set ? <><span>{clockText(start)}</span><span>{clockText(end)}</span></> : "Add a start and an end"}</p>
+    <p>{flexible ? "No start, end or target" : set ? <><span>{formatWorkOsClock(start)}</span><span>{formatWorkOsClock(end)}</span></> : "Add a start and an end"}</p>
     <ul>{[1, 2, 3, 4, 5, 6, 0].map((day) => <li key={day} data-on={form.days.includes(day) || undefined} onPointerDown={live ? (event) => { event.stopPropagation(); j.toggle("days", day); } : undefined}>{DAY_NAMES[day]![0]}</li>)}</ul>
     <small>{form.days.length ? daysText(form.days).replace(/^e/, "E") : "No days yet"}</small></div>;
 }

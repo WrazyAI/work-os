@@ -6,7 +6,7 @@ import { EvidenceRecordDialog } from "../../EvidenceRecordDialog";
 import { EvidenceSourceIcon } from "../../EvidencePrints";
 import { EvidenceByline, EvidenceSlip } from "../../EvidenceSlip";
 import { PaperDatePicker } from "../../PaperDatePicker";
-import { formatWorkOsLetterDate, shiftWorkOsDate } from "../../dateFormat";
+import { shiftWorkOsDate, formatWorkOsDay } from "../../dateFormat";
 import {
   arrangeEvidence,
   buildEvidenceRecords,
@@ -20,6 +20,8 @@ import {
   type EvidenceRecord,
   type EvidenceRow,
 } from "../../evidenceJournal";
+import { Button, IconButton } from "../../ui/Button";
+import { Filters } from "../../ui/Choice";
 import "../../styles/evidence-postmark.css";
 
 export type EvidenceStatus = "loading" | "error" | "ready";
@@ -115,7 +117,7 @@ function Notice({ title, body, action, onAction, alert = false }: { title: strin
     </svg>
     <h2>{title}</h2>
     {body && <p>{body}</p>}
-    {action && <button type="button" className="evidence-solid" onClick={onAction}>{action}</button>}
+    {action && <Button kind="primary" onClick={onAction}>{action}</Button>}
   </section>;
 }
 
@@ -231,15 +233,15 @@ export function EvidenceView({ date, today, timezone, rows, status, stale = fals
   const orderLabel = order === "newest" ? "Newest first" : "Oldest first";
 
   // An empty day that couldn't refresh is not a confirmed empty day.
-  const staleNotice = stale ? <p className="evidence-stale" role="status">{records.length ? "Couldn’t refresh. These records may be out of date." : "Couldn’t refresh. Newer evidence may be missing."}<button type="button" className="evidence-quiet" onClick={onRetry}>Try again</button></p> : null;
+  const staleNotice = stale ? <p className="evidence-stale" role="status">{records.length ? "Couldn’t refresh. These records may be out of date." : "Couldn’t refresh. Newer evidence may be missing."}<Button onClick={onRetry}>Try again</Button></p> : null;
 
   return <main ref={pageRef} className="page evidence-page" data-slip={hasSlip || undefined}>
     <div className="evidence-controls">
       <nav className="evidence-days" aria-label="Evidence date">
-        <button type="button" className="evidence-round" aria-label="Previous day" title="Previous day" disabled={!previousDay} onClick={() => changeDay(previousDay)}><ChevronLeft size={18} aria-hidden="true" /></button>
-        <PaperDatePicker value={date} max={today} today={today} label={`Evidence date: ${formatWorkOsLetterDate(date)}`} onChange={changeDay} triggerClassName="evidence-day-trigger" triggerContent={<span>{formatWorkOsLetterDate(date)}</span>} />
-        <button type="button" className="evidence-round" aria-label="Next day" title="Next day" disabled={date >= today} onClick={() => changeDay(shiftWorkOsDate(date, 1))}><ChevronRight size={18} aria-hidden="true" /></button>
-        {!isToday && <button type="button" className="evidence-quiet" onClick={() => changeDay(today)}>Today</button>}
+        <IconButton icon={ChevronLeft} label="Previous day" disabled={!previousDay} onClick={() => changeDay(previousDay)} />
+        <PaperDatePicker value={date} max={today} today={today} label={`Evidence date: ${formatWorkOsDay(date, { weekday: "long" })}`} onChange={changeDay} triggerClassName="evidence-day-trigger" triggerContent={<span>{formatWorkOsDay(date, { weekday: "long" })}</span>} />
+        <IconButton icon={ChevronRight} label="Next day" disabled={date >= today} onClick={() => changeDay(shiftWorkOsDate(date, 1))} />
+        {!isToday && <Button onClick={() => changeDay(today)}>Today</Button>}
       </nav>
       <div className="evidence-find">
         <label className="evidence-finder">
@@ -249,9 +251,7 @@ export function EvidenceView({ date, today, timezone, rows, status, stale = fals
             onKeyDown={(event) => { if (event.key === "Escape" && query) { event.preventDefault(); event.stopPropagation(); setQuery(""); } }} />
           {query && <button type="button" aria-label="Clear search" onClick={() => { setQuery(""); searchRef.current?.focus(); }}><X size={15} aria-hidden="true" /></button>}
         </label>
-        <button type="button" className="evidence-round evidence-order" aria-label={`Sort: ${orderLabel.toLowerCase()}`} title={orderLabel} onClick={() => setOrder((current) => (current === "newest" ? "oldest" : "newest"))}>
-          {order === "newest" ? <ArrowDownWideNarrow size={18} aria-hidden="true" /> : <ArrowUpNarrowWide size={18} aria-hidden="true" />}
-        </button>
+        <IconButton icon={order === "newest" ? ArrowDownWideNarrow : ArrowUpNarrowWide} label={`Sort: ${orderLabel.toLowerCase()}`} title={orderLabel} onClick={() => setOrder((current) => (current === "newest" ? "oldest" : "newest"))} />
       </div>
     </div>
 
@@ -266,9 +266,7 @@ export function EvidenceView({ date, today, timezone, rows, status, stale = fals
     />}
     {ready && records.length > 0 && <div className="evidence-body">
       <div className="evidence-journal">
-        <div className="evidence-filters" role="group" aria-label="Show">
-          {EVIDENCE_FILTERS.map(({ id, label }) => <button key={id} type="button" className="evidence-tab" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}<span>{counts[id]}</span></button>)}
-        </div>
+        <Filters label="Show" items={EVIDENCE_FILTERS.map(({ id, label }) => ({ id, label, count: counts[id] }))} value={filter} onChange={setFilter} />
         {staleNotice}
         <p className="sr-only" role="status">{filtered ? `${list.length} of ${records.length} records shown` : ""}</p>
         {selected ? <ul ref={listRef} className="evidence-rows" aria-label="Evidence records. Use the up and down arrow keys to move between records." onKeyDown={onListKeyDown}>

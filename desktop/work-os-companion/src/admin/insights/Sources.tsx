@@ -2,9 +2,12 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { AdminRowsSkeleton, Notice } from "../ui";
 import type { AdminInsights } from "../types";
-import { factsFor, formatMetric, fullDay, periodLabel, type Member } from "./model";
+import { factsFor, formatMetric, type Member } from "./model";
 import { Engraved } from "./Signal";
 import { SOURCES, clock, ownerTarget, useSourceRecords, type OpenSection, type SourceKind, type SourceScope } from "./records";
+import { Button, IconButton } from "../../ui/Button";
+import { Filters } from "../../ui/Choice";
+import { formatWorkOsDay, formatWorkOsRange } from "../../dateFormat";
 
 const PAGE = 15;
 
@@ -67,19 +70,17 @@ export function Sources({ data, member, scope, onScope, onBack, onSettled, onOpe
   const owner = ownerTarget(scope);
   const number = counted(data, member, scope);
   return <div className="sg-sources">
-    <button type="button" className="sg-back" onClick={onBack}><ArrowLeft size={16} aria-hidden />Back to Insights</button>
-    <header>
+    <Button kind="quiet" icon={ArrowLeft} onClick={onBack}>Back to Insights</Button>
+    <header data-sheet="tint">
       <Engraved member={member} />
-      <div><h2 ref={title} tabIndex={-1}>{member.name}</h2><p>{periodLabel(scope.from, scope.to)}</p></div>
-      <button type="button" className="sg-cta" data-return="source:owner" onClick={() => onOpenSection(owner.section, owner.focus)}>Open in {source.owner} <ArrowUpRight size={16} aria-hidden /></button>
+      <div><h2 ref={title} tabIndex={-1}>{member.name}</h2><p>{formatWorkOsRange(scope.from, scope.to)}</p></div>
+      <Button kind="primary" trailingIcon={ArrowUpRight} data-return="source:owner" onClick={() => onOpenSection(owner.section, owner.focus)}>Open in {source.owner}</Button>
     </header>
-    <div className="sg-tabs" role="group" aria-label="Record type">
-      {SOURCES.map(({ kind, label }) => <button key={kind} type="button" aria-pressed={kind === scope.kind} onClick={() => onScope({ ...scope, kind, row: 0 })}>{label}</button>)}
-    </div>
+    <Filters label="Record type" items={SOURCES.map(({ kind, label }) => ({ id: kind, label }))} value={scope.kind} onChange={(kind) => onScope({ ...scope, kind, row: 0 })} />
     <section className="sg-panel" aria-labelledby="sg-source-title">
       <h2 id="sg-source-title">{source.label}{number === null ? null : <small>{number} in Insights</small>}</h2>
       <p className="sg-quiet">{NOTES[scope.kind]}</p>
-      <Rows key={`${scope.kind}:${scope.from}:${scope.to}`} scope={scope} member={member} onRow={(row) => onScope({ ...scope, row })} onSettled={onSettled} owner={<button type="button" className="sg-link" onClick={() => onOpenSection(owner.section, owner.focus)}>Open {source.owner}</button>} onOpenSection={onOpenSection} />
+      <Rows key={`${scope.kind}:${scope.from}:${scope.to}`} scope={scope} member={member} onRow={(row) => onScope({ ...scope, row })} onSettled={onSettled} owner={<Button kind="quiet" onClick={() => onOpenSection(owner.section, owner.focus)}>Open {source.owner}</Button>} onOpenSection={onOpenSection} />
     </section>
   </div>;
 }
@@ -105,25 +106,25 @@ function Rows({ scope, member, owner, onRow, onSettled, onOpenSection }: { scope
   useEffect(() => { if (settled) settle.current(); }, [settled]);
   if (status === "loading") return <AdminRowsSkeleton label="Loading records" rows={5} />;
   if (status === "denied") return <p className="sg-quiet" role="status">Your role can’t list these records here. {owner}</p>;
-  if (status === "error") return <Notice tone="err" action={<button type="button" className="sg-link" onClick={result.retry}>Try again</button>}>These records couldn’t load.</Notice>;
+  if (status === "error") return <Notice tone="err" action={<Button kind="quiet" onClick={result.retry}>Try again</Button>}>These records couldn’t load.</Notice>;
   const next = () => {
     if (last && more) result.loadMore();
     onRow(end);
   };
   return <>
-    {result.refreshFailed ? <Notice tone="warn" action={<button type="button" className="sg-link" onClick={result.retry}>Try again</button>}>{scope.kind === "time" ? "Clock times couldn’t load. Daily totals are shown." : "These records couldn’t refresh and may be out of date."}</Notice> : null}
+    {result.refreshFailed ? <Notice tone="warn" action={<Button kind="quiet" onClick={result.retry}>Try again</Button>}>{scope.kind === "time" ? "Clock times couldn’t load. Daily totals are shown." : "These records couldn’t refresh and may be out of date."}</Notice> : null}
     {result.capped ? <Notice tone="warn">There are more records on one day than can be listed here.</Notice> : null}
     {rows.length ? <ul className="sg-rows">{rows.slice(start, end).map((row) => <li key={row.id}>
-      <time dateTime={row.day}>{fullDay(row.day)}{row.at ? <small>{clock(row.at)}</small> : null}</time>
+      <time dateTime={row.day}>{formatWorkOsDay(row.day)}{row.at ? <small>{clock(row.at)}</small> : null}</time>
       <span><b>{row.title}</b>{row.detail ? <small>{row.detail}</small> : null}</span>
       {row.value ? <strong>{row.value}</strong> : null}
-      {row.target ? <button type="button" data-return={`source:${row.id}`} aria-label={`Open ${row.title}`} onClick={() => onOpenSection(row.target!.section, row.target!.focus)}><ArrowUpRight size={17} aria-hidden /></button> : null}
-    </li>)}</ul> : more ? <p className="sg-quiet">Nothing in the latest dates. <button type="button" className="sg-link" disabled={loadingMore} onClick={result.loadMore}>{loadingMore ? "Loading…" : "Look further back"}</button></p>
+      {row.target ? <IconButton icon={ArrowUpRight} label={`Open ${row.title}`} data-return={`source:${row.id}`} onClick={() => onOpenSection(row.target!.section, row.target!.focus)} /> : null}
+    </li>)}</ul> : more ? <p className="sg-quiet">Nothing in the latest dates. <Button kind="quiet" disabled={loadingMore} onClick={result.loadMore}>{loadingMore ? "Loading…" : "Look further back"}</Button></p>
       : <p className="sg-quiet" role="status">{EMPTY[scope.kind]}</p>}
     {rows.length > PAGE || (more && rows.length > 0) ? <div className="sg-paging">
-      <button type="button" aria-label="Newer records" disabled={start === 0} onClick={() => onRow(Math.max(0, start - PAGE))}><ChevronLeft size={16} aria-hidden /></button>
+      <IconButton icon={ChevronLeft} label="Newer records" disabled={start === 0} onClick={() => onRow(Math.max(0, start - PAGE))} />
       <span aria-live="polite">{loadingMore ? "Loading…" : `${start + 1}–${end} of ${rows.length}${more ? "+" : ""}`}</span>
-      <button type="button" aria-label="Older records" disabled={loadingMore || (last && !more)} onClick={next}><ChevronRight size={16} aria-hidden /></button>
+      <IconButton icon={ChevronRight} label="Older records" disabled={loadingMore || (last && !more)} onClick={next} />
     </div> : null}
   </>;
 }

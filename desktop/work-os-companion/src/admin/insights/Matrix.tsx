@@ -1,21 +1,23 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { formatDay } from "../docketDates";
 import type { AdminInsights } from "../types";
 import {
-  MEASURES, factsFor, formatMeasure, matrixBuckets, measureValue, percent, periodLabel, plural, shade,
-  type Bucket, type Facts, type MeasureId, type Member, hours,
+  MEASURES, factsFor, formatMeasure, matrixBuckets, measureValue, percent, plural, shade, type Bucket, type Facts, type MeasureId,
+  type Member,
 } from "./model";
 import { Face, stepIndex, useWidth } from "./parts";
 import type { OpenRecord } from "./Signal";
 import type { GridPlace } from "./view";
+import { Button, IconButton } from "../../ui/Button";
+import { ViewSwitch } from "../../ui/Choice";
+import { formatWorkOsDay, formatWorkOsWeekday, formatWorkOsRange, formatWorkOsDuration } from "../../dateFormat";
 
 /** Rows drawn before a long team asks to see everyone. */
 const FIRST_ROWS = 25;
 
 export const factLines = (facts: Facts): Array<[string, string]> => [
-  ["Session time", facts.observedMinutes ? hours(facts.observedMinutes) : "No session"],
+  ["Session time", facts.observedMinutes ? formatWorkOsDuration(facts.observedMinutes) : "No session"],
   ["Tasks completed", String(facts.outcomesCompleted)],
   ["Check-ins", String(facts.updates)],
   ["Reports submitted", String(facts.eodSubmitted)],
@@ -92,7 +94,7 @@ const Row = memo(function Row({ member, row, cells, buckets, start, end, measure
       const column = start + index;
       const facts = cells[column] ?? null;
       const value = facts ? measureValue(facts, measure) : null;
-      const period = periodLabel(bucket.start, bucket.end);
+      const period = formatWorkOsRange(bucket.start, bucket.end);
       const key = `matrix:${member.id}:${bucket.key}`;
       const show = (node: HTMLElement) => showTip({ name: member.name, period, facts, at: node.getBoundingClientRect() });
       return <button
@@ -178,26 +180,24 @@ export function Matrix({ data, team, measure, onMeasure, place, openRecord }: {
   return <section className="sg-panel sg-matrix" aria-labelledby="sg-matrix-title">
     <header>
       <h2 id="sg-matrix-title">{team.length === 1 ? "Activity" : "Team activity"}</h2>
-      <div className="sg-tabs" role="group" aria-label="Team activity measure">
-        {MEASURES.map(({ id, label }) => <button key={id} type="button" aria-pressed={id === measure} onClick={() => onMeasure(id)}>{label}</button>)}
-      </div>
+      <ViewSwitch label="Team activity measure" items={MEASURES.map(({ id, label }) => ({ id, label }))} value={measure} onChange={onMeasure} />
     </header>
     {buckets.length ? <>
       <div className="sg-grid" ref={root} data-narrow={narrow || undefined} style={{ "--columns": count } as CSSProperties}>
         {maxBack > 0 ? <div className="sg-paging">
-          <button type="button" aria-label="Earlier dates" disabled={start === 0} onClick={() => setBack(Math.min(maxBack, offset + count))}><ChevronLeft size={16} aria-hidden /></button>
-          <span aria-live="polite">{periodLabel(buckets[start]!.start, buckets[end - 1]!.end)}</span>
-          <button type="button" aria-label="Later dates" disabled={offset === 0} onClick={() => setBack(Math.max(0, offset - count))}><ChevronRight size={16} aria-hidden /></button>
+          <IconButton icon={ChevronLeft} label="Earlier dates" disabled={start === 0} onClick={() => setBack(Math.min(maxBack, offset + count))} />
+          <span aria-live="polite">{formatWorkOsRange(buckets[start]!.start, buckets[end - 1]!.end)}</span>
+          <IconButton icon={ChevronRight} label="Later dates" disabled={offset === 0} onClick={() => setBack(Math.max(0, offset - count))} />
         </div> : null}
         <div className="sg-columns" aria-hidden="true">
           <span>Person</span>
-          {buckets.slice(start, end).map((bucket) => <span key={bucket.key}><small>{bucket.kind === "day" ? formatDay(bucket.start, { weekday: "short" }) : "Week of"}</small><b>{formatDay(bucket.start)}</b></span>)}
+          {buckets.slice(start, end).map((bucket) => <span key={bucket.key}><small>{bucket.kind === "day" ? formatWorkOsWeekday(bucket.start, "short") : "Week of"}</small><b>{formatWorkOsDay(bucket.start)}</b></span>)}
           <span>Total</span>
         </div>
         <ul>{rows.map(({ member, cells }, index) => <Row key={member.id} member={member} row={index} cells={cells} buckets={buckets} start={start} end={end}
           measure={measure} max={max} cursor={index === line ? column : null} onCursor={onCursor} onMove={onMove} showTip={showTip} openRecord={openRecord} />)}</ul>
       </div>
-      {rows.length < table.length ? <button type="button" className="sg-more" onClick={() => setEveryone(true)}>Show all {table.length} people</button> : null}
+      {rows.length < table.length ? <Button onClick={() => setEveryone(true)}>Show all {table.length} people</Button> : null}
       <footer>
         <span className="sg-key" aria-hidden="true">– None<span>{[1, 2, 3, 4, 5].map((level) => <i key={level} data-level={level} />)}</span>{formatMeasure(measure, max)}</span>
         <span>{note.note} Workdays only.</span>

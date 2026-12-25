@@ -28,7 +28,6 @@ describe("companion mirrored styles", () => {
     "companion-workspace.css": [
       "from styles/workspace-shell.css",
       "from styles/workspace-shell.css",
-      "tokens from styles/dashboard.css",
       "from styles/dashboard.css",
       "from styles/dashboard.css",
       "from styles/workspace-shell.css",

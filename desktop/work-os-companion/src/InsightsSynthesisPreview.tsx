@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { InsightSynthesisCard, type InsightSynthesisState } from "./InsightSynthesis";
+import { PageFrame, PageHeader } from "./ui/PageFrame";
 
 const PROSE = [
   "**What went well**", "",
@@ -22,7 +23,7 @@ const STATES: Array<{ key: string; label: string; state: InsightSynthesisState }
 export default function InsightsSynthesisPreview() {
   const [active, setActive] = useState("prose");
   const state = STATES.find((entry) => entry.key === active)?.state ?? STATES[0]!.state;
-  return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 16</p><h1>Insights synthesis</h1></div></header>
+  return <div className="workspace preview-workspace"><PageFrame><PageHeader title="Insights synthesis" note="September 16" />
     <main className="page insights-page">
       <InsightSynthesisCard state={state} onSynthesize={() => setActive("loading")} />
       <div className="insight-brief panel" style={{ padding: 16 }}>
@@ -34,14 +35,14 @@ export default function InsightsSynthesisPreview() {
             aria-pressed={active === entry.key}
             onClick={() => setActive(entry.key)}
             style={{
-              minHeight: 34, border: "1px solid var(--line)", borderRadius: 9, padding: "6px 12px",
-              background: active === entry.key ? "var(--ink)" : "transparent",
-              color: active === entry.key ? "var(--paper)" : "var(--ink)",
+              minHeight: 34, border: "1px solid var(--ui-rule)", borderRadius: 9, padding: "6px 12px",
+              background: active === entry.key ? "var(--ui-text)" : "transparent",
+              color: active === entry.key ? "var(--ui-sheet)" : "var(--ui-text)",
               fontWeight: active === entry.key ? 600 : 500,
             }}
           >{entry.label}</button>)}
         </div>
       </div>
     </main>
-  </section></div>;
+  </PageFrame></div>;
 }

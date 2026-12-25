@@ -53,6 +53,6 @@ describe("compact controls on My Day and in the task drawer", () => {
     expect(ruleFor("styles/dashboard.css", ".dashboard-task-row-copy::after")).toContain("inset: -10px 0");
     expect(ruleFor("styles/paper-tasks.css", "body.paper-tasks-open .task-detail-subtask-check::after")).toContain("inset: -11px");
     expect(ruleFor("styles/paper-tasks.css", "body.paper-tasks-open .task-detail-subtask-title::after")).toContain("inset: -9px -4px");
-    expect(ruleFor("styles/dashboard.css", ".dashboard-inline-link")).toContain("min-height: 36px");
+    expect(ruleFor("ui/look.css", ".ui-button")).toContain("min-height: 40px");
   });
 });

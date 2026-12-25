@@ -3,6 +3,7 @@ import { ChevronRight, Search, X } from "lucide-react";
 import { useModalScrollLock } from "./modalScrollLock";
 import { filterSettingsPages, settingsScope, type SettingsScope } from "./settingsNavigation";
 import type { SettingsNavPage } from "./settingsSections";
+import { Button, IconButton } from "./ui/Button";
 
 const SCOPE_LABEL: Record<SettingsScope, string> = { personal: "Personal", workspace: "Workspace" };
 
@@ -99,13 +100,13 @@ export function SettingsFinder<T extends string>({ pages, active, onSelect, onCl
           spellCheck={false}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <button type="button" aria-label="Close search" onClick={() => dialogRef.current?.close()}><X aria-hidden="true" /></button>
+        <IconButton icon={X} label="Close search" onClick={() => dialogRef.current?.close()} />
       </div>
       <nav id={resultsId} className="settings-finder-results" aria-label="Search results" ref={resultsRef}>
         {results.length === 0 ? <div className="settings-finder-empty">
           <strong>No settings match “{query.trim()}”</strong>
           <p>Try a different word, or browse every page.</p>
-          <button type="button" className="quiet-action" onClick={() => { setQuery(""); inputRef.current?.focus(); }}>Clear search</button>
+          <Button onClick={() => { setQuery(""); inputRef.current?.focus(); }}>Clear search</Button>
         </div>
           : searching || !crossScope ? results.map(row)
             : scopes.map((scope) => <section key={scope} aria-label={`${SCOPE_LABEL[scope]} settings`}>

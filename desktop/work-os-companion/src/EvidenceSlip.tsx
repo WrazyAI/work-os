@@ -1,8 +1,10 @@
-import { ArrowUpRight, ChevronLeft, ChevronRight, ListChecks, Paperclip } from "lucide-react";
-import type { MouseEvent, ReactNode } from "react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, ListChecks, Paperclip, type LucideIcon } from "lucide-react";
+import type { MouseEvent } from "react";
 import { EvidencePrint, EvidenceSourceIcon } from "./EvidencePrints";
 import { evidenceTimeLabel, type EvidenceRecord } from "./evidenceJournal";
 import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
+import { Button, ButtonLink, IconButton } from "./ui/Button";
+import { formatWorkOsDay } from "./dateFormat";
 
 export interface EvidenceRecordActions {
   onPreview?: ((attachment: TaskEvidenceRecord) => void) | undefined;
@@ -15,7 +17,7 @@ function postmarkParts(day: string) {
   const date = new Date(`${day}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return null;
   return {
-    monthDay: new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(date),
+    monthDay: formatWorkOsDay(day, { year: false }),
     year: String(date.getUTCFullYear()),
   };
 }
@@ -45,22 +47,22 @@ export function EvidenceMarks({ record }: { record: EvidenceRecord }) {
  * keyboard user is not thrown out of the control. */
 export function EvidencePager({ index, total, onStep }: { index: number; total: number; onStep: (delta: -1 | 1) => void }) {
   if (total < 2) return null;
-  const button = (delta: -1 | 1, label: string, icon: ReactNode) => {
+  const button = (delta: -1 | 1, label: string, icon: LucideIcon) => {
     const ended = delta < 0 ? index <= 0 : index >= total - 1;
-    return <button type="button" className="evidence-round" aria-label={label} title={label} aria-disabled={ended || undefined} onClick={() => { if (!ended) onStep(delta); }}>{icon}</button>;
+    return <IconButton icon={icon} label={label} aria-disabled={ended || undefined} onClick={() => { if (!ended) onStep(delta); }} />;
   };
   return <span className="evidence-pager">
-    {button(-1, "Previous record", <ChevronLeft size={17} aria-hidden="true" />)}
-    {button(1, "Next record", <ChevronRight size={17} aria-hidden="true" />)}
+    {button(-1, "Previous record", ChevronLeft)}
+    {button(1, "Next record", ChevronRight)}
   </span>;
 }
 
 /** The one follow-on a record really has: its source page, file, or task. */
 export function EvidenceRecordAction({ record, only, onPreview, onOpenTask }: EvidenceRecordActions & { record: EvidenceRecord; only?: "link" | "file" | "task" | undefined }) {
   const wants = (kind: "link" | "file" | "task") => !only || only === kind;
-  if (wants("link") && record.link) return <a className="evidence-quiet" href={record.link.href} target="_blank" rel="noopener noreferrer">{record.link.label}<ArrowUpRight size={15} aria-hidden="true" /><span className="sr-only"> (opens in your browser)</span></a>;
-  if (wants("file") && record.attachment && onPreview) return <button type="button" className="evidence-quiet" onClick={() => onPreview(record.attachment!)}><Paperclip size={15} aria-hidden="true" />Preview file</button>;
-  if (wants("task") && record.task && onOpenTask) return <button type="button" className="evidence-quiet" onClick={() => onOpenTask(record.task!)}><ListChecks size={15} aria-hidden="true" />Open task</button>;
+  if (wants("link") && record.link) return <ButtonLink trailingIcon={ArrowUpRight} href={record.link.href} target="_blank" rel="noopener noreferrer">{record.link.label}<span className="sr-only"> (opens in your browser)</span></ButtonLink>;
+  if (wants("file") && record.attachment && onPreview) return <Button icon={Paperclip} onClick={() => onPreview(record.attachment!)}>Preview file</Button>;
+  if (wants("task") && record.task && onOpenTask) return <Button icon={ListChecks} onClick={() => onOpenTask(record.task!)}>Open task</Button>;
   return null;
 }
 
@@ -88,7 +90,7 @@ export function EvidenceSlip({ record, day, timezone, index, total, onStep, onVi
         {record.summary ? <p className="evidence-ticket-summary">{record.summary}</p> : <p className="evidence-ticket-summary is-missing">No summary was recorded.</p>}
         {record.task?.title && <p className="evidence-ticket-task">Task: {record.task.title}</p>}
         <div className="evidence-ticket-actions">
-          <button type="button" className="evidence-solid" data-evidence-view onClick={onView}>View record<ArrowUpRight size={15} aria-hidden="true" /></button>
+          <Button kind="primary" trailingIcon={ArrowUpRight} data-evidence-view onClick={onView}>View record</Button>
           <EvidenceRecordAction record={record} {...actions} />
         </div>
       </div>

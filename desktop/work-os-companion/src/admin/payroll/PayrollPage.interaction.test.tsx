@@ -6,6 +6,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { installPayrollPreview, type PayrollScenario } from "../payrollPreview";
 import PayrollPage from "./PayrollPage";
 
+// The fixtures are from 2026, and a date leaves out only the current year.
+vi.setSystemTime("2026-12-23T12:00:00Z");
+
 /** The shipped page over the scripted payroll backend: real requests, paging,
  * revision checks and refusals, held in memory. */
 vi.setConfig({ testTimeout: 25_000 });
@@ -173,7 +176,7 @@ it("puts the total back and explains itself when a decision is refused", async (
   await until(() => payable());
   const total = payable();
   await act(async () => host.querySelector<HTMLButtonElement>("#payroll-findings-tab")!.click());
-  await act(async () => (await until(() => host.querySelector<HTMLButtonElement>(".pr-findings .admin-button"))).click());
+  await act(async () => (await until(() => host.querySelector<HTMLButtonElement>(".pr-findings .ui-button"))).click());
   await click("Approve time");
   await until(() => document.querySelector(".pr-panel .admin-notice.err"));
   await act(async () => host.querySelector<HTMLButtonElement>("#payroll-hours-tab")!.click());

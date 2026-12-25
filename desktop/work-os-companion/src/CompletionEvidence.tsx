@@ -14,6 +14,7 @@ import {
   validateCompletionEvidenceUpload,
   type TaskEvidenceRecord,
 } from "@wrazy/work-os-shared/completion-evidence";
+import { Button, IconButton } from "./ui/Button";
 
 export type TaskEvidenceDialogPhase = "idle" | "saving" | "failed" | "evidence_saved" | "done";
 
@@ -202,7 +203,7 @@ export function TaskEvidenceDialog({
         </div>
         <div className="docket-head-actions">
           <span className="docket-barcode" aria-hidden="true" />
-          <button aria-label="Close completion evidence" disabled={saving} onClick={onClose}><X size={18} /></button>
+          <IconButton icon={X} label="Close completion evidence" disabled={saving} onClick={onClose} />
         </div>
       </header>
       <div className="task-modal-body completion-evidence-body">
@@ -249,13 +250,13 @@ export function TaskEvidenceDialog({
         {saving ? <p className="completion-evidence-status" role="status"><FadeArc size={14} /> {mode === "attach" ? "Saving evidence…" : "Saving evidence, then completing…"}</p> : null}
       </div>
       <footer>
-        {phase === "done" ? <button className="primary" onClick={onClose}>Done</button> : phase === "evidence_saved" ? <>
-          <button onClick={onClose}>Close</button>
-          <button className="primary" disabled={saving} onClick={() => void retryCompletion()}>Retry completion</button>
+        {phase === "done" ? <Button kind="primary" onClick={onClose}>Done</Button> : phase === "evidence_saved" ? <>
+          <Button onClick={onClose}>Close</Button>
+          <Button kind="primary" disabled={saving} onClick={() => void retryCompletion()}>Retry completion</Button>
         </> : <>
-          <button disabled={saving} onClick={onClose}>Cancel</button>
-          {mode === "complete" && !requiresEvidence && onCompleteWithoutEvidence ? <button disabled={saving} onClick={() => void completeWithoutEvidence()}>Complete without evidence</button> : null}
-          <button className="primary" disabled={saving || !file} onClick={() => void submit()}>{saving ? <><FadeArc size={14} /> Saving…</> : phase === "failed" ? "Try again" : mode === "attach" ? "Attach evidence" : "Attach & complete"}</button>
+          <Button disabled={saving} onClick={onClose}>Cancel</Button>
+          {mode === "complete" && !requiresEvidence && onCompleteWithoutEvidence ? <Button disabled={saving} onClick={() => void completeWithoutEvidence()}>Complete without evidence</Button> : null}
+          <Button kind={mode === "attach" ? "primary" : "confirm"} busy={saving} disabled={!saving && !file} onClick={() => void submit()}>{saving ? "Saving…" : phase === "failed" ? "Try again" : mode === "attach" ? "Attach evidence" : "Attach & complete"}</Button>
         </>}
       </footer>
     </section>
@@ -288,13 +289,13 @@ export function TaskEvidenceList({ evidence, loadEvidence, readOnly = false, bus
         <EvidenceThumbnail evidence={item} loadEvidence={loadEvidence} />
         <span className="task-detail-evidence-copy">
           <strong>{item.fileName}</strong>
-          <small>{completionEvidenceTypeLabel(item.contentType)} · {formatEvidenceFileSize(item.sizeBytes)} · Employee-attached · {formatWorkOsDateTime(item.createdAt, undefined, "Time unavailable")}</small>
+          <small>{completionEvidenceTypeLabel(item.contentType)} · {formatEvidenceFileSize(item.sizeBytes)} · Employee-attached · {formatWorkOsDateTime(item.createdAt, undefined, { fallback: "Time unavailable" })}</small>
           {item.note ? <p>{item.note}</p> : null}
         </span>
       </button>
-      {onDownload ? <button type="button" className="task-detail-evidence-download" aria-label={`Download ${item.fileName}`} disabled={busy} onClick={() => onDownload(item)}><Download size={13} /> Download</button> : null}
+      {onDownload ? <Button kind="quiet" icon={Download} aria-label={`Download ${item.fileName}`} disabled={busy} onClick={() => onDownload(item)}>Download</Button> : null}
     </article>)}</div> : <p className="task-detail-evidence-empty">{completed ? "No completion evidence was attached." : "No evidence attached yet."}</p>}
-    {!readOnly && onAttach ? <button type="button" className="task-detail-evidence-attach" disabled={busy} onClick={onAttach}><Paperclip size={14} /> Attach evidence</button> : null}
+    {!readOnly && onAttach ? <Button kind="quiet" icon={Paperclip} disabled={busy} onClick={onAttach}>Attach evidence</Button> : null}
     {preview ? <EvidencePreviewDialog evidence={preview} loadEvidence={loadEvidence} onDownload={onDownload} onClose={closePreview} /> : null}
   </section>;
 }

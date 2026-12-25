@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { PersonPrint } from "../DispatchArt";
 import type { Member } from "./model";
+import { Button } from "../../ui/Button";
 
 const TINTS = 8;
 /** Eight inks, then the same eight with a hatch and with dots: twenty-four
@@ -15,7 +16,7 @@ export function Face({ member, size }: { member: Pick<Member, "id" | "name">; si
  * way to open them, it stays plain text. */
 /** A detail that could not refresh keeps its last answer, and says so. */
 export function StaleNote({ query }: { query: { isError: boolean; refetch: () => unknown } }) {
-  return query.isError ? <p className="sg-quiet" role="alert">This couldn’t refresh and may be out of date. <button type="button" className="sg-link" onClick={() => void query.refetch()}>Try again</button></p> : null;
+  return query.isError ? <p className="sg-quiet" role="alert">This couldn’t refresh and may be out of date. <Button kind="quiet" onClick={() => void query.refetch()}>Try again</Button></p> : null;
 }
 
 export function SourceLink({ children, label, onOpen, returnKey }: { children: ReactNode; label: string; onOpen?: (() => void) | undefined; returnKey: string }) {

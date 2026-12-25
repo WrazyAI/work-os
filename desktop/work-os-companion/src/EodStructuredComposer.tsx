@@ -31,6 +31,7 @@ import {
   type EodEvidenceGroup,
   type EodStructuredReport,
 } from "./eodStructured";
+import { Button, IconButton } from "./ui/Button";
 
 export type EodStructuredSaveResult = "saved" | "queued";
 
@@ -654,15 +655,11 @@ export function EodStructuredComposer({
           <span>{returnedFeedback ? "Returned" : "Draft"}</span>
         </div>
         <div className="eod-structured-actions">
-          {onShowAllEods ? <button type="button" className="eod-desk-all" onClick={onShowAllEods}>All EODs</button> : null}
-          <button type="button" className="eod-desk-rebuild" onClick={onRedraft} disabled={saveState === "saving" || locked}>
-            <RotateCw size={13} aria-hidden /> Rebuild from record
-          </button>
+          {onShowAllEods ? <Button kind="quiet" onClick={onShowAllEods}>All EODs</Button> : null}
+          <Button kind="quiet" icon={RotateCw} onClick={onRedraft} disabled={saveState === "saving" || locked}>Rebuild from record</Button>
           {onDelete ? <details className="eod-desk-menu" ref={actionsMenu} onToggle={(event) => setMenuOpen(event.currentTarget.open)}>
             <summary aria-label="More report actions" title="More report actions">···</summary>
-            <button type="button" className="eod-delete-draft" onClick={onDelete} disabled={saveState === "saving" || locked}>
-              <Trash2 size={13} aria-hidden /> Delete draft
-            </button>
+            <div><Button kind="danger" icon={Trash2} onClick={onDelete} disabled={saveState === "saving" || locked}>Delete draft</Button></div>
           </details> : null}
         </div>
       </header>
@@ -707,13 +704,13 @@ export function EodStructuredComposer({
               <p className="eod-evidence-note">Optional · Added by you · Not analyzed by Otto</p>
               {loomUrl ? <div className="eod-evidence-loom-row">
                 <a href={loomUrl} target="_blank" rel="noreferrer">Open attached Loom <ExternalLink size={14} aria-hidden /></a>
-                <button type="button" className="quiet-action" onClick={removeLoom} disabled={locked}>Remove</button>
+                <Button onClick={removeLoom} disabled={locked}>Remove</Button>
               </div> : <form noValidate onSubmit={(event) => { event.preventDefault(); attachLoom(); }}>
                 <label htmlFor={loomInputId}>Loom share link</label>
                 <div className="eod-evidence-loom-row">
                   <input id={loomInputId} type="url" value={loomDraft} onChange={(event) => { setLoomDraft(event.target.value); setLoomError(false); }}
                     placeholder="https://www.loom.com/share/…" readOnly={locked} aria-invalid={loomError} aria-describedby={loomError ? loomErrorId : undefined} />
-                  <button type="submit" className="quiet-action" disabled={locked || !loomDraft.trim()}>Attach</button>
+                  <Button type="submit" disabled={locked || !loomDraft.trim()}>Attach</Button>
                 </div>
                 {loomError ? <p id={loomErrorId} className="eod-guided-error" role="status">Use a loom.com share link.</p> : null}
               </form>}
@@ -740,10 +737,8 @@ export function EodStructuredComposer({
                   <h3 id="eod-guided-summary-title" ref={summaryHeading} tabIndex={-1}>Summary</h3>
                   {summary.trim() && !summaryPending ? <small>{summaryOwner}</small> : null}
                   <div className="eod-guided-summary-actions">
-                    {summaryPending ? <button type="button" onClick={cancelSummary}>Cancel</button> : null}
-                    {!summaryPending && current && summary.trim() ? <button type="button" onClick={requestRegenerate} disabled={locked || !complete}>
-                      <RotateCw size={13} aria-hidden /> Regenerate
-                    </button> : null}
+                    {summaryPending ? <Button kind="quiet" onClick={cancelSummary}>Cancel</Button> : null}
+                    {!summaryPending && current && summary.trim() ? <Button kind="quiet" icon={RotateCw} onClick={requestRegenerate} disabled={locked || !complete}>Regenerate</Button> : null}
                   </div>
                 </header>
                 <div aria-busy={summaryPending}>
@@ -771,18 +766,14 @@ export function EodStructuredComposer({
                         : editedSummary
                           ? "Your entries changed after you wrote this summary."
                           : "Your entries changed after this summary. Write a fresh one, or edit it yourself."}</span>
-                      {editedSummary ? <button type="button" onClick={keepSummary} disabled={locked || !complete}>Keep my summary</button> : null}
-                      <button type="button" onClick={requestRegenerate} disabled={locked || !complete}>
-                        {editedSummary ? "Rewrite with Otto" : summaryError ? "Retry summary" : "Write summary"}
-                      </button>
+                      {editedSummary ? <Button kind="quiet" onClick={keepSummary} disabled={locked || !complete}>Keep my summary</Button> : null}
+                      <Button onClick={requestRegenerate} disabled={locked || !complete}>{editedSummary ? "Rewrite with Otto" : summaryError ? "Retry summary" : "Write summary"}</Button>
                     </div> : null}
-                    {current && summaryError ? <button type="button" className="eod-guided-summary-retry" onClick={requestRegenerate} disabled={locked}>
-                      Retry summary
-                    </button> : null}
+                    {current && summaryError ? <Button onClick={requestRegenerate} disabled={locked}>Retry summary</Button> : null}
                     {summaryConfirmRegenerate ? <div className="eod-guided-summary-confirm" role="status">
                       <span>Replace your edited summary with a new one?</span>
-                      <button type="button" onClick={() => void writeSummary()} disabled={locked || !complete}>Replace</button>
-                      <button type="button" onClick={() => setSummaryConfirmRegenerate(false)} disabled={locked}>Cancel</button>
+                      <Button onClick={() => void writeSummary()} disabled={locked || !complete}>Replace</Button>
+                      <Button kind="quiet" onClick={() => setSummaryConfirmRegenerate(false)} disabled={locked}>Cancel</Button>
                     </div> : null}
                   </>}
                 </div>
@@ -812,16 +803,11 @@ export function EodStructuredComposer({
                       placeholder={index === 0 ? FIELD_META[step].placeholder : "Add another line…"}
                     />
                   </div>
-                  <button type="button" className="eod-desk-line-remove" onClick={() => removeLine(step, index)}
-                    aria-label={`Delete ${FIELD_META[step].title} line ${index + 1}`} title="Delete this line" disabled={locked}>
-                    <Trash2 size={15} aria-hidden />
-                  </button>
+                  <IconButton quiet icon={Trash2} label={`Delete ${FIELD_META[step].title} line ${index + 1}`} onClick={() => removeLine(step, index)} title="Delete this line" disabled={locked} />
                 </div>)}
               </div>
               <div className="eod-guided-entry-actions">
-                <button type="button" className="eod-desk-add" onClick={() => addLine(step)} disabled={locked || linesOf(step).length >= MAX_LINES}>
-                  <Plus size={16} aria-hidden /> Add a line
-                </button>
+                <Button kind="quiet" icon={Plus} onClick={() => addLine(step)} disabled={locked || linesOf(step).length >= MAX_LINES}>Add a line</Button>
                 {structured.suggestions[step].length > 0 ? <button type="button" className="eod-desk-suggest-toggle"
                   aria-expanded={suggestOpen === step} aria-controls={`eod-guided-suggest-${step}`}
                   onClick={() => setSuggestOpen((open) => open === step ? null : step)}>
@@ -847,32 +833,25 @@ export function EodStructuredComposer({
 
           {notice ? <p className={`eod-structured-notice is-${notice.tone}`} role="status">
             {notice.text}
-            {notice.conflict && onReload ? <button type="button" className="eod-structured-reload" disabled={locked} onClick={() => void reloadReport()}>Reload report</button> : null}
+            {notice.conflict && onReload ? <Button disabled={locked} onClick={() => void reloadReport()}>Reload report</Button> : null}
           </p> : null}
           {recoveryState ? <div className="eod-structured-notice is-info" role="status">
             {recoveryState === "loading" ? "Loading the saved report. Your earlier text is kept."
               : recoveryState === "failed" ? "The saved report could not be loaded again. Your earlier text is kept."
                 : "The saved report is loaded. Your earlier text is kept until you restore or dismiss it."}
-            <button type="button" className="eod-structured-reload" disabled={delivering} onClick={restoreRecovery}>Restore my text</button>
-            <button type="button" className="eod-structured-reload" disabled={locked} onClick={dismissRecovery}>Dismiss</button>
+            <Button disabled={delivering} onClick={restoreRecovery}>Restore my text</Button>
+            <Button disabled={locked} onClick={dismissRecovery}>Dismiss</Button>
           </div> : null}
 
           <footer className="eod-structured-footer">
             <span className={`eod-structured-save is-${saveState}`} role="status"><i aria-hidden /> {saveLabel}</span>
             <div className="eod-guided-forward">
               {step === "review" ? <>
-                <button type="button" className="quiet-action eod-guided-back" disabled={submitting || submissionSent} onClick={(event) => goToStep("next", event.detail > 0)}>
-                  <ArrowLeft size={16} aria-hidden /> Back to draft
-                </button>
-                <button type="button" ref={ctaRef} className="eod-structured-submit eod-guided-submit" onClick={openConfirm}
-                  disabled={!complete || !current || locked}>
-                  Submit for review <ArrowRight size={16} aria-hidden />
-                </button>
+                <Button icon={ArrowLeft} disabled={submitting || submissionSent} onClick={(event) => goToStep("next", event.detail > 0)}>Back to draft</Button>
+                <Button kind="confirm" trailingIcon={ArrowRight} className="eod-guided-submit" ref={ctaRef} onClick={openConfirm} disabled={!complete || !current || locked}>Submit for review</Button>
               </> : <>
-                {previousField ? <button type="button" className="quiet-action eod-guided-back" onClick={(event) => goToStep(previousField, event.detail > 0)}>
-                  <ArrowLeft size={16} aria-hidden /> Back
-                </button> : null}
-                <button type="button" className="eod-structured-submit"
+                {previousField ? <Button icon={ArrowLeft} onClick={(event) => goToStep(previousField, event.detail > 0)}>Back</Button> : null}
+                <Button kind="primary" trailingIcon={ArrowRight}
                   onClick={(event) => {
                     if (!composition[step].length) {
                       setFieldNotice({ field: step, text: `Add a line to ${FIELD_META[step].title.toLowerCase()} before continuing.` });
@@ -880,9 +859,7 @@ export function EodStructuredComposer({
                       return;
                     }
                     goToStep(nextField ?? "review", event.detail > 0);
-                  }}>
-                  {nextField ? `Continue to ${FIELD_META[nextField].title.toLowerCase()}` : "Review report"} <ArrowRight size={16} aria-hidden />
-                </button>
+                  }}>{nextField ? `Continue to ${FIELD_META[nextField].title.toLowerCase()}` : "Review report"}</Button>
               </>}
             </div>
           </footer>
@@ -905,9 +882,7 @@ export function EodStructuredComposer({
         <article>
           <header>
             <h2 id={confirmTitleId}>Send this report?</h2>
-            <button type="button" className="eod-guided-dialog-close" aria-label="Close confirmation" onClick={closeConfirm} disabled={submitting}>
-              <X size={17} aria-hidden />
-            </button>
+            <IconButton icon={X} label="Close confirmation" onClick={closeConfirm} disabled={submitting} />
           </header>
           <p>{dateLabel} will be sent to your {recipientLabel.toLowerCase()} for review.</p>
           <dl className="eod-guided-confirm-meta">
@@ -921,10 +896,8 @@ export function EodStructuredComposer({
           {summary.trim() && current ? <p className="eod-guided-confirm-summary">{summary}</p> : null}
           {confirmError ? <p className="eod-guided-confirm-error" role="alert">{confirmError}</p> : null}
           <footer>
-            <button type="button" className="quiet-action" onClick={closeConfirm} disabled={submitting}>Cancel</button>
-            <button type="button" className="eod-guided-dialog-primary" onClick={() => void submit()} disabled={submitting || !complete || !current || locked}>
-              {submitting ? "Sending…" : "Send report"} <ArrowRight size={16} aria-hidden />
-            </button>
+            <Button kind="quiet" onClick={closeConfirm} disabled={submitting}>Cancel</Button>
+            <Button kind="confirm" trailingIcon={ArrowRight} className="eod-guided-dialog-primary" onClick={() => void submit()} disabled={submitting || !complete || !current || locked}>{submitting ? "Sending…" : "Send report"}</Button>
           </footer>
         </article>
       </dialog>

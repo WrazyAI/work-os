@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Camera, Github, ListChecks, Plus, X, type LucideIcon } from "lucide-react";
 import { addProfileItem, customProfileItem, profileItemsOfKind, removeProfileItem, suggestedProfileItems } from "./profileItems";
 import type { ProfileItemKind, ProviderAccounts, WorkProfileItem } from "./types";
+import { Button } from "./ui/Button";
 
 /** One work-profile signal group: what is picked, what the selected scope still
  * suggests, and one bounded way to add something the catalog does not list.
@@ -54,7 +55,7 @@ export function ItemPillGroup({ kind, legend, legendId, items, options, disabled
                 if (event.key === "Escape") { setCustomValue(""); setCustomOpen(false); }
               }}
             />
-            <button type="button" className="profile-pill-custom-add" disabled={!customValue.trim()} onClick={addCustom}>Add</button>
+            <Button disabled={!customValue.trim()} onClick={addCustom}>Add</Button>
           </span>
         : <button type="button" className="profile-pill-custom" onClick={() => setCustomOpen(true)}><Plus size={11} aria-hidden="true" /> Add your own</button>}
     </div>

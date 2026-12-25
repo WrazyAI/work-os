@@ -12,25 +12,19 @@ const app = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
  * contract is about wiring that a page-level render test cannot see.
  */
 describe("administration page guides", () => {
-  it("mount one masthead control named for the page, reusing the employee contract", () => {
-    expect(workspace).toContain('className="icon guide-launch"');
-    expect(workspace).toContain("aria-label={`How ${meta.title} works`}");
-    expect(workspace).toContain("onClick={() => onOpenGuide(guideView)}");
+  it("mount one header control named for the page, reusing the employee contract", () => {
+    expect(workspace).toContain("label: `How ${meta.title} works`, onOpen: () => onOpenGuide(guideView)");
     // The control only exists for an administrator and only while the guide
     // seam has something to open.
     expect(workspace).toContain('session.role === "admin" && guideView && onOpenGuide');
   });
 
-  it("keeps the guide beside the page title instead of in the action cluster", () => {
-    const titleRow = workspace.indexOf('className="masthead-title-row"');
-    const guide = workspace.indexOf('className="icon guide-launch"');
-    const actions = workspace.indexOf('className="mast-actions"');
-    expect(titleRow).toBeGreaterThan(-1);
-    expect(guide).toBeGreaterThan(titleRow);
-    expect(guide).toBeLessThan(actions);
-    // The employee masthead makes the same move.
-    expect(app).toMatch(/<div className="masthead-title-row"><h1>[\s\S]*?className="icon guide-launch"/);
-    expect(app).not.toMatch(/<div className="mast-actions">\{pageGuideView/);
+  it("puts both workspaces' page title and guide in the one shared header", () => {
+    for (const source of [workspace, app]) {
+      expect(source).toContain("<PageHeader");
+      expect(source).toMatch(/help=\{/);
+      expect(source).not.toContain("guide-launch");
+    }
   });
 
   it("never keeps a second copy of the guide state inside the workspace", () => {

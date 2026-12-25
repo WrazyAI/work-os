@@ -30,7 +30,7 @@ import { AdminWorkflowCard } from "./AdminWorkflowCard";
 import { createAdminOttoEntryController, type AdminOttoEntryController, type AdminOttoEntryRecovery, type AdminOttoEntryTransport } from "./chatEntry";import { AdminRecapInbox, type AdminRecapPersonFilter } from "./AdminRecapInbox";
 import { AdminRecapView, useReducedMotion, type AdminRecapPlayback } from "./AdminRecapView";
 import { RecapPrompter } from "../RecapPrompter";
-import { adminCalendarDate, adminRecapDate, adminReviewStatusLabel } from "./labels";
+import { adminRecapDate, adminReviewStatusLabel } from "./labels";
 import { adminRecapLedgerHref, safeAdminRecordHref } from "./recordLinks";
 import { AdminAttentionCard } from "./AdminAttentionCard";
 import type { AdminAttentionItem } from "./attention";
@@ -829,7 +829,7 @@ export function AdminOttoChat({
             {activeRecap ? null : attentionCard}
             {playback?.error && !activeRecap ? <p className="admin-otto-error" role="alert">{playback.error}</p> : null}
             {!activeRecap && playback && (playback.status === "loading" || playback.status === "playing") ? (
-              <section className="admin-otto-reading admin-otto-inbox-reading" aria-label="Reading aloud">
+              <section className="admin-otto-reading admin-otto-inbox-reading" data-sheet="lime" aria-label="Reading aloud">
                 <div className="admin-otto-reading-head">
                   <span>
                     {playback.status === "loading"

@@ -1,10 +1,13 @@
-import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { AdminInsights } from "../types";
-import { hours, periodLabel, plural, trackedLabel, type Member } from "./model";
+import { plural, trackedLabel, type Member } from "./model";
 import { Face, ShareList, SourceLink, StaleNote } from "./parts";
 import { appUse, useAppUse } from "./records";
 import type { OpenSource } from "./Signal";
+import { Button } from "../../ui/Button";
+import { ViewSwitch } from "../../ui/Choice";
+import { useState } from "react";
+import { formatWorkOsRange, formatWorkOsDuration } from "../../dateFormat";
 
 const PAGE = 30;
 const worktivity = (member: Member) => member.row.evidenceActivity;
@@ -19,13 +22,13 @@ export function appItems(apps: ReadonlyArray<{ name: string; minutes: number }>,
 export function PersonApps({ member, from, to, open, openSource, returnKey }: { member: Member; from: string; to: string; open: boolean; openSource: OpenSource; returnKey: string }) {
   const query = useAppUse(member.id, from, to, open);
   if (query.isPending) return <p className="sg-quiet" role="status">Loading apps and sites…</p>;
-  if (!query.data) return <p className="sg-quiet" role="alert">Apps and sites couldn’t load. <button type="button" className="sg-link" onClick={() => void query.refetch()}>Try again</button></p>;
+  if (!query.data) return <p className="sg-quiet" role="alert">Apps and sites couldn’t load. <Button kind="quiet" onClick={() => void query.refetch()}>Try again</Button></p>;
   const use = appUse(query.data.rows);
-  if (!use.total) return <><StaleNote query={query} /><p className="sg-quiet">No app or site time was recorded {from === to ? `on ${periodLabel(from, to)}` : `for ${periodLabel(from, to)}`}.</p></>;
+  if (!use.total) return <><StaleNote query={query} /><p className="sg-quiet">No app or site time was recorded {from === to ? `on ${formatWorkOsRange(from, to)}` : `for ${formatWorkOsRange(from, to)}`}.</p></>;
   return <>
     <StaleNote query={query} />
-    <ShareList items={appItems(use.apps, use.total)} total={use.total} format={hours} />
-    <SourceLink returnKey={returnKey} label={`App and site records, ${member.name}, ${periodLabel(from, to)}`} onOpen={() => openSource("apps", member.id, { from, to }, returnKey)}>Open app and site records</SourceLink>
+    <ShareList items={appItems(use.apps, use.total)} total={use.total} format={formatWorkOsDuration} />
+    <SourceLink returnKey={returnKey} label={`App and site records, ${member.name}, ${formatWorkOsRange(from, to)}`} onOpen={() => openSource("apps", member.id, { from, to }, returnKey)}>Open app and site records</SourceLink>
     {query.data.capped ? <p className="sg-quiet">There are more records than could be loaded, so these times may be low.</p> : null}
   </>;
 }
@@ -67,28 +70,25 @@ export function Apps({ data, team, by, onBy, unfolded, onUnfold, limit, onLimit,
       <header>
         <div>
           <h2 id="sg-apps-title">Apps & sites</h2>
-          <p>{data.totals.trackedMinutes ? `${hours(data.totals.trackedMinutes)} recorded` : "No app or site time recorded"}{untracked && !solo ? ` · ${untracked} not tracked` : ""}</p>
+          <p>{data.totals.trackedMinutes ? `${formatWorkOsDuration(data.totals.trackedMinutes)} recorded` : "No app or site time recorded"}{untracked && !solo ? ` · ${untracked} not tracked` : ""}</p>
         </div>
-        {solo ? null : <div className="dk-switch" role="group" aria-label="Show apps and sites by">
-          <button type="button" aria-pressed={by === "people"} onClick={() => onBy("people")}>Employees</button>
-          <button type="button" aria-pressed={by === "team"} onClick={() => onBy("team")}>Team summary</button>
-        </div>}
+        {solo ? null : <ViewSwitch label="Show apps and sites by" items={[{ id: "people", label: "Employees" }, { id: "team", label: "Team summary" }]} value={by} onChange={onBy} />}
       </header>
       {solo ? <PersonApps member={team[0]!} from={data.from} to={data.through} open openSource={openSource} returnKey={`apps:${team[0]!.id}`} />
         : summary ? data.topApps.length || data.totals.trackedMinutes
-          ? <ShareList items={appItems(data.topApps, data.totals.trackedMinutes)} total={data.totals.trackedMinutes} format={hours} />
+          ? <ShareList items={appItems(data.topApps, data.totals.trackedMinutes)} total={data.totals.trackedMinutes} format={formatWorkOsDuration} />
           : <p className="sg-quiet">No app or site time was recorded in this period.</p>
           : <>
             <ul>{rows.slice(0, limit).map((member) => <PersonUse key={member.id} member={member} data={data} open={unfolded.includes(member.id)}
               onOpen={(open) => onUnfold(open ? [...unfolded, member.id] : unfolded.filter((id) => id !== member.id))} openSource={openSource} />)}</ul>
-            {rows.length > limit ? <button type="button" className="sg-more" onClick={() => onLimit(limit + PAGE)}>Showing {limit} of {rows.length}. Show more</button> : null}
+            {rows.length > limit ? <Button onClick={() => onLimit(limit + PAGE)}>Showing {limit} of {rows.length}. Show more</Button> : null}
           </>}
       <p className="sg-foot">Time in apps and sites is recorded separately from session time. It doesn’t show whether a task was finished.</p>
     </section>
     <section className="sg-panel" aria-labelledby="sg-sources-title">
       <h2 id="sg-sources-title">Evidence</h2>
       {evidence.length ? <ShareList items={evidence} total={evidence.reduce((sum, entry) => sum + entry.value, 0)} format={(value) => value.toLocaleString("en-US")} /> : <p className="sg-quiet">No evidence was recorded in this period.</p>}
-      {solo && evidence.length ? <SourceLink returnKey="apps:evidence" label={`Evidence records, ${team[0]!.name}, ${periodLabel(data.from, data.through)}`} onOpen={() => openSource("evidence", team[0]!.id, { from: data.from, to: data.through }, "apps:evidence")}>Open evidence records</SourceLink> : null}
+      {solo && evidence.length ? <SourceLink returnKey="apps:evidence" label={`Evidence records, ${team[0]!.name}, ${formatWorkOsRange(data.from, data.through)}`} onOpen={() => openSource("evidence", team[0]!.id, { from: data.from, to: data.through }, "apps:evidence")}>Open evidence records</SourceLink> : null}
       <p className="sg-foot">Worktivity entries describe app and site activity. Other sources include calls, messages and code.</p>
     </section>
   </div>;

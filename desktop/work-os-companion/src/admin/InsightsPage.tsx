@@ -2,12 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { RefreshCw, UsersRound } from "lucide-react";
 import { Skeleton } from "../LoadingUi";
-import { AdminButton, Notice } from "./ui";
+import { Notice } from "./ui";
 import { PersonPrint } from "./DispatchArt";
 import { Picker } from "./Picker";
 import { ADMIN_STALE_MS, adminKeys, fetchAdminInsights, normalizeAdminInsights } from "./data";
 import { clock, type OpenSection } from "./insights/records";
-import { earlierThrough, hasEarlierRecord, members, nothingRecorded, periodLabel, rangeDays } from "./insights/model";
+import { earlierThrough, hasEarlierRecord, members, nothingRecorded, rangeDays } from "./insights/model";
 import { Dish, Signal, Summary, type OpenRecord, type OpenSource } from "./insights/Signal";
 import { Matrix } from "./insights/Matrix";
 import { FollowUp } from "./insights/FollowUp";
@@ -19,9 +19,12 @@ import { Sources } from "./insights/Sources";
 import { FIRST_VIEW, newMemory, type InsightsMemory, type InsightsView, type SectionId } from "./insights/view";
 import { pageScroller, useKept, useSection } from "./sectionMemory";
 import type { AdminInsightRange } from "./types";
+import { Button } from "../ui/Button";
 import "./docket.css";
 import "./dispatch.css";
 import "./insights/insights.css";
+import { Tabs, ViewSwitch } from "../ui/Choice";
+import { formatWorkOsRange } from "../dateFormat";
 
 const SECTIONS: ReadonlyArray<{ id: SectionId; label: string }> = [
   { id: "activity", label: "Activity" }, { id: "trends", label: "Trends" }, { id: "people", label: "People" }, { id: "apps", label: "Apps & sites" },
@@ -127,7 +130,7 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
     const key = pendingFocus.current;
     pendingFocus.current = null;
     if (key) queueMicrotask(() => {
-      if (!focusReturn(key, !view.record) && !view.record && !view.source) root.current?.querySelector<HTMLElement>('.sg-nav [aria-pressed="true"]')?.focus({ preventScroll: true });
+      if (!focusReturn(key, !view.record) && !view.record && !view.source) root.current?.querySelector<HTMLElement>('.sg-bar [role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
     });
   }, [view.record, view.source]);
 
@@ -141,7 +144,7 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
     kept.resume = false;
     // After every panel's own opening focus.
     queueMicrotask(() => {
-      if (!focusReturn(resumed.focus, !recordOpen)) root.current?.querySelector<HTMLElement>('.sg-sources h2, .sg-nav [aria-pressed="true"]')?.focus({ preventScroll: true });
+      if (!focusReturn(resumed.focus, !recordOpen)) root.current?.querySelector<HTMLElement>('.sg-sources h2, .sg-bar [role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
     });
   }, [kept, ready, recordOpen, resumed]);
 
@@ -159,28 +162,24 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
   return <div className="dk sg" ref={root} onClickCapture={note}>
     <div hidden={!!sourceMember}>
       <div className="sg-bar">
-        <nav className="sg-nav" aria-label="Insights">
-          {SECTIONS.map(({ id, label }) => <button key={id} type="button" aria-pressed={id === section} onClick={() => change({ section: id })}>{label}</button>)}
-        </nav>
+        <Tabs label="Insights" panelId="insights-section" items={SECTIONS} value={section} onChange={(next) => change({ section: next })} />
         <div className="sg-filters">
-          <div className="dk-switch" role="group" aria-label="Range">
-            {RANGES.map((value) => <button key={value} type="button" aria-pressed={value === range} onClick={() => change({ range: value, interval: null, record: null })}>{rangeDays(value)} days</button>)}
-          </div>
+          <ViewSwitch label="Range" items={RANGES.map((id) => ({ id, label: `${rangeDays(id)} days` }))} value={range} onChange={(next) => change({ range: next, interval: null, record: null })} />
           <Picker value={personId} onChange={(id) => change({ personId: id })} options={people} ariaLabel="Employee" searchLabel="Find an employee" align="right" disabled={!data && !insights.isError} className={personId ? undefined : "is-default"} />
         </div>
       </div>
-      {data ? <p className="sg-when"><b>{periodLabel(data.from, data.through)}</b><span role="status">{waiting ? "Loading…" : data.freshness.generatedAt ? `As of ${clock(data.freshness.generatedAt)}` : ""}</span></p> : null}
+      {data ? <p className="sg-when"><b>{formatWorkOsRange(data.from, data.through)}</b><span role="status">{waiting ? "Loading…" : data.freshness.generatedAt ? `As of ${clock(data.freshness.generatedAt)}` : ""}</span></p> : null}
 
-      {insights.isError && data ? <Notice tone="warn" action={<AdminButton variant="ghost" icon={RefreshCw} onClick={() => void insights.refetch()}>Retry</AdminButton>}>Insights couldn’t refresh. These figures are from {clock(data.freshness.generatedAt)}.</Notice> : null}
+      {insights.isError && data ? <Notice tone="warn" action={<Button kind="quiet" icon={RefreshCw} onClick={() => void insights.refetch()}>Retry</Button>}>Insights couldn’t refresh. These figures are from {clock(data.freshness.generatedAt)}.</Notice> : null}
       {!data ? insights.isError
-        ? <div className="dk-empty" role="alert"><h3>Insights could not be loaded.</h3><p>Check your connection, then try again.</p><AdminButton icon={RefreshCw} onClick={() => void insights.refetch()}>Retry</AdminButton></div>
+        ? <div className="dk-empty" role="alert"><h3>Insights could not be loaded.</h3><p>Check your connection, then try again.</p><Button icon={RefreshCw} onClick={() => void insights.refetch()}>Retry</Button></div>
         : <Loading />
         : unknown
-          ? <div className="dk-empty"><h3>This person isn’t in Insights.</h3><p>They may be inactive, or outside the teams you manage.</p><AdminButton onClick={() => change({ personId: "" })}>Show everyone</AdminButton></div>
-          : <div className="sg-body" aria-busy={waiting || undefined} inert={waiting || undefined}>
+          ? <div className="dk-empty"><h3>This person isn’t in Insights.</h3><p>They may be inactive, or outside the teams you manage.</p><Button onClick={() => change({ personId: "" })}>Show everyone</Button></div>
+          : <div className="sg-body" id="insights-section" role="tabpanel" aria-labelledby={`insights-section-tab-${section}`} aria-busy={waiting || undefined} inert={waiting || undefined}>
             {section === "activity" ? <>
               {nothingRecorded(data)
-                ? <div className="dk-empty"><Dish /><h3>Nothing recorded in this range</h3><p>{range === "90d" ? "Work appears here once people clock in, check in or finish a task." : "Try a longer range, or check back once people have clocked in."}</p>{range === "90d" ? null : <AdminButton onClick={() => change({ range: "90d", interval: null })}>Show 90 days</AdminButton>}</div>
+                ? <div className="dk-empty"><Dish /><h3>Nothing recorded in this range</h3><p>{range === "90d" ? "Work appears here once people clock in, check in or finish a task." : "Try a longer range, or check back once people have clocked in."}</p>{range === "90d" ? null : <Button onClick={() => change({ range: "90d", interval: null })}>Show 90 days</Button>}</div>
                 : <>
                   <Signal data={data} team={team} solo={solo} metric={metric} interval={view.interval} onMetric={(next) => change({ metric: next })} onInterval={(key) => change({ interval: key })}
                     earlier={earlier} onRetryEarlier={() => void earlierQuery.refetch()} openRecord={openRecord} openSource={openSource} />
@@ -203,7 +202,7 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
 function Loading() {
   return <div role="group" aria-label="Loading insights" aria-busy="true">
     <div className="sg-spread is-loading">
-      <div className="sg-signal"><div><Skeleton className="skeleton-line" /><Skeleton className="skeleton-line" /></div><Dish /></div>
+      <div className="sg-signal" data-sheet="lime"><div><Skeleton className="skeleton-line" /><Skeleton className="skeleton-line" /></div><Dish /></div>
       <div className="sg-people">{Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="skeleton-line" />)}</div>
     </div>
     <div className="sg-summary is-loading">{Array.from({ length: 4 }, (_, index) => <div key={index}><Skeleton className="skeleton-line" /><Skeleton className="skeleton-line" /></div>)}</div>

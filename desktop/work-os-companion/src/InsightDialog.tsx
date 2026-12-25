@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useModalScrollLock } from "./modalScrollLock";
+import { IconButton } from "./ui/Button";
 
 /** Press Insights modal surface: a fixed header above one inset scroll region.
  * Focus stays inside while open, Escape/backdrop/close dismiss, and focus
@@ -111,15 +112,7 @@ export function InsightDialog({
             {eyebrow ? <p className="ip-modal-eyebrow">{eyebrow}</p> : null}
             <h2 id={titleId}>{title}</h2>
           </div>
-          <button
-            type="button"
-            className="ip-icon-button ip-modal-close"
-            aria-label="Close"
-            title="Close"
-            onClick={() => onCloseRef.current()}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
+          <IconButton icon={X} label="Close" onClick={() => onCloseRef.current()} />
         </header>
         <div
           ref={scrollRef}

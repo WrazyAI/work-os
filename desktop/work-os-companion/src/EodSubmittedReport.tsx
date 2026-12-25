@@ -1,12 +1,13 @@
 import { useEffect, useRef } from "react";
 import { AlertCircle, Archive, ArrowLeft, ChevronDown, ChevronRight, FileText, MessageSquareText } from "lucide-react";
-import { formatWorkOsDateTime, formatWorkOsLetterDate } from "./dateFormat";
+import { formatWorkOsDateTime, formatWorkOsDay } from "./dateFormat";
 import { CheckedMoment } from "./CheckedMoment";
 import { EodLetterReadingView } from "./EodLetterReadingView";
 import { EodLetterStamp } from "./EodLetterArt";
 import EodReportDocument from "./EodReportDocument";
 import { eodStructuredFromReport } from "./eodStructured";
 import { parseEodMarkdown } from "@wrazy/work-os-shared/eod-document";
+import { Button } from "./ui/Button";
 import "./styles/eod-letter.css";
 
 /** Compact day reads carry only submitted_at; a rejected report remains editable. */
@@ -55,13 +56,13 @@ export function EodSubmittedReport({
 
   return <section className="eod-letter eod-letter-reading-page" aria-label="Submitted EOD">
     <nav className="eod-letter-reading-nav" aria-label="EOD navigation">
-      <button type="button" className="quiet-action" onClick={onAllEods}><ArrowLeft size={14} aria-hidden="true" /> All EODs</button>
-      <button type="button" className="quiet-action" onClick={onToday}>Return to today <ChevronRight size={14} aria-hidden="true" /></button>
+      <Button kind="quiet" icon={ArrowLeft} onClick={onAllEods}>All EODs</Button>
+      <Button kind="quiet" trailingIcon={ChevronRight} onClick={onToday}>Return to today</Button>
     </nav>
     <article className="eod-letter-sheet eod-letter-reading-sheet">
       <header className="eod-letter-head">
         <div className="eod-letter-titleblock">
-          <h2 className="eod-letter-date"><time dateTime={date}>{formatWorkOsLetterDate(date)}</time></h2>
+          <h2 className="eod-letter-date"><time dateTime={date}>{formatWorkOsDay(date, { weekday: "long" })}</time></h2>
           <p className="eod-letter-byline">
             {authorName ? <><span>{authorName}</span><span aria-hidden>→</span></> : null}
             <span>Manager</span>

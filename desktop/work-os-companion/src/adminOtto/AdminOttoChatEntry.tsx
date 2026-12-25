@@ -108,19 +108,19 @@ export function AdminOttoChatEntry({ scope, initialConversationId = null, initia
           <button type="button" aria-label="Close admin Otto" onClick={onClose}><X size={18} /></button>
         </header>
         <div className="task-modal-body" style={{ overflowY: "auto", display: "grid", gap: 12 }}>
-          <p style={{ margin: 0, color: "var(--color-muted)" }}>
+          <p style={{ margin: 0, color: "var(--ui-muted)" }}>
             Read-only. Otto can look up tasks, records, workdays, and reviewed recaps for the people you administer; it cannot change employee data.
           </p>
           {state.hydration === "loading" ? <p role="status">Loading conversation…</p> : null}
           {state.turns.length === 0 && state.hydration === "idle" ? <p style={{ margin: 0 }}>Ask about unfinished work, a person’s day, or a reviewed recap.</p> : null}
           {state.turns.map((turn) => (
             <article key={turn.id} aria-label={turn.role === "user" ? "You" : "Admin Otto"} style={{ display: "grid", gap: 4 }}>
-              <strong style={{ fontSize: 11, color: "var(--color-muted)" }}>{turn.role === "user" ? "You" : "Admin Otto"}</strong>
+              <strong style={{ fontSize: 11, color: "var(--ui-muted)" }}>{turn.role === "user" ? "You" : "Admin Otto"}</strong>
               <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{turn.text}</p>
-              {turn.result ? <small style={{ color: "var(--color-muted)" }}>{resultSummary(turn.result)}</small> : null}
+              {turn.result ? <small style={{ color: "var(--ui-muted)" }}>{resultSummary(turn.result)}</small> : null}
             </article>
           ))}
-          {state.error ? <p role="alert" style={{ margin: 0, color: "var(--color-danger)" }}>{state.error}</p> : null}
+          {state.error ? <p role="alert" style={{ margin: 0, color: "var(--ui-danger)" }}>{state.error}</p> : null}
           {state.hydration === "failed" && state.conversationId ? (
             <button type="button" onClick={() => {
               if (state.conversationId) void controller.open(state.conversationId);
@@ -129,7 +129,7 @@ export function AdminOttoChatEntry({ scope, initialConversationId = null, initia
           ) : null}
         </div>
         <footer style={{ display: "grid", gap: 8 }}>
-          <label htmlFor="admin-otto-entry-input" style={{ fontSize: 11, color: "var(--color-muted)" }}>Ask about the team</label>
+          <label htmlFor="admin-otto-entry-input" style={{ fontSize: 11, color: "var(--ui-muted)" }}>Ask about the team</label>
           <textarea
             id="admin-otto-entry-input"
             ref={field}

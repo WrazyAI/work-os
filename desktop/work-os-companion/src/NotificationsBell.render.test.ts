@@ -1,9 +1,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { NotificationsBell, outstandingRowMeta, type AdminNotificationFeed } from "./NotificationsBell";
 import { adminPreviewConcernSummary, adminPreviewOverview } from "./admin/adminFixtures";
 import type { OutstandingEodDay } from "./types";
+
+// The fixtures are from 2026, and a date leaves out only the current year.
+vi.setSystemTime("2026-12-23T12:00:00Z");
 
 const noop = () => undefined;
 const days: OutstandingEodDay[] = [
@@ -34,6 +37,11 @@ function render(overrides: Partial<Props> = {}) {
 }
 
 describe("NotificationsBell trigger", () => {
+  it("is the shared round icon button in a page header", () => {
+    expect(render({ placement: "header" })).toContain('class="ui-icon-button notifications-bell"');
+    expect(render({ placement: "rail" })).toContain('class="sidebar-row notifications-bell"');
+  });
+
   it("hides the count when nothing is waiting", () => {
     const markup = render();
     expect(markup).toContain('aria-label="Notifications"');
@@ -70,7 +78,7 @@ describe("NotificationsBell panel", () => {
     const markup = render({ days, open: true });
     expect(markup).toContain("Outstanding EODs");
     expect(markup).toContain("Thursday · 4h 50m observed · 10 completed tasks");
-    expect(markup).toContain("September 10 · Thursday");
+    expect(markup).toContain("Sep 10 · Thursday");
     expect(markup).toContain("Finish your EOD draft");
     expect(markup).toContain('<span class="notifications-tag">Draft</span>');
     expect(markup).toContain("Write your EOD");

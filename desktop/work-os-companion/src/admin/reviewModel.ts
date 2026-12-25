@@ -1,8 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
+import { formatWorkOsTime, formatWorkOsDay } from "../dateFormat";
 import { eodStructuredFromReport } from "../eodStructured";
 import { statusLabel, todayIso } from "./data";
-import { formatDay } from "./docketDates";
 import { eodSnippet } from "./eod";
 import type { ReportsResponse, WorkOsReportRow } from "./types";
 
@@ -60,10 +59,7 @@ export function countDays(sorted: WorkOsReportRow[]): Array<{ day: string; count
   return Array.from(days, ([day, count]) => ({ day, count }));
 }
 
-export function dayLabel(day: string, today = todayIso()): string {
-  if (day === NO_DAY) return "No date";
-  return formatDay(day, { weekday: "short", month: "short", day: "numeric", ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }) });
-}
+export const dayLabel = (day: string) => day === NO_DAY ? "No date" : formatWorkOsDay(day, { weekday: "short" });
 
 /** Where a decision leads when the decided report drops out of the view: the
  * report that takes its place, or the one before it at the end of the queue. */
@@ -106,7 +102,7 @@ export function submittedLabel(report: WorkOsReportRow): string {
   if (!report.submitted_at || !Number.isFinite(Date.parse(report.submitted_at))) return "Not submitted";
   const sameDay = todayIso(new Date(report.submitted_at)) === reportDay(report);
   const time = formatWorkOsTime(report.submitted_at);
-  return `Submitted ${sameDay ? time : `${formatWorkOsFullDate(report.submitted_at)}, ${time}`}`;
+  return `Submitted ${sameDay ? time : `${formatWorkOsDay(report.submitted_at)}, ${time}`}`;
 }
 
 const VERSION_TEXT: Record<string, string> = {

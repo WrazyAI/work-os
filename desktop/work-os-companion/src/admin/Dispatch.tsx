@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight, RefreshCw, ShieldAlert, TriangleAlert, Users } from "lucide-react";
 import type { AdminReadiness } from "@wrazy/work-os-shared/admin-readiness";
-import { formatWorkOsTime } from "../dateFormat";
+import { formatWorkOsTime, formatWorkOsDay, formatWorkOsDuration } from "../dateFormat";
 import { useOwnPhotoAllowed } from "@wrazy/work-os-shared/ui/Portrait";
 import { useProfileAvatar } from "../ProfileSettings";
 import { relativeTime } from "./data";
@@ -9,12 +9,12 @@ import { ClosedFolderPrint, InboxPrint, PersonPrint } from "./DispatchArt";
 import { DECISION_ICON, METRIC_ICON, Pager, sourceName, useDecisionRecords, useNow } from "./dispatchParts";
 import DispatchPanels, { type DispatchPanel } from "./DispatchPanels";
 import {
-  ACTIVITY_LABEL, METRICS, activityDestination, buildDecisions, changeLabel, dayClose, duration, evidenceSummary, plural, reportSummary,
-  resolveSelection, sourceRows, teamNow, waitingFor, workday, workdayTrends,
-  type Decision, type Selection,
+  ACTIVITY_LABEL, METRICS, activityDestination, buildDecisions, changeLabel, dayClose, evidenceSummary, plural, reportSummary,
+  resolveSelection, sourceRows, teamNow, waitingFor, workdayTrends, type Decision, type Selection,
 } from "./dispatchModel";
 import { useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { AdminConcernSummary, AdminOverview, AdminOverviewActivity, AdminSection, AdminSectionFocus } from "./types";
+import { Button, IconButton } from "../ui/Button";
 import "./dispatch.css";
 
 /** The administration Overview: one operator's dispatch desk.
@@ -74,9 +74,7 @@ function Activity({ items, preview, onOpen }: {
       <div className="dp-bar">
         <h2 id="dp-activity-title">Recent activity</h2>
         {items.length > preview ? (
-          <button type="button" className="dp-link" aria-expanded={all} onClick={() => setAll(!all)}>
-            {all ? "Show fewer" : `Show all ${items.length}`}<ChevronRight aria-hidden data-open={all} />
-          </button>
+          <Button kind="quiet" trailingIcon={ChevronRight} className="dp-link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${items.length}`}</Button>
         ) : null}
       </div>
       {items.length ? (
@@ -105,7 +103,7 @@ function Activity({ items, preview, onOpen }: {
                   <div className="dp-activity-detail">
                     {item.detail ? <p>{item.detail}</p> : null}
                     <p className="dp-quiet">{ACTIVITY_LABEL[item.kind]}{item.provenance ? ` · ${sourceName(item.provenance)}` : ""}</p>
-                    <button type="button" className="dp-link" onClick={() => onOpen(item)}>{target.label} <ArrowUpRight aria-hidden /></button>
+                    <Button kind="quiet" trailingIcon={ArrowUpRight} className="dp-link" onClick={() => onOpen(item)}>{target.label}</Button>
                   </div>
                 ) : null}
               </li>
@@ -195,7 +193,7 @@ export default function Dispatch(props: DispatchProps) {
   const photoFor = (personId: string) => personId === props.viewer?.personId ? photo : null;
 
   const summary = active?.kind === "evidence" && records.evidence.data
-    ? evidenceSummary(records.evidence.data.evidence, active.count, workday(data.date), sourceName) ?? active.summary
+    ? evidenceSummary(records.evidence.data.evidence, active.count, formatWorkOsDay(data.date), sourceName) ?? active.summary
     : active?.kind === "reports" && records.reports.data
       ? reportSummary(records.reports.data.reports, active.count, waitingFor(data.counts.pendingReviewOldestAt, data.generatedAt)) ?? active.summary
       : active?.summary;
@@ -205,7 +203,7 @@ export default function Dispatch(props: DispatchProps) {
   return (
     <div className="dispatch">
       <div className="dp-date">
-        <strong>{workday(data.date, "long")}</strong>
+        <strong>{formatWorkOsDay(data.date, { weekday: "long" })}</strong>
         <SnapshotAge at={data.generatedAt} />
       </div>
 
@@ -213,12 +211,12 @@ export default function Dispatch(props: DispatchProps) {
         <div className="dp-alert" role="status">
           <TriangleAlert aria-hidden />
           <span>The overview didn’t refresh. You’re seeing the numbers from {formatWorkOsTime(data.generatedAt)}.</span>
-          <button type="button" className="dp-link" disabled={refreshing} onClick={onRefresh}><RefreshCw aria-hidden />{refreshing ? "Trying again" : "Try again"}</button>
+          <Button kind="quiet" icon={RefreshCw} className="dp-link" disabled={refreshing} onClick={onRefresh}>{refreshing ? "Trying again" : "Try again"}</Button>
         </div>
       ) : null}
 
       <div className="dp-pair">
-        <section ref={lead} className="dp-lead" aria-labelledby="dp-lead-title">
+        <section ref={lead} className="dp-lead" data-sheet="lime" aria-labelledby="dp-lead-title">
           <div className="dp-bar">
             <h2 id="dp-lead-title"><ShieldAlert aria-hidden />Needs attention</h2>
             <Pager index={index} total={decisions.length} onStep={step} />
@@ -229,8 +227,8 @@ export default function Dispatch(props: DispatchProps) {
                 <h3>{active.title}</h3>
                 <p>{summary}</p>
                 <div className="dp-actions">
-                  <button type="button" className="dp-action" onClick={() => act(active)}>{active.action}<ArrowRight aria-hidden /></button>
-                  {active.target ? <button type="button" className="dp-link" onClick={() => setPanel({ kind: "decision" })}>Details</button> : null}
+                  <Button kind="primary" trailingIcon={ArrowRight} className="dp-action" onClick={() => act(active)}>{active.action}</Button>
+                  {active.target ? <Button kind="quiet" className="dp-link" onClick={() => setPanel({ kind: "decision" })}>Details</Button> : null}
                 </div>
               </div>
               <InboxPrint kind={active.kind} position={index + 1} />
@@ -241,7 +239,7 @@ export default function Dispatch(props: DispatchProps) {
                 <h3>{coverage.complete ? "No decisions waiting" : "No decisions found so far"}</h3>
                 <p>{coverage.text}</p>
                 {readiness.error || failed ? (
-                  <button type="button" className="dp-action" onClick={failed ? onRefresh : readiness.onRetry}>Check again<RefreshCw aria-hidden /></button>
+                  <Button kind="primary" trailingIcon={RefreshCw} className="dp-action" onClick={failed ? onRefresh : readiness.onRetry}>Check again</Button>
                 ) : null}
               </div>
               <ClosedFolderPrint />
@@ -252,10 +250,10 @@ export default function Dispatch(props: DispatchProps) {
           </p>
         </section>
 
-        <section className="dp-team" aria-labelledby="dp-team-title">
+        <section className="dp-team" data-sheet="cobalt" aria-labelledby="dp-team-title">
           <div className="dp-bar">
             <h2 id="dp-team-title"><Users aria-hidden />Team now</h2>
-            {team.total ? <button type="button" className="dp-round" aria-label="View everyone" onClick={() => setPanel({ kind: "team", filter: "all" })}><ArrowUpRight aria-hidden /></button> : null}
+            {team.total ? <IconButton icon={ArrowUpRight} label="View everyone" className="dp-round" onClick={() => setPanel({ kind: "team", filter: "all" })} /> : null}
           </div>
           {team.total ? <>
             <button type="button" className="dp-count" onClick={() => setPanel({ kind: "team", filter: "on_shift" })}>
@@ -283,7 +281,7 @@ export default function Dispatch(props: DispatchProps) {
           </> : (
             <div className="dp-team-empty">
               <p>No teammates have been added yet.</p>
-              <button type="button" className="dp-link" onClick={() => onOpenSection("settings", { settingsPage: "members" })}>Open Members <ArrowUpRight aria-hidden /></button>
+              <Button kind="quiet" trailingIcon={ArrowUpRight} className="dp-link" onClick={() => onOpenSection("settings", { settingsPage: "members" })}>Open Members</Button>
             </div>
           )}
         </section>
@@ -293,7 +291,7 @@ export default function Dispatch(props: DispatchProps) {
         <section className="dp-queue" aria-labelledby="dp-queue-title">
           <div className="dp-bar">
             <h2 id="dp-queue-title">Decision queue</h2>
-            {active ? <button type="button" className="dp-link" onClick={() => setPanel({ kind: "decision" })}>Details <ArrowUpRight aria-hidden /></button> : null}
+            {active ? <Button kind="quiet" trailingIcon={ArrowUpRight} className="dp-link" onClick={() => setPanel({ kind: "decision" })}>Details</Button> : null}
           </div>
           {decisions.length ? (
             <ul className="dp-rows">
@@ -329,7 +327,7 @@ export default function Dispatch(props: DispatchProps) {
             </ul>
           ) : <p className="dp-none">{coverage.complete ? "The queue is empty." : coverage.text}</p>}
           {readiness.error ? (
-            <p className="dp-foot dp-quiet">The setup check didn’t load. <button type="button" className="dp-link" onClick={readiness.onRetry}>Try again</button></p>
+            <p className="dp-foot dp-quiet">The setup check didn’t load. <Button kind="quiet" className="dp-link" onClick={readiness.onRetry}>Try again</Button></p>
           ) : decisions.length && readiness.pending ? <p className="dp-foot dp-quiet">Checking workspace setup…</p> : null}
         </section>
         <Activity items={data.recentActivity} preview={Math.min(6, Math.max(ACTIVITY_PREVIEW, decisions.length))} onOpen={(item) => {
@@ -341,7 +339,7 @@ export default function Dispatch(props: DispatchProps) {
       <section className="dp-week" aria-labelledby="dp-week-title">
         <div className="dp-bar">
           <h2 id="dp-week-title">Last seven workdays</h2>
-          <button type="button" className="dp-link" onClick={() => onOpenSection("insights")}>Insights <ArrowUpRight aria-hidden /></button>
+          <Button kind="quiet" trailingIcon={ArrowUpRight} className="dp-link" onClick={() => onOpenSection("insights")}>Insights</Button>
         </div>
         <div className="dp-metrics">
           {METRICS.map((metric) => {
@@ -368,7 +366,7 @@ export default function Dispatch(props: DispatchProps) {
       <section className="dp-today" aria-labelledby="dp-today-title">
         <h2 id="dp-today-title">Today</h2>
         <div>
-          <button type="button" onClick={() => setPanel({ kind: "observed" })}><b>{duration(today)}</b>Observed time</button>
+          <button type="button" onClick={() => setPanel({ kind: "observed" })}><b>{formatWorkOsDuration(today)}</b>Observed time</button>
           <button type="button" onClick={() => setPanel({ kind: "close" })}><b>{close.submitted} of {close.total}</b>Reports submitted</button>
           <button type="button" onClick={() => setPanel({ kind: "close" })}><b>{data.counts.recapsReviewedToday} of {data.counts.recapsToday}</b>Recaps reviewed</button>
           <button type="button" onClick={() => setPanel({ kind: "sources" })}><b>{plural(reporting, "source")}</b>Sources and setup</button>
@@ -400,7 +398,7 @@ export function DispatchSkeleton() {
     <div className="dispatch" role="group" aria-label="Loading overview" aria-busy="true">
       <div className="dp-date"><span className="dp-wait" style={{ width: 190 }} /></div>
       <div className="dp-pair">
-        <div className="dp-lead dp-lead-wait"><span className="dp-wait" style={{ width: "38%" }} /><span className="dp-wait is-tall" style={{ width: "58%" }} /><span className="dp-wait" style={{ width: "46%" }} /><ClosedFolderPrint /></div>
+        <div className="dp-lead dp-lead-wait" data-sheet="lime"><span className="dp-wait" style={{ width: "38%" }} /><span className="dp-wait is-tall" style={{ width: "58%" }} /><span className="dp-wait" style={{ width: "46%" }} /><ClosedFolderPrint /></div>
         <div className="dp-team dp-team-wait"><span className="dp-wait" style={{ width: "44%" }} /><span className="dp-wait is-tall" style={{ width: "52%" }} /><span className="dp-wait" style={{ width: "82%" }} /></div>
       </div>
       <div className="dp-columns">

@@ -28,6 +28,7 @@ const TasksPreview = lazy(() => import("../TasksPreview"));
 const TaskDesignGallery = lazy(() => import("../TaskDesignGallery"));
 const TodayPreview = lazy(() => import("../TodayPreview"));
 const RailPreview = import.meta.env.DEV ? lazy(() => import("../RailPreview")) : App;
+const LookPreview = import.meta.env.DEV ? lazy(() => import("../ui/LookPreview")) : App;
 const ChromePreview = import.meta.env.DEV ? lazy(() => import("../ChromePreview")) : App;
 const PlanningPreview = lazy(() => import("../PlanningPreview"));
 const LoadingPreview = lazy(() => import("../LoadingPreview"));
@@ -79,6 +80,7 @@ import "../styles/folio-settings.css";
 export function mountApp(container: HTMLElement): void {
   const params = new URLSearchParams(window.location.search);
   const Root = import.meta.env.DEV && params.has("preview-rail") ? RailPreview
+    : import.meta.env.DEV && params.has("preview-look") ? LookPreview
     : import.meta.env.DEV && params.has("preview-chrome") ? ChromePreview
     : import.meta.env.DEV && params.has("preview-avatar") ? AvatarPreview
     : import.meta.env.DEV && params.has("preview-chat") ? ChatPreview

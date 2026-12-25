@@ -295,7 +295,7 @@ describe("TaskDetailsModal lifecycle actions", () => {
 
   it("keeps the subtask form closed until it is asked for", () => {
     const markup = drawerMarkup(selfOwned);
-    expect(markup).toContain("inline-subtask-open");
+    expect(markup).toContain("<span>Add subtask</span></button>");
     expect(markup).not.toContain('aria-label="Subtask title"');
   });
 
@@ -437,7 +437,7 @@ describe("TaskEditModal due date", () => {
     const schedule = aside.props.children as { props: Record<string, any> };
     const head = (schedule.props.children as Array<{ props: Record<string, any> }>)[0]!;
     const clear = (head.props.children as Array<{ props: Record<string, any> }>)[1]!;
-    expect(clear.props.className).toBe("due-clear");
+    expect(clear.props.children).toBe("Clear");
     clear.props.onClick();
     expect(onDueDate).toHaveBeenCalledWith("");
   });

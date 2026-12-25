@@ -5,10 +5,11 @@ import { describe, expect, it } from "vitest";
 import { taskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 import { NotificationProvider } from "../NotificationFlyouts";
 import { seedAdminFixtures, seedAdminTaskPage } from "./adminFixtures";
-import { adminKeys, isoDaysAgo, shortDate, todayIso, type AdminTaskRow } from "./data";
+import { adminKeys, isoDaysAgo, todayIso, type AdminTaskRow } from "./data";
 import { TaskDrawer } from "./TaskDrawer";
 import { taskRoster } from "./TaskPeople";
 import TasksPage, { AdminTaskMenuItems, adminTaskEditPatch, adminTaskStatusRecord } from "./TasksPage";
+import { formatWorkOsDay } from "../dateFormat";
 
 const noop = () => undefined;
 const TODAY = todayIso();
@@ -280,7 +281,7 @@ describe("administration effective due date", () => {
     // The row reads Overdue from the effective date.
     expect(markup).toContain(">Overdue<");
     // The drawer labels the same effective date the row shows, with no marker.
-    expect(markup).toContain(`>${shortDate(`${isoDaysAgo(3)}T12:00:00Z`)}<`);
+    expect(markup).toContain(`>${formatWorkOsDay(`${isoDaysAgo(3)}T12:00:00Z`)}<`);
     // The derived date is display-only: an edit submits the recorded value.
     expect(adminTaskEditPatch(row, { ...EMPTY_FORM, name: "Vendor comparison matrix" }).due_date).toBeNull();
     // The drawer agrees and names the fix through the shared status options.

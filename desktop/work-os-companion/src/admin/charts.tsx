@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
-import { dayLabel, formatMinutes, shortDate } from "./data";
 import type { AdminTimeSeriesPoint } from "./types";
+import { formatWorkOsDay, formatWorkOsDuration } from "../dateFormat";
 
 /** Hand-rolled charts for the administration workspace.
  *
@@ -12,14 +12,14 @@ import type { AdminTimeSeriesPoint } from "./types";
  * region announces the focused point. Numbers are never hover-only. */
 
 export const ADMIN_PALETTE = [
-  "var(--chart-ink)",
-  "var(--chart-1)",
-  "var(--chart-5)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-7)",
-  "var(--chart-8)",
+  "var(--ui-text)",
+  "var(--ui-chart-1)",
+  "var(--ui-chart-5)",
+  "var(--ui-chart-2)",
+  "var(--ui-chart-3)",
+  "var(--ui-chart-4)",
+  "var(--ui-chart-7)",
+  "var(--ui-chart-8)",
 ] as const;
 
 function assignColors(people: Array<{ personId: string; name: string; minutes: number }>) {
@@ -155,7 +155,7 @@ export function StackedTimeBars({ points, ariaLabel, onSelectPerson }: {
     if (!segments.length) return;
     const target = (personId ? segments.find((person) => person.personId === personId) : undefined) ?? segments[0];
     setActive({ day, personId: target.personId });
-    setAnnouncement(`${dayLabel(days[day].point.date)}: ${target.name}, ${formatMinutes(target.minutes)} observed.`);
+    setAnnouncement(`${formatWorkOsDay(days[day].point.date, { weekday: "short" })}: ${target.name}, ${formatWorkOsDuration(target.minutes)} observed.`);
   };
   const edgeDay = (direction: 1 | -1) => {
     if (direction === 1) return days.findIndex((day) => day.segments.length > 0);
@@ -218,13 +218,13 @@ export function StackedTimeBars({ points, ariaLabel, onSelectPerson }: {
 
   const readout: ChartReadoutState | null = activePerson && activeDay >= 0 ? {
     ...chartReadoutPlacement(activeDay, days.length),
-    title: dayLabel(days[activeDay].point.date),
+    title: formatWorkOsDay(days[activeDay].point.date, { weekday: "short" }),
     rows: [{
       swatch: colors.get(activePerson.personId) ?? ADMIN_PALETTE[0],
       label: activePerson.name,
-      value: formatMinutes(activePerson.minutes),
+      value: formatWorkOsDuration(activePerson.minutes),
     }],
-    detail: `${formatMinutes(days[activeDay].point.totalMinutes)} observed that day`,
+    detail: `${formatWorkOsDuration(days[activeDay].point.totalMinutes)} observed that day`,
   } : null;
 
   return (
@@ -271,7 +271,7 @@ export function StackedTimeBars({ points, ariaLabel, onSelectPerson }: {
         {readout ? <ChartReadout key={`${activeDay}-${activePerson?.personId}`} readout={readout} /> : null}
       </div>
       <div className="admin-stack-axis" aria-hidden>
-        {points.map((point, index) => <span key={point.date}>{index % stride === 0 ? shortDate(`${point.date}T12:00:00Z`) : ""}</span>)}
+        {points.map((point, index) => <span key={point.date}>{index % stride === 0 ? formatWorkOsDay(point.date, { year: false }) : ""}</span>)}
       </div>
       {order.length ? (
         <ul className="admin-chart-legend is-interactive" aria-label="Legend: teammate by color" onMouseLeave={() => setLegendHover(null)}>
@@ -309,8 +309,8 @@ export function StackedTimeBars({ points, ariaLabel, onSelectPerson }: {
       <ul className="sr-only">
         {points.map((point) => (
           <li key={point.date}>
-            {dayLabel(point.date)}: {formatMinutes(point.totalMinutes)} observed
-            {point.people.filter((person) => person.minutes > 0).map((person) => `, ${person.name} ${formatMinutes(person.minutes)}`).join("")}
+            {formatWorkOsDay(point.date, { weekday: "short" })}: {formatWorkOsDuration(point.totalMinutes)} observed
+            {point.people.filter((person) => person.minutes > 0).map((person) => `, ${person.name} ${formatWorkOsDuration(person.minutes)}`).join("")}
           </li>
         ))}
       </ul>

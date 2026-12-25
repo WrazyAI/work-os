@@ -68,7 +68,7 @@ describe("EodComposer review surface", () => {
     expect(markup).toContain("12–1 PM");
     expect(markup).toContain("Repository review in Chrome while tests ran in the terminal.");
     expect(markup).toContain("· 4 frames");
-    expect(markup).toContain("Screenshot captured at 18:00 in Google Chrome");
+    expect(markup).toContain("Screenshot captured at 6:00 PM in Google Chrome");
   });
 
   it("hides the gallery panel when the day has no frames", () => {
@@ -118,7 +118,7 @@ describe("EodComposer review surface", () => {
     expect(markup).not.toContain("eod-screenshot-context");
   });
 
-  const submitButton = (markup: string) => markup.match(/<button class="primary"[^>]*>Submit EOD<\/button>/)?.[0] ?? "";
+  const submitButton = (markup: string) => markup.match(/<button[^>]*data-kind="confirm"[^>]*><span>Submit EOD<\/span><\/button>/)?.[0] ?? "";
 
   it("submits a drafted report immediately without a bottleneck step", () => {
     const markup = renderToStaticMarkup(createElement(EodComposer, baseProps));
@@ -170,7 +170,7 @@ describe("EodComposer review surface", () => {
       loomAttached: { title: "Settlement walkthrough", durationSeconds: 326, createdLocalDate: "2026-09-14", verdict: "same_day", url: "https://www.loom.com/share/912e89a68ccc42c5ab5096fec7cd63d6" },
     }));
     expect(markup).toContain("In this draft: Settlement walkthrough · 5:26");
-    expect(markup).toContain("recorded September 14");
+    expect(markup).toContain("recorded Sep 14");
     // The analyze panel stays collapsed until the employee opens it.
     expect(markup).not.toContain('aria-label="Loom share link"');
     expect(markup).not.toContain("Analyze and rebuild draft");
@@ -183,9 +183,8 @@ describe("EodComposer review surface", () => {
       onDelete: () => undefined,
     }));
     expect(markup).toContain("Delete draft");
-    expect(markup).toContain("eod-delete-draft");
     // The trash glyph rides the label, so the action reads without color.
-    expect(markup).toMatch(/eod-delete-draft[^>]*>[\s\S]*?<svg/);
+    expect(markup).toMatch(/data-kind="danger"[^>]*><svg[\s\S]*?<\/svg><span>Delete draft/);
     // The draft-building action stays in place next to it.
     expect(markup).toContain("Rebuild from record");
   });

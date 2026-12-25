@@ -138,29 +138,6 @@ export function Empty({ title, body }: { title: string; body: string }) {
   return <div className="admin-empty"><strong>{title}</strong><p>{body}</p></div>;
 }
 
-export function Segmented<T extends string>({ value, onChange, options, ariaLabel }: {
-  value: T;
-  onChange: (next: T) => void;
-  options: Array<{ value: T; label: string; count?: number }>;
-  ariaLabel: string;
-}) {
-  return (
-    <div className="admin-seg" role="group" aria-label={ariaLabel}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          className={value === option.value ? "active" : ""}
-          aria-pressed={value === option.value}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-          {typeof option.count === "number" ? <small>{option.count}</small> : null}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export function SelectField({ label, value, onChange, options, placeholder, ariaLabel, disabled = false }: {
   label?: string;
@@ -237,7 +214,7 @@ export function cycleFocus(event: KeyboardEvent, panel: HTMLElement | null) {
  * backdrop press, and returns focus to the opener. Drawers layer in the order
  * they open: only the topmost answers Escape, so a detail drawer opened over
  * another surface closes alone. */
-export function Drawer({ open, onClose, lead, title, subtitle, actions, children, footer, width = 560, backdropClassName }: {
+export function Drawer({ open, onClose, lead, title, subtitle, actions, children, footer, width = 560, backdropClassName, sheet }: {
   open: boolean;
   onClose: () => void;
   /** The person's avatar, when the drawer is one person's record. */
@@ -251,6 +228,8 @@ export function Drawer({ open, onClose, lead, title, subtitle, actions, children
   footer?: ReactNode;
   width?: number;
   backdropClassName?: string;
+  /** The printed colour behind the heading, so its words and buttons suit it. */
+  sheet?: "tint";
 }) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
@@ -302,7 +281,7 @@ export function Drawer({ open, onClose, lead, title, subtitle, actions, children
       }}
     >
       <aside ref={panelRef} className="admin-drawer" role="dialog" aria-modal="true" aria-label={title} style={{ width }}>
-        <header className="admin-drawer-head">
+        <header className="admin-drawer-head" data-sheet={sheet}>
           <div className={lead ? "admin-drawer-identity" : "min-w-0"}>
             {lead}
             <div className="min-w-0">
@@ -326,23 +305,4 @@ export function Drawer({ open, onClose, lead, title, subtitle, actions, children
   // transitions, scroll containers) can never clip or offset the overlay.
   if (typeof document === "undefined") return content;
   return createPortal(content, document.body);
-}
-
-/** Action button in the workspace's quiet product language. */
-export function AdminButton({ children, onClick, variant = "secondary", disabled, title, ariaLabel, icon: Icon, type = "button" }: {
-  children?: ReactNode;
-  onClick?: () => void;
-  variant?: "primary" | "secondary" | "ghost" | "danger";
-  disabled?: boolean;
-  title?: string;
-  ariaLabel?: string;
-  icon?: typeof X;
-  type?: "button" | "submit";
-}) {
-  return (
-    <button type={type} className={`admin-button ${variant}`} onClick={onClick} disabled={disabled} title={title} aria-label={ariaLabel}>
-      {Icon ? <Icon size={13} aria-hidden /> : null}
-      {children}
-    </button>
-  );
 }

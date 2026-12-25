@@ -1,7 +1,19 @@
 /* Paper sheets: the general-information dialogs that can open over any page
  * (docs/design/patterns/paper-sheets.md). They wear the same stationery as the
- * employee pages wherever they appear, administration included. The --pt-*
- * tokens come from the `.paper-sheet` scope in paper-tasks.css. */
+ * employee pages wherever they appear, administration included. */
+
+/* guides.css still asks for its colours by their old names. */
+.guide-sheet {
+  --pt-face: var(--ui-face);
+  --pt-ink: var(--ui-text);
+  --pt-ink-soft: var(--ui-text-soft);
+  --pt-inset: var(--ui-inset);
+  --pt-muted: var(--ui-muted);
+  --pt-rule: var(--ui-rule);
+  --pt-sheet: var(--ui-sheet);
+  --pt-ticket: var(--ui-lime);
+  --pt-ticket-ink: var(--ui-on-lime);
+}
 
 /* The frame starts below the caption bar and update strip, so a tall sheet
    scrolls inside itself instead of sliding under them. */
@@ -23,9 +35,9 @@
   box-sizing: border-box;
   max-height: 100%;
   overflow: hidden;
-  border: 1px solid var(--pt-rule);
+  border: 1px solid var(--ui-rule);
   border-radius: 16px;
-  box-shadow: 0 26px 70px rgba(12, 14, 9, .3);
+  box-shadow: 0 26px 70px color-mix(in srgb, var(--ui-ink) 30%, transparent);
   animation: paper-modal-in 200ms var(--motion-ease-out) both;
 }
 .paper-sheet > header {
@@ -38,12 +50,12 @@
 .paper-sheet > header > div { min-width: 0; }
 .paper-sheet h2 {
   margin: 0;
-  font: 700 26px/1.12 var(--pt-face);
+  font: var(--weight-semibold) var(--type-feature)/1.12 var(--pt-face);
   letter-spacing: -.04em;
   overflow-wrap: anywhere;
 }
 .paper-sheet h2:focus { outline: none; }
-.paper-sheet > header p { margin: 5px 0 0; font: 500 12.5px/1.4 var(--pt-face); }
+.paper-sheet > header p { margin: 5px 0 0; font: var(--weight-medium) var(--type-small)/1.4 var(--pt-face); }
 .paper-sheet-close {
   display: grid;
   flex: none;
@@ -66,9 +78,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: var(--pt-rule-strong) transparent;
+  scrollbar-color: var(--ui-rule-strong) transparent;
 }
-/* One row of decisions: quiet buttons, and at most one lime action. */
+/* One row of decisions. Every sheet but the guide window uses the shared buttons. */
 .paper-sheet-actions {
   display: flex;
   flex: none;
@@ -78,64 +90,57 @@
   gap: 8px;
   padding: 12px 24px 20px;
 }
-.paper-sheet-actions > button {
+.guide-actions > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid var(--pt-rule-strong);
+  border: 1px solid var(--ui-rule-strong);
   border-radius: 10px;
   background: transparent;
-  color: var(--pt-ink);
-  font: 630 13px/1 var(--pt-face);
+  color: var(--ui-text);
+  font: var(--weight-semibold) var(--type-small)/1 var(--pt-face);
   letter-spacing: -.005em;
   white-space: nowrap;
   cursor: pointer;
 }
-.paper-sheet-actions > button:hover:not(:disabled) { background: color-mix(in srgb, var(--pt-ink) 7%, transparent); }
-.paper-sheet-actions > button.primary { border-color: var(--pt-ticket); background: var(--pt-ticket); color: var(--pt-ticket-ink); box-shadow: none; font-weight: 690; }
-.paper-sheet-actions > button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--pt-ticket) 88%, #ffffff); box-shadow: none; }
-.paper-sheet-actions > button:disabled { opacity: .45; cursor: not-allowed; }
-.paper-sheet-actions > button[aria-busy="true"]:disabled { opacity: 1; cursor: progress; }
-.paper-sheet .paper-sheet-actions > button:focus-visible { outline-color: var(--pt-focus); }
+.guide-actions > button:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-text) 7%, transparent); }
+.guide-actions > button.primary { border-color: var(--ui-lime); background: var(--ui-lime); color: var(--ui-on-lime); box-shadow: none; font-weight: var(--weight-semibold); }
+.guide-actions > button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-lime) 88%, var(--ui-white)); box-shadow: none; }
+.guide-actions > button:disabled { opacity: .45; cursor: not-allowed; }
+.guide-actions > button[aria-busy="true"]:disabled { opacity: 1; cursor: progress; }
+.paper-sheet .guide-actions > button:focus-visible { outline-color: var(--ui-text); }
 
 /* ── Attendance ──────────────────────────────────────────────────────── */
 .attendance-sheet { width: min(420px, 100%); }
 .attendance-sheet .paper-sheet-body { padding: 26px 26px 10px; }
-.attendance-sheet h2 { font-size: 23px; line-height: 1.18; text-wrap: balance; }
-.attendance-sheet p { margin: 10px 0 0; color: var(--pt-muted); font: 450 14px/1.5 var(--pt-face); }
+.attendance-sheet h2 { font-size: var(--type-section); line-height: 1.18; text-wrap: balance; }
+.attendance-sheet p { margin: 10px 0 0; color: var(--ui-muted); font: var(--weight-regular) var(--type-body)/1.5 var(--pt-face); }
 .attendance-sheet .paper-sheet-actions { padding: 14px 26px 22px; }
 .attendance-sheet-times { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 20px 0 18px; }
-.attendance-sheet-times dt { color: var(--pt-muted); font: 520 12.5px/1.4 var(--pt-face); }
-.attendance-sheet-times dd { margin: 3px 0 0; font: 680 25px/1.2 var(--pt-face); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.attendance-sheet-reason { display: grid; gap: 8px; margin-top: 18px; font: 600 13px/1.4 var(--pt-face); letter-spacing: 0; }
+.attendance-sheet-times dt { color: var(--ui-muted); font: var(--weight-medium) var(--type-small)/1.4 var(--pt-face); }
+.attendance-sheet-times dd { margin: 3px 0 0; font: var(--weight-semibold) var(--type-feature)/1.2 var(--pt-face); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.attendance-sheet-reason { display: grid; gap: 8px; margin-top: 18px; font: var(--weight-semibold) var(--type-small)/1.4 var(--pt-face); letter-spacing: 0; }
 .attendance-sheet-reason textarea {
   width: 100%;
   min-height: 96px;
   padding: 11px 13px;
-  border: 1px solid var(--pt-rule-strong);
+  border: 1px solid var(--ui-rule-strong);
   border-radius: 10px;
-  background: var(--pt-raised);
-  color: var(--pt-ink);
-  font: 450 14px/1.5 var(--pt-face);
+  background: var(--ui-sheet);
+  color: var(--ui-text);
+  font: var(--weight-regular) var(--type-body)/1.5 var(--pt-face);
   resize: vertical;
 }
-.attendance-sheet-reason textarea::placeholder { color: var(--pt-muted); opacity: 1; }
-.attendance-sheet-reason textarea:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 1px; box-shadow: none; }
+.attendance-sheet-reason textarea::placeholder { color: var(--ui-muted); opacity: 1; }
+.attendance-sheet-reason textarea:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 1px; box-shadow: none; }
 
 /* Memory, Suggestion review and the screenshots panel keep their own layout and take the
    sheet's tint. These accents resolve on :root, so they are re-inked here. */
-.memory-modal-panel,
-.suggestion-modal-panel,
-.eod-shot-modal-panel {
-  --tool-success: var(--pt-ink-soft);
-  --tool-success-soft: var(--pt-inset);
-}
 .suggestion-modal-panel :is(h2, h4) { font-family: var(--pt-face); }
-.suggestion-modal-panel .suggestion-card-actions button.primary { box-shadow: none; }
-:is(.memory-modal-panel, .suggestion-modal-panel, .eod-shot-modal-panel) button:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 2px; box-shadow: none; }
+:is(.memory-modal-panel, .suggestion-modal-panel, .eod-shot-modal-panel) button:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; box-shadow: none; }
 @keyframes paper-sheet-fade { from { opacity: 0; } }
 @keyframes paper-sheet-fade-out { to { opacity: 0; } }
 
@@ -145,18 +150,18 @@
 .whats-new-modal { width: min(600px, 100%); }
 .whats-new-modal > header {
   padding: 20px 20px 18px 26px;
-  background: var(--pt-ticket);
-  color: var(--pt-ticket-ink);
+  background: var(--ui-lime);
+  color: var(--ui-on-lime);
 }
-.whats-new-modal > header p { color: var(--pt-ticket-muted); }
+.whats-new-modal > header p { color: var(--ui-on-lime-muted); }
 .whats-new-modal .paper-sheet-body { padding: 20px 26px 22px; }
 /* Space and a mark separate notes. Rules between them read as release breaks. */
 .whats-new-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .whats-new-list > li {
   position: relative;
   padding-left: 16px;
-  color: var(--pt-ink);
-  font: 450 14px/1.5 var(--pt-face);
+  color: var(--ui-text);
+  font: var(--weight-regular) var(--type-body)/1.5 var(--pt-face);
   letter-spacing: -.005em;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -169,11 +174,11 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--pt-muted);
+  background: var(--ui-muted);
 }
-.whats-new-list strong { font-weight: 600; letter-spacing: -.012em; }
-.whats-new-list span { color: var(--pt-muted); }
-.whats-new-empty { margin: 0; color: var(--pt-muted); font: 450 13.5px/1.5 var(--pt-face); }
+.whats-new-list strong { font-weight: var(--weight-semibold); letter-spacing: -.012em; }
+.whats-new-list span { color: var(--ui-muted); }
+.whats-new-empty { margin: 0; color: var(--ui-muted); font: var(--weight-regular) var(--type-body)/1.5 var(--pt-face); }
 /* In the history the version is the only bold thing on the page. */
 .whats-new-history { display: grid; gap: 40px; }
 .whats-new-history strong { font-weight: inherit; }
@@ -184,15 +189,15 @@
 }
 /* The release you are reading stays named while its notes scroll past. */
 .whats-new-release > header { position: sticky; top: 0; display: grid; align-self: start; justify-items: start; gap: 3px; }
-.whats-new-release h3 { margin: 0; color: var(--pt-ink); font: 700 21px/1 var(--pt-face); letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
-.whats-new-date { color: var(--pt-muted); font: 500 12px/1.4 var(--pt-face); }
+.whats-new-release h3 { margin: 0; color: var(--ui-text); font: var(--weight-semibold) var(--type-section)/1 var(--pt-face); letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.whats-new-date { color: var(--ui-muted); font: var(--weight-medium) var(--type-note)/1.4 var(--pt-face); }
 .whats-new-installed {
   margin-top: 5px;
   padding: 3px 7px;
   border-radius: 5px;
-  background: var(--pt-ticket);
-  color: var(--pt-ticket-ink);
-  font: 650 11px/1.2 var(--pt-face);
+  background: var(--ui-lime);
+  color: var(--ui-on-lime);
+  font: var(--weight-semibold) var(--type-note)/1.2 var(--pt-face);
 }
 .whats-new-modal > footer {
   display: flex;
@@ -202,29 +207,8 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 20px 14px 18px;
-  border-top: 1px solid var(--pt-rule);
+  border-top: 1px solid var(--ui-rule);
 }
-.whats-new-modal :is(.whats-new-older, .whats-new-done, .whats-new-show-all) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--pt-ink);
-  font: 600 13px/1 var(--pt-face);
-  letter-spacing: -.005em;
-  cursor: pointer;
-}
-.whats-new-modal .whats-new-older { margin-right: auto; padding: 0 9px; }
-.whats-new-modal .whats-new-show-all { width: 100%; margin: 0; border: 1px solid var(--pt-rule-strong); }
-.whats-new-modal :is(.whats-new-older, .whats-new-show-all):hover { background: color-mix(in srgb, var(--pt-ink) 7%, transparent); }
-.whats-new-modal .whats-new-done { padding: 0 18px; background: var(--pt-ink); color: var(--pt-sheet); }
-.whats-new-modal .whats-new-done:hover { background: color-mix(in srgb, var(--pt-ink) 86%, var(--pt-sheet)); }
-.whats-new-modal .whats-new-done:focus-visible { outline-color: var(--pt-focus); }
 
 /* ── Your workday ────────────────────────────────────────────────────── */
 /* My Day's three identity colors keep their meaning here: orange is confirmed
@@ -235,18 +219,18 @@
 .workday-details-dialog { width: min(680px, 100%); }
 .workday-details-header { padding: 24px 22px 0 28px; }
 .workday-details-header > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
-.paper-sheet > .workday-details-header p { margin: 0; color: var(--pt-muted); font-size: 13.5px; }
+.paper-sheet > .workday-details-header p { margin: 0; color: var(--ui-muted); font-size: var(--type-body); }
 .workday-details-body { padding: 18px 28px 28px; }
 .workday-details-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.workday-details-status > strong { font: 650 16px/1.3 var(--pt-face); letter-spacing: -.03em; }
+.workday-details-status > strong { font: var(--weight-semibold) var(--type-item)/1.3 var(--pt-face); letter-spacing: -.03em; }
 .workday-details-status .dashboard-status-signal {
   flex: none;
   width: 26px;
   height: 26px;
   border-radius: 50%;
   background:
-    radial-gradient(circle, var(--pt-orange) 0 13%, transparent 14%),
-    repeating-conic-gradient(var(--pt-orange) 0 7deg, transparent 7deg 14deg);
+    radial-gradient(circle, var(--ui-orange) 0 13%, transparent 14%),
+    repeating-conic-gradient(var(--ui-orange) 0 7deg, transparent 7deg 14deg);
   box-shadow: none;
 }
 .workday-details-status .workday-provider {
@@ -254,22 +238,22 @@
   align-items: center;
   gap: 7px;
   margin-left: auto;
-  color: var(--pt-muted);
-  font: 500 12px/1.4 var(--pt-face);
+  color: var(--ui-muted);
+  font: var(--weight-medium) var(--type-note)/1.4 var(--pt-face);
 }
-.workday-details-explanation { margin: 6px 0 0; color: var(--pt-muted); font: 450 13px/1.5 var(--pt-face); }
-.workday-details-window { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--pt-rule); }
-.workday-details-window > p { margin: 14px 0 0; color: var(--pt-muted); font: 450 12.5px/1.5 var(--pt-face); }
+.workday-details-explanation { margin: 6px 0 0; color: var(--ui-muted); font: var(--weight-regular) var(--type-small)/1.5 var(--pt-face); }
+.workday-details-window { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--ui-rule); }
+.workday-details-window > p { margin: 14px 0 0; color: var(--ui-muted); font: var(--weight-regular) var(--type-small)/1.5 var(--pt-face); }
 .workday-details-window-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 16px; }
 .workday-details-window-heading > div { display: grid; gap: 4px; min-width: 0; }
 .workday-details-window-heading span,
-.workday-details-readings span { color: var(--pt-muted); font: 520 12.5px/1.4 var(--pt-face); }
+.workday-details-readings span { color: var(--ui-muted); font: var(--weight-medium) var(--type-small)/1.4 var(--pt-face); }
 .workday-details-window-heading strong {
-  font: 680 25px/1.2 var(--pt-face);
+  font: var(--weight-semibold) var(--type-feature)/1.2 var(--pt-face);
   letter-spacing: -.04em;
   font-variant-numeric: tabular-nums;
 }
-.workday-details-window-heading i { color: var(--pt-muted); font: 500 15px/1 var(--pt-face); letter-spacing: 0; }
+.workday-details-window-heading i { color: var(--ui-muted); font: var(--weight-medium) var(--type-body)/1 var(--pt-face); letter-spacing: 0; }
 .workday-details-window .dashboard-pulse-timeline { margin-top: 16px; }
 .workday-details-window .dashboard-pulse-line { height: 26px; border-radius: 0; background: none; }
 .workday-details-window .dashboard-pulse-line::before,
@@ -278,44 +262,44 @@
   position: absolute;
   inset: 0;
   border-radius: 0;
-  background: var(--pt-rule-strong);
+  background: var(--ui-rule-strong);
   mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 9px);
 }
-.workday-details-window .dashboard-pulse-line i { right: auto; background: var(--pt-orange); }
+.workday-details-window .dashboard-pulse-line i { right: auto; background: var(--ui-orange); }
 .workday-details-window .dashboard-pulse-line b { display: none; }
-.workday-details-window .dashboard-pulse-line:focus-visible { outline-color: var(--pt-focus); }
+.workday-details-window .dashboard-pulse-line:focus-visible { outline-color: var(--ui-text); }
 .workday-details-readings { display: flex; flex-wrap: wrap; gap: 14px 24px; margin-top: 16px; }
 .workday-details-readings > div { display: grid; flex: 1 1 120px; gap: 2px; }
 .workday-details-readings strong {
-  font: 660 20px/1.25 var(--pt-face);
+  font: var(--weight-semibold) var(--type-section)/1.25 var(--pt-face);
   letter-spacing: -.035em;
   font-variant-numeric: tabular-nums;
 }
 .workday-details-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 24px; }
 .workday-details-cards > section { min-width: 0; padding: 17px 18px 18px; border-radius: 14px; }
-.workday-details-cards h3 { margin: 0; color: inherit; font: 670 13px/1.3 var(--pt-face); letter-spacing: -.02em; }
-.workday-details-work { background: var(--pt-ticket); color: var(--pt-ticket-ink); }
+.workday-details-cards h3 { margin: 0; color: inherit; font: var(--weight-semibold) var(--type-small)/1.3 var(--pt-face); letter-spacing: -.02em; }
+.workday-details-work { background: var(--ui-lime); color: var(--ui-on-lime); }
 .workday-details-work dl {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 16px;
   margin: 13px 0 0;
   padding-top: 13px;
-  border-top: 1px solid var(--pt-ticket-rule);
+  border-top: 1px solid var(--ui-on-lime-rule);
 }
 .workday-details-work dl div { display: flex; flex-direction: column-reverse; }
-.workday-details-work dt { color: var(--pt-ticket-muted); font: 540 12px/1.4 var(--pt-face); }
-.workday-details-work dd { margin: 0; font: 690 23px/1.2 var(--pt-face); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.workday-details-work dt { color: var(--ui-on-lime-muted); font: var(--weight-medium) var(--type-note)/1.4 var(--pt-face); }
+.workday-details-work dd { margin: 0; font: var(--weight-semibold) var(--type-section)/1.2 var(--pt-face); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 /* The ticket stays lime in both themes, so its alert red does too. */
-.workday-details-work .is-overdue :is(dt, dd) { color: #962117; }
+.workday-details-work .is-overdue :is(dt, dd) { color: var(--ui-danger); }
 .workday-details-focus {
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--pt-blue);
-  color: #fff;
+  background: var(--ui-cobalt);
+  color: var(--ui-white);
 }
 .workday-details-focus::after {
   content: "";
@@ -329,12 +313,12 @@
   pointer-events: none;
 }
 .workday-details-focus h3 { padding-right: 60px; }
-.workday-details-focus p { margin: 42px 0 14px; font: 550 15.5px/1.4 var(--pt-face); letter-spacing: -.02em; overflow-wrap: anywhere; }
-.workday-details-focus small { margin-top: auto; color: #f1f4ff; font: 500 12px/1.4 var(--pt-face); }
+.workday-details-focus p { margin: 42px 0 14px; font: var(--weight-semibold) var(--type-item)/1.4 var(--pt-face); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.workday-details-focus small { margin-top: auto; color: var(--ui-on-cobalt-muted); font: var(--weight-medium) var(--type-note)/1.4 var(--pt-face); }
 
 @media (max-width: 560px) {
   .paper-sheet-backdrop { padding: 12px; }
-  .paper-sheet h2 { font-size: 23px; }
+  .paper-sheet h2 { font-size: var(--type-section); }
   .whats-new-modal > header { padding: 16px 16px 15px 18px; }
   .whats-new-modal .paper-sheet-body { padding: 16px 18px 18px; }
   /* No padding above the sticky headings: engines disagree on whether it counts. */
@@ -349,15 +333,15 @@
     justify-self: stretch;
     gap: 2px 10px;
     padding: 8px 0;
-    background: var(--pt-sheet);
+    background: var(--ui-ground);
   }
   .whats-new-modal > footer { padding: 10px 14px 12px 10px; }
   .workday-details-header { padding: 18px 16px 0 18px; }
   .workday-details-body { padding: 14px 18px 18px; }
-  .workday-details-window-heading strong { font-size: 21px; }
+  .workday-details-window-heading strong { font-size: var(--type-section); }
   .workday-details-cards { grid-template-columns: minmax(0, 1fr); }
   .workday-details-readings > div { flex-basis: 84px; }
-  .workday-details-readings strong { font-size: 18px; }
+  .workday-details-readings strong { font-size: var(--type-lead); }
 }
 @media (prefers-reduced-motion: reduce) {
   .paper-sheet-backdrop,

@@ -1,7 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { formatWorkOsDateTime, formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
+import { formatWorkOsDateTime, formatWorkOsTime, formatWorkOsDay } from "../dateFormat";
 import EodSectionIcon from "../EodSectionIcon";
 import { eodStructuredFromReport } from "../eodStructured";
 import { EodEvidenceIcon } from "../EodEvidenceIcon";
@@ -25,10 +25,12 @@ import { ExitMotion } from "./ExitMotion";
 import { filedText, managerVersion, personIdOf, personNameOf, reportDay, reportStatusText, versionText, type Decision } from "./reviewModel";
 import { useKept, useSection, type SectionMemory } from "./sectionMemory";
 import { one, type ActivityIntervalView, type EvidenceResponse, type EvidenceRow, type WorkOsReportRow } from "./types";
-import { AdminButton, Notice } from "./ui";
+import { Notice } from "./ui";
+import { Button, IconButton } from "../ui/Button";
+import { Tabs } from "../ui/Choice";
 
-const SECTIONS = ["Report", "Evidence", "Recaps", "History"] as const;
-type ReportSection = typeof SECTIONS[number];
+type ReportSection = "Report" | "Evidence" | "Recaps" | "History";
+const SECTIONS = (["Report", "Evidence", "Recaps", "History"] as const).map((id) => ({ id, label: id }));
 /** Both reads stop at these rows (see `fetchReportEvidence` and `fetchReportIntervals`). */
 const EVIDENCE_LIMIT = 100;
 const RECAP_LIMIT = 40;
@@ -87,12 +89,12 @@ export function ReportReader({ report, position, total, drafts, saving, error, o
   useLayoutEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [view]);
 
   return (
-    <article className="db-page" aria-label={`${name}, ${formatWorkOsFullDate(report.report_date, "no date")}`}>
-      <button type="button" className="db-back" onClick={onBack}><ArrowLeft size={17} aria-hidden />All reports</button>
+    <article className="db-page" aria-label={`${name}, ${formatWorkOsDay(report.report_date, { fallback: "no date" })}`}>
+      <Button kind="quiet" icon={ArrowLeft} className="db-back" onClick={onBack}>All reports</Button>
       <header className="db-head">
         <div className="db-who">
           <h2 tabIndex={-1}>{name}</h2>
-          <p>{formatWorkOsFullDate(report.report_date, "No date")}<i aria-hidden>·</i>{reportStatusText(report.status)}</p>
+          <p>{formatWorkOsDay(report.report_date, { fallback: "No date" })}<i aria-hidden>·</i>{reportStatusText(report.status)}</p>
         </div>
         {personId && settled ? (
           <ConcernFlag personId={personId} personName={report.person?.display_name} date={report.report_date} onOpen={() => onOpenConcerns?.(personId, name)} />
@@ -100,12 +102,12 @@ export function ReportReader({ report, position, total, drafts, saving, error, o
         <nav className="db-pager" aria-label="Reports in this view">
           <span aria-live="polite">{position} of {total}</span>
           {/* aria-disabled, not disabled: focus stays put at either end of the queue. */}
-          <button type="button" aria-label="Previous report" aria-disabled={position <= 1} onClick={() => { if (position > 1) onStep(-1); }}><ChevronLeft size={18} aria-hidden /></button>
-          <button type="button" aria-label="Next report" aria-disabled={position >= total} onClick={() => { if (position < total) onStep(1); }}><ChevronRight size={18} aria-hidden /></button>
+          <IconButton icon={ChevronLeft} label="Previous report" aria-disabled={position <= 1} onClick={() => { if (position > 1) onStep(-1); }} />
+          <IconButton icon={ChevronRight} label="Next report" aria-disabled={position >= total} onClick={() => { if (position < total) onStep(1); }} />
         </nav>
       </header>
-      <SectionTabs id={id} value={section} onChange={(next) => setShown({ report: report.id, section: next })} />
-      <div className="db-scroll" ref={scroller} id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${section}`} tabIndex={0}>
+      <div className="db-tabs"><Tabs label="Report sections" panelId={`${id}-panel`} items={SECTIONS} value={section} onChange={(next) => setShown({ report: report.id, section: next })} /></div>
+      <div className="db-scroll" ref={scroller} id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-panel-tab-${section}`} tabIndex={0}>
         <div className="db-content" key={view}>
           {section === "Report" ? <ReportBody report={report} />
             : section === "Evidence" ? <EvidenceBody report={report} personId={personId} onOpenEvidence={onOpenEvidence} />
@@ -121,8 +123,8 @@ export function ReportReader({ report, position, total, drafts, saving, error, o
               : `${reportStatusText(report.status)}${report.reviewed_at ? ` ${formatWorkOsDateTime(report.reviewed_at)}` : ""}`}</p>}
         {report.status === "pending_review" ? (
           <div>
-            <AdminButton icon={X} disabled={saving !== null} onClick={() => onDecide("rejected")}>{saving === "rejected" ? "Sending…" : "Request changes"}</AdminButton>
-            <AdminButton variant="primary" icon={Check} disabled={saving !== null} onClick={() => onDecide("approved")}>{saving === "approved" ? "Approving…" : "Approve"}</AdminButton>
+            <Button icon={X} disabled={saving !== null} onClick={() => onDecide("rejected")}>{saving === "rejected" ? "Sending…" : "Request changes"}</Button>
+            <Button kind="confirm" icon={Check} disabled={saving !== null} onClick={() => onDecide("approved")}>{saving === "approved" ? "Approving…" : "Approve"}</Button>
           </div>
         ) : null}
       </footer>
@@ -130,41 +132,6 @@ export function ReportReader({ report, position, total, drafts, saving, error, o
   );
 }
 
-function SectionTabs({ id, value, onChange }: { id: string; value: ReportSection; onChange: (next: ReportSection) => void }) {
-  const list = useRef<HTMLDivElement | null>(null);
-  const mark = useRef<HTMLElement | null>(null);
-  // One underline travels between the names. It is measured, so it follows the
-  // font, the zoom level and the width of the page.
-  useLayoutEffect(() => {
-    const bar = list.current;
-    if (!bar) return;
-    const place = () => {
-      const tab = bar.querySelector<HTMLElement>('[aria-selected="true"]');
-      if (tab && mark.current) mark.current.style.transform = `translateX(${tab.offsetLeft}px) scaleX(${tab.offsetWidth / 100})`;
-    };
-    place();
-    if (typeof ResizeObserver !== "function") return;
-    const observer = new ResizeObserver(place);
-    for (const tab of bar.querySelectorAll("button")) observer.observe(tab);
-    return () => observer.disconnect();
-  }, [value]);
-  const onKeyDown = (event: KeyboardEvent, index: number) => {
-    const last = SECTIONS.length - 1;
-    const target = ({ ArrowLeft: index ? index - 1 : last, ArrowRight: index === last ? 0 : index + 1, Home: 0, End: last } as Record<string, number>)[event.key];
-    if (target === undefined) return;
-    event.preventDefault();
-    onChange(SECTIONS[target]!);
-    list.current?.querySelectorAll<HTMLElement>("button")[target]?.focus();
-  };
-  return (
-    <div className="db-tabs" role="tablist" aria-label="Report sections" ref={list}>
-      {SECTIONS.map((label, index) => (
-        <button key={label} type="button" role="tab" id={`${id}-${label}`} aria-selected={value === label} aria-controls={`${id}-panel`} tabIndex={value === label ? 0 : -1} onClick={() => onChange(label)} onKeyDown={(event) => onKeyDown(event, index)}>{label}</button>
-      ))}
-      <i ref={mark} aria-hidden />
-    </div>
-  );
-}
 
 /** A native disclosure. Its body mounts on the first opening, so closed groups
  * never request the images inside them. */
@@ -256,7 +223,7 @@ function EvidenceBody({ report, personId, onOpenEvidence }: { report: WorkOsRepo
       <p className="db-quiet">Recorded activity gives context. It does not prove attendance, productivity or finished work.</p>
       {!personId || !day ? <p className="db-quiet">This report is not linked to a person and day, so there is nothing to look up.</p>
         : evidence.isPending ? <PanelSkeleton label="Loading evidence" />
-          : evidence.isError && !rows.length ? <Notice tone="err" action={<AdminButton onClick={() => void evidence.refetch()}>Try again</AdminButton>}>The evidence for this day did not load.</Notice>
+          : evidence.isError && !rows.length ? <Notice tone="err" action={<Button onClick={() => void evidence.refetch()}>Try again</Button>}>The evidence for this day did not load.</Notice>
             : sources.length ? <div className="db-folds">{sources.map((source) => {
               const items = rows.filter((row) => row.source === source);
               return (
@@ -265,7 +232,7 @@ function EvidenceBody({ report, personId, onOpenEvidence }: { report: WorkOsRepo
                 </Disclosure>
               );
             })}</div> : <p className="db-quiet">No activity was recorded for this day.</p>}
-      {personId && onOpenEvidence ? <AdminButton icon={ArrowUpRight} onClick={() => onOpenEvidence(personId)}>See all evidence</AdminButton> : null}
+      {personId && onOpenEvidence ? <Button icon={ArrowUpRight} onClick={() => onOpenEvidence(personId)}>See all evidence</Button> : null}
     </section>
     {preview ? <EvidencePreviewDialog preview={preview} onClose={() => setPreview(null)} /> : null}
   </>;
@@ -330,7 +297,7 @@ function EvidencePreviewDialog({ preview, onClose }: { preview: { summaryId: str
       <div className="admin-shot-dialog">
         <header>
           <strong>{preview.title}</strong>
-          <button ref={closeRef} type="button" className="admin-shot-close" aria-label="Close evidence image" onClick={onClose}><X size={16} aria-hidden /></button>
+          <IconButton icon={X} label="Close evidence image" ref={closeRef} onClick={onClose} />
         </header>
         <ScreenshotImage summaryId={preview.summaryId} size="preview" alt={`Screenshot: ${preview.title}`} unavailableLabel="This screenshot is not available to your account" />
       </div>
@@ -356,10 +323,10 @@ function RecapsBody({ report, personId, onOpenRecaps }: { report: WorkOsReportRo
       <header><h3>Recaps from that day</h3>{rows.length ? <small>{rows.length >= RECAP_LIMIT ? `First ${RECAP_LIMIT} recaps` : plural(rows.length, "recap")}</small> : null}</header>
       {!personId || !day ? <p className="db-quiet">This report is not linked to a person and day, so there is nothing to look up.</p>
         : intervals.isPending ? <PanelSkeleton label="Loading recaps" />
-          : intervals.isError && !rows.length ? <Notice tone="err" action={<AdminButton onClick={() => void intervals.refetch()}>Try again</AdminButton>}>The recaps for this day did not load.</Notice>
+          : intervals.isError && !rows.length ? <Notice tone="err" action={<Button onClick={() => void intervals.refetch()}>Try again</Button>}>The recaps for this day did not load.</Notice>
             : rows.length ? <ol className="db-recaps">{rows.map((row) => <Recap key={row.id} row={row} day={day} />)}</ol>
               : <p className="db-quiet">No recaps were recorded for this day.</p>}
-      {onOpenRecaps ? <AdminButton icon={ArrowUpRight} onClick={onOpenRecaps}>See all recaps</AdminButton> : null}
+      {onOpenRecaps ? <Button icon={ArrowUpRight} onClick={onOpenRecaps}>See all recaps</Button> : null}
     </section>
   );
 }

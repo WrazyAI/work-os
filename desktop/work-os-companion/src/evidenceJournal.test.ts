@@ -72,7 +72,7 @@ describe("time", () => {
   });
 
   it("names the date when a UTC-filed event happened the evening before", () => {
-    expect(evidenceTimeLabel(byId("late-1"), FIXTURE_DAY, FIXTURE_TIMEZONE)).toMatch(/^December 20.*10:30 PM$/);
+    expect(evidenceTimeLabel(byId("late-1"), FIXTURE_DAY, FIXTURE_TIMEZONE)).toMatch(/^Dec 20.*10:30 PM$/);
   });
 
   it("admits a missing or malformed time", () => {

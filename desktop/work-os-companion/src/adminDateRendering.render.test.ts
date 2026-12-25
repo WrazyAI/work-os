@@ -42,9 +42,9 @@ function renderPersonRecord() {
 describe("administration person record date rendering", () => {
   it("reads serialized dates as letter-month dates and never echoes an ISO instant", () => {
     const markup = renderPersonRecord();
-    expect(markup).toContain("Atlantic/Reykjavik · from Aug 14, 2026");
-    expect(markup).toContain("Oct 16, 2026");
-    expect(markup).toContain("Oct 15, 2026");
+    expect(markup).toContain("Atlantic/Reykjavik · from Aug 14");
+    expect(markup).toContain("Oct 16");
+    expect(markup).toContain("Oct 15");
     expect(markup).not.toContain("T00:00:00");
     expect(markup).not.toMatch(ISO_TIMESTAMP);
   });

@@ -67,14 +67,13 @@ test("the client guide registry and the server allowlist name the same keys", as
   for (const key of WORK_OS_WELCOME_KEYS) { assert.match(key, /^[a-z][a-z0-9_]{0,31}$/); assert.equal(isWorkOsGuideKey(key), true); }
 });
 
-test("administration page guides reuse the shared modal and masthead control", async () => {
+test("administration page guides reuse the shared modal and page header control", async () => {
   const workspace = await source("desktop/work-os-companion/src/admin/AdminWorkspace.tsx");
-  // One icon-only control in the masthead utilities, named for the page, the
-  // same contract as the employee masthead (§8.11). The guide state itself
+  // One icon-only control in the shared page header, named for the page, the
+  // same contract as the employee pages (§8.11). The guide state itself
   // stays in the app's seam: the workspace renders no second copy.
-  assert.match(workspace, /className="icon guide-launch"/);
-  assert.match(workspace, /aria-label=\{`How \$\{meta\.title\} works`\}/);
-  assert.match(workspace, /onClick=\{\(\) => onOpenGuide\(guideView\)\}/);
+  assert.match(workspace, /<PageHeader/);
+  assert.match(workspace, /label: `How \$\{meta\.title\} works`, onOpen: \(\) => onOpenGuide\(guideView\)/);
   assert.doesNotMatch(workspace, /usePageGuides/);
 
   const app = await source("desktop/work-os-companion/src/App.tsx");
@@ -82,7 +81,7 @@ test("administration page guides reuse the shared modal and masthead control", a
   assert.match(app, /guideViewForAdminSection\(adminSection\)/);
   assert.match(app, /<AdminWorkspace/);
   assert.match(app, /pages=\{ADMIN_TOUR_PAGES\}/, "the administration tour walks the admin sections");
-  assert.match(app, /className="icon guide-launch"/, "the employee masthead keeps its guide control");
+  assert.match(app, /<PageHeader[\s\S]*?help=\{/, "the employee page header keeps its guide control");
 });
 
 test("guides route authenticates and writes only through the access-scoped library", async () => {

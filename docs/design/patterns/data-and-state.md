@@ -63,18 +63,28 @@ Dates, instants, timezone identifiers, durations, and range endpoints are
 validated before formatting. Invalid values render —, Unavailable, or specific
 fallback copy; they never throw.
 
-**Date display.** Dates render in letter months, never as raw ISO timestamps
-or numerals-only strings. Full dates read "October 16, 2026" in headers, table
-cells, records, payroll surfaces, and agent-written drafts; dense rows may keep
-the contextual "October 16" (`formatWorkOsDate`) or compact `shortDate` form.
-Relative forms ("2h ago") stay relative where the interface reads a freshness
-interval. Recorded date columns can arrive
-serialized as instants at UTC midnight; they keep their recorded calendar day
-and never shift with the viewer's timezone, and timezone-aware times use
-`formatWorkOsDateTime`. Native `<input type="date">` controls keep the
-operating system's display format, so when a range filter matters the surface
-states the applied range in letter-month form beside the control instead of
-restyling the picker.
+**Dates, times and durations.** `src/dateFormat.ts` writes all of them, and
+`dateFormatGuard.test.ts` fails on any other formatter. Add a function there
+rather than building one on a page.
+
+| What | Reads as | Function |
+|---|---|---|
+| Day | "Dec 24" this year, "Dec 24, 2025" in any other; "Thursday, Dec 24" with a weekday | `formatWorkOsDay` |
+| Range | "Dec 18–24", "Nov 28 – Dec 3", "Dec 28, 2025 – Jan 3, 2026" | `formatWorkOsRange` |
+| Month heading | "December 2026" | `formatWorkOsMonth` |
+| Time | "3:05 PM", or "15:05" when the person chose the 24-hour clock in Settings | `formatWorkOsTime`, `formatWorkOsClock` for a stored "09:00" |
+| Date and time | "Dec 24, 3:05 PM" | `formatWorkOsDateTime` |
+| Duration | "45m", "7h 05m", "3h 00m" | `formatWorkOsDuration`; `formatWorkOsHours` ("1.5h") only on a chart's axis and bars |
+
+A recorded calendar date keeps its day even when it arrives as midnight UTC, and
+a real moment is read in the person's timezone. Never print a raw ISO date or a
+slice of one. Relative forms ("2h ago", "Today") stay where the reader is asking
+how fresh something is. Screen readers get a calendar day's full name. Payroll
+briefs, receipts and agent-written drafts are documents, so they keep the shared
+package's full "September 19, 2026".
+
+A test that expects a date without its year pins the clock with
+`vi.setSystemTime`, or it fails on January 1.
 
 ## Paged and streaming lists
 
