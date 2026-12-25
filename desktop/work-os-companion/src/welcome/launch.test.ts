@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bootSurface, type BootInput } from "../bootSurface";
-import { decideWelcome, knewTheOldOne, note, noted, readLaunch, settled, welcomeFor } from "./launch";
+import { decideWelcome, knewTheOldOne, newToAdministration, note, noted, readLaunch, settled, welcomeFor } from "./launch";
 
 const BEFORE = "2026-10-02T09:00:00.000Z", AFTER = "2026-12-22T09:00:00.000Z";
 const shelf = (): Storage => { const kept = new Map<string, string>(); return { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) } as Storage; };
@@ -38,6 +38,31 @@ describe("which welcome plays", () => {
     expect(at({ surface: "data_loading" })).toBe("wait");
     expect(at({ account: null })).toBe("wait");
     expect(at({ account: null, noted: () => true })).toBe("none");
+  });
+});
+
+describe("setting up Administration", () => {
+  const fresh = { guides: {}, autoOpen: true };
+  const first = (change: Partial<Case> = {}) => at({ surface: "admin", account: fresh, submittedAt: null, lastVersion: null, canSetUp: true, ...change });
+  it("is for an account that has never had an Administration page open", () => {
+    expect(first()).toBe("setup");
+    expect(first({ account: { guides: { admin_people: AFTER }, autoOpen: true } })).toBe("none");
+    expect(first({ account: { guides: { welcome_overview: AFTER }, autoOpen: true } })).toBe("none");
+    expect(first({ noted: () => true })).toBe("none");
+  });
+  it("is never shown over My Day, or in place of the redesign for someone who knew the old look", () => {
+    expect(first({ surface: "workspace" })).not.toBe("setup");
+    expect(first({ submittedAt: BEFORE })).toBe("admin");
+    expect(newToAdministration({ guides: {}, autoOpen: true }, BEFORE, null)).toBe(false);
+  });
+  it("needs no title bar, waits for the account, and stays out of scenarios", () => {
+    expect(first({ available: false })).toBe("setup");
+    expect(first({ account: null })).toBe("wait");
+    expect(first({ canSetUp: false })).toBe("none");
+  });
+  it("goes back to someone who left it halfway, and to nobody else on a refresh", () => {
+    expect(first({ launch: "refresh" })).toBe("none");
+    expect(first({ launch: "refresh", halfway: true })).toBe("setup");
   });
 });
 

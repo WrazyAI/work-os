@@ -9,6 +9,7 @@ import {
 import { draftFromAnswers, drafting } from "./suggestions";
 import { createDraftSaver, draftBody, firstRunForm, resumeAt, stepToKeep, submission, type Saved } from "./firstRunDraft";
 import { isConflict, policyFrom, workspaceFrom } from "./useSetupCheck";
+import type { DeskHost } from "./desk/useDeskSetup";
 
 /** The app, as first run sees it: where it is, and what it can do. */
 export interface FirstRunHost {
@@ -32,6 +33,8 @@ export interface FirstRunHost {
   /** Loads the workspace, now that setup lets it be read. */
   refresh: () => Promise<unknown>;
   suggest?: Journey["suggest"];
+  /** What comes next for someone whose app opens on Administration. */
+  desk: DeskHost;
 }
 
 const BLANK: Form = { name: "", email: "", archetypeId: "", customRole: "", specialtyIds: [], offered: [], offeredFor: "", draftedFor: "", items: [], removed: [], arrangement: "scheduled", days: [], start: "", end: "", breaks: [], timezone: "", notifications: true, voice: false, exclusions: "", consent: false };

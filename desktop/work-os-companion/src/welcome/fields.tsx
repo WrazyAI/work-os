@@ -31,7 +31,7 @@ const live = (root: HTMLElement | null, selector: string) => [...(root?.querySel
 
 /** Moves the reading position when the step changes, and to a field that needs
  *  an answer. Never on first paint, which would steal the window's focus. */
-export function useStepFocus(j: Pick<Journey, "step" | "problem">, root: RefObject<HTMLElement | null>) {
+export function useStepFocus(j: Pick<Journey, "problem"> & { step: string }, root: RefObject<HTMLElement | null>) {
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
@@ -72,14 +72,14 @@ export function rove(event: KeyboardEvent<HTMLElement>) {
   if (next) { event.preventDefault(); next.focus(); }
 }
 
-export function Problem({ j, field }: { j: Journey; field: string }) {
+export function Problem({ j, field }: { j: Pick<Journey, "problem">; field: string }) {
   if (j.problem?.field !== field) return null;
   return <p className="f-problem" id={`problem-${field}`} role="alert"><CircleAlert size={15} aria-hidden="true" />{j.problem.message}</p>;
 }
-export const invalid = (j: Journey, field: string) => (j.problem?.field === field ? { "aria-invalid": true, "aria-describedby": `problem-${field}` } as const : {});
+export const invalid = (j: Pick<Journey, "problem">, field: string) => (j.problem?.field === field ? { "aria-invalid": true, "aria-describedby": `problem-${field}` } as const : {});
 
 /** Two frames of status: what is saved and, when it is not, what that means. */
-export function SaveNote({ j }: { j: Journey }) {
+export function SaveNote({ j }: { j: Pick<Journey, "save"> & Partial<Pick<Journey, "resolveConflict" | "retrySave">> }) {
   const text = { saved: "Saved", saving: "Saving", offline: "Offline. Saved on this computer and sent when you’re back.", conflict: "Changed on another device.", failed: "Not saved. Your change is still here." }[j.save];
   return <span className="f-save" data-state={j.save} role="status"><i aria-hidden="true" /><span>{text}</span>{j.save === "conflict" && <button type="button" onClick={j.resolveConflict}>Load latest</button>}{j.save === "failed" && j.retrySave && <button type="button" onClick={j.retrySave}>Try again</button>}</span>;
 }

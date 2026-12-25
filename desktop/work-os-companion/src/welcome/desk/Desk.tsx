@@ -8,7 +8,10 @@ import { oldImage, oldPage } from "../reveal/poster";
 import { ClosedFolderPrint, InboxPrint } from "../../admin/DispatchArt";
 import type { DecisionKind } from "../../admin/dispatchModel";
 import { MOVES, type Move } from "./moves";
-import { BEATS, FLAP, GROWING, LAYING, OPENING, PRINT, desk, filing, fitted, growing, laying, opening, placed, type Box } from "./score";
+import { ARRIVING, BEATS, FLAP, GROWING, LAYING, OPENING, PEEK, PRINT, TURNING, above, arriving, desk, filing, fitted, growing, laying, opening, pageWidth, placed, turning, type Box } from "./score";
+import { DESK_PAGES } from "./setup";
+import { DeskSheet, Hello, Ready } from "./pages";
+import type { DeskSetup } from "./useDeskSetup";
 
 /**
  * The redesign, for someone who opens on Administration. The Overview they know
@@ -16,18 +19,24 @@ import { BEATS, FLAP, GROWING, LAYING, OPENING, PRINT, desk, filing, fitted, gro
  * all happened on becomes the card at the top of the new Overview. They go
  * straight there, or see where the old page's parts went first.
  *
+ * `setup` is the same desk for someone who is new to Administration: nothing is
+ * filed, their first pages lie on it, and its folder fills as they go through.
+ *
  * Overview is `behind` it, between two layers: the desk, which the page rises
  * from, and everything that lies on top of it.
  */
-type Scene = "old" | "choice" | "opening" | "laying" | "moved" | "growing" | "over";
+type Scene = "arriving" | "setup" | "old" | "choice" | "opening" | "laying" | "moved" | "growing" | "over";
 const FLAP_PATH = `polygon(${FLAP.map(([x, y]) => `${(x / PRINT.w) * 100}% ${(y / PRINT.h) * 100}%`).join(",")})`;
 
-export default function Desk({ j, behind, page, onSeen, onEnd }: { j: Pick<Journey, "step" | "move" | "problem">; behind: Behind; page?: (seen: boolean) => ReactNode; onSeen?: () => void; onEnd?: () => void }) {
+type Steps = { step: string; problem: Journey["problem"]; move: (to: "ready" | "myday") => void };
+export default function Desk({ j: welcome, setup, behind, page, onSeen, onArrived, onEnd }: { /** The redesign's own two steps. */ j?: Steps; setup?: DeskSetup; behind: Behind; page?: (seen: boolean) => ReactNode; onSeen?: () => void; /** The desk covers whatever was there. */ onArrived?: () => void; onEnd?: () => void }) {
+  const j: Steps = welcome ?? { step: setup!.step, problem: setup!.problem, move: (to) => setup!.move(to === "myday" ? "myday" : "done") };
+  const sheet = setup ? DESK_PAGES.find((each) => each === setup.step) : undefined, ending = setup?.step === "done";
   const [top, { width: w, height: h }] = useSize<HTMLDivElement>();
   const root = useRef<HTMLDivElement>(null);
   useStepFocus(j, root);
   const dark = document.documentElement.dataset.theme === "dark", reduced = isReduced();
-  const [scene, setScene] = useState<Scene>(j.step === "myday" ? "over" : j.step === "ready" ? "moved" : "old");
+  const [scene, setScene] = useState<Scene>(setup ? reduced ? "setup" : "arriving" : j.step === "myday" ? "over" : j.step === "ready" ? "moved" : "old");
   const [fading, setFading] = useState(false);
   /** The new Overview is there to be shown, or has taken so long that the show starts without it. */
   const [ready, setReady] = useState(false), [late, setLate] = useState(false), loaded = ready || late;
@@ -36,12 +45,18 @@ export default function Desk({ j, behind, page, onSeen, onEnd }: { j: Pick<Journ
   const [kind, setKind] = useState<DecisionKind | "clear">("evidence");
   const [shut, setShut] = useState(false);
   const [move, setMove] = useState<Move>(MOVES[0]!);
-  const d = useMemo(() => desk(w, h), [w, h]);
+  const lying = Boolean(sheet), d = useMemo(() => desk(w, h, lying), [w, h, lying]);
+  // The motion runs outside React. If it stops, whatever holds this carries on without it.
+  const [broken, setBroken] = useState<{ error: unknown } | null>(null);
+  if (broken) throw broken.error;
 
   const node = useRef<Record<string, HTMLElement | null>>({});
   const keep = (key: string) => (made: HTMLElement | null) => { node.current[key] = made; };
   const size = useRef(d); size.current = d;
   const at = useRef(scene); at.current = scene;
+  /** How full the folder is, and where it was when that last changed. */
+  const full = setup ? ending ? 1 : setup.done.length / DESK_PAGES.length * 0.98 : 1;
+  const turn = useRef({ from: d.folder, was: full, now: full }), drawn = useRef<Box>(d.folder);
 
   /* The page behind it all */
   const boxes = () => {
@@ -65,13 +80,21 @@ export default function Desk({ j, behind, page, onSeen, onEnd }: { j: Pick<Journ
     const n = node.current, d = size.current, set = (key: string, style: Partial<CSSStyleDeclaration>) => { const it = n[key]; if (it) Object.assign(it.style, style); };
     const app = (style: Partial<CSSStyleDeclaration>) => { const it = behind.node(); if (it) Object.assign(it.style, style); };
     behind.raise(what === "laying" || what === "moved" || what === "growing" ? "card" : "");
-    const folder = (box: Box, squash = 1, veil = 1) => { for (const key of ["back", "front"]) set(key, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px`, transform: `scale(${2 - squash}, ${squash})`, opacity: String(veil) }); };
+    const folder = (box: Box, squash = 1, veil = 1) => { drawn.current = box; for (const key of ["back", "front"]) set(key, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px`, transform: `scale(${2 - squash}, ${squash})`, opacity: String(veil) }); };
     const otto = (x: number, feet: number, behind: boolean, shown: boolean) => set("otto", { left: `${x - d.otto / 2}px`, top: `${feet - (d.otto * 173) / 160}px`, zIndex: behind ? "1" : "3", visibility: shown ? "visible" : "hidden",
       // Behind the folder he is only ever seen over its edge, never beside or under it.
-      clipPath: behind ? `inset(-20% -20% ${Math.max(0, feet - d.folder.y - 118 * d.unit)}px)` : "none" });
+      clipPath: behind ? `inset(-20% -20% ${Math.max(0, feet - d.folder.y - PEEK.y * d.unit)}px)` : "none" });
     const sheet = (y: number, ink: number, big: number) => { const it = n.back?.querySelector<SVGElement>(".dp-print-sheet"), seal = n.back?.querySelector<SVGElement>(".dp-print-seal"); if (it) { it.style.transform = `translateY(${y}px)`; it.style.clipPath = y > 0 ? `inset(-20px -20px ${y}px)` : ""; } if (seal) { seal.style.transform = `scale(${big})`; seal.style.opacity = String(ink); } };
     const table = (box: Box | null, round = 0, warm = 0, veil = 1) => { set("floor", { clipPath: box ? `inset(${box.y}px ${d.w - box.x - box.w}px ${d.h - box.y - box.h}px ${box.x}px round ${round}px)` : "none", opacity: String(veil) }); set("warm", { opacity: String(warm) }); };
     const seen = boxes();
+    if (what === "arriving" || what === "setup") {
+      const s = what === "arriving" ? { ...arriving(t, d), sheet: 150, seal: 0 } : { floor: null, under: 0, ...turning(t, d, turn.current.from, turn.current.was, turn.current.now) };
+      set("page", { visibility: "hidden" }); set("team", { visibility: "hidden" }); app({ transform: "" });
+      table(s.floor); folder(s.folder, s.squash); sheet(s.sheet, s.seal, 1);
+      // He stands behind the folder wherever it is being moved to.
+      const unit = s.folder.w / PRINT.w; otto(s.folder.x + PEEK.x * unit, s.folder.y + PEEK.y * unit + s.under * d.otto * 1.1, true, s.under < 1);
+      return;
+    }
     if (what === "old" || what === "choice") {
       const s = filing(t, d), { page } = s;
       set("page", { visibility: page.gone ? "hidden" : "visible", transform: `translate(${page.x - d.w / 2}px, ${page.y - d.h / 2}px) rotate(${page.turn}deg) scale(${page.scale})` });
@@ -84,7 +107,7 @@ export default function Desk({ j, behind, page, onSeen, onEnd }: { j: Pick<Journ
     set("page", { visibility: "hidden" }); app({ visibility: "" });
     if (what === "opening" && seen) {
       const s = opening(t, d, seen.card, seen.print, seen.team); team(t >= OPENING.set);
-      sheet(0, 1, 1); table(s.floor, s.round, s.warm, s.veil); folder(s.folder, 1, s.veil); otto(s.folder.x + (71 / PRINT.w) * s.folder.w, d.folder.y + d.unit * 118 + s.under * d.otto * 1.1, true, s.under < 1);
+      sheet(0, 1, 1); table(s.floor, s.round, s.warm, s.veil); folder(s.folder, 1, s.veil); otto(s.folder.x + (PEEK.x / PRINT.w) * s.folder.w, d.folder.y + d.unit * PEEK.y + s.under * d.otto * 1.1, true, s.under < 1);
       set("team", { visibility: "visible", left: `${s.team.x}px`, top: `${s.team.y}px`, width: `${s.team.w}px`, height: `${s.team.h}px`, opacity: String(s.veil) }); app({ transform: "" });
       return;
     }
@@ -92,28 +115,44 @@ export default function Desk({ j, behind, page, onSeen, onEnd }: { j: Pick<Journ
     const lay = (x: number, y: number, k: number) => app({ transform: `translate(${x}px, ${y}px) scale(${k})` });
     if (what === "laying" && seen) {
       const s = laying(t, d, seen.print); sheet(0, 1, 1); folder(s.folder, 1, s.veil); lay(s.page.x, s.page.y, s.page.k);
-      otto(d.folder.x + 71 * d.unit, d.folder.y + d.unit * 118 + s.under * d.otto * 1.1, true, s.under < 1);
+      otto(d.folder.x + PEEK.x * d.unit, d.folder.y + d.unit * PEEK.y + s.under * d.otto * 1.1, true, s.under < 1);
       return;
     }
     folder(d.folder, 1, 0); otto(0, 0, true, false);
     const s = what === "growing" ? growing(t, d) : placed(d); lay(s.x, s.y, s.k);
-  }, [behind, team]);
+  }, [behind, lying, team]);
 
   const clock = useRef({ frame: 0, t: 0, end: 0, rate: 1, done: () => {} });
   const play = useCallback((what: Scene, end: number, done: () => void, beat?: (t: number) => void) => {
     const c = clock.current; cancelAnimationFrame(c.frame);
     Object.assign(c, { t: 0, end, rate: 1, done });
     let last = performance.now();
-    const tick = (now: number) => {
+    const step = (now: number) => {
       c.t = Math.min(end, c.t + Math.min(60, now - last) * c.rate); last = now;
       draw(what, c.t); beat?.(c.t);
       if (c.t < end) c.frame = requestAnimationFrame(tick); else { c.frame = 0; done(); }
     };
+    const tick = (now: number) => { try { step(now); } catch (error) { c.frame = 0; setBroken({ error }); } };
     draw(what, 0); c.frame = requestAnimationFrame(tick);
   }, [draw]);
   useEffect(() => release, [release]);
   // At rest there is no clock, so a new size is drawn from where the scene stopped.
-  useLayoutEffect(() => { if (scene !== "over" && !clock.current.frame) draw(scene, scene === "choice" ? BEATS.end : 0); }, [d, scene, draw, shut, kind, art]);
+  useLayoutEffect(() => { if (scene !== "over" && !clock.current.frame) draw(scene, scene === "choice" ? BEATS.end : scene === "setup" ? TURNING.end : 0); }, [d, scene, draw, shut, kind, art]);
+
+  /* Setting it up */
+  const landed = useRef(onArrived); landed.current = onArrived;
+  const settled = useCallback(() => { landed.current?.(); setScene((now) => (now === "arriving" ? "setup" : now)); }, []);
+  useEffect(() => { if (at.current === "arriving") play("arriving", ARRIVING.end, settled, (t) => { if (t >= ARRIVING.choose) settled(); }); else if (setup) settled(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const place = setup?.step;
+  const stood = useRef(place);
+  useLayoutEffect(() => {
+    if (stood.current === place) return;
+    stood.current = place; if (place === "myday" || (at.current !== "setup" && at.current !== "arriving")) return;
+    // Where they had got to can arrive with the desk. The page takes over from there.
+    settled();
+    turn.current = { from: drawn.current, was: turn.current.now, now: full };
+    if (reduced) draw("setup", TURNING.end); else play("setup", TURNING.end, () => {});
+  }, [place, full, reduced, draw, play, settled]);
 
   /* The old page */
   useEffect(() => { if (scene !== "old") return; let gone = false; const image = oldPage(size.current.w, dark, "overview"); void image.decode().then(() => { if (!gone) setArt(image); }, () => { if (!gone) setScene("choice"); }); return () => { gone = true; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -134,8 +173,8 @@ export default function Desk({ j, behind, page, onSeen, onEnd }: { j: Pick<Journ
     return () => clearTimeout(id);
   }, [art, loaded, reduced, play, arrive]);
   useEffect(() => { if (!fading) return; const id = setTimeout(() => { setShut(true); setFading(false); arrive(); }, 340); return () => clearTimeout(id); }, [fading, arrive]);
-  const greeted = useRef(scene !== "old");
-  useEffect(() => { if (scene === "choice" && !greeted.current) { greeted.current = true; root.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus({ preventScroll: true }); } }, [scene, root]);
+  const greeted = useRef(!setup && scene !== "old");
+  useEffect(() => { if ((scene === "choice" || scene === "setup") && !greeted.current) { greeted.current = true; root.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus({ preventScroll: true }); } }, [scene, root]);
 
   /* Leaving the desk */
   const finish = useCallback(() => {
@@ -147,8 +186,8 @@ export default function Desk({ j, behind, page, onSeen, onEnd }: { j: Pick<Journ
   useEffect(() => { if (scene !== "old") told.current.onSeen?.(); if (scene === "over") told.current.onEnd?.(); }, [scene]);
   const done = useRef(finish); done.current = finish;
   const open = () => {
-    if (!ready && scene === "choice") return setWanted("open");
-    setShut(true); show(null, scene === "choice");
+    if (!ready && (scene === "choice" || scene === "setup" || scene === "arriving")) return setWanted("open");
+    setShut(true); show(null, scene !== "moved");
     if (reduced || !boxes()) return finish();
     if (scene === "moved") { setScene("growing"); return play("growing", GROWING.end, () => done.current()); }
     setScene("opening"); play("opening", OPENING.end, () => done.current());
@@ -166,10 +205,10 @@ export default function Desk({ j, behind, page, onSeen, onEnd }: { j: Pick<Journ
   }, [wanted, ready]);
   useEffect(() => { if (scene === "moved" && ready) show(move.to); }, [scene, ready, move, show, w, h]);
   // The prototype's own controls can put us anywhere.
-  useEffect(() => { if (j.step === "ready" && at.current !== "moved") settle.current(); if (j.step === "myday" && at.current !== "over") done.current(); }, [j.step]);
+  useEffect(() => { if (setup) return; if (j.step === "ready" && at.current !== "moved") settle.current(); if (j.step === "myday" && at.current !== "over") done.current(); }, [j.step]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Anything that plays by itself gives way to a key or a click. */
-  const playing = scene === "old" || scene === "opening" || scene === "laying" || scene === "growing";
+  const playing = (scene === "old" && !setup) || scene === "opening" || scene === "laying" || scene === "growing";
   const skip = useRef(() => {});
   skip.current = () => {
     if (scene !== "old") return clock.current.done();
@@ -186,10 +225,12 @@ export default function Desk({ j, behind, page, onSeen, onEnd }: { j: Pick<Journ
   const wide = art ? Number(art.dataset.width) : 1, tall = art ? (art.naturalHeight / art.naturalWidth) * wide : 1, k = Math.max(w / wide, h / tall);
   const face = (x: number, y: number): CSSProperties => ({ backgroundImage: art ? `url("${art.src}")` : undefined, backgroundSize: `${wide * k}px ${tall * k}px`, backgroundPosition: `${-x * w / 2}px ${-y * h / 2}px` });
   const quarter = (x: number, y: number) => <div className="wd-quarter" data-x={x}><i className="wd-face" style={face(x, y)} />{(x === 1 || y === 1) && <i className="wd-face is-back">{x === 0 && "Old Overview"}</i>}</div>;
-  const clear = kind === "clear" && shut, spot = placed(d);
-  const print = (which: string) => <div className={`wd-folder is-${which}`} ref={keep(which)} style={which === "front" ? { clipPath: FLAP_PATH } : undefined}>{clear ? which === "back" && <ClosedFolderPrint /> : <InboxPrint kind={kind === "clear" ? "other" : kind} position={1} />}</div>;
+  // Until it is done nothing has been decided, so the folder holds a plain page.
+  const inside = setup && !ending && !shut ? "other" : kind, clear = inside === "clear" && shut, spot = placed(d);
+  const print = (which: string) => <div className={`wd-folder is-${which}`} ref={keep(which)} style={which === "front" ? { clipPath: FLAP_PATH } : undefined}>{clear ? which === "back" && <ClosedFolderPrint /> : <InboxPrint kind={inside === "clear" ? "other" : inside} position={1} />}</div>;
 
-  const layer = { "data-scene": scene, "data-narrow": d.narrow || undefined, "data-clear": kind === "clear" || undefined };
+  const layer = { "data-scene": scene, "data-narrow": d.narrow || undefined, "data-clear": inside === "clear" || undefined, style: setup ? { "--sheet-w": `${pageWidth(w)}px`, "--mat-h": `${above(h)}px` } as CSSProperties : undefined };
+  const pose = scene === "old" || (ending && scene === "setup") ? "celebrate" : "idle", hello = scene === "choice" || (scene === "setup" && setup?.step === "hello");
 
   return <div className="wl" ref={root}>
     <div className="wd wl-base" {...layer}>{scene !== "over" && <>
@@ -206,7 +247,7 @@ export default function Desk({ j, behind, page, onSeen, onEnd }: { j: Pick<Journ
       <div className="wd-scene" aria-hidden="true">
         {print("back")}
         <div className="wd-page" ref={keep("page")} data-fading={fading || undefined}><div className="wd-grey" ref={keep("grey")}><div className="wd-half">{quarter(0, 0)}{quarter(1, 0)}</div><div className="wd-half is-foot">{quarter(0, 1)}{quarter(1, 1)}</div></div></div>
-        <div className="wd-otto" ref={keep("otto")} style={{ width: d.otto }}><Otto pose={scene === "old" ? "celebrate" : "idle"} moment={scene === "choice" ? "greet" : null} watch={!reduced} /></div>
+        <div className="wd-otto" ref={keep("otto")} style={{ width: d.otto }}><Otto pose={pose} moment={hello ? "greet" : null} watch={!reduced} /></div>
         {print("front")}
       </div>
       {(scene === "choice" || (scene === "old" && reduced)) && <main className="wd-choice" inert={scene !== "choice"}>
@@ -214,6 +255,8 @@ export default function Desk({ j, behind, page, onSeen, onEnd }: { j: Pick<Journ
         <p>Administration has been redesigned. Overview now opens on the next decision, with who’s on shift beside it.</p>
         <div><button type="button" className="b-main" disabled={wanted !== ""} onClick={open}>{wanted && <i className="f-busy" aria-hidden="true" />}{wanted ? "Opening Overview" : "Open Overview"}</button><button type="button" className="b-quiet" disabled={wanted !== ""} onClick={compare}>See what moved</button></div>
       </main>}
+      {setup && scene === "setup" && (sheet ? <div className="a2-sheet" key={sheet} data-part={sheet}><DeskSheet s={setup} at={sheet} /></div>
+        : <main className="wd-choice" key={setup.step}>{ending ? <Ready s={setup} open={open} asked={wanted !== ""} /> : <Hello s={setup} open={open} asked={wanted !== ""} />}</main>)}
       {scene === "moved" && <Clipping key={move.id} move={move} dark={dark} k={spot.k} style={d.narrow ? { right: 14, top: spot.y + h * spot.k - move.from.h * spot.k + 6 } : { left: spot.x - 14, top: Math.min(h - 30 - move.from.h * spot.k, spot.y + h * spot.k - move.from.h * spot.k * 0.4) }} />}
       {playing && <button type="button" className="wd-skip" autoFocus onClick={() => skip.current()}>Skip</button>}
       {playing && <p className="sr-only" role="status">{scene === "old" ? "Administration has been redesigned" : scene === "laying" ? "Showing what moved" : "Opening Overview"}</p>}

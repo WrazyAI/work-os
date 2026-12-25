@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { BootSurface } from "../bootSurface";
 import type { GuideState, WelcomeKey } from "../guideState";
 import { readAnnouncedVersion } from "../whatsNew";
-import { WELCOME_KEY, decideWelcome, note, noted, readLaunch, settled, type Decision, type Welcome } from "./launch";
+import { halfway } from "./desk/setup";
+import { WELCOME_KEY, decideWelcome, newToAdministration, note, noted, readLaunch, settled, type Decision, type Welcome } from "./launch";
 
 const shelf = (which: "localStorage" | "sessionStorage") => { try { return typeof window === "undefined" ? null : window[which]; } catch { return null; } };
 /** Read once as the window loads, before the update notice writes the new version. */
@@ -30,9 +31,10 @@ export function useWelcome(input: {
   submittedAt: string | null;
   record: (key: WelcomeKey) => void;
   /** The debugger's: plays one now, whoever has seen it, and records nothing. */
-  staged?: { which: Welcome; take: number } | null;
+  staged?: { which: Welcome | "setup"; take: number } | null;
+  canSetUp: boolean;
 }) {
-  const { surface, home, available, accountId, account, submittedAt, record, staged = null } = input;
+  const { surface, home, available, accountId, account, submittedAt, record, staged = null, canSetUp } = input;
   const [decision, setDecision] = useState<Decision>("wait");
   const [ready, setReady] = useState(false), [over, setOver] = useState(false);
   const loaded = useRef(false);
@@ -42,17 +44,17 @@ export function useWelcome(input: {
   let now = decision;
   if (now === "wait") {
     const forced = FORCED && onPage && FORCED === (surface === "admin" ? "admin" : "employee") ? FORCED : null;
-    now = forced ?? decideWelcome({ surface, launch: LAUNCH, home, available, account: accountId ? account : null, submittedAt, lastVersion: LAST_VERSION, noted: (which) => accountId !== null && noted(shelf("localStorage"), accountId, which) });
+    now = forced ?? decideWelcome({ surface, launch: LAUNCH, home, available, canSetUp, halfway: halfway(shelf("localStorage")), account: accountId ? account : null, submittedAt, lastVersion: LAST_VERSION, noted: (which) => accountId !== null && noted(shelf("localStorage"), accountId, which) });
     if (now !== "wait") setDecision(now);
   }
   const mine: Welcome | null = surface === "admin" ? "admin" : surface === "workspace" ? "employee" : null;
-  const [stage, setStage] = useState(0), cue = staged && staged.which === mine ? staged.take : 0;
+  const [stage, setStage] = useState(0), cue = staged && (staged.which === "setup" ? "admin" : staged.which) === mine ? staged.take : 0;
   if (cue !== stage) { setStage(cue); now = cue ? staged!.which : "none"; setDecision(now); setOver(!cue); }
-  const playing = now !== "wait" && now !== "none" && !over ? now : null;
+  const playing = now !== "wait" && now !== "none" && now !== "setup" && !over ? now : null;
 
   useEffect(() => {
-    if (now === "none" && mine && accountId && account && !FORCED && !staged && settled(mine, account, submittedAt, LAST_VERSION)) note(shelf("localStorage"), accountId, mine);
-  }, [account, accountId, mine, now, staged, submittedAt]);
+    if (now === "none" && mine && accountId && account && !FORCED && !staged && !(mine === "admin" && canSetUp && newToAdministration(account, submittedAt, LAST_VERSION)) && settled(mine, account, submittedAt, LAST_VERSION)) note(shelf("localStorage"), accountId, mine);
+  }, [account, accountId, canSetUp, mine, now, staged, submittedAt]);
 
   // Ahead of the page, so a slow computer spends none of the hold on it. Someone
   // whose computer has a note never loads the scene at all.
@@ -85,5 +87,14 @@ export function useWelcome(input: {
   const left = playing !== null && surface !== (playing === "admin" ? "admin" : "workspace");
   useEffect(() => { if (left) setOver(true); }, [left]);
 
-  return { playing: ready && !left ? playing : null, holding, /** Nothing else should open by itself. */ busy: now === "wait" || (playing !== null && !left), seen, end };
+  // Signing in here for the first time reaches Administration later than this decides.
+  const admin = accountId !== null && account !== null ? !noted(shelf("localStorage"), accountId, "admin") && newToAdministration(account, submittedAt, LAST_VERSION) : null;
+  const setUp = useCallback(() => {
+    const { accountId, record, stage } = latest.current; setOver(true);
+    if (!accountId || stage) return;
+    note(shelf("localStorage"), accountId, "admin"); record(WELCOME_KEY.admin);
+  }, []);
+
+  return { /** Administration is new to them, and its setup is what opens. */ setup: now === "setup" && !over && surface === "admin", newAdmin: canSetUp ? admin : false, setUp,
+    playing: ready && !left ? playing : null, holding, /** Nothing else should open by itself. */ busy: now === "wait" || (playing !== null && !left), seen, end };
 }

@@ -103,9 +103,10 @@ const taskSurfaces = read("src/taskSurfaces.tsx");
 const settingsSections = read("src/settingsSections.tsx");
 const sessionSettings = read("src/SessionSettings.tsx");
 
-// There is one setup. If it can't load, the page offers another try and a way out.
-for (const gone of ["Onboarding.tsx", "OnboardingStage.tsx", "onboarding-stage.css", "onboarding-form.css"]) assert.equal(existsSync(resolve(root, `src/${gone}`)), false, `${gone} was the old setup`);
-assert.match(app, /const renderOnboarding = \(\) => <SetupUnavailable onRetry=.*onLogout=/);
+// There is one setup, it ships inside the app, and nothing older stands behind it.
+for (const gone of ["Onboarding.tsx", "OnboardingStage.tsx", "onboarding-stage.css", "onboarding-form.css", "app/views/ConnectScreen.tsx", "app/views/SetupUnavailable.tsx", "styles/connect-sheet.css"]) assert.equal(existsSync(resolve(root, `src/${gone}`)), false, `${gone} was the old setup`);
+assert.match(app, /^import FirstRun from "\.\/welcome\/FirstRun";/m);
+assert.doesNotMatch(app, /renderOnboarding|renderConnect|lazy\(\(\) => import\("\.\/welcome\/FirstRun"\)/);
 assert.doesNotMatch(read("src/scenarios.ts") + read("src/DebugWindow.tsx"), /plainSetup|Plain screens/);
 assert.match(boot, /<PaperTrail/);
 // Recovery uses the shared stop surface, with the main window's crash screen.

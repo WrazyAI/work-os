@@ -346,8 +346,8 @@ export interface DebugScenario extends MascotDebugOverrides {
   suggestions: "works" | "slow" | "down" | "none";
   /** They have used Work OS on this computer before. */
   returning: boolean;
-  /** Plays the redesign welcome over the page it belongs to. */
-  welcome: "employee" | "admin" | null;
+  /** Plays the redesign welcome over the page it belongs to, or an administrator's setup. */
+  welcome: "employee" | "admin" | "setup" | null;
   /** Counts starts, so the same scenario can be played again. */
   run: number;
 }

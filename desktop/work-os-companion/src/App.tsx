@@ -27,7 +27,7 @@ import { openDebuggerWindow } from "./openDebugger";
 import { FEATURES } from "./features";
 import { formatWorkOsDate, formatWorkOsDateTime, formatWorkOsTime as formatTime } from "./dateFormat";
 import { useNotifications, type NotificationAction } from "./NotificationFlyouts";
-import { applyDayScenario, DEFAULT_DEBUG_SCENARIO, insightsFixture, scenarioAttendance } from "./scenarios";
+import { applyDayScenario, DEBUG_PRESETS, DEFAULT_DEBUG_SCENARIO, insightsFixture, scenarioAttendance } from "./scenarios";
 import { alignOfflineClock } from "./offlineClock";
 import { sessionGate } from "./sessionGate";
 import { shiftPulse } from "./shiftPulse";
@@ -98,6 +98,7 @@ import { useWelcome } from "./welcome/useWelcome";
 import { useRehearsal } from "./welcome/useRehearsal";
 import { authFailure, type AuthFailure } from "./welcome/authFailure";
 import FirstRun from "./welcome/FirstRun";
+import { liveStore } from "./welcome/desk/store";
 import { useFirstRunGate } from "./welcome/useFirstRunGate";
 import type { FirstRunHost } from "./welcome/useFirstRun";
 import { ProfileAvatar, ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
@@ -630,9 +631,12 @@ export default function App() {
     // of the real shell (see adminShell.ts). The fixture scenario keeps the
     // global overlays supplied with profile and day data without a live
     // backend, while syncBypass stays off so the branch gate matches prod.
+    // `&scenario=<preset>` plays one of the debugger's presets on it.
+    const asked = import.meta.env.DEV ? DEBUG_PRESETS.find((preset) => preset.id === new URLSearchParams(window.location.search).get("scenario"))?.scenario : undefined;
     if (ADMIN_SHELL_BOOT) {
-      return { ...DEFAULT_DEBUG_SCENARIO, enabled: true, liveWrites: false, authState: "real", onboardingState: "complete", dayState: "clocked_in" };
+      return { ...DEFAULT_DEBUG_SCENARIO, enabled: true, liveWrites: false, authState: "real", onboardingState: "complete", dayState: "clocked_in", ...asked };
     }
+    if (asked) return { ...DEFAULT_DEBUG_SCENARIO, ...asked };
     // Dev-only bootstrap: /?offline boots straight into the offline playground
     // (same scenario the debugger's "Offline playground" preset applies).
     const devParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null;
@@ -1216,9 +1220,6 @@ export default function App() {
   /** Someone who knew the old look is shown the new one, once, over the page
    * this launch opened. A reminder or a refresh is never interrupted. */
   const surfaceNow = landing === "admin" && !adminWorkspaceReady ? "data_loading" : landing;
-  /** Signing in and setting up, drawn as one scene that ends on the page itself. */
-  const firstRun = useFirstRunGate({ surface: surfaceNow, available: !ADMIN_SHELL_BOOT, take: rehearsal.take });
-  const firstRunRef = useRef(firstRun.up); firstRunRef.current = firstRun.up;
   const welcome = useWelcome({
     surface: surfaceNow,
     home: (adminWorkspaceBranch ? adminSection === "overview" : view === "day") && !activeOverlaysOpen,
@@ -1227,8 +1228,14 @@ export default function App() {
     account: accountSeen,
     submittedAt: visibleOnboarding?.submittedAt ?? null,
     record: markSeen,
-    staged: debugScenario.enabled && debugScenario.welcome && customWindowChrome ? { which: debugScenario.welcome, take: rehearsal.take } : null,
+    staged: debugScenario.enabled && debugScenario.welcome && (customWindowChrome || debugScenario.welcome === "setup") ? { which: debugScenario.welcome, take: rehearsal.take } : null,
+    canSetUp: !syncBypass && !debugScenario.enabled && !ADMIN_SHELL_BOOT,
   });
+  /** Signing in and setting up, drawn as one scene that ends on the page itself. */
+  const firstRun = useFirstRunGate({ surface: surfaceNow, available: !ADMIN_SHELL_BOOT || debugScenario.welcome === "setup", desk: welcome.setup, take: rehearsal.take });
+  const firstRunRef = useRef(firstRun.up); firstRunRef.current = firstRun.up;
+  // An administrator's setup ends on Overview, so that is what loads behind it.
+  useEffect(() => { if (welcome.setup) setAdminSection("overview"); }, [welcome.setup]);
   /** A scene is over the page, so nothing else opens by itself. */
   const sceneBusy = welcome.busy || firstRun.up;
   welcomeBusyRef.current = sceneBusy;
@@ -1917,7 +1924,7 @@ export default function App() {
   stageScene.current = () => {
     const { enabled, authState, onboardingState, welcome: which } = debugScenario;
     if (!enabled) return;
-    if (which === "admin") { if (surfaceNow === "admin") navigateAdmin("overview"); else void setWorkspaceMode("admin"); }
+    if (which === "admin" || which === "setup") { if (surfaceNow === "admin") navigateAdmin("overview"); else void setWorkspaceMode("admin"); }
     else if (which || authState === "unauthenticated" || onboardingState === "missing") setView("day");
   };
   useEffect(() => { stageScene.current(); }, [rehearsal.take]);
@@ -6175,6 +6182,8 @@ export default function App() {
     },
     refresh: () => refresh({ refreshAttendance: true, source: "sign_in" }),
     suggest: suggestForRole,
+    desk: { fresh: debugScenario.enabled ? debugScenario.welcome === "setup" : welcome.newAdmin, account: session && workSessionQuery.data ? `${session.organizationId}:${workSessionQuery.data.userId}` : null,
+      workspaceName: workSessionQuery.data?.organizationName || "your workspace", simulated: debugScenario.enabled, store: debugScenario.enabled ? rehearsal.desk : liveStore, finish: welcome.setUp },
     // Nothing a scenario does may open a browser, end a session or change a setting.
     ...(debugScenario.enabled && {
       auth: { ...rehearsal.auth, notice: null, address: apiBase },
@@ -6917,7 +6926,7 @@ export default function App() {
     onDiagnostics: isTauri() ? () => void openDebugger() : undefined,
   }) : [];
   return <WorkOsPortraits scope={portraitScope} transport={ADMIN_SHELL_BOOT ? portraitFixtureTransport : undefined}>
-    {frameWindow(<BootOverlay hold={welcome.holding} surface={firstRun.up ? surfaceNow === "admin" || surfaceNow === "workspace" ? surfaceNow : "onboarding" : landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, firstRun.up && !visibleOnboarding ? "Connect" : pageLabel, firstRun.up && landing !== "workspace" ? null : statusLabel)}
+    {frameWindow(<BootOverlay hold={welcome.holding} surface={firstRun.up ? surfaceNow === "admin" || surfaceNow === "workspace" ? surfaceNow : "onboarding" : landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, firstRun.up && !visibleOnboarding && surfaceNow !== "admin" ? "Connect" : pageLabel, firstRun.up && landing !== "workspace" ? null : statusLabel)}
   </WorkOsPortraits>;
 }
 

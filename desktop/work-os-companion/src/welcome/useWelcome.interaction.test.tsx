@@ -10,7 +10,7 @@ type Input = Parameters<typeof useWelcome>[0];
 let welcome: ReturnType<typeof useWelcome>, root: Root;
 const record = vi.fn();
 // Someone who set up after the redesign, so no welcome is theirs.
-const base: Input = { surface: "workspace", home: true, available: true, accountId: "a", account: { guides: {}, autoOpen: false } as Input["account"], submittedAt: "2099-01-01T00:00:00Z", record };
+const base: Input = { surface: "workspace", home: true, available: true, accountId: "a", account: { guides: {}, autoOpen: false } as Input["account"], submittedAt: "2099-01-01T00:00:00Z", record, canSetUp: false };
 const Probe = (props: Partial<Input>) => { welcome = useWelcome({ ...base, ...props }); return null; };
 const show = (props: Partial<Input> = {}) => act(async () => { root.render(<Probe {...props} />); await vi.dynamicImportSettled(); });
 beforeEach(() => { vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true); localStorage.clear(); record.mockClear(); root = createRoot(document.createElement("div")); });

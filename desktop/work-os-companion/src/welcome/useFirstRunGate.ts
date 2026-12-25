@@ -7,14 +7,15 @@ const known = () => { try { return localStorage.getItem(KNOWN) !== null; } catch
 
 /**
  * Whether first run is up. It starts wherever someone has to sign in or set up,
+ * or where Administration is new to them (`desk`),
  * and stays through the loading in between until it ends by itself. Nothing else
  * can do either job, so nothing here gives up on it: FirstRun.tsx recovers by
  * itself. `take` is the debugger's: each one starts it over, and leaves no trace
  * of this computer having been set up.
  */
-export function useFirstRunGate({ surface, available, take = 0 }: { surface: BootSurface; available: boolean; take?: number }) {
+export function useFirstRunGate({ surface, available, desk = false, take = 0 }: { surface: BootSurface; available: boolean; desk?: boolean; take?: number }) {
   const [on, setOn] = useState(false);
-  const wanted = surface === "connect" || surface === "onboarding", allowed = available && surface !== "vault_failed";
+  const wanted = surface === "connect" || surface === "onboarding" || desk, allowed = available && surface !== "vault_failed";
   // Decided while rendering, so an empty page isn't drawn first.
   const [shown, setShown] = useState(take), again = take !== shown;
   if (again) setShown(take);

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PREVIEW_DATA } from "../onboardingFixture";
 import type { OnboardingData } from "../types";
 import type { FirstRunHost } from "./useFirstRun";
+import { simulatedStore } from "./desk/store";
 
 /** What goes wrong with the drawing or its motion, and when. */
 const trouble = vi.hoisted(() => ({ when: "" as "" | "drawing" | "cue" | "motion", report: (_: unknown) => {} }));
@@ -25,7 +26,8 @@ const host = (over: Partial<FirstRunHost> = {}): FirstRunHost => ({
   auth: { opening: false, awaiting: false, failure: null, notice: null, address: "https://app.wrazyhq.com" },
   connect: () => {}, reopen: () => {}, stop: () => {}, signInLink: async () => "", saveServer: async () => "", signOut: () => {},
   saveDraft: async (body) => { saves.push(body); return { ...person, draft: { ...person.draft, revision: person.draft.revision + saves.length } }; },
-  reload: async () => person, submit: async () => undefined, refresh: async () => undefined, ...over,
+  reload: async () => person, submit: async () => undefined, refresh: async () => undefined,
+  desk: { fresh: false, account: "org:me", workspaceName: "Wrazy", simulated: false, store: simulatedStore(), finish: () => {} }, ...over,
 });
 const show = (over: Partial<FirstRunHost> = {}) => act(async () => { root.render(<><div ref={page} /><FirstRun host={host(over)} page={page} onEnd={() => { ended += 1; }} /></>); });
 const heading = () => box.querySelector("[data-step-heading]")?.textContent ?? "";
@@ -79,4 +81,25 @@ it("opens the page at the end without the board", async () => {
     await press(/Open My Day/); await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
     expect(ended).toBe(1);
   } finally { vi.useRealTimers(); }
+});
+
+const wait = (ms: number) => act(async () => { await new Promise((done) => setTimeout(done, ms)); });
+const tap = (text: RegExp) => act(async () => { [...box.querySelectorAll<HTMLButtonElement>(".wd button")].find((each) => text.test(each.textContent ?? ""))!.click(); });
+const administrator = (over: Partial<FirstRunHost["desk"]> = {}): Partial<FirstRunHost> => ({ surface: "admin", data: null, desk: { fresh: true, account: "org:me", workspaceName: "Wrazy", simulated: false, store: simulatedStore(), finish: () => { finished += 1; }, ...over } });
+let finished = 0;
+
+it("sets up Administration for someone new to it, and keeps their place", async () => {
+  localStorage.clear(); finished = 0;
+  await show(administrator()); await wait(20);
+  await vi.waitFor(() => { if (!box.querySelector(".wd-choice")) throw new Error("still arriving"); }, 4000);
+  await tap(/Get started/);
+  expect(box.querySelector(".wd [data-step-heading]")?.textContent).toBe("Who’s on the team?");
+  await tap(/^Next/);
+  expect(JSON.parse(localStorage.getItem("work-os.desk.v1")!)).toEqual({ account: "org:me", step: "teams" });
+  expect(finished).toBe(0);
+});
+
+it("lets an administrator who isn't new straight through", async () => {
+  await show(administrator({ fresh: false })); await wait(20);
+  expect(box.querySelector(".wd")).toBeNull();
 });

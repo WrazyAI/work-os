@@ -5,7 +5,7 @@ import { usePageBehind } from "./usePageBehind";
 import Assembly2 from "./assembly2/Assembly2";
 import Desk from "./desk/Desk";
 import type { Welcome } from "./launch";
-import type { AttendanceState, Journey, StepId } from "./setup";
+import type { AttendanceState, Journey } from "./setup";
 import { useSetupCheck, type SetupStore } from "./useSetupCheck";
 
 /**
@@ -28,7 +28,7 @@ export default function RedesignWelcome({ which, page, employee, onSeen, onEnd }
 }
 
 function Overview({ behind, onSeen, onEnd }: { behind: Behind; onSeen: () => void; onEnd: () => void }) {
-  const [step, move] = useState<StepId>("connect");
+  const [step, move] = useState<"connect" | "ready" | "myday">("connect");
   const j = useMemo(() => ({ step, move, problem: null }), [step]);
   return <Desk j={j} behind={behind} onSeen={onSeen} onEnd={onEnd} />;
 }
