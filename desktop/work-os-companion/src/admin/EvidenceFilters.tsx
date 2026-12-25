@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { CalendarDays, ChevronDown, Files, Flag, Search, X } from "lucide-react";
 import { isoDaysAgo, todayIso } from "./data";
-import { DateRangePopup } from "./ReportRange";
+import { PaperRangePicker } from "../PaperDatePicker";
 import { PersonPrint } from "./DispatchArt";
 import { FilterField, FilterSheet } from "./FilterSheet";
 import { Picker } from "./Picker";
@@ -73,23 +73,18 @@ export function EvidenceToolbar({ filters, people, active, compact, applied, pla
       <FilterSheet compact={compact} count={applied} onClear={onClear}>
       <FilterField label="Person"><Picker ariaLabel="Employee" searchLabel="Find a person" value={!unattributed && filters.personId === UNATTRIBUTED ? "" : filters.personId} options={personOptions} onChange={(personId) => onFilters({ personId })} /></FilterField>
       {source ? <FilterField label="Source"><Picker ariaLabel="Source" value={filters.source} options={sourceOptions} onChange={(next) => onFilters({ source: next })} /></FilterField> : null}
-      <FilterField label="Dates"><DateRangePopup
+      <FilterField label="Dates"><PaperRangePicker
         from={filters.from}
         to={filters.to}
         max={today}
+        today={today}
         onChange={onFilters}
+        presets={PRESETS.map(({ label, days }) => ({ label, from: isoDaysAgo(days), to: today }))}
         className="dk-picker cf-dates"
         label={`Dates: ${range}`}
         title={range}
-        content={<><CalendarDays size={15} aria-hidden /><span>{range}</span><ChevronDown size={15} aria-hidden /></>}
-        dialogLabel="Evidence dates"
-        fromLabel="Evidence from date"
-        toLabel="Evidence to date"
-        presets={<div className="cf-presets" role="group" aria-label="Quick ranges">{PRESETS.map((preset) => {
-          const next = { from: isoDaysAgo(preset.days), to: today };
-          return <button key={preset.label} type="button" aria-pressed={filters.from === next.from && filters.to === next.to} onClick={() => onFilters(next)}>{preset.label}</button>;
-        })}</div>}
-      /></FilterField>
+        panelLabel="Evidence dates"
+      ><CalendarDays size={15} aria-hidden /><span>{range}</span><ChevronDown size={15} aria-hidden /></PaperRangePicker></FilterField>
       {children}
       </FilterSheet>
       {active && !compact ? <Button kind="quiet" icon={X} onClick={onClear}>Clear</Button> : null}

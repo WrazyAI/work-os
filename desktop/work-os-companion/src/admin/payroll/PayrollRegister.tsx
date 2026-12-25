@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import type { PayrollAuditRow, PayrollReviewStatus } from "@wrazy/work-os-shared/payroll/contracts";
 import { payrollDateRange, payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
@@ -9,10 +8,11 @@ import { FilterField, FilterSheet, useCompactAdmin } from "../FilterSheet";
 import { Notice } from "../ui";
 import { AUDIT_PAGE_SIZE } from "./api";
 import { RegisterPrint } from "./PayrollArt";
-import { PayrollCalendar } from "./PayrollCalendar";
+import { PaperRangePicker } from "../../PaperDatePicker";
+import { payPeriodPresets } from "./payPeriods";
 import { PayrollDeleteControl, type PayrollDeleteStage } from "./PayrollDeleteControl";
 import type { AuditView } from "./PayrollPage";
-import { PayrollPanel, periodText, ReviewState } from "./parts";
+import { periodText, ReviewState } from "./parts";
 import { Button } from "../../ui/Button";
 import { Filters } from "../../ui/Choice";
 
@@ -53,7 +53,6 @@ export function PayrollRegister({
   deletingId: string | null; deleteError: string | null; announcement: string;
   onDelete: (row: PayrollAuditRow) => void; onCancelDelete: () => void;
 }) {
-  const [choosing, setChoosing] = useState(false);
   const compact = useCompactAdmin();
   const rows = page?.items ?? [];
   const counts = page && !page.figures ? page.counts : null;
@@ -76,10 +75,12 @@ export function PayrollRegister({
           onChange={(event) => onSearch(event.target.value)} />
       </label>
       <FilterSheet compact={compact} count={[dates, status].filter(Boolean).length} onClear={onClear}>
-        <FilterField label="Period"><button type="button" className={`dk-picker pr-period${dates ? " is-set" : ""}`} aria-haspopup="dialog"
-          aria-label={dates ? `Audit period: ${dates}` : "Audit period: any dates"} onClick={() => setChoosing(true)}>
+        <FilterField label="Period"><PaperRangePicker className={`dk-picker pr-period${dates ? " is-set" : ""}`}
+          label={dates ? `Audit period: ${dates}` : "Audit period: any dates"} panelLabel="Audits that overlap these dates"
+          from={period.from} to={period.through} today={todayIso()} presets={payPeriodPresets(todayIso())} openEnded clearLabel="Any dates"
+          onChange={(span) => onPeriod({ from: span.from, through: span.to })}>
           <CalendarDays size={16} aria-hidden /><span>{dates || (compact ? "Any dates" : "Period")}</span>
-        </button></FilterField>
+        </PaperRangePicker></FilterField>
         {compact ? <FilterField label="Status">{states}</FilterField> : null}
       </FilterSheet>
       <Button kind="primary" icon={Plus} className="pr-new" onClick={onNewAudit}>New audit</Button>
@@ -170,18 +171,5 @@ export function PayrollRegister({
       <Button trailingIcon={ChevronRight} disabled={!page.nextCursor || settling} onClick={() => onPage(1)}>Next</Button>
     </nav> : null}
 
-    {choosing ? <PeriodPanel period={period} onClose={() => setChoosing(false)} onApply={(value) => { onPeriod(value); setChoosing(false); }} /> : null}
   </div>;
-}
-
-function PeriodPanel({ period, onApply, onClose }: { period: Period; onApply: (value: Period) => void; onClose: () => void }) {
-  const [draft, setDraft] = useState(period);
-  const same = draft.from === period.from && draft.through === period.through;
-  return <PayrollPanel open width={450} onClose={onClose} title="Audit period" subtitle="Show audits that overlap these dates."
-    footer={<div className="dk-foot">
-      <Button disabled={!draft.from && !draft.through && same} onClick={() => onApply({ from: "", through: "" })}>Clear period</Button>
-      <Button kind="primary" disabled={same} onClick={() => onApply(draft)}>Apply dates</Button>
-    </div>}>
-    <PayrollCalendar today={todayIso()} from={draft.from} through={draft.through} update={(from, through) => setDraft({ from, through })} />
-  </PayrollPanel>;
 }

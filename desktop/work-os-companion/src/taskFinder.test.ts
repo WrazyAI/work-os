@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { taskFinderDatePreset, taskFinderRangeError, filterFinderTasks } from "./taskFinderFilters";
+import { validateTaskFinderFilters } from "@wrazy/work-os-shared/task-finder";
+import { taskFinderDatePreset, filterFinderTasks } from "./taskFinderFilters";
 
 describe("finder dates", () => {
   it("uses inclusive Monday weeks without local timezone shifts", () => {
@@ -9,9 +10,9 @@ describe("finder dates", () => {
     expect(taskFinderDatePreset("today", "2028-02-29")).toEqual({ from: "2028-02-29", to: "2028-02-29" });
   });
   it("rejects impossible and reversed ranges but permits future dates", () => {
-    expect(taskFinderRangeError("2026-02-29", "")).toMatch(/valid date/);
-    expect(taskFinderRangeError("2026-11-12", "2026-11-11")).toMatch(/end/);
-    expect(taskFinderRangeError("2027-01-01", "2027-01-31")).toBe("");
+    expect(() => validateTaskFinderFilters({ from: "2026-02-29", to: "" })).toThrow(/valid date/);
+    expect(() => validateTaskFinderFilters({ from: "2026-11-12", to: "2026-11-11" })).toThrow(/end/);
+    expect(validateTaskFinderFilters({ from: "2027-01-01", to: "2027-01-31" })).toMatchObject({ from: "2027-01-01", to: "2027-01-31" });
   });
   it("keeps completion and overdue precedence in local sources", () => {
     const rows = [{ id: "done", completed: true, due_date: "2026-11-01" }, { id: "late", workflow_status: "in_progress", due_date: "2026-11-01" }, { id: "working", workflow_status: "in_progress" }];

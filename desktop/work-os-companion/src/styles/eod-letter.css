@@ -1094,208 +1094,6 @@
   font: var(--weight-semibold) var(--type-note)/1.2 var(--pe-face);
   letter-spacing: .01em;
 }
-.eod-date-jump {
-  position: relative;
-}
-.eod-date-jump-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 38px;
-  padding: 0 12px;
-  border: 1px solid var(--pe-rule-strong);
-  border-radius: 9px;
-  background: transparent;
-  color: var(--pe-ink);
-  font: var(--weight-semibold) var(--type-small)/1.2 var(--pe-face);
-  letter-spacing: -.01em;
-  cursor: pointer;
-}
-.eod-date-jump-trigger:hover {
-  background: color-mix(in srgb, var(--pe-ink) 5%, transparent);
-}
-.eod-date-jump-trigger:focus-visible {
-  outline: 2px solid var(--pe-focus);
-  outline-offset: 2px;
-}
-.eod-date-jump-trigger > svg:first-child {
-  flex: none;
-  opacity: .7;
-}
-.eod-date-jump-value {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.eod-date-jump-chevron {
-  flex: none;
-  color: var(--pe-soft);
-  transform: rotate(90deg);
-  transition: transform 150ms var(--pe-ease);
-}
-.eod-date-jump.is-open .eod-date-jump-chevron {
-  transform: rotate(-90deg);
-}
-.eod-date-jump-panel {
-  z-index: 1600;
-  width: 304px;
-  max-width: calc(100vw - 20px);
-  max-height: calc(100dvh - 20px);
-  padding: 12px;
-  border: 1px solid var(--pe-rule-strong);
-  border-radius: 15px;
-  background: var(--pe-sheet);
-  color: var(--pe-ink);
-  font-family: var(--pe-face);
-  box-shadow: 0 18px 46px rgba(18, 22, 14, .18), 0 2px 6px rgba(18, 22, 14, .08);
-  overflow: auto;
-  animation: eod-letter-dialog-in 150ms var(--pe-ease) both;
-}
-.eod-date-jump-panel.is-sheet {
-  width: auto;
-  max-width: 420px;
-  margin-inline: auto;
-  border-radius: 18px;
-  box-shadow: 0 -10px 50px rgba(18, 22, 14, .26);
-}
-.eod-date-jump-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--pe-rule);
-}
-.eod-date-jump-title {
-  flex: 1;
-  min-width: 0;
-  color: var(--pe-ink);
-  font: var(--weight-semibold) var(--type-body)/1.2 var(--pe-face);
-  letter-spacing: -.015em;
-  text-align: center;
-}
-.eod-date-jump-nav {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  flex: none;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--pe-ink);
-  cursor: pointer;
-}
-.eod-date-jump-nav:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--pe-ink) 8%, transparent);
-}
-.eod-date-jump-nav:disabled {
-  opacity: .28;
-  cursor: default;
-}
-.eod-date-jump-nav:focus-visible {
-  outline: 2px solid var(--pe-focus);
-  outline-offset: 1px;
-}
-.eod-date-jump-weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  padding: 10px 0 4px;
-  color: var(--pe-soft);
-  font-size: var(--type-note);
-  font-weight: var(--weight-semibold);
-  letter-spacing: .04em;
-  text-align: center;
-}
-.eod-date-jump-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
-}
-.eod-date-jump-blank {
-  height: 36px;
-}
-.eod-date-jump-day {
-  position: relative;
-  display: grid;
-  height: 36px;
-  min-width: 0;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--pe-ink);
-  font: var(--weight-semibold) var(--type-small)/1 var(--pe-face);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: background-color 120ms ease-out, color 120ms ease-out;
-}
-.eod-date-jump-day:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--pe-ink) 9%, transparent);
-}
-.eod-date-jump-day:disabled {
-  opacity: .28;
-  cursor: default;
-}
-.eod-date-jump-day.is-today {
-  font-weight: var(--weight-semibold);
-  box-shadow: inset 0 0 0 1px var(--pe-rule-strong);
-}
-.eod-date-jump-day.is-today::after {
-  content: "";
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: currentColor;
-  transform: translateX(-50%);
-}
-.eod-date-jump-day.is-selected,
-.eod-date-jump-day.is-selected:hover {
-  background: var(--pe-ink);
-  color: var(--pe-sheet);
-  box-shadow: none;
-}
-.eod-date-jump-day.is-selected::after {
-  background: var(--pe-lime);
-}
-.eod-date-jump-day:focus-visible {
-  outline: 2px solid var(--pe-focus);
-  outline-offset: 1px;
-}
-.eod-date-jump-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 36px;
-  margin-top: 7px;
-  padding-top: 8px;
-  border-top: 1px solid var(--pe-rule);
-  color: var(--pe-soft);
-  font-size: var(--type-note);
-}
-.eod-date-jump-today {
-  min-height: 32px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--pe-ink);
-  font: var(--weight-semibold) var(--type-note)/1.2 var(--pe-face);
-  cursor: pointer;
-}
-.eod-date-jump-today:hover {
-  background: color-mix(in srgb, var(--pe-ink) 8%, transparent);
-}
-.eod-date-jump-today:focus-visible {
-  outline: 2px solid var(--pe-focus);
-  outline-offset: 1px;
-}
 
 .eod-letter-archive-months {
   display: grid;
@@ -1819,15 +1617,6 @@
   .eod-letter-archive-sheet {
     padding-bottom: 18px;
   }
-  .eod-date-jump-trigger {
-    min-height: 42px;
-  }
-  .eod-date-jump-day {
-    height: 40px;
-  }
-  .eod-date-jump-blank {
-    height: 40px;
-  }
   .paper-eod .eod-composer:not(.eod-letter) {
     padding: 16px 16px 18px;
   }
@@ -1836,9 +1625,6 @@
 @media (max-width: 390px) {
   .eod-letter-archive-row-date strong {
     font-size: var(--type-body);
-  }
-  .eod-date-jump-trigger {
-    max-width: 100%;
   }
   .eod-letter-head {
     gap: 6px;
@@ -1856,10 +1642,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .eod-date-jump-panel,
-  .eod-letter-archive-row,
-  .eod-date-jump-chevron,
-  .eod-date-jump-day {
+  .eod-letter-archive-row {
     animation: none !important;
     transition: none !important;
   }
@@ -2015,17 +1798,6 @@
   }
   .eod-letter-archive-aside .eod-letter-ticket {
     position: static;
-  }
-}
-
-@media (max-width: 560px) {
-  .eod-date-jump-nav {
-    width: 40px;
-    height: 40px;
-  }
-  .eod-date-jump-today {
-    min-height: 40px;
-    padding-inline: 12px;
   }
 }
 

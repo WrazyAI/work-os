@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { NotificationProvider } from "./NotificationFlyouts";
 import { seedAdminFixtures } from "./admin/adminFixtures";
 import { isoDaysAgo, todayIso } from "./admin/data";
-import { formatWorkOsFullDate } from "./dateFormat";
+import { formatWorkOsRange } from "./dateFormat";
 import EvidencePage from "./admin/EvidencePage";
 import InsightsPage from "./admin/InsightsPage";
 import PeoplePage from "./admin/PeoplePage";
@@ -34,7 +34,7 @@ describe("administration page headers", () => {
       .map((needle) => toolbar.indexOf(needle));
     for (const position of positions) expect(position).toBeGreaterThan(-1);
     expect(positions).toEqual([...positions].sort((left, right) => left - right));
-    expect(toolbar).toContain(`aria-label="Filter reports by date range: ${formatWorkOsFullDate(isoDaysAgo(30))} – ${formatWorkOsFullDate(todayIso())}"`);
+    expect(toolbar).toContain(`aria-label="Filter reports by date range: ${formatWorkOsRange(isoDaysAgo(30), todayIso())}"`);
     // The range opens in its own popup; its calendars never sit in the row.
     expect(toolbar).not.toContain('aria-label="Reports from date"');
   });

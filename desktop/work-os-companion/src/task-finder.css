@@ -59,21 +59,6 @@
 .task-finder-dialog .task-finder-search input:focus-visible { outline: none; border: 0; box-shadow: none; }
 .task-finder-search button { display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
 .task-finder-date-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.task-finder-date-toggle { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-size: var(--type-note); font-weight: var(--weight-semibold); }
-.task-finder-date-toggle > span { color: var(--muted); font-weight: var(--weight-regular); }
-.task-finder-date-toggle[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
-.task-finder-date-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; max-width: 100%; padding: 5px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface, #f0f3ed); color: var(--ink); font-size: var(--type-note); }
-.task-finder-date-chip > svg { flex: none; }
-.task-finder-dates { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, #f0f3ed); }
-.task-finder-dates[hidden] { display: none; }
-.task-finder-presets { display: flex; flex-wrap: wrap; gap: 6px; }
-.task-finder-presets button { min-height: 30px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--white, #fff); color: var(--ink); font-size: var(--type-note); }
-.task-finder-date-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: end; margin-top: 14px; }
-.task-finder-date-fields label { display: grid; min-width: 0; gap: 6px; font-size: var(--type-note); color: var(--muted); }
-.task-finder-date-fields > span { align-self: center; margin-top: 18px; color: var(--muted); }
-.task-finder-date-fields input { min-width: 0; width: 100%; min-height: 38px; border: 1px solid var(--line); border-radius: 8px; background: var(--white, #fff); padding: 7px 10px; color: var(--ink); font-size: var(--type-note); }
-.task-finder-dates > p { margin: 10px 0 0; color: var(--muted); font-size: var(--type-note); line-height: 1.5; }
-.task-finder-dates > .task-finder-date-error { color: var(--danger, #b84035); }
 .task-finder-count { padding: 12px 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--type-note); font-variant-numeric: tabular-nums; flex: none; }
 .task-finder-results { min-height: 100px; overflow-y: auto; overscroll-behavior-y: auto; padding: 0 12px 12px; scrollbar-gutter: stable; }
 .task-finder-list { list-style: none; margin: 0; padding: 0; }
@@ -97,7 +82,7 @@
 .task-finder-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; padding: 12px 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--type-note); }
 .task-finder-footer > span { display: inline-flex; align-items: center; gap: 4px; }
 .task-finder-footer kbd { padding: 2px 4px; margin-left: 5px; border: 1px solid var(--line); border-radius: 4px; font: inherit; }
-.task-finder-dialog button:focus-visible, .task-finder-date-fields input:focus-visible { outline: 2px solid #4a7d22; outline-offset: 2px; }
+.task-finder-dialog button:focus-visible { outline: 2px solid #4a7d22; outline-offset: 2px; }
 .task-finder-dialog.is-closing .task-finder-panel { animation: task-finder-leave var(--motion-exit) var(--motion-ease-out) both; }
 @keyframes task-finder-arrive { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes task-finder-leave { to { opacity: 0; transform: translateY(8px) scale(.99); } }
@@ -109,9 +94,6 @@
   .task-finder-controls { padding: 0 16px 12px; }
   .task-finder-search input { font-size: var(--type-item); }
   .task-finder-search button { width: 40px; height: 40px; }
-  .task-finder-date-toggle, .task-finder-date-chip, .task-finder-presets button { min-height: 40px; }
-  .task-finder-date-fields { gap: 8px; }
-  .task-finder-date-fields input { min-height: 40px; padding: 6px; }
   .task-finder-result { grid-template-columns: 22px minmax(0, 1fr) 16px; gap: 8px; padding: 12px 8px; }
   .task-finder-meta { grid-column: 2; grid-row: 2; justify-items: start; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .task-finder-open { grid-column: 3; grid-row: 1; opacity: 1; }

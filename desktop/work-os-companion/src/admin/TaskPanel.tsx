@@ -5,6 +5,7 @@ import { Check, Circle } from "lucide-react";
 import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
 import { TaskEvidenceList } from "../CompletionEvidence";
 import { formatWorkOsFullDate } from "../dateFormat";
+import { PaperDatePicker } from "../PaperDatePicker";
 import { displayTaskState, taskStatusLabel, taskStatusOptions } from "../taskActions";
 import { adminKeys, normalizeAdminTaskDetails, statusLabel, type AdminTaskRow } from "./data";
 import { AssigneeNames, Drawer } from "./ui";
@@ -156,7 +157,7 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
             <label>Task name<input value={name} placeholder="What needs doing?" onChange={e => setName(e.target.value)} /></label>
             <label>Description<textarea rows={4} value={description} onChange={e => setDescription(e.target.value)}/></label>
             <div className="tq-pair">
-              <label>Due date<input type="date" value={due} onChange={e => setDue(e.target.value)}/></label>
+              <label>Due date<PaperDatePicker showIcon value={due} label="Due date" placeholder="No due date" clearable clearLabel="No due date" triggerClassName="dk-date" onChange={setDue}/></label>
               <label>Priority<select value={priority} onChange={e => setPriority(e.target.value)}><option value="">No priority</option>
                 {["low","medium","high"].map(p => <option value={p} key={p}>{statusLabel(p)}</option>)}</select></label>
             </div>

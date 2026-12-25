@@ -79,7 +79,7 @@ describe("EodLetterArchive", () => {
     expect(html).toContain("Earlier days");
     expect(html).toContain("Changes requested");
     expect(html).toContain("Needs draft");
-    expect(html).toContain("eod-date-jump-trigger");
+    expect(html).toContain("paper-date-trigger");
     expect(html).toContain(formatWorkOsLetterDate("2026-09-15"));
   });
 

@@ -197,11 +197,7 @@ body:has(.dk) :is(.anchored-menu, .paper-datepicker) {
 .dk-filter-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .dk-filter-field > span { font-size: var(--type-small); font-weight: var(--weight-semibold); }
 .dk-filters .dk-picker { box-sizing: border-box; width: 100%; max-width: none; height: 44px; }
-.dk-panel .dk-filters .admin-range-popup { position: static; width: 100%; margin-top: 8px; padding: 14px; box-shadow: none; }
 .dk-panel:has(.dk-filters) .admin-drawer-foot { display: flex; justify-content: flex-end; }
-/* The sheet already has a Done; the dates fold away from their own row. */
-.dk-panel .dk-filters .db-range-foot .primary,
-.dk-panel .dk-filters .db-range-foot:not(:has(.ghost)) { display: none; }
 
 .dk-search,
 .dk-picker {

@@ -66,6 +66,42 @@ export function formatWorkOsFullDate(value?: string | null, fallback = "—") {
   }
 }
 
+const readableDay = (value: string | null | undefined, timezone?: string) => {
+  if (!value) return null;
+  const dateOnly = dateOnlyValue(value);
+  if (DATE_ONLY_PATTERN.test(value) && !dateOnly) return null;
+  const date = dateOnly ?? new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: dateOnly ? "UTC" : timezone, month: "short", day: "numeric", year: "numeric" }).formatToParts(date);
+    const read = (type: string) => parts.find((part) => part.type === type)!.value;
+    return { month: read("month"), day: read("day"), year: Number(read("year")) };
+  } catch {
+    return null;
+  }
+};
+
+/** "Dec 24" this year, "Dec 24, 2025" in any other. */
+export function formatWorkOsDay(value?: string | null, { timezone, now = new Date(), fallback = "—" }: { timezone?: string; now?: Date; fallback?: string } = {}) {
+  const parts = readableDay(value, timezone);
+  if (!parts) return fallback;
+  return `${parts.month} ${parts.day}${parts.year === yearInTimezone(now, timezone) ? "" : `, ${parts.year}`}`;
+}
+
+/** "Dec 18–24", "Nov 28 – Dec 3", "Dec 28, 2025 – Jan 3, 2026". An open side reads
+ * "From Dec 18" or "Until Dec 24". */
+export function formatWorkOsRange(from?: string | null, to?: string | null, now = new Date()) {
+  const first = readableDay(from);
+  const last = readableDay(to);
+  if (!first && !last) return "—";
+  if (!last) return `From ${formatWorkOsDay(from, { now })}`;
+  if (!first) return `Until ${formatWorkOsDay(to, { now })}`;
+  const year = last.year === yearInTimezone(now) ? "" : `, ${last.year}`;
+  if (first.year !== last.year) return `${first.month} ${first.day}, ${first.year} – ${last.month} ${last.day}, ${last.year}`;
+  if (first.month !== last.month) return `${first.month} ${first.day} – ${last.month} ${last.day}${year}`;
+  return first.day === last.day ? `${last.month} ${last.day}${year}` : `${first.month} ${first.day}–${last.day}${year}`;
+}
+
 /** Editorial full date for the Letter EOD stationery: "Monday, September 14",
  * with the year only when it differs from the reader's current year. Date-only
  * and serialized SQL dates keep their recorded calendar day. */

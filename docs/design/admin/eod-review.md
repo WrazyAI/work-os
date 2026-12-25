@@ -81,10 +81,9 @@ day still has a report. Arrow keys, Home and End move along it. When the server
 holds more reports than one read returns, the page says so and how to reach them.
 
 **Date range.** An icon-only filter-cone button sits after the status views and
-ahead of the person filter. Its popup holds the shared From and To calendars, a
-**Last 30 days** reset while another range is applied, and Done. It closes on
-Escape, an outside press or Done, returns focus to the button, and is clamped to
-the viewport. The button names the applied range to assistive technology and wears
+ahead of the person filter. It opens the
+[shared calendar](../patterns/shared-look.md#calendar) with **Today**, **Last 7
+days** and **Last 30 days** on top. The button names the applied range to assistive technology and wears
 a small dot while a range other than the 30-day default is applied. Below 900px the
 dates and the person open from one [Filters button](../patterns/controls.md#narrow-filters),
 where the dates are written out, and Draft report keeps only its icon.

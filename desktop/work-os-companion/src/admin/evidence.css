@@ -25,9 +25,6 @@
 /* Below 900px: search, the activity toggle and one Filters button. */
 .cf-tools.is-compact > .dk-picker { width: auto; }
 .dk-filters .cf-kinds { flex-direction: column; align-items: stretch; gap: 16px; margin: 0; }
-.cf-presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 14px; }
-.cf-presets button { min-height: 40px; padding: 0; border: 1px solid var(--line-strong); border-radius: 22px; background: none; color: var(--ink); font-size: var(--type-small); font-weight: var(--weight-semibold); white-space: nowrap; }
-.cf-presets button[aria-pressed="true"] { border-color: transparent; background: var(--ink); color: var(--paper); }
 .cf-kinds { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .cf-kinds > .ui-filters { margin-right: auto; }
 
@@ -320,15 +317,13 @@
 
 /* Motion ------------------------------------------------------------------ */
 @media (hover: hover) and (pointer: fine) {
-  .cf :is(.cf-kinds, .cf-presets, .cf-file > header, .cf-shift, .cf-sources) button:not(:disabled, [aria-current], [aria-pressed="true"]):hover,
-.cf-row:not([aria-current]):hover { background: var(--dk-hover); }
+  .cf :is(.cf-kinds, .cf-file > header, .cf-shift, .cf-sources) button:not(:disabled, [aria-current], [aria-pressed="true"]):hover, .cf-row:not([aria-current]):hover { background: var(--dk-hover); }
   .cf-folder:hover .cf-pocket { transform: translateY(4px); }
   button.cf-cell:hover { box-shadow: 0 0 0 2px var(--ink); }
   .cf-bars button:hover { background: var(--dk-hover); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cf :is(.cf-kinds, .cf-presets) button,
-.cf-row { transition: background-color 120ms ease-out, color 120ms ease-out, transform 100ms ease-out; }
+  .cf .cf-kinds button, .cf-row { transition: background-color 120ms ease-out, color 120ms ease-out, transform 100ms ease-out; }
   .cf-pocket { transition: transform 140ms var(--dk-ease); }
   .cf :is(.cf-kinds, .cf-file > header, .cf-shift) button:active:not(:disabled) { transform: scale(0.98); }
   .cf-folder:active .cf-pocket { transform: translateY(7px); }

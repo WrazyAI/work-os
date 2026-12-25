@@ -387,12 +387,6 @@
   margin-left: auto;
 }
 
-@media (max-width: 900px) {
-
-  /* The search field grows into the row it leads instead of leaving a gap
-     beside the filters it shares the line with. */
-}
-
 /* The title action follows the same touch-size step as the old controls-row
    button once the compact desktop class ends (design.md §11, §12). */
 
@@ -440,21 +434,8 @@
    §11, §12). Scoped to that row so other sections keep their own band
    breakpoints. */
 
-/* --- Compact date-range filter (EOD Review) --------------------------------
-   One icon-only filter-cone button sits on the controls row beside the status
-   views and expands a small popup with the native From/To pickers. The popup
-   anchors under the button and floats above the card body; the control
-   measures itself on open and clamps the popup to the viewport (flipping it
-   above the button when the space below is too small), so no page position
-   can push it off-screen. The applied range lives in the popup's inputs, and
-   the button keeps a quiet applied state: while a range other than the 30-day
-   default is applied, a small accent dot rides the button's top corner and
-   the cone steps up from muted to ink (design.md §8.2, §16.2). */
-.admin-range {
-  position: relative;
-  min-width: 0;
-}
-
+/* The report queue's dates: an icon button that wears a dot while they are not
+   the last 30 days. */
 .admin-range-button {
   position: relative;
   display: inline-flex;
@@ -502,33 +483,6 @@
   border-radius: 50%;
   background: var(--signal-strong, #7cc936);
   box-shadow: 0 0 0 2px var(--surface-raised, #fbfcf8);
-}
-
-.admin-range-popup {
-  position: absolute;
-  left: 0;
-  top: calc(100% + 6px);
-  z-index: 20;
-  display: grid;
-  gap: 10px;
-  width: min(320px, calc(100vw - 40px));
-  padding: 12px;
-  border: 1px solid #d7ddd3;
-  border-radius: 12px;
-  background: var(--white, #fdfefa);
-  box-shadow: 0 18px 48px rgba(20, 30, 18, 0.16), 0 2px 8px rgba(20, 30, 18, 0.06);
-  animation: admin-range-in 140ms var(--ease-product) both;
-}
-
-@keyframes admin-range-in {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-range-popup {
-    animation: none;
-  }
 }
 
 /* Narrow layout: the range group keeps the icon button at the stacked 40px

@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shiftCalendarMonth } from "./PaperCalendar";
 import { PaperDatePicker } from "./PaperDatePicker";
 
 let host: HTMLDivElement;
@@ -62,7 +63,7 @@ describe("PaperDatePicker", () => {
     const future = dialog.querySelector<HTMLButtonElement>('[data-date="2026-08-22"]')!;
     expect(future.disabled).toBe(true);
     expect(future.getAttribute("aria-label")).toContain("unavailable");
-    expect(dialog.querySelector<HTMLButtonElement>('button[aria-label="Next month"]')!.disabled).toBe(true);
+    expect(dialog.querySelector('button[aria-label="Next month"]')!.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("moves through days and months from the keyboard before selecting", () => {
@@ -100,7 +101,7 @@ describe("PaperDatePicker", () => {
   it("clears a chosen date from the calendar footer and closes on Escape", () => {
     const onChange = change("Due date");
     act(() => host.querySelector<HTMLButtonElement>("button.paper-date-trigger")!.click());
-    act(() => document.querySelector<HTMLButtonElement>(".paper-datepicker-clear")!.click());
+    act(() => document.querySelector<HTMLButtonElement>(".paper-datepicker-foot [data-kind=quiet]")!.click());
     expect(onChange).toHaveBeenCalledWith("");
     expect(document.querySelector(".paper-datepicker")).toBeNull();
 
@@ -128,4 +129,41 @@ describe("PaperDatePicker", () => {
     act(() => document.querySelector<HTMLButtonElement>(".paper-datepicker-today")!.click());
     expect(onChange).toHaveBeenCalledWith("2026-08-21");
   });
+
+  it("stops at the first and last allowed day when paging", () => {
+    change("Period end", { value: "2026-07-30", min: "2026-06-05", max: "2026-08-21" });
+    act(() => host.querySelector<HTMLButtonElement>("button.paper-date-trigger")!.click());
+    const page = (key: string) => act(() => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })); });
+    page("PageDown");
+    expect(document.activeElement?.getAttribute("data-date")).toBe("2026-08-21");
+    page("PageUp"); page("PageUp"); page("PageUp");
+    expect(document.activeElement?.getAttribute("data-date")).toBe("2026-06-05");
+  });
+
+  it("keeps the month button's focus at the last month, and one tab stop", () => {
+    change("Report date", { value: "2026-07-14" });
+    act(() => host.querySelector<HTMLButtonElement>("button.paper-date-trigger")!.click());
+    const next = document.querySelector<HTMLButtonElement>('button[aria-label="Next month"]')!;
+    act(() => { next.focus(); next.click(); });
+    expect(document.querySelector<HTMLSelectElement>('select[aria-label="Month"]')!.value).toBe("7");
+    act(() => next.click());
+    expect(document.activeElement).toBe(next);
+    expect(document.querySelectorAll('.paper-datepicker-day[tabindex="0"]:not(:disabled)')).toHaveLength(1);
+  });
+
+  it("closes when focus leaves it and leaves the focus where it went", () => {
+    const after = document.body.appendChild(document.createElement("button"));
+    change("Due date");
+    act(() => host.querySelector<HTMLButtonElement>("button.paper-date-trigger")!.click());
+    act(() => after.focus());
+    expect(document.querySelector(".paper-datepicker")).toBeNull();
+    expect(document.activeElement).toBe(after);
+    after.remove();
+  });
+});
+
+it("moves between months of different lengths", () => {
+  expect(shiftCalendarMonth("2028-01-31", 1)).toBe("2028-02-29");
+  expect(shiftCalendarMonth("2028-02-29", -12)).toBe("2027-02-28");
+  expect(shiftCalendarMonth("2027-01-01", -1)).toBe("2026-12-01");
 });

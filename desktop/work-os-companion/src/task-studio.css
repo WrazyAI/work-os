@@ -66,8 +66,6 @@ body:has(.tasks-workspace) { min-width: 0; }
 .tasks-workspace .task-history-error { padding: 16px; font-size: var(--type-body); }
 
 /* A single line of views scrolls independently of the list on compact screens. */
-@container (max-width: 830px) {
-}
 @media (max-width: 780px) {
   .tasks-workspace .task-agenda-strip { padding: 8px 0 0; gap: 8px 2px; }
   .tasks-workspace .task-records.evidence-list { padding-inline: 8px; }
@@ -156,7 +154,7 @@ body:has(.tasks-workspace) .anchored-menu button.danger { color: var(--danger); 
 
 /* Finder and planned work use the same reading scale as the queue. */
 .task-finder-dialog .task-finder-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.task-finder-dialog .task-finder-controls > :is(.task-finder-search, .task-finder-dates) { flex: 1 0 100%; min-width: 0; margin: 0; }
+.task-finder-dialog .task-finder-controls > .task-finder-search { flex: 1 0 100%; min-width: 0; margin: 0; }
 .task-finder-dialog .task-finder-date-row { margin: 0; min-width: 0; }
 .task-finder-dialog .task-finder-copy strong { font-size: var(--type-body); font-weight: var(--weight-semibold); }
 .task-finder-dialog .task-finder-copy small, .task-finder-dialog .task-finder-meta { font-size: var(--type-note); }
@@ -171,7 +169,7 @@ body:has(.tasks-workspace) .anchored-menu button.danger { color: var(--danger); 
   .task-detail-modal .task-detail-property-trigger { transition: color 140ms ease-out, background-color 160ms ease-out, transform 140ms var(--ease-product); }
   .task-detail-modal .task-detail-property-trigger:enabled:active { transform: scale(.97); }
   .task-detail-subtasks progress::-webkit-progress-value { transition: width 200ms var(--ease-product); }
-  .task-detail-modal .inline-subtask, .task-finder-dialog .task-finder-dates:not([hidden]) { animation: task-unfold 180ms var(--ease-product) backwards; }
+  .task-detail-modal .inline-subtask { animation: task-unfold 180ms var(--ease-product) backwards; }
   @keyframes task-unfold { from { opacity: 0; transform: translateY(-5px); } }
 }
 

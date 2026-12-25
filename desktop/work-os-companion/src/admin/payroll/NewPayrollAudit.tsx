@@ -7,7 +7,8 @@ import { PersonPrint } from "../DispatchArt";
 import { Picker } from "../Picker";
 import { Notice } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
-import { PayrollCalendar } from "./PayrollCalendar";
+import { PaperRangeCalendar } from "../../PaperCalendar";
+import { payPeriodPresets } from "./payPeriods";
 import { PayrollPanel, periodText, useSendOnce } from "./parts";
 import { Button } from "../../ui/Button";
 
@@ -114,8 +115,9 @@ export function NewPayrollAudit({ organizationId, userId, onClose, onOpen }: {
 
       <fieldset disabled={start.isPending}>
         <legend className="sr-only">Review window</legend>
-        <PayrollCalendar limited today={today} from={from} through={through}
-          update={(nextFrom, nextThrough) => { setRange({ from: nextFrom, through: nextThrough }); start.reset(); }} />
+        <PaperRangeCalendar from={from} to={through} today={today} max={today} label="Audit dates" presets={payPeriodPresets(today)}
+          onStart={(day) => { setRange({ from: day, through: "" }); start.reset(); }}
+          onChange={(span) => { setRange({ from: span.from, through: span.to }); start.reset(); }} />
       </fieldset>
 
       {/* An existing audit takes this place: the dates are already above. */}

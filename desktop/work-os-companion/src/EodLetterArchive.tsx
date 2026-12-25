@@ -3,7 +3,7 @@ import { archiveLoadNotes } from "./eodLoadingProgress";
 import { useMemo } from "react";
 import { AlertCircle, ArrowLeft, ArrowRight, CalendarClock, ChevronRight, FileCheck2, RefreshCw } from "lucide-react";
 import { formatWorkOsDate, formatWorkOsLetterDate } from "./dateFormat";
-import { EodDateJump } from "./EodDateJump";
+import { PaperDatePicker } from "./PaperDatePicker";
 import { EodLetterStamp } from "./EodLetterArt";
 import { OUTSTANDING_STATUS_META, outstandingRowMeta } from "./NotificationsBell";
 import { EodShiftOpenNotice } from "./taskSurfaces";
@@ -138,10 +138,14 @@ export function EodLetterArchive({
 
         <div className="eod-letter-archive-tools">
           <span className="eod-letter-archive-date-label">Report date</span>
-          <EodDateJump
+          <PaperDatePicker
             value={selectedDate ?? todayDate}
+            min="2020-01-01"
+            max={todayDate}
             today={todayDate}
             label="Report date"
+            showIcon
+            triggerContent={formatWorkOsLetterDate(selectedDate ?? todayDate)}
             onChange={onSelectDate}
           />
         </div>

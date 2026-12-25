@@ -91,3 +91,21 @@ A count sits beside the name; give `countLabel` when the number alone would not
 make sense read aloud. Filters report `aria-pressed`, the switch `aria-checked`.
 
 Tabs and the switch are one tab stop: arrow keys, Home, and End move and choose.
+
+## Calendar
+
+There is one calendar (`PaperCalendar`). `PaperDatePicker` opens it for one day,
+`PaperRangePicker` for two, and `PaperRangeCalendar` sits straight in a form.
+
+- Quick ranges on top, one month below, the chosen span shaded between its two
+  ends. A dot marks today.
+- A range applies on the **second** day, in either order. A quick range applies at
+  once. Escape or a press outside drops a half-chosen range.
+- `openEnded` lets a filter keep one side open ("Dec 10 and later"); `clearLabel`
+  names the button that removes the dates.
+- `spanFrom` shades the period that a single end date closes (Insights).
+- Arrow keys move by day and week, Home and End by week, PageUp and PageDown by
+  month, with Shift by year. A move past `min` or `max` stops on it.
+- Below 560px it opens along the bottom of the window.
+
+Never use `<input type="date">` or draw another month grid for picking a date.

@@ -1,237 +1,103 @@
-/* Paper Trail calendar popover and its trigger. The component is used by the
-   Tasks date navigator, the finder date range and the task editor; styles are
-   self-contained and pick up the Paper Trail tokens when Tasks is open. */
+/* The one calendar: its buttons, the panel they open and the month grid. The
+   same grid sits straight on the page in the New audit panel. */
 .paper-date-trigger {
-  --pd-ink: var(--pt-ink, #191b16);
-  --pd-sheet: var(--pt-sheet, #f3f1e9);
-  --pd-rule: var(--pt-rule, rgba(25, 27, 22, .22));
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 36px;
-  padding: 0 11px;
-  border: 1px solid var(--pd-rule);
-  border-radius: 9px;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-rule);
+  border-radius: 10px;
   background: transparent;
-  color: var(--pd-ink);
-  font: var(--weight-semibold) var(--type-note)/1.2 var(--pt-face, TrailInter, "Segoe UI", sans-serif);
+  color: var(--ui-text);
+  font: var(--weight-semibold) var(--type-small)/1.2 var(--ui-face);
   white-space: nowrap;
   cursor: pointer;
 }
 .paper-date-trigger > svg { flex: none; opacity: .72; }
-.paper-date-trigger:hover:not(:disabled) { background: color-mix(in srgb, var(--pd-ink) 6%, transparent); }
-.paper-date-trigger:focus-visible { outline: 2px solid var(--pt-focus, #191b16); outline-offset: 2px; }
+.paper-date-trigger:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-text) 6%, transparent); }
 .paper-date-trigger:disabled { opacity: .5; cursor: not-allowed; }
 .paper-date-trigger-value { overflow: hidden; text-overflow: ellipsis; }
+:is(.paper-date-trigger, .paper-datepicker-day, .paper-datepicker-title select):focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
 
 .paper-datepicker {
-  --pd-sheet: var(--pt-sheet, #f3f1e9);
-  --pd-raised: var(--pt-raised, #fffdf8);
-  --pd-ink: var(--pt-ink, #191b16);
-  --pd-muted: var(--pt-muted, #5f6458);
-  --pd-faint: var(--pt-faint, #8b8f82);
-  --pd-rule: var(--pt-rule, rgba(25, 27, 22, .2));
-  --pd-rule-strong: var(--pt-rule-strong, rgba(25, 27, 22, .42));
-  --pd-ticket: var(--pt-ticket, #d2fc64);
-  --pd-ticket-ink: var(--pt-ticket-ink, #171914);
-  --pd-focus: var(--pt-focus, #191b16);
-  --pd-face: var(--pt-face, TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif);
   z-index: 1600;
-  width: 304px;
-  padding: 12px;
-  border: 1px solid var(--pd-rule-strong);
-  border-radius: 15px;
-  background: var(--pd-sheet);
-  color: var(--pd-ink);
-  font-family: var(--pd-face);
+  box-sizing: border-box;
+  width: 328px;
+  max-height: calc(100vh - 20px);
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid var(--ui-rule);
+  border-radius: 16px;
+  background: var(--pt-sheet, #f3f1e9);
   box-shadow: 0 18px 46px rgba(18, 22, 14, .18), 0 2px 6px rgba(18, 22, 14, .08);
+  color: var(--ui-text);
+  font-family: var(--ui-face);
   animation: paper-datepicker-in 140ms var(--motion-ease-out) both;
 }
-.paper-datepicker.is-sheet {
-  width: auto;
-  max-width: 420px;
-  margin-inline: auto;
-  padding: 14px 14px 12px;
-  border-radius: 18px;
-  box-shadow: 0 -10px 50px rgba(18, 22, 14, .26);
-  animation-name: paper-datepicker-sheet-in;
-}
+:root[data-theme="dark"] .paper-datepicker { background: var(--pt-sheet, #232422); box-shadow: 0 22px 54px rgba(0, 0, 0, .48); }
+.paper-datepicker:has(.paper-range) { width: 384px; }
+.paper-datepicker.is-sheet { width: auto; max-width: 420px; margin-inline: auto; animation-name: paper-datepicker-sheet-in; }
 .paper-datepicker.is-closing { animation: paper-datepicker-out var(--motion-fast) var(--motion-ease-out) both; }
-:root[data-theme="dark"] .paper-datepicker {
-  --pd-sheet: var(--pt-sheet, #232422);
-  --pd-raised: var(--pt-raised, #2c2d2b);
-  --pd-ink: var(--pt-ink, #f6f4ec);
-  --pd-muted: var(--pt-muted, #b6b5a9);
-  --pd-faint: var(--pt-faint, #8f9086);
-  --pd-rule: var(--pt-rule, rgba(246, 244, 236, .2));
-  --pd-rule-strong: var(--pt-rule-strong, rgba(246, 244, 236, .42));
-  --pd-focus: var(--pt-focus, #f6f4ec);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, .48);
-}
-:root[data-theme="dark"] .paper-date-trigger {
-  --pd-ink: var(--pt-ink, #f6f4ec);
-  --pd-rule: var(--pt-rule, rgba(246, 244, 236, .22));
-}
 
-.paper-datepicker-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--pd-rule);
-}
-.paper-datepicker-title {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-}
+.paper-range { color: var(--ui-text); font-family: var(--ui-face); }
+.paper-range > .ui-filters { margin-bottom: 10px; }
+.paper-range > .ui-filters > button { flex: 1 0 auto; padding-inline: 8px; }
+
+.paper-datepicker-head { display: flex; align-items: center; gap: 6px; }
+.paper-datepicker-head > .ui-icon-button[aria-disabled="true"] { opacity: .3; cursor: default; }
+.paper-datepicker-title { display: flex; flex: 1; align-items: center; justify-content: center; min-width: 0; }
 .paper-datepicker-title select {
-  min-height: 34px;
-  padding: 0 6px;
+  min-height: 40px;
+  padding: 0 4px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
-  color: var(--pd-ink);
-  font: var(--weight-semibold) var(--type-body)/1.2 var(--pd-face);
-  letter-spacing: -0.015em;
+  color: inherit;
+  font: var(--weight-semibold) var(--type-item)/1.2 var(--ui-face);
+  letter-spacing: -.02em;
   cursor: pointer;
 }
-.paper-datepicker-title select:hover { background: color-mix(in srgb, var(--pd-ink) 7%, transparent); }
-.paper-datepicker-title select:focus-visible { outline: 2px solid var(--pd-focus); outline-offset: 1px; }
-.paper-datepicker-nav {
-  display: grid;
-  flex: none;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--pd-ink);
-  cursor: pointer;
-}
-.paper-datepicker-nav:hover:not(:disabled) { background: color-mix(in srgb, var(--pd-ink) 8%, transparent); }
-.paper-datepicker-nav:disabled { opacity: .28; cursor: default; }
-.paper-datepicker-nav:focus-visible { outline: 2px solid var(--pd-focus); outline-offset: 1px; }
+.paper-datepicker-title select:hover { background: color-mix(in srgb, var(--ui-text) 7%, transparent); }
+.paper-datepicker-title option { background: #fffef7; color: #191b16; }
 
-.paper-datepicker-weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  padding: 10px 0 4px;
-  color: var(--pd-muted);
-  font-size: var(--type-note);
-  font-weight: var(--weight-semibold);
-  letter-spacing: .04em;
-  text-align: center;
-}
-.paper-datepicker-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
-}
-.paper-datepicker-blank { height: 36px; }
+.paper-datepicker-weekdays, .paper-datepicker-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.paper-datepicker-weekdays { padding: 6px 0; color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-medium); text-align: center; }
+.paper-datepicker-grid { row-gap: 3px; }
 .paper-datepicker-day {
   position: relative;
-  display: grid;
-  height: 36px;
+  height: 40px;
   min-width: 0;
-  place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 9px;
+  border-radius: 12px;
   background: transparent;
-  color: var(--pd-ink);
-  font: var(--weight-semibold) var(--type-small)/1 var(--pd-face);
+  color: var(--ui-text);
+  font: var(--weight-medium) var(--type-body)/1 var(--ui-face);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: background-color 120ms ease-out, color 120ms ease-out;
 }
-.paper-datepicker-day:hover:not(:disabled) { background: color-mix(in srgb, var(--pd-ink) 9%, transparent); }
-.paper-datepicker-day.is-today { font-weight: var(--weight-semibold); box-shadow: inset 0 0 0 1px var(--pd-rule-strong); }
-.paper-datepicker-day.is-today::after {
-  content: "";
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: currentColor;
-  transform: translateX(-50%);
-}
-.paper-datepicker-day.is-selected {
-  background: var(--pd-ink);
-  color: var(--pd-sheet);
-  font-weight: var(--weight-semibold);
-  box-shadow: none;
-}
-.paper-datepicker-day.is-selected:hover { background: var(--pd-ink); }
-.paper-datepicker-day.is-selected::after { background: var(--pd-ticket); }
-.paper-datepicker-day:disabled {
-  color: var(--pd-faint);
-  opacity: .42;
-  cursor: default;
-  text-decoration: line-through;
-}
-.paper-datepicker-day:focus-visible {
-  outline: 2px solid var(--pd-focus);
-  outline-offset: 1px;
-  z-index: 1;
-}
-.paper-datepicker-day.is-selected:focus-visible { outline-color: var(--pd-focus); outline-offset: 2px; }
+.paper-datepicker-day:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-text) 9%, transparent); }
+.paper-datepicker-day:disabled { opacity: .4; cursor: default; }
+.paper-datepicker-day:focus-visible { z-index: 1; }
+/* The span reads as one band between its two ends. */
+.paper-datepicker-day[data-in-span] { border-radius: 0; background: color-mix(in srgb, var(--ui-text) 12%, transparent); }
+.paper-datepicker-day[data-in-span]:is([data-first], :nth-child(7n + 1)) { border-start-start-radius: 12px; border-end-start-radius: 12px; }
+.paper-datepicker-day[data-in-span]:is([data-last], :nth-child(7n)) { border-start-end-radius: 12px; border-end-end-radius: 12px; }
+.paper-datepicker-day[aria-pressed="true"],
+.paper-datepicker-day[aria-pressed="true"]:hover:not(:disabled) { background: var(--ui-fill); color: var(--ui-on-fill); font-weight: var(--weight-semibold); }
+.paper-datepicker-day[aria-current="date"]::after { content: ""; position: absolute; bottom: 5px; left: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
 
-.paper-datepicker-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--pd-rule);
-}
-.paper-datepicker-foot:empty { display: none; }
-.paper-datepicker-today {
-  min-height: 34px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--pd-ticket);
-  color: var(--pd-ticket-ink);
-  font: var(--weight-semibold) var(--type-note)/1 var(--pd-face);
-  cursor: pointer;
-}
-.paper-datepicker-today:hover:not(:disabled) { background: color-mix(in srgb, var(--pd-ticket) 86%, #ffffff); }
-.paper-datepicker-today:disabled { opacity: .35; cursor: default; }
-.paper-datepicker-clear {
-  min-height: 34px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--pd-muted);
-  font: var(--weight-semibold) var(--type-note)/1 var(--pd-face);
-  cursor: pointer;
-}
-.paper-datepicker-clear:hover { color: var(--pd-ink); text-decoration: underline; text-underline-offset: 3px; }
-.paper-datepicker-foot button:focus-visible { outline: 2px solid var(--pd-focus); outline-offset: 2px; }
+.paper-datepicker-foot:not(:has(> :not(p:empty))) { display: none; }
+.paper-datepicker-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-height: 40px; margin-top: 10px; }
+.paper-datepicker-foot > p { margin: 0; color: var(--ui-muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
+.paper-datepicker-foot > div { display: flex; flex: 1 0 100%; gap: 8px; }
+.paper-datepicker-foot > div > .ui-button { flex: 1; padding-inline: 8px; }
 
-@keyframes paper-datepicker-in {
-  from { opacity: 0; transform: translateY(-5px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes paper-datepicker-sheet-in {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes paper-datepicker-out {
-  to { opacity: 0; transform: translateY(-3px); }
-}
+@keyframes paper-datepicker-in { from { opacity: 0; transform: translateY(-5px); } }
+@keyframes paper-datepicker-sheet-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes paper-datepicker-out { to { opacity: 0; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
   .paper-datepicker, .paper-datepicker.is-closing { animation: none; }
-  .paper-datepicker-day { transition: none; }
 }

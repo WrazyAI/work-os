@@ -18,7 +18,7 @@ import { apiRequest } from "./api";
 import { formatWorkOsDateTime, shiftWorkOsDate } from "./dateFormat";
 import { useNotifications } from "./NotificationFlyouts";
 import { InsightSynthesisCard, type InsightSynthesisState } from "./InsightSynthesis";
-import { InsightDatePicker } from "./InsightDatePicker";
+import { PaperDatePicker } from "./PaperDatePicker";
 import { InsightDialog } from "./InsightDialog";
 import { AppTimePanel, ComparePeriodsPanel, DailyBreakdownPanel, DayRecordPanel } from "./InsightPressDialogs";
 import { Barcode, MetricDayChart, Seal } from "./InsightPressCharts";
@@ -309,11 +309,15 @@ export function PersonalInsights({
           <IconButton icon={ChevronLeft} label={range === "day" ? "Previous day" : "Previous period"} aria-disabled={!previousThrough || undefined} onClick={() => previousThrough && onThrough?.(previousThrough)} />
         ) : null}
         {periodNavigation && onThrough ? (
-          <InsightDatePicker
+          <PaperDatePicker
             value={throughValue}
-            maxDate={maxDate}
-            onSelect={onThrough}
-            label={periodLabel}
+            spanFrom={range === "day" ? undefined : data?.from ?? fallbackFrom}
+            max={maxDate || undefined}
+            today={currentDate}
+            onChange={onThrough}
+            label={`Choose period end date: ${periodLabel}`}
+            triggerClassName="ip-period-label"
+            triggerContent={periodLabel}
           />
         ) : (
           <b className="ip-period-static">{periodLabel}</b>

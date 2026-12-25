@@ -34,11 +34,9 @@ carry-over for the same reason as the companion's. Admin Insights is unchanged.
   period (or day), a keyboard-accessible calendar date picker for the period
   end date, and the existing Today / 7 days / 30 days range switch. Period
   navigation only renders when a real `onThrough` handler exists; the server's
-  existing `through` parameter supplies the data. The date picker is Monday-
-  first, disables dates after the current workday, clamps paging to the latest
-  allowed day, closes on Escape, outside press or tabbing out, and restores
-  focus to its trigger on Escape. Below 600px it hangs from the period row so it
-  stays inside a 360px window. **Today** always returns to the current workday;
+  existing `through` parameter supplies the data. The date picker is the
+  [shared calendar](../patterns/shared-look.md#calendar) with the open period
+  shaded, and it stops at the current workday. **Today** always returns to the current workday;
   while a single earlier day is open the segment reads **Day** and the period
   row offers **Go to today**. Changing the range keeps the open metric and
   keyboard focus, and leaving Insights and returning restores the metric and

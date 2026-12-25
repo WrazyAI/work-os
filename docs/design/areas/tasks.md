@@ -125,19 +125,13 @@ material without changing Settings, Insights, or Administration.
   fields, validation, capability gating, dirty-draft discard guard, Enter
   submission where supported, file validation, persisted completion phases, and
   error recovery. Completed evidence is a printed slip, not a native file input.
-- **Date picking.** The date navigator, finder From/To range and task due date
-  use one accessible calendar popover: Monday-first month grid, month and year
-  selectors, bounded previous/next month, selected and current-day treatments,
-  disabled out-of-range dates with an accessible reason, arrow/Home/End/
-  PageUp/PageDown keyboard navigation, Escape dismissal and focus return, and a
-  bottom-sheet presentation on narrow viewports. The finder keeps its native
-  modal top-layer ownership by mounting the calendar inside that dialog.
+- **Date picking.** The date navigator, the finder's dates and a task's due date
+  use the [shared calendar](../patterns/shared-look.md#calendar). The finder keeps
+  its native modal top-layer ownership by mounting the calendar inside that dialog.
 - **Finder.** The search surface keeps its unified all-tasks scope, status
-  pills, attributed-workday date range, presets, result paging and keyboard
-  navigation. Its date panel is a flat editorial section (presets as
-  typographic toggles and two range plates with an arrow axis) instead of a
-  nested filter card; the finder heading states the page purpose without a
-  subtitle.
+  pills, attributed-workday date range, result paging and keyboard navigation.
+  One button names the dates in use and opens the calendar; the finder heading
+  states the page purpose without a subtitle.
 - **Task sheet.** The detail drawer opens with a slim printed folio rail
   (barcode, project/milestone or `Task` fallback, hairline underside) and its
   more/close actions as an inline row of quiet 40px buttons that never wrap.

@@ -392,13 +392,13 @@ describe("Press Insights production experience", () => {
 
     const picker = buttonByText(host, "Choose period end date");
     await act(async () => picker.click());
-    const calendar = host.querySelector<HTMLElement>(".ip-calendar")!;
+    const calendar = document.querySelector<HTMLElement>(".paper-datepicker")!;
     expect(calendar).not.toBeNull();
-    expect(calendar.textContent).toContain("September 2026");
-    const day = calendar.querySelector<HTMLButtonElement>('button[data-calendar-date="2026-09-04"]')!;
+    expect(calendar.querySelector("[role=group]")!.getAttribute("aria-label")).toContain("September 2026");
+    const day = calendar.querySelector<HTMLButtonElement>('button[data-date="2026-09-04"]')!;
     await act(async () => day.click());
     expect(through).toHaveBeenLastCalledWith("2026-09-04");
-    expect(host.querySelector(".ip-calendar")).toBeNull();
+    expect(document.querySelector(".paper-datepicker")).toBeNull();
   });
 
   it("keeps the metric, selected day and focus when the range changes", async () => {

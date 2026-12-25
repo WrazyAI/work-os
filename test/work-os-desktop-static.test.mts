@@ -295,7 +295,7 @@ for (const [name, source] of [["original", structuredComposerSource], ["Letter",
 assert.match(letterComposerSource, /eodDayRecordRows/, "the Letter day record is derived from the real evidence snapshot");
 assert.match(read("src/eodStructuredApi.ts"), /readBodyChunk/, "the summary body keeps a live deadline and cancellation");
 const archiveSource = read("src/EodLetterArchive.tsx");
-assert.match(archiveSource, /EodDateJump/, "the archive uses the Letter date control");
+assert.match(archiveSource, /<PaperDatePicker/, "the archive uses the shared calendar");
 assert.match(archiveSource, /onSelectOutstandingDay/, "earlier days stay reachable from the archive");
 const eodPreview = read("src/EodPreview.tsx");
 assert.match(eodPreview, /EodStructuredComposer/, "the dev fixture renders the production desk composer");
