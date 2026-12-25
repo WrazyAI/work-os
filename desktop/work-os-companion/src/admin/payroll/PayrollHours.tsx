@@ -1,11 +1,9 @@
 import { useMemo, useRef, type KeyboardEvent } from "react";
 import { ArrowRight } from "lucide-react";
 import type { PayrollDayResult, PayrollReview, PayrollTotals } from "@wrazy/work-os-shared/payroll/contracts";
-import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { addPayrollDays, payrollWindowDayCount } from "@wrazy/work-os-shared/payroll/window";
-import { formatMinutes } from "../data";
-import { periodText } from "./parts";
 import { Button } from "../../ui/Button";
+import { formatWorkOsDay, formatWorkOsRange, formatWorkOsDuration, formatWorkOsWeekday } from "../../dateFormat";
 
 /** Where recorded time went. `fill` names the ink shared by the bars and the
  * table, so a colour is never the only thing that says what a minute is. */
@@ -35,13 +33,10 @@ export function firstWorkedDay(days: ReportDay[]) {
   return (days.find(({ day }) => day && day.minutes.recorded > 0) ?? days.find(({ day }) => day) ?? days[0])?.date ?? null;
 }
 
-const weekday = (date: string, style: "short" | "long") =>
-  new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: style, timeZone: "UTC" });
-
 export function describeDay({ date, day }: ReportDay) {
-  if (!day) return `${payrollFullDate(date)}: no daily record.`;
-  const rest = SPLIT.slice(1).filter(({ key }) => day.minutes[key] > 0).map(({ key, label }) => `${label} ${formatMinutes(day.minutes[key])}`);
-  return `${payrollFullDate(date)}: ${formatMinutes(day.minutes.recommended)} payable of ${formatMinutes(day.minutes.recorded)} recorded.${rest.length ? ` ${rest.join(", ")}.` : ""}`;
+  if (!day) return `${formatWorkOsDay(date)}: no daily record.`;
+  const rest = SPLIT.slice(1).filter(({ key }) => day.minutes[key] > 0).map(({ key, label }) => `${label} ${formatWorkOsDuration(day.minutes[key])}`);
+  return `${formatWorkOsDay(date)}: ${formatWorkOsDuration(day.minutes.recommended)} payable of ${formatWorkOsDuration(day.minutes.recorded)} recorded.${rest.length ? ` ${rest.join(", ")}.` : ""}`;
 }
 
 const recorded = (day: PayrollDayResult) => Math.max(day.minutes.recorded, SPLIT.reduce((sum, { key }) => sum + day.minutes[key], 0));
@@ -62,15 +57,15 @@ export function PayrollDayChart({ days, selected, onSelect }: { days: ReportDay[
     group.current?.querySelectorAll<HTMLButtonElement>("button")[target]?.focus();
   };
   return <div className="pr-chart" data-long={days.length > 16 || undefined}>
-    <div className="pr-chart-scale" aria-hidden="true"><span>{formatMinutes(peak)}</span><span>{formatMinutes(peak / 2)}</span><span>0</span></div>
+    <div className="pr-chart-scale" aria-hidden="true"><span>{formatWorkOsDuration(peak)}</span><span>{formatWorkOsDuration(peak / 2)}</span><span>0</span></div>
     <div className="pr-bars" ref={group} role="group" onKeyDown={onKeyDown}
-      aria-label={`Daily hours for ${payrollFullDate(days[0]!.date)} to ${payrollFullDate(days.at(-1)!.date)}. Use the arrow keys to move between days.`}>
+      aria-label={`Daily hours for ${formatWorkOsDay(days[0]!.date)} to ${formatWorkOsDay(days.at(-1)!.date)}. Use the arrow keys to move between days.`}>
       {days.map((entry, position) => {
         const { date, day } = entry;
         const total = day ? recorded(day) : 0;
         return <button type="button" key={date} aria-pressed={position === index} aria-label={describeDay(entry)}
           tabIndex={position === index ? 0 : -1} data-missing={!day || undefined}
-          data-weekend={["Sat", "Sun"].includes(weekday(date, "short")) || undefined} onClick={() => onSelect(date)}>
+          data-weekend={["Sat", "Sun"].includes(formatWorkOsWeekday(date, "short")) || undefined} onClick={() => onSelect(date)}>
           <span className="pr-bar" aria-hidden="true">
             {total ? <span style={{ height: `${(total / peak) * 100}%` }}>
               {SPLIT.filter(({ key }) => day!.minutes[key] > 0).map(({ key, fill }) =>
@@ -78,7 +73,7 @@ export function PayrollDayChart({ days, selected, onSelect }: { days: ReportDay[
             </span> : null}
           </span>
           <b aria-hidden="true">{Number(date.slice(-2))}</b>
-          <small aria-hidden="true">{weekday(date, "short").slice(0, 2)}<span>{weekday(date, "short").slice(2)}</span></small>
+          <small aria-hidden="true">{formatWorkOsWeekday(date, "short").slice(0, 2)}<span>{formatWorkOsWeekday(date, "short").slice(2)}</span></small>
         </button>;
       })}
     </div>
@@ -97,23 +92,23 @@ export function PayrollHours({ record, days, selected, onSelect, onOpenDay }: {
     <h4 className="pr-chart-title">Daily hours</h4>
     <PayrollDayChart days={days} selected={entry.date} onSelect={onSelect} />
     <div className="pr-readout">
-      <span>{weekday(entry.date, "long")}, {payrollFullDate(entry.date)}</span>
-      <b>{minutes ? `${formatMinutes(minutes.recommended)} payable` : "No daily record"}</b>
+      <span>{formatWorkOsDay(entry.date, { weekday: "long" })}</span>
+      <b>{minutes ? `${formatWorkOsDuration(minutes.recommended)} payable` : "No daily record"}</b>
     </div>
     <div className="pr-split">
       <table>
         <caption className="sr-only">Selected day compared with the whole period</caption>
         <thead><tr><th scope="col">Time</th><th scope="col">This day</th><th scope="col">Whole period</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Recorded</th><td>{minutes ? formatMinutes(minutes.recorded) : "—"}</td><td>{formatMinutes(record.totals.recorded)}</td></tr>
+          <tr><th scope="row">Recorded</th><td>{minutes ? formatWorkOsDuration(minutes.recorded) : "—"}</td><td>{formatWorkOsDuration(record.totals.recorded)}</td></tr>
           {rows.map(({ key, label, fill }) => <tr key={key}>
             <th scope="row"><i data-fill={fill} aria-hidden="true" />{label}</th>
-            <td>{minutes ? formatMinutes(minutes[key]) : "—"}</td><td>{formatMinutes(record.totals[key])}</td>
+            <td>{minutes ? formatWorkOsDuration(minutes[key]) : "—"}</td><td>{formatWorkOsDuration(record.totals[key])}</td>
           </tr>)}
         </tbody>
       </table>
       {entry.day ? <Button kind="quiet" trailingIcon={ArrowRight} onClick={onOpenDay}>Open this day</Button> : null}
     </div>
-    <p className="pr-note">{periodText(record.period.from, record.period.through)}. Days follow {record.period.timezone.replaceAll("_", " ")} time.</p>
+    <p className="pr-note">{formatWorkOsRange(record.period.from, record.period.through)}. Days follow {record.period.timezone.replaceAll("_", " ")} time.</p>
   </>;
 }

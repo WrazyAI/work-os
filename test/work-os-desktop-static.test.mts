@@ -163,7 +163,7 @@ assert.match(read("src/OverflowPan.tsx"), /overflow-pan-line/);
 assert.match(read("src/OverflowPan.tsx"), /scrollWidth - el\.clientWidth/);
 assert.match(app, /<TaskFocusDetails/);
 assert.match(read("src/TaskFocusDetails.tsx"), /task-agenda-strip/);
-assert.match(app, /formatWorkOsDate\(task\.due_date\)/);
+assert.match(app, /formatWorkOsDay\(task\.due_date\)/);
 assert.match(app, /Suggested from your tasks/);
 assert.match(app, /What is today’s focus\?/);
 assert.match(app, /goal-card-edit/);

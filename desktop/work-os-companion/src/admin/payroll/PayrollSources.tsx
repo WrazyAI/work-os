@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { payrollBriefText } from "@wrazy/work-os-shared/payroll/briefs";
-import { payrollFullDate, payrollFullDateTime, payrollTimeLabel } from "@wrazy/work-os-shared/payroll/dates";
 import type {
   PayrollCitation, PayrollCitationSummary, PayrollEvidenceCard, PayrollRecapEvidence,
 } from "@wrazy/work-os-shared/payroll/contracts";
@@ -8,6 +7,7 @@ import { desktopPayroll } from "./api";
 import { Notice } from "../ui";
 import { PayrollPanel } from "./parts";
 import { Button } from "../../ui/Button";
+import { formatWorkOsDay, formatWorkOsTime, formatWorkOsDateTime } from "../../dateFormat";
 
 const FINDING_LABELS: Record<string, string> = {
   inactivity: "Inactivity", break: "Unpaid break", outside_window: "Outside schedule",
@@ -103,7 +103,7 @@ export function PayrollEvidenceCardView({ card }: { card: PayrollEvidenceCard })
     const href = safeHref(card.task.url);
     return <section className="pr-evidence-card">
       <h4>{card.task.title}</h4>
-      <p className="pr-note">{card.task.completed ? "Completed" : card.task.status} {card.task.dueDate ? `· due ${payrollFullDate(card.task.dueDate)}` : ""}</p>
+      <p className="pr-note">{card.task.completed ? "Completed" : card.task.status} {card.task.dueDate ? `· due ${formatWorkOsDay(card.task.dueDate)}` : ""}</p>
       {href ? <a className="pr-source-link" href={href} rel="noreferrer">Open task</a> : null}
     </section>;
   }
@@ -111,13 +111,13 @@ export function PayrollEvidenceCardView({ card }: { card: PayrollEvidenceCard })
     const href = safeHref(card.output.artifactUrl);
     return <section className="pr-evidence-card">
       <h4>{card.output.title}</h4>
-      <p className="pr-note">{card.output.provider} · {payrollFullDateTime(card.output.occurredAt)} · {card.output.evidenceClass.replaceAll("_", " ")}</p>
+      <p className="pr-note">{card.output.provider} · {formatWorkOsDateTime(card.output.occurredAt, undefined, { fallback: "Unavailable" })} · {card.output.evidenceClass.replaceAll("_", " ")}</p>
       <p>{card.output.summary || "No summary was recorded for this output."}</p>
       {href ? <a className="pr-source-link" href={href} target="_blank" rel="noreferrer">Open output</a> : null}
     </section>;
   }
   if (card.kind === "day") return <section className="pr-evidence-card">
-    <h4>{payrollFullDate(card.day.date)}</h4>
+    <h4>{formatWorkOsDay(card.day.date)}</h4>
     <div className="pr-evidence-grid">
       <span><b>{card.day.minutes.recommended}</b> payable min</span>
       <span><b>{card.day.minutes.recorded}</b> recorded</span>
@@ -129,7 +129,7 @@ export function PayrollEvidenceCardView({ card }: { card: PayrollEvidenceCard })
   </section>;
   if (card.kind === "finding") return <section className="pr-evidence-card">
     <h4>{FINDING_LABELS[card.finding.kind] ?? card.finding.kind}</h4>
-    <p className="pr-note">{payrollFullDate(card.finding.date)} · {card.finding.minutes} min · {card.finding.status.replaceAll("_", " ")}</p>
+    <p className="pr-note">{formatWorkOsDay(card.finding.date)} · {card.finding.minutes} min · {card.finding.status.replaceAll("_", " ")}</p>
     <p>{card.finding.reason}</p>
   </section>;
   if (card.kind === "brief") return <section className="pr-evidence-card">
@@ -140,7 +140,7 @@ export function PayrollEvidenceCardView({ card }: { card: PayrollEvidenceCard })
   </section>;
   if (card.kind === "approval") return <section className="pr-evidence-card">
     <h4>{card.approval.identity.displayName || "Payroll"} receipt</h4>
-    <p className="pr-note">{payrollFullDateTime(card.approval.approvedAt, card.approval.period.timezone)} · {card.approval.totals.approved} approved minutes</p>
+    <p className="pr-note">{formatWorkOsDateTime(card.approval.approvedAt, card.approval.period.timezone, { fallback: "Unavailable" })} · {card.approval.totals.approved} approved minutes</p>
     <p>Receipt {card.approval.snapshotHash.slice(0, 16)} · revision {card.approval.revision}</p>
   </section>;
   return <section className="pr-evidence-card">
@@ -172,7 +172,7 @@ function RecapEvidenceCard({ recap }: { recap: PayrollRecapEvidence }) {
     <details className="pr-evidence-section pr-evidence-disclosure">
       <summary>Evidence · {recap.evidence.length} {recap.evidence.length === 1 ? "screenshot" : "screenshots"}</summary>
       {recap.evidence.length ? <ul className="pr-evidence-frames">{recap.evidence.map((frame, index) => <li key={`${frame.summaryId ?? index}-${frame.capturedAt}`}>
-        <span className="pr-note">{payrollTimeLabel(frame.capturedAt, recap.timezone)}</span>
+        <span className="pr-note">{formatWorkOsTime(frame.capturedAt, recap.timezone, "Unavailable")}</span>
         {frame.visibleApp ? <strong>{frame.visibleApp}</strong> : null}
         <span>{frame.frameSummary || "This screenshot has no text summary."}</span>
         {frame.usedInModel ? <em>used in recap</em> : null}
@@ -182,6 +182,6 @@ function RecapEvidenceCard({ recap }: { recap: PayrollRecapEvidence }) {
         ? `${recap.coverage.framesAnalyzed} of ${recap.coverage.framesRecorded} screenshots analyzed`
         : `${recap.coverage.framesAnalyzed} screenshot${recap.coverage.framesAnalyzed === 1 ? "" : "s"} analyzed`}</p> : null}
     </details>
-    {recap.reviewedAt ? <p className="pr-note">Reviewed {payrollFullDateTime(recap.reviewedAt, recap.timezone)} · revision {recap.reviewVersion}</p> : null}
+    {recap.reviewedAt ? <p className="pr-note">Reviewed {formatWorkOsDateTime(recap.reviewedAt, recap.timezone, { fallback: "Unavailable" })} · revision {recap.reviewVersion}</p> : null}
   </section>;
 }

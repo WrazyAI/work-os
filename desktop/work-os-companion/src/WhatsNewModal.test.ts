@@ -113,7 +113,7 @@ describe("changelog history", () => {
     const markup = renderHistory(20);
     expect(markup).toContain('class="whats-new-date"');
     expect(markup).toContain('dateTime="2026-10-12"');
-    expect(markup).toContain("October 12, 2026");
+    expect(markup).toContain("Oct 12");
   });
 
   it("keeps a logged release readable when no ship date was recorded", () => {

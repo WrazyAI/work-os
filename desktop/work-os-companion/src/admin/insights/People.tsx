@@ -2,11 +2,12 @@ import { ArrowUpRight, Search } from "lucide-react";
 import { relativeTime } from "../data";
 import { Picker } from "../Picker";
 import type { AdminInsights } from "../types";
-import { factsFor, hours, percent, trackedLabel, type Member } from "./model";
+import { factsFor, percent, trackedLabel, type Member } from "./model";
 import { Face } from "./parts";
 import type { OpenRecord } from "./Signal";
 import type { PeopleSort } from "./view";
 import { Button } from "../../ui/Button";
+import { formatWorkOsDuration } from "../../dateFormat";
 
 const SORTS: ReadonlyArray<{ value: PeopleSort; label: string }> = [
   { value: "name", label: "Name" },
@@ -17,7 +18,7 @@ const SORTS: ReadonlyArray<{ value: PeopleSort; label: string }> = [
 ];
 const PAGE = 30;
 
-export const sessionText = (minutes: number | undefined) => minutes === undefined ? "Not available" : minutes ? hours(minutes) : "No session";
+export const sessionText = (minutes: number | undefined) => minutes === undefined ? "Not available" : minutes ? formatWorkOsDuration(minutes) : "No session";
 export const lastActivity = (member: Member) => member.row.lastActivityAt ? relativeTime(member.row.lastActivityAt) : "None on record";
 
 export function sortMembers(team: readonly Member[], sort: PeopleSort): Member[] {

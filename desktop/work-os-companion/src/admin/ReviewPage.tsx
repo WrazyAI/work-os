@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FilePlus2 } from "lucide-react";
-import { formatWorkOsFullDate } from "../dateFormat";
+import { formatWorkOsDay, formatWorkOsWeekday } from "../dateFormat";
 import { useNotifications } from "../NotificationFlyouts";
 import {
   adminKeys,
@@ -17,7 +17,6 @@ import {
 } from "./data";
 import { DayPrint } from "./DaybookArt";
 import { PersonPrint } from "./DispatchArt";
-import { formatDay } from "./docketDates";
 import { FilterField, FilterSheet, useCompactAdmin } from "./FilterSheet";
 import { Picker } from "./Picker";
 import { ReportDays } from "./ReportDays";
@@ -250,7 +249,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
     onSettled: () => { drafting.current = null; },
     onSuccess: async (result, { person, date, asked }) => {
       await queryClient.invalidateQueries({ queryKey: ["work-os", "admin"] });
-      notifications.success(`A draft for ${formatWorkOsFullDate(date)} is ready to review.`, "EOD draft created");
+      notifications.success(`A draft for ${formatWorkOsDay(date)} is ready to review.`, "EOD draft created");
       // Closed, or closed and opened again for someone else: leave the reviewer where they are.
       if (live.current.dialog !== asked) return;
       setDialog(null);
@@ -324,8 +323,8 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
           <header>
             <DayPrint day={calendarDay} />
             <div>
-              <b>{calendarDay === NO_DAY ? "No date" : formatDay(calendarDay, { weekday: "long" })}</b>
-              <span>{calendarDay === NO_DAY ? "This report has no day" : formatWorkOsFullDate(calendarDay)}</span>
+              <b>{calendarDay === NO_DAY ? "No date" : formatWorkOsWeekday(calendarDay)}</b>
+              <span>{calendarDay === NO_DAY ? "This report has no day" : formatWorkOsDay(calendarDay)}</span>
             </div>
           </header>
           {reports.isPending ? <QueueSkeleton /> : visible.length ? (
@@ -416,7 +415,7 @@ const QueueRow = memo(function QueueRow({ report, selected, tabbable, named }: {
       <button type="button" data-report={report.id} aria-current={selected || undefined} tabIndex={tabbable ? 0 : -1}>
         <PersonPrint personId={personIdOf(report) ?? ""} name={name} />
         <span>
-          <span className="db-row-top"><b>{name}</b><small>{formatWorkOsFullDate(report.report_date, "No date")}</small></span>
+          <span className="db-row-top"><b>{name}</b><small>{formatWorkOsDay(report.report_date, { fallback: "No date" })}</small></span>
           <span className="db-row-line">{reportExcerpt(report)}</span>
           <small>{named ? `${reportStatusText(report.status)} · ` : ""}{submittedLabel(report)}</small>
         </span>

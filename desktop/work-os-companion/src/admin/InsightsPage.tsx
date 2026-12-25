@@ -7,7 +7,7 @@ import { PersonPrint } from "./DispatchArt";
 import { Picker } from "./Picker";
 import { ADMIN_STALE_MS, adminKeys, fetchAdminInsights, normalizeAdminInsights } from "./data";
 import { clock, type OpenSection } from "./insights/records";
-import { earlierThrough, hasEarlierRecord, members, nothingRecorded, periodLabel, rangeDays } from "./insights/model";
+import { earlierThrough, hasEarlierRecord, members, nothingRecorded, rangeDays } from "./insights/model";
 import { Dish, Signal, Summary, type OpenRecord, type OpenSource } from "./insights/Signal";
 import { Matrix } from "./insights/Matrix";
 import { FollowUp } from "./insights/FollowUp";
@@ -24,6 +24,7 @@ import "./docket.css";
 import "./dispatch.css";
 import "./insights/insights.css";
 import { Tabs, ViewSwitch } from "../ui/Choice";
+import { formatWorkOsRange } from "../dateFormat";
 
 const SECTIONS: ReadonlyArray<{ id: SectionId; label: string }> = [
   { id: "activity", label: "Activity" }, { id: "trends", label: "Trends" }, { id: "people", label: "People" }, { id: "apps", label: "Apps & sites" },
@@ -167,7 +168,7 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
           <Picker value={personId} onChange={(id) => change({ personId: id })} options={people} ariaLabel="Employee" searchLabel="Find an employee" align="right" disabled={!data && !insights.isError} className={personId ? undefined : "is-default"} />
         </div>
       </div>
-      {data ? <p className="sg-when"><b>{periodLabel(data.from, data.through)}</b><span role="status">{waiting ? "Loading…" : data.freshness.generatedAt ? `As of ${clock(data.freshness.generatedAt)}` : ""}</span></p> : null}
+      {data ? <p className="sg-when"><b>{formatWorkOsRange(data.from, data.through)}</b><span role="status">{waiting ? "Loading…" : data.freshness.generatedAt ? `As of ${clock(data.freshness.generatedAt)}` : ""}</span></p> : null}
 
       {insights.isError && data ? <Notice tone="warn" action={<Button kind="quiet" icon={RefreshCw} onClick={() => void insights.refetch()}>Retry</Button>}>Insights couldn’t refresh. These figures are from {clock(data.freshness.generatedAt)}.</Notice> : null}
       {!data ? insights.isError

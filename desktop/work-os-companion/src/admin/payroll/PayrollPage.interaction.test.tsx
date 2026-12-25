@@ -6,6 +6,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { installPayrollPreview, type PayrollScenario } from "../payrollPreview";
 import PayrollPage from "./PayrollPage";
 
+// The fixtures are from 2026, and a date leaves out only the current year.
+vi.setSystemTime("2026-12-23T12:00:00Z");
+
 /** The shipped page over the scripted payroll backend: real requests, paging,
  * revision checks and refusals, held in memory. */
 vi.setConfig({ testTimeout: 25_000 });

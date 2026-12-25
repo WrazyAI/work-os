@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { EodLetterComposer, eodDayRecordRows } from "./EodLetterComposer";
-import { formatWorkOsLetterDate } from "./dateFormat";
+import { formatWorkOsDay } from "./dateFormat";
 
 const structured = {
   version: 1 as const,
@@ -49,7 +49,7 @@ describe("EodLetterComposer", () => {
     const markup = renderToStaticMarkup(createElement(EodLetterComposer, base));
     expect(markup).toContain("eod-letter");
     expect(markup).toContain("Daily report / Draft");
-    expect(markup).toContain(formatWorkOsLetterDate("2026-09-14"));
+    expect(markup).toContain(formatWorkOsDay("2026-09-14", { weekday: "long" }));
     expect(markup).toContain("Amara Okafor");
     expect(markup).toContain("Manager");
     expect(markup).toContain("eod-letter-stamp");

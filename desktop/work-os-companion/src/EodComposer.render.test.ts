@@ -68,7 +68,7 @@ describe("EodComposer review surface", () => {
     expect(markup).toContain("12–1 PM");
     expect(markup).toContain("Repository review in Chrome while tests ran in the terminal.");
     expect(markup).toContain("· 4 frames");
-    expect(markup).toContain("Screenshot captured at 18:00 in Google Chrome");
+    expect(markup).toContain("Screenshot captured at 6:00 PM in Google Chrome");
   });
 
   it("hides the gallery panel when the day has no frames", () => {
@@ -170,7 +170,7 @@ describe("EodComposer review surface", () => {
       loomAttached: { title: "Settlement walkthrough", durationSeconds: 326, createdLocalDate: "2026-09-14", verdict: "same_day", url: "https://www.loom.com/share/912e89a68ccc42c5ab5096fec7cd63d6" },
     }));
     expect(markup).toContain("In this draft: Settlement walkthrough · 5:26");
-    expect(markup).toContain("recorded September 14");
+    expect(markup).toContain("recorded Sep 14");
     // The analyze panel stays collapsed until the employee opens it.
     expect(markup).not.toContain('aria-label="Loom share link"');
     expect(markup).not.toContain("Analyze and rebuild draft");

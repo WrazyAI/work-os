@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Check, Circle } from "lucide-react";
 import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
 import { TaskEvidenceList } from "../CompletionEvidence";
-import { formatWorkOsFullDate } from "../dateFormat";
+import { formatWorkOsDay } from "../dateFormat";
 import { PaperDatePicker } from "../PaperDatePicker";
 import { displayTaskState, taskStatusLabel, taskStatusOptions } from "../taskActions";
 import { adminKeys, normalizeAdminTaskDetails, statusLabel, type AdminTaskRow } from "./data";
@@ -105,8 +105,8 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
         <dl>
           <dt>Status at capture</dt><dd>{statusLabel(card.status)}</dd>
           <dt>Assignees</dt><dd><AssigneeNames people={card.assignees} /></dd>
-          <dt>Created</dt><dd>{formatWorkOsFullDate(card.createdDate)}</dd>
-          <dt>Effective due</dt><dd>{formatWorkOsFullDate(card.effectiveDueDate)}</dd>
+          <dt>Created</dt><dd>{formatWorkOsDay(card.createdDate)}</dd>
+          <dt>Effective due</dt><dd>{formatWorkOsDay(card.effectiveDueDate)}</dd>
         </dl>
       </> : details && task && record ? <>
         <div className="tq-tabs" role="group" aria-label="Task sections">
@@ -120,10 +120,10 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
             <dt>Assignees</dt><dd><AssigneeNames people={task.assignees} /></dd>
             {assignedBy && <><dt>Assigned by</dt><dd>{assignedBy.display_name}</dd></>}
             <dt>Priority</dt><dd>{task.priority ? statusLabel(task.priority) : "—"}</dd>
-            <dt>Created</dt><dd>{formatWorkOsFullDate(taskCreatedDate(task))}</dd>
-            <dt>Due</dt><dd>{task.due_date ? formatWorkOsFullDate(task.due_date) : "No due date"}
-              {!task.due_date && effective && <small>Overdue checks use {formatWorkOsFullDate(effective)}, one day after creation.</small>}</dd>
-            <dt>Updated</dt><dd>{formatWorkOsFullDate(task.updated_at?.slice(0,10))}</dd>
+            <dt>Created</dt><dd>{formatWorkOsDay(taskCreatedDate(task))}</dd>
+            <dt>Due</dt><dd>{task.due_date ? formatWorkOsDay(task.due_date) : "No due date"}
+              {!task.due_date && effective && <small>Overdue checks use {formatWorkOsDay(effective)}, one day after creation.</small>}</dd>
+            <dt>Updated</dt><dd>{formatWorkOsDay(task.updated_at?.slice(0,10))}</dd>
           </dl>
           {caps && <>
             <h3>Task actions</h3>
@@ -171,7 +171,7 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
             </select></label>}
         </div> : draft ? <><h3>{name}</h3>{mode !== "Assign" && <p>{description}</p>}
           <dl><dt>Assignees</dt><dd>{people}</dd>{mode !== "Assign" && <>
-            <dt>Priority</dt><dd>{priority ? statusLabel(priority) : "—"}</dd><dt>Due</dt><dd>{due ? formatWorkOsFullDate(due) : "No due date"}</dd></>}</dl></>
+            <dt>Priority</dt><dd>{priority ? statusLabel(priority) : "—"}</dd><dt>Due</dt><dd>{due ? formatWorkOsDay(due) : "No due date"}</dd></>}</dl></>
           : <p>{mode === "Archive task" ? "Archiving removes this task from the active list. It can be restored." :
             mode === "Delete permanently" ? "Permanent deletion cannot be undone. This preview stops before confirmation." :
             "Proposed change · " + mode}</p>}

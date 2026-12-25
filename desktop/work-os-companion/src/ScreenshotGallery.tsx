@@ -5,9 +5,9 @@ import { ScreenshotImage, type PreviewResolver } from "./ScreenshotImage";
 import { ScreenshotViewer } from "./ScreenshotViewer";
 import type { EodScreenshotGallery, EodScreenshotHour, EodScreenshotItem } from "./types";
 import { useModalScrollLock } from "./modalScrollLock";
+import { formatWorkOsTime } from "./dateFormat";
 
-const clock = (value: string) => value.slice(11, 16) || "—";
-const altLabel = (item: EodScreenshotItem) => `Screenshot captured at ${clock(item.capturedAt)}${item.visibleApp ? ` in ${item.visibleApp}` : ""}`;
+const altLabel = (item: EodScreenshotItem) => `Screenshot captured at ${formatWorkOsTime(item.capturedAt)}${item.visibleApp ? ` in ${item.visibleApp}` : ""}`;
 
 function keepScreenshotFocus(event: ReactKeyboardEvent<HTMLDivElement>) {
   if (event.key !== "Tab") return;
@@ -71,7 +71,7 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc, po
   const hours = (gallery?.hours?.length ? gallery.hours : context?.hours) ?? [];
   const bySummaryId = new Map(viewable.map((item) => [item.summaryId, item]));
   const lightboxIndex = lightbox ? viewable.findIndex((item) => item.summaryId === lightbox.summaryId) : -1;
-  const frames = useMemo(() => viewable.map((item) => ({ key: item.summaryId, summaryId: item.summaryId, time: clock(item.capturedAt), app: item.visibleApp || null, summary: item.summary || null })), [viewable]);
+  const frames = useMemo(() => viewable.map((item) => ({ key: item.summaryId, summaryId: item.summaryId, time: formatWorkOsTime(item.capturedAt), app: item.visibleApp || null, summary: item.summary || null })), [viewable]);
   const hasCounts = !!gallery && (gallery.excludedSensitive > 0 || gallery.excludedPolicy > 0 || gallery.unavailable > 0);
 
   return <>
@@ -91,7 +91,7 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc, po
     {recent.length > 0 && <div className="eod-shot-carousel" role="group" aria-label="Recent screenshots">
       {recent.map((item) => <button key={item.summaryId} type="button" className="eod-shot-tile" onClick={(event) => openLightbox(item, event.currentTarget)}>
         <ScreenshotImage summaryId={item.summaryId} size="thumb" srcOverride={resolveSrc?.(item.summaryId, "thumb")} alt={altLabel(item)} className="eod-shot-tile-image" />
-        <time>{clock(item.capturedAt)}</time>
+        <time>{formatWorkOsTime(item.capturedAt)}</time>
       </button>)}
       {moreCount > 0 && <button type="button" className="eod-shot-tile eod-shot-more" onClick={(event) => { restoreFocusRef.current = event.currentTarget; setGridOpen(true); }}>
         <strong>+{moreCount}</strong><span>more</span>
@@ -114,7 +114,7 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc, po
           <div className="eod-shot-grid">
             {viewable.map((item) => <button key={item.summaryId} type="button" className="eod-shot-grid-item" onClick={() => openLightbox(item, restoreFocusRef.current)}>
               <ScreenshotImage summaryId={item.summaryId} size="thumb" srcOverride={resolveSrc?.(item.summaryId, "thumb")} alt={altLabel(item)} className="eod-shot-grid-image" />
-              <span><time>{clock(item.capturedAt)}</time>{item.visibleApp ? <small>{item.visibleApp}</small> : null}</span>
+              <span><time>{formatWorkOsTime(item.capturedAt)}</time>{item.visibleApp ? <small>{item.visibleApp}</small> : null}</span>
             </button>)}
           </div>
         </div>

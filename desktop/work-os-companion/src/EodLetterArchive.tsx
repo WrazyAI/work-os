@@ -2,7 +2,7 @@ import { WaitElapsed, WaitNoteLine } from "./EodWait";
 import { archiveLoadNotes } from "./eodLoadingProgress";
 import { useMemo } from "react";
 import { AlertCircle, ArrowLeft, ArrowRight, CalendarClock, ChevronRight, FileCheck2, RefreshCw } from "lucide-react";
-import { formatWorkOsDate, formatWorkOsLetterDate } from "./dateFormat";
+import { formatWorkOsDay, formatWorkOsMonth } from "./dateFormat";
 import { PaperDatePicker } from "./PaperDatePicker";
 import { EodLetterStamp } from "./EodLetterArt";
 import { OUTSTANDING_STATUS_META, outstandingRowMeta } from "./NotificationsBell";
@@ -31,12 +31,7 @@ function monthKey(date: string) {
   return /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : "earlier";
 }
 
-function monthLabel(key: string) {
-  if (!/^\d{4}-\d{2}$/.test(key)) return "Earlier";
-  const date = new Date(`${key}-01T12:00:00Z`);
-  if (Number.isNaN(date.getTime())) return "Earlier";
-  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" }).format(date);
-}
+const monthLabel = (key: string) => formatWorkOsMonth(`${key}-01`) || "Earlier";
 
 function countSummary(row: EodReportHistoryRow): string {
   const parts = [
@@ -119,7 +114,7 @@ export function EodLetterArchive({
     return [...byMonth.entries()];
   }, [reports]);
 
-  const selectedLabel = selectedDate ? formatWorkOsDate(selectedDate, selectedDate) : "";
+  const selectedLabel = selectedDate ? formatWorkOsDay(selectedDate, { fallback: selectedDate }) : "";
   const todayFiled = todayReportStatus === "pending_review" || todayReportStatus === "approved";
   const todayOpen = todayReportStatus === "draft" || todayReportStatus === "rejected";
 
@@ -145,7 +140,7 @@ export function EodLetterArchive({
             today={todayDate}
             label="Report date"
             showIcon
-            triggerContent={formatWorkOsLetterDate(selectedDate ?? todayDate)}
+            triggerContent={formatWorkOsDay(selectedDate ?? todayDate, { weekday: "long" })}
             onChange={onSelectDate}
           />
         </div>
@@ -185,7 +180,7 @@ export function EodLetterArchive({
                     >
                       <span className="eod-letter-archive-row-main">
                         <span className="eod-letter-archive-row-date">
-                          <strong>{formatWorkOsLetterDate(row.date, row.title || "Report")}</strong>
+                          <strong>{formatWorkOsDay(row.date, { weekday: "long", fallback: row.title || "Report" })}</strong>
                           {isToday ? <em>Today</em> : null}
                         </span>
                         {summary ? <span className="eod-letter-archive-row-summary">{summary}</span> : null}
@@ -254,7 +249,7 @@ export function EodLetterArchive({
                     <button type="button" className="eod-letter-record-row eod-letter-outstanding-row" onClick={() => onSelectOutstandingDay(day.date)}>
                       <CalendarClock aria-hidden />
                       <span className="eod-letter-outstanding-main">
-                        <strong>{formatWorkOsDate(day.date, day.date)}</strong>
+                        <strong>{formatWorkOsDay(day.date, { fallback: day.date })}</strong>
                         <small>{outstandingRowMeta(day) || "Recorded workday"}</small>
                       </span>
                       <span className={`eod-letter-status is-outstanding ${status.className}`}>{status.label}</span>

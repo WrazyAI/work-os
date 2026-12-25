@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { formatWorkOsDay, formatWorkOsRange, shiftWorkOsDate } from "./dateFormat";
+import { formatWorkOsDay, formatWorkOsRange, shiftWorkOsDate, workOsToday } from "./dateFormat";
 import { Filters } from "./ui/Choice";
 import { Button, IconButton } from "./ui/Button";
 import "./paper-datepicker.css";
@@ -16,11 +16,6 @@ const yearOf = (day: string) => Number(day.slice(0, 4));
 const monthOf = (day: string) => Number(day.slice(5, 7)) - 1;
 /** Monday is 0. */
 const weekdayOf = (day: string) => (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
-
-export function localToday() {
-  const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 12)).toISOString().slice(0, 10);
-}
 
 /** The same day in another month, or that month's last day when it is shorter. */
 export function shiftCalendarMonth(day: string, months: number) {
@@ -51,7 +46,7 @@ export function PaperCalendar({ from, to, min, max, today, startAt, label, autoF
   onReach?: (day: string) => void;
 }) {
   const clamp = (day: string) => min && day < min ? min : max && day > max ? max : day;
-  const [cursor, setCursor] = useState(() => clamp([startAt, to, from, today].find(isDay) ?? localToday()));
+  const [cursor, setCursor] = useState(() => clamp([startAt, to, from, today].find(isDay) ?? workOsToday()));
   const grid = useRef<HTMLDivElement>(null);
   const focusCursor = useRef(autoFocus);
   const year = yearOf(cursor);
@@ -134,7 +129,7 @@ export function PaperCalendar({ from, to, min, max, today, startAt, label, autoF
 
 /** Two days on one calendar: quick ranges on top, the span shaded between its
  * ends, and nothing applied until the second day. */
-export function PaperRangeCalendar({ from, to, min, max, today = localToday(), presets = [], openEnded = false, clearLabel, label, autoFocus = false, onChange, onStart }: DateSpan & {
+export function PaperRangeCalendar({ from, to, min, max, today = workOsToday(), presets = [], openEnded = false, clearLabel, label, autoFocus = false, onChange, onStart }: DateSpan & {
   min?: string;
   max?: string;
   today?: string;

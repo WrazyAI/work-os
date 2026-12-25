@@ -8,6 +8,9 @@ import { TaskActionMenuItems } from "./taskSurfaces";
 import { taskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 import type { InsightsData } from "./types";
 
+// The fixtures are from 2026, and a date leaves out only the current year.
+vi.setSystemTime("2026-12-23T12:00:00Z");
+
 const shift = { startsAt: "2026-08-26T15:00:00Z", endsAt: "2026-08-26T20:00:00Z", timezone: "UTC", breaks: [] };
 const attendance = { source: "worktivity" as const, state: "off_shift" as const, status: "yet_to_start" as const, observedAt: "2026-08-26T12:08:00Z", clockedInAt: null, clockedOutAt: null, stale: false, fallbackAllowed: false, message: "No activity observed yet" };
 const task = { id: "task-1", title: "Make the first task visible", description: "Turn the next move into a record.", due_date: "2026-08-26", priority: "high", completed: false };
@@ -204,7 +207,7 @@ describe("dashboard surfaces", () => {
     expect(markup.match(/Your scheduled window is ready when you are\./g)?.length).toBe(1);
     expect(markup).toContain("Clock in");
     expect(markup).toContain("Clock in with Worktivity from the Windows Companion");
-    expect(markup).toContain("Updated August 26, 12:06 PM");
+    expect(markup).toContain("Updated Aug 26, 12:06 PM");
     expect(markup).toContain('aria-label="Scheduled window: 3:00 PM to 8:00 PM"');
     expect(markup).toContain('class="band-window-range"');
     expect(markup).toContain("3:00 PM – 8:00 PM");

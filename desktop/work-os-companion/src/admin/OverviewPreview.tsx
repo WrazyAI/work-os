@@ -5,6 +5,7 @@ import { scenarioData } from "./overviewPreviewData";
 import OverviewSignal, { OverviewSignalSkeleton, type OverviewSignalProps } from "./OverviewSignal";
 import type { AdminOverview } from "./types";
 import "./overview-preview.css";
+import { formatWorkOsTime } from "../dateFormat";
 
 type Navigate = OverviewSignalProps["onOpenSection"];
 const queues = [
@@ -22,7 +23,7 @@ function Activity({ data, navigate }: { data: AdminOverview; navigate: Navigate 
   return <section className="ovp-module ovp-span-5 triage-feed">
     <div className="ovp-module-head"><div><h3>Recent activity</h3><p>Most recent first · UTC</p></div></div>
     {data.recentActivity.map(item => <details key={item.id}>
-      <summary><time dateTime={item.at}>{item.at.slice(11, 16)}</time><span>{item.title}</span><ChevronRight size={14} /></summary>
+      <summary><time dateTime={item.at}>{formatWorkOsTime(item.at, "UTC")}</time><span>{item.title}</span><ChevronRight size={14} /></summary>
       <p>{item.detail} · {item.provenance}</p>
       {item.personId && <button onClick={() => navigate("people", { personId: item.personId! })}>Open {item.personName} <ArrowRight size={14} /></button>}
     </details>)}
@@ -42,7 +43,7 @@ function DecisionDesk({ data, navigate, initial, status }: {
   return <div className="triage-top">
     <div className="triage-meta">
       <h2>Needs attention</h2>
-      <span>Preview · {status} <time dateTime={data.generatedAt}>{data.date} · {data.generatedAt.slice(11, 16)} UTC</time></span>
+      <span>Preview · {status} <time dateTime={data.generatedAt}>{data.date} · {formatWorkOsTime(data.generatedAt, "UTC")} UTC</time></span>
     </div>
     <div className="triage-desk">
       <div className="triage-list">

@@ -1,9 +1,10 @@
 import { useRef, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, List } from "lucide-react";
 import { DatePrint } from "./DocketArt";
-import { formatDay, weekDays, weekLabel } from "./docketDates";
+import { shiftDay, weekDays } from "./docketDates";
 import { Button, IconButton } from "../ui/Button";
 import { ViewSwitch } from "../ui/Choice";
+import { formatWorkOsDay, formatWorkOsWeekday, formatWorkOsRange } from "../dateFormat";
 
 export type DocketLayout = "list" | "calendar";
 
@@ -66,7 +67,7 @@ export function WeekCalendar({ title, unit, start, today, day, counts, loading, 
         <DatePrint day={shown} />
         <div>
           <p>{title}</p>
-          <h2 aria-live="polite">{weekLabel(start, today)}</h2>
+          <h2 aria-live="polite">{formatWorkOsRange(start, shiftDay(start, 6))}</h2>
           <div className="dk-week-nav">
             <IconButton icon={ChevronLeft} label="Previous week" onClick={() => onStart(-1)} />
             <Button kind="quiet" onClick={onToday}>Today</Button>
@@ -81,7 +82,7 @@ export function WeekCalendar({ title, unit, start, today, day, counts, loading, 
           const count = counts?.get(date);
           const amount = count?.total ?? 0;
           const spoken = [
-            formatDay(date, { weekday: "long", month: "long", day: "numeric" }),
+            formatWorkOsDay(date, { weekday: "long" }),
             date === today ? "today" : null,
             counts ? `${amount} ${amount === 1 ? unit[0] : unit[1]}` : null,
             count?.alert ? `${count.alert} overdue` : null,
@@ -95,7 +96,7 @@ export function WeekCalendar({ title, unit, start, today, day, counts, loading, 
               aria-label={spoken}
               onClick={() => onPick(day === date ? "" : date)}
             >
-              <span aria-hidden="true">{formatDay(date, { weekday: "short" })}</span>
+              <span aria-hidden="true">{formatWorkOsWeekday(date, "short")}</span>
               <b aria-hidden="true">{Number(date.slice(-2))}</b>
               <Load count={count} />
             </button>

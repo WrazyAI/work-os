@@ -1,5 +1,5 @@
 import { ArrowLeft, FileCheck2 } from "lucide-react";
-import { formatWorkOsDate } from "../../dateFormat";
+import { formatWorkOsDay } from "../../dateFormat";
 import { EodLetterArchive } from "../../EodLetterArchive";
 import { EodSubmittedReport, submittedEodStatus } from "../../EodSubmittedReport";
 import { Empty } from "../../SharedUi";
@@ -208,7 +208,7 @@ export function EodReviewView({
   return <main className="page">
     {eodDate && !submission && !reviewSubmittedStatus && !eodLanding && <div className="eod-day-context">
       <Button icon={ArrowLeft} onClick={onClearEodDate}>Back to today</Button>
-      <span>EOD for {formatWorkOsDate(eodDate)}.</span>
+      <span>EOD for {formatWorkOsDay(eodDate)}.</span>
     </div>}
     {filedStatus ? <EodSubmittedReport
       status={filedStatus}
@@ -221,7 +221,7 @@ export function EodReviewView({
       onToday={() => { if (submission) onResetSubmitted(); onClearEodDate(); onOpenView("day"); }}
     />
       : submission ? <EodSubmitReceipt queued={submission.queued} date={submission.date} onAllEods={onResetSubmitted} />
-        : eodDate && reportDayLoading ? <EodLoadingState key={eodDate} title="Loading that day…" detail={`Fetching the recorded work for ${formatWorkOsDate(eodDate)}.`} notes={dayLoadNotes(reportDayRetrying)} stage={reportDayRetrying ? "retry" : "first"} />
+        : eodDate && reportDayLoading ? <EodLoadingState key={eodDate} title="Loading that day…" detail={`Fetching the recorded work for ${formatWorkOsDay(eodDate)}.`} notes={dayLoadNotes(reportDayRetrying)} stage={reportDayRetrying ? "retry" : "first"} />
           : eodDate && reportDayError ? <section className="panel"><Empty title="That day could not be loaded" body={reportDayFailure({ status: reportDayFailureStatus })} /><div className="today-actions"><Button onClick={onRetryReportDay}>Try again</Button></div></section>
             : reviewDay?.report && !detailsReady ? <EodLoadingState title="Loading your report…" detail={`Fetching the ${eodDate ? "recorded" : "structured"} draft${eodDate ? "" : " and today’s recorded work"}.`} notes={dayLoadNotes(false)} />
               : eodGate ? <section className="panel eod-letter-state"><div className="eod-letter-state-mark"><FileCheck2 size={20} aria-hidden /></div><Empty
@@ -243,7 +243,7 @@ export function EodReviewView({
                       reportId={String(reviewDay.report.id)}
                       reportDate={reviewDay.shiftDate ?? eodDate ?? null}
                       structured={structuredReview}
-                      dayLabel={eodDate ? formatWorkOsDate(eodDate) : "today"}
+                      dayLabel={eodDate ? formatWorkOsDay(eodDate) : "today"}
                       authorName={authorName}
                       returnedFeedback={returnedFeedback}
                       clockedOut={eodClockedOut}
@@ -268,7 +268,7 @@ export function EodReviewView({
                     /> : <EodComposer
                       initialMarkdown={eodDraft?.markdown ?? String(reviewDay.report.markdown ?? "")}
                       source={eodDraft?.source ?? "deterministic"}
-                      dayLabel={eodDate ? formatWorkOsDate(eodDate) : "today"}
+                      dayLabel={eodDate ? formatWorkOsDay(eodDate) : "today"}
                       returnedFeedback={returnedFeedback}
                       redrafting={eodRedrafting}
                       clockedOut={eodClockedOut}

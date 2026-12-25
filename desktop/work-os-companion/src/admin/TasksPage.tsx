@@ -43,7 +43,7 @@ import {
   type AdminTaskRow,
 } from "./data";
 import { ClearPrint, LedgerPrint } from "./DocketArt";
-import { formatDay, shiftDay, weekLabel, weekStart, weekDays } from "./docketDates";
+import { shiftDay, weekStart, weekDays } from "./docketDates";
 import { LayoutSwitch, WeekCalendar, type DayCount, type DocketLayout } from "./DocketWeek";
 import { PersonPrint } from "./DispatchArt";
 import { FilterField, FilterSheet, useCompactAdmin } from "./FilterSheet";
@@ -59,6 +59,7 @@ import { Notice } from "./ui";
 import { Button } from "../ui/Button";
 import "./docket.css";
 import { Filters } from "../ui/Choice";
+import { formatWorkOsDay, formatWorkOsRange, formatWorkOsTime } from "../dateFormat";
 
 export * from "./adminTaskModel";
 export { AdminTaskMenuItems, TaskTableHead } from "./TaskRow";
@@ -469,7 +470,7 @@ function Tasks({ slot, returning, layout, creating, onCreating, draft, onDraft: 
 
   const emptyCopy = () => {
     if (scoped) return { title: "No tasks match these filters.", body: "Try a different search, person, or project." };
-    if (day) return { title: `Nothing ${filter === "all" ? "due" : viewLabel} on ${formatDay(day, { weekday: "long", month: "long", day: "numeric" })}.`, body: "Pick another day, or look at the whole week." };
+    if (day) return { title: `Nothing ${filter === "all" ? "due" : viewLabel} on ${formatWorkOsDay(day, { weekday: "long" })}.`, body: "Pick another day, or look at the whole week." };
     if (calendar) return { title: `No ${nouns} fall in this week.`, body: "Move to another week, or switch to the list for everything." };
     if (filter === "overdue") return { title: "Nothing is overdue.", body: "Every open task still has time on its due date." };
     if (filter === "open") return { title: "The docket is clear.", body: "Add a task and it appears here for the whole organization." };
@@ -548,7 +549,7 @@ function Tasks({ slot, returning, layout, creating, onCreating, draft, onDraft: 
           {updating ? "Updating…" : (
             <>
               {rows.length.toLocaleString("en-US")}{total !== undefined && total > rows.length ? ` of ${total.toLocaleString("en-US")}` : ""} {rows.length === 1 && total === 1 ? nouns.slice(0, -1) : nouns}
-              {calendar ? ` · ${day ? formatDay(day, { weekday: "long", month: "long", day: "numeric" }) : weekLabel(week, today)}` : ""}
+              {calendar ? ` · ${day ? formatWorkOsDay(day, { weekday: "long" }) : formatWorkOsRange(week, shiftDay(week, 6))}` : ""}
               {tasks.hasNextPage && sort ? " · Sorting applies to the tasks loaded so far" : ""}
             </>
           )}
@@ -560,7 +561,7 @@ function Tasks({ slot, returning, layout, creating, onCreating, draft, onDraft: 
 
     {tasks.isRefetchError && !tasks.isFetchNextPageError ? (
       <Notice tone="warn" action={<Button disabled={tasks.isFetching} onClick={() => void tasks.refetch()}>Refresh</Button>}>
-        Couldn’t refresh the loaded tasks. You’re seeing them as of {new Date(tasks.dataUpdatedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}.
+        Couldn’t refresh the loaded tasks. You’re seeing them as of {formatWorkOsTime(tasks.dataUpdatedAt)}.
       </Notice>
     ) : null}
 

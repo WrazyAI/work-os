@@ -5,6 +5,7 @@ import type { OverviewSignalProps } from "./OverviewSignal";
 import { PersonMark } from "@wrazy/work-os-shared/ui/Portrait";
 import { InboxPrint } from "./PaperAdminArt";
 import "./paper-admin.css";
+import { formatWorkOsDay, formatWorkOsDuration, formatWorkOsTime } from "../dateFormat";
 
 const names=["Dispatch","Roster","Ledger"];
 const attendance={active:"On shift",paused:"Paused",off_shift:"Off shift",unknown:"Not observed"};
@@ -15,7 +16,7 @@ const stats=[
   {label:"Recaps",key:"recaps",icon:Layers},
   {label:"Evidence records",key:"evidence",icon:Files},
 ] as const;
-const date=(iso:string,weekday=false)=>new Date(iso+"T12:00:00Z").toLocaleDateString("en-US",{timeZone:"UTC",weekday:weekday?"long":undefined,month:"short",day:"numeric"});
+const date=(day:string,weekday=false)=>formatWorkOsDay(day,{weekday:weekday?"long":undefined});
 type Queue={code:string;label:string;icon:LucideIcon;section:AdminSection;detail:string;action:string};
 type Props={initial:string;data:AdminOverview;queues:readonly Queue[];navigate:OverviewSignalProps["onOpenSection"];openRecaps:()=>void};
 function Face({person}:{person:AdminOverviewPerson}){
@@ -56,7 +57,7 @@ export default function PaperAdmin({initial,data,queues,navigate,openRecaps}:Pro
   }
   const goPerson=(p:AdminOverviewPerson)=>navigate("people",{personId:p.personId});
   const tools=<div className="pa-tools">
-    <strong>{date(data.date,true)}</strong><span>Sample · {data.generatedAt.slice(11,16)} UTC</span>
+    <strong>{date(data.date,true)}</strong><span>Sample · {formatWorkOsTime(data.generatedAt, "UTC")} UTC</span>
     <nav aria-label="Dashboard design">{names.map((n,i)=><button key={n} aria-pressed={i===design} onClick={()=>switchTo(i)}>{n}</button>)}</nav>
     <button aria-label="Dark theme" aria-pressed={dark} onClick={()=>{document.documentElement.dataset.theme=dark?"light":"dark";setDark(!dark)}}>{dark?<Sun/>:<Moon/>}</button>
   </div>;
@@ -105,7 +106,7 @@ export default function PaperAdmin({initial,data,queues,navigate,openRecaps}:Pro
   const activity=<section className="pa-activity">
     <div className="pa-top"><h2>Recent activity</h2><button onClick={()=>setFeed(!feed)} aria-expanded={feed}>{feed?"Show less":"Show all"}<ChevronRight/></button></div>
     {data.recentActivity.slice(0,feed?undefined:4).map(a=><details key={a.id}>
-      <summary><time>{a.at.slice(11,16)}</time><span>{a.title}</span><small>{a.personName}</small><ChevronRight/></summary>
+      <summary><time>{formatWorkOsTime(a.at, "UTC")}</time><span>{a.title}</span><small>{a.personName}</small><ChevronRight/></summary>
       <p>{a.detail} · {a.provenance}</p>
       {a.personId&&<button onClick={()=>navigate("people",{personId:a.personId!})}>Open person <ArrowUpRight/></button>}
     </details>)}
@@ -135,7 +136,7 @@ export default function PaperAdmin({initial,data,queues,navigate,openRecaps}:Pro
     <button className="pa-exact" onClick={()=>show("Workday totals")}>{date(day.date,true)} · {values[selected]} {stats[metric].label.toLowerCase()} <ArrowUpRight/></button>
   </section>;
   const receipt=<section className="pa-receipt">
-    <div className="pa-top"><h2>Day sheet</h2><Clock3/></div><p>{date(data.date)} · {data.generatedAt.slice(11,16)} UTC</p>
+    <div className="pa-top"><h2>Day sheet</h2><Clock3/></div><p>{date(data.date)} · {formatWorkOsTime(data.generatedAt, "UTC")} UTC</p>
     {([
       ["On shift",counts.onShift,"people"],["Tasks completed",counts.tasksCompletedToday,"tasks"],["Reports submitted",counts.reportsSubmittedToday,"review"],["Recaps reviewed",counts.recapsReviewedToday,"recaps"]
     ] as const).map(([label,n,to])=><button className="pa-line" key={label} onClick={()=>to==="recaps"?openRecaps():navigate(to,to==="tasks"?{taskView:"completed"}:undefined)}><span>{label}</span><b>{n}</b><ArrowUpRight/></button>)}
@@ -158,8 +159,8 @@ export default function PaperAdmin({initial,data,queues,navigate,openRecaps}:Pro
         {panel==="Team now"&&<>{staffFilters}{list}</>}
         {panel==="Last seven workdays"&&chart}
         {panel==="Workday totals"&&day&&<><h3>{date(day.date,true)}</h3>{stats.map(s=><div key={s.key} className="pa-line"><span>{s.label}</span><b>{day[s.key]}</b></div>)}</>}
-        {panel==="Observed time"&&<><p>Session time excluding pauses · last seven workdays</p>{data.timeSeries.slice(-7).reverse().map(d=><details key={d.date}><summary><span>{date(d.date)}</span>{Math.floor(d.totalMinutes/60)}h {d.totalMinutes%60}m<ChevronRight/></summary>{d.people.map(p=><div className="pa-line" key={p.personId}><span>{p.name}</span>{p.minutes} min</div>)}</details>)}</>}
-        {panel==="Sources"&&Object.entries({Tasks:data.freshness.niftySyncedAt,Worktivity:data.freshness.worktivityObservedAt,GitHub:data.freshness.githubLastEventAt,Plans:data.freshness.lastPlanAt,Reports:data.freshness.lastReportSubmittedAt}).map(([k,v])=><div className="pa-line" key={k}><span>{k}</span>{v?date(v.slice(0,10))+" · "+v.slice(11,16)+" UTC":"Unavailable"}</div>)}
+        {panel==="Observed time"&&<><p>Session time excluding pauses · last seven workdays</p>{data.timeSeries.slice(-7).reverse().map(d=><details key={d.date}><summary><span>{date(d.date)}</span>{formatWorkOsDuration(d.totalMinutes)}<ChevronRight/></summary>{d.people.map(p=><div className="pa-line" key={p.personId}><span>{p.name}</span>{formatWorkOsDuration(p.minutes)}</div>)}</details>)}</>}
+        {panel==="Sources"&&Object.entries({Tasks:data.freshness.niftySyncedAt,Worktivity:data.freshness.worktivityObservedAt,GitHub:data.freshness.githubLastEventAt,Plans:data.freshness.lastPlanAt,Reports:data.freshness.lastReportSubmittedAt}).map(([k,v])=><div className="pa-line" key={k}><span>{k}</span>{v?date(v.slice(0,10))+" · "+formatWorkOsTime(v, "UTC")+" UTC":"Unavailable"}</div>)}
         </div>
       </article>
     </dialog>

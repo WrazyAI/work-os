@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChartNoAxesColumn, Files, Flag, Grid2X2, NotebookText, Plug } from "lucide-react";
-import { formatWorkOsFullDate } from "../dateFormat";
+import { formatWorkOsDay } from "../dateFormat";
 import { Skeleton } from "../LoadingUi";
 import type { AdminRecapStatusFilter } from "@wrazy/work-os-shared/admin-recap-ledger";
 import { adminRecapDayKey } from "@wrazy/work-os-shared/admin-recap-ledger";
@@ -18,18 +18,8 @@ import { Picker } from "./Picker";
 import { newSectionMemory, pageScroller, useKept, useKeptRef, useSection, type SectionMemory } from "./sectionMemory";
 import { Notice } from "./ui";
 import {
-  buildDateRange,
-  buildEvidenceFolders,
-  COVERAGE_DAY_LIMIT,
-  daySpan,
-  evidenceCounts,
-  evidenceMatchesKind,
-  evidenceShortDate,
-  evidenceSourceLabel,
-  UNATTRIBUTED,
-  type EvidenceFilters,
-  type EvidenceFolder,
-  type EvidenceKindFilter,
+  buildDateRange, buildEvidenceFolders, COVERAGE_DAY_LIMIT, daySpan, evidenceCounts, evidenceMatchesKind, evidenceSourceLabel, UNATTRIBUTED,
+  type EvidenceFilters, type EvidenceFolder, type EvidenceKindFilter,
 } from "./evidenceModel";
 import type { EvidenceSummary } from "./types";
 import { Button } from "../ui/Button";
@@ -323,7 +313,7 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
         <div className="cf-scope" data-paper={scopeFolder?.paper}>
           <Button kind="quiet" icon={ArrowLeft} ref={back} onClick={leave}>{scope.from === "employees" ? "All folders" : scope.from === "coverage" ? "Back to Coverage" : "Back to Recaps"}</Button>
           <FolderFace folder={{ personId: scope.personId === UNATTRIBUTED ? null : scope.personId, name: scope.name }} />
-          <h2>{scope.name}<small>{scope.date ? formatWorkOsFullDate(scope.date) : scope.personId === UNATTRIBUTED ? "Automation, shared accounts and unknown actors" : roles.get(scope.personId) ?? "No role recorded"}</small></h2>
+          <h2>{scope.name}<small>{scope.date ? formatWorkOsDay(scope.date) : scope.personId === UNATTRIBUTED ? "Automation, shared accounts and unknown actors" : roles.get(scope.personId) ?? "No role recorded"}</small></h2>
           {counts ? <span>{folderCount({ count: total }, capped)}</span> : null}
         </div>
       ) : null}
@@ -401,9 +391,9 @@ function Activity({ summary, counts, source, onDay, onSource }: { summary: Evide
       </ul>
       {days.length ? <>
         <div className="cf-bars" role="group" aria-label="Records by day">
-          {days.map((day) => <button key={day.date} type="button" title={`${evidenceShortDate(day.date)} · ${day.count.toLocaleString("en-US")}`} aria-label={`${formatWorkOsFullDate(day.date)}, ${day.count} records`} onClick={() => onDay(day.date)}><i style={{ height: `${Math.max(4, (day.count / Math.max(1, peak.count)) * 100)}%` }} /></button>)}
+          {days.map((day) => <button key={day.date} type="button" title={`${formatWorkOsDay(day.date)} · ${day.count.toLocaleString("en-US")}`} aria-label={`${formatWorkOsDay(day.date)}, ${day.count} records`} onClick={() => onDay(day.date)}><i style={{ height: `${Math.max(4, (day.count / Math.max(1, peak.count)) * 100)}%` }} /></button>)}
         </div>
-        <p>{evidenceShortDate(days[0]!.date)} – {evidenceShortDate(days[days.length - 1]!.date)} · busiest {evidenceShortDate(peak.date)} with {peak.count.toLocaleString("en-US")}</p>
+        <p>{formatWorkOsDay(days[0]!.date)} – {formatWorkOsDay(days[days.length - 1]!.date)} · busiest {formatWorkOsDay(peak.date)} with {peak.count.toLocaleString("en-US")}</p>
       </> : null}
     </section>
   );

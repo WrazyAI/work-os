@@ -9,6 +9,7 @@ import { revealRow, useKept, useSection, type SectionMemory } from "./sectionMem
 import type { AdminOverviewPerson, PeopleResponse } from "./types";
 import { Button, IconButton } from "../ui/Button";
 import { Filters } from "../ui/Choice";
+import { formatWorkOsClock } from "../dateFormat";
 
 type Person = PeopleResponse["people"][number];
 type Status = AdminOverviewPerson;
@@ -69,7 +70,7 @@ export function nameLength(name: string): "medium" | "long" | undefined {
 function scheduleText(status?: Status) {
   const shift = status?.schedule;
   if (!shift) return "No schedule";
-  return `${shift.arrangement === "flexible" ? "Flexible hours" : `${shift.start}–${shift.end}`} ${shift.timezone}`;
+  return `${shift.arrangement === "flexible" ? "Flexible hours" : `${formatWorkOsClock(shift.start ?? "")}–${formatWorkOsClock(shift.end ?? "")}`} ${shift.timezone}`;
 }
 
 /** The team as an index: everyone on the left, the chosen teammate's day on

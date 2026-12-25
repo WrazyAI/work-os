@@ -5,6 +5,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { Check, ChevronDown, Copy, ExternalLink, KeyRound, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { apiRequest } from "./api";
 import { Button } from "./ui/Button";
+import { formatWorkOsDay } from "./dateFormat";
 
 export type AgentAccessSurface = "employee" | "admin";
 
@@ -64,12 +65,7 @@ const SURFACE_COPY = {
 
 const EXPIRY_OPTIONS = [30, 90, 365];
 
-function formatDate(value?: string | null) {
-  if (!value) return "never";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "unknown";
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
+const formatDate = (value?: string | null) => value ? formatWorkOsDay(new Date(value), { fallback: "unknown" }) : "never";
 
 function isExpired(value?: string | null) {
   if (!value) return false;

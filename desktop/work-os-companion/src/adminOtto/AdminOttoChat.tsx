@@ -30,7 +30,7 @@ import { AdminWorkflowCard } from "./AdminWorkflowCard";
 import { createAdminOttoEntryController, type AdminOttoEntryController, type AdminOttoEntryRecovery, type AdminOttoEntryTransport } from "./chatEntry";import { AdminRecapInbox, type AdminRecapPersonFilter } from "./AdminRecapInbox";
 import { AdminRecapView, useReducedMotion, type AdminRecapPlayback } from "./AdminRecapView";
 import { RecapPrompter } from "../RecapPrompter";
-import { adminCalendarDate, adminRecapDate, adminReviewStatusLabel } from "./labels";
+import { adminRecapDate, adminReviewStatusLabel } from "./labels";
 import { adminRecapLedgerHref, safeAdminRecordHref } from "./recordLinks";
 import { AdminAttentionCard } from "./AdminAttentionCard";
 import type { AdminAttentionItem } from "./attention";

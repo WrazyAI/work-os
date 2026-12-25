@@ -6,18 +6,12 @@ import { PersonPrint } from "./DispatchArt";
 import { FilterField, FilterSheet } from "./FilterSheet";
 import { Picker } from "./Picker";
 import {
-  EVIDENCE_KIND_OPTIONS,
-  EVIDENCE_SOURCES,
-  evidenceRangeLabel,
-  evidenceSourceLabel,
-  UNATTRIBUTED,
-  type EvidenceCounts,
-  type EvidenceFilters,
-  type EvidenceKindFilter,
-  type EvidencePerson,
+  EVIDENCE_KIND_OPTIONS, EVIDENCE_SOURCES, evidenceSourceLabel, UNATTRIBUTED, type EvidenceCounts, type EvidenceFilters,
+  type EvidenceKindFilter, type EvidencePerson,
 } from "./evidenceModel";
 import { Button } from "../ui/Button";
 import { Filters } from "../ui/Choice";
+import { formatWorkOsRange } from "../dateFormat";
 
 export const defaultEvidenceRange = () => ({ from: isoDaysAgo(13), to: todayIso() });
 
@@ -48,7 +42,7 @@ export function EvidenceToolbar({ filters, people, active, compact, applied, pla
   onClear: () => void;
 }) {
   const today = todayIso();
-  const range = evidenceRangeLabel(filters.from, filters.to, today);
+  const range = formatWorkOsRange(filters.from, filters.to);
   const known = !filters.personId || filters.personId === UNATTRIBUTED || people.some((person) => person.id === filters.personId);
   const personOptions = [
     { value: "", label: "All people" },

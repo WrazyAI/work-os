@@ -108,7 +108,7 @@ describe("review queue order", () => {
     ]);
     expect(queueOf(markup)).toEqual(["Newest submission", "Draft day", "Late older day", "Oldest submission", "Undated row"]);
     // A late submission says which day it really came in.
-    expect(markup).toMatch(/Submitted Oct 4, 2026, /);
+    expect(markup).toMatch(/Submitted Oct 4, /);
   });
 
   it("still opens the deep-linked report whatever its place in the order", () => {

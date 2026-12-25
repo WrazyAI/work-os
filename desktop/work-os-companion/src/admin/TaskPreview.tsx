@@ -4,7 +4,7 @@ import { Plus, Search, X } from "lucide-react";
 import { EllipsisMenu } from "../taskSurfaces";
 import { displayTaskState, hasTaskMenu, taskStatusLabel } from "../taskActions";
 import { TaskListSkeleton } from "../LoadingUi";
-import { formatWorkOsFullDate } from "../dateFormat";
+import { formatWorkOsDay } from "../dateFormat";
 import { OverflowPanText } from "../OverflowPan";
 import { AssigneeNames, Empty } from "./ui";
 import { adminKeys, normalizePeople, normalizeProjects, todayIso, type AdminTaskRow } from "./data";
@@ -112,8 +112,8 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, init
               <small>{[task.project?.name ?? "No project", task.priority && task.priority + " priority", ...task.labels ?? []].filter(Boolean).join(" · ")}</small>
             </td>
             <td className="tq-who"><AssigneeNames people={task.assignees} /></td>
-            <td className="tq-created"><span>Created </span>{formatWorkOsFullDate(created)}</td>
-            <td className="tq-due">{task.due_date ? <><span>Due </span>{formatWorkOsFullDate(task.due_date)}</> : created ? "No due date" : "—"}</td>
+            <td className="tq-created"><span>Created </span>{formatWorkOsDay(created)}</td>
+            <td className="tq-due">{task.due_date ? <><span>Due </span>{formatWorkOsDay(task.due_date)}</> : created ? "No due date" : "—"}</td>
             <td className="tq-state"><div><span data-state={status}>{status ? taskStatusLabel(status) : "Unknown"}</span>
               <TaskAttachmentIndicator attachments={task.completion_evidence ?? []}/></div></td>
             <td className="tq-actions" onClick={event => event.stopPropagation()}>

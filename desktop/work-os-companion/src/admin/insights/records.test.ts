@@ -72,5 +72,5 @@ it("lists the sessions a workday total adds up, rounded as it is", () => {
   const rows = sessionRows({ id: "p", days: [] }, { from: "2026-12-17", to: "2026-12-23" }, [
     session("net", "2026-12-21", 89, 30), session("server", "2026-12-22", 7200, 0, 3600), session("saturday", "2026-12-19", 3600, 0),
   ]);
-  expect(rows.map((row) => [row.id, row.value])).toEqual([["server", "1h"], ["net", "1m"]]);
+  expect(rows.map((row) => [row.id, row.value])).toEqual([["server", "1h 00m"], ["net", "1m"]]);
 });

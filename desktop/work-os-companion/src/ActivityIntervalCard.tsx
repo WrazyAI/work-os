@@ -5,6 +5,7 @@ import { ScreenshotReel, type ScreenshotFrame } from "./ScreenshotViewer";
 import { RecapSaveFeedback, type SaveRecap } from "./RecapSaveFeedback";
 import { isEmployeeReviewedRecap } from "@wrazy/work-os-shared/recap-review";
 import type { ActivityIntervalCard as ActivityIntervalCardData } from "./types";
+import { formatWorkOsDay, formatWorkOsTime, workOsDayKey } from "./dateFormat";
 
 /** The Tasks stream and the prompt turn both send the full disclosure now;
  * older compact payloads without the evidence fields still render. */
@@ -15,47 +16,6 @@ const reviewLabel = (interval: ActivityIntervalModel) => {
   if (interval.reviewSource === "admin") return "Approved by admin";
   return interval.reviewStatus === "amended" ? "Updated by you" : interval.reviewStatus === "confirmed" ? "Confirmed" : "Not reviewed";
 };
-
-function formatPart(date: Date, timezone: string | null | undefined, options: Intl.DateTimeFormatOptions) {
-  try {
-    return new Intl.DateTimeFormat("en-US", { timeZone: timezone || undefined, ...options }).formatToParts(date);
-  } catch {
-    return new Intl.DateTimeFormat("en-US", options).formatToParts(date);
-  }
-}
-
-function clockLabel(iso: string, timezone: string | null | undefined): string {
-  const date = new Date(iso);
-  if (!Number.isFinite(date.getTime())) return "—";
-  const parts = formatPart(date, timezone, { hour: "numeric", minute: "2-digit", hour12: true });
-  const hour = parts.find((part) => part.type === "hour")?.value ?? "";
-  const minute = parts.find((part) => part.type === "minute")?.value ?? "";
-  const dayPeriod = parts.find((part) => part.type === "dayPeriod")?.value ?? "";
-  return `${hour}:${minute} ${dayPeriod}`.trim();
-}
-
-function dateLabel(iso: string, timezone: string | null | undefined): string {
-  const date = new Date(iso);
-  if (!Number.isFinite(date.getTime())) return "—";
-  const parts = formatPart(date, timezone, { month: "long", day: "numeric", year: "numeric" });
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  const month = get("month");
-  const day = get("day");
-  const year = get("year");
-  return month && day && year ? `${month} ${day}, ${year}` : date.toDateString();
-}
-
-/** Employee-local calendar day (YYYY-MM-DD) for the interval start. */
-export function localDateKey(iso: string, timezone: string | null | undefined): string | null {
-  const date = new Date(iso);
-  if (!Number.isFinite(date.getTime())) return null;
-  const parts = formatPart(date, timezone, { year: "numeric", month: "2-digit", day: "2-digit" });
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  const year = get("year");
-  const month = get("month");
-  const day = get("day");
-  return year && month && day ? `${year}-${month}-${day}` : null;
-}
 
 const FAILURE_COPY: Record<string, string> = {
   no_usable_frames: "No usable activity frames were available for this interval.",
@@ -210,7 +170,7 @@ export function ActivityIntervalCard({
   const frames = useMemo<ScreenshotFrame[]>(() => evidence.map((entry, index) => ({
     key: entry.summaryId ?? `${entry.capturedAt}-${index}`,
     summaryId: entry.retained ? entry.summaryId ?? null : null,
-    time: clockLabel(entry.capturedAt, timezone),
+    time: formatWorkOsTime(entry.capturedAt, timezone),
     app: entry.visibleApp || null,
     summary: entry.frameSummary || null,
   })), [evidence, timezone]);
@@ -236,7 +196,7 @@ export function ActivityIntervalCard({
   // The notes panel is also the home of the inferred provenance line, so an
   // inferred recap keeps the button even when it has no gaps to list.
   const showNotes = (interval.uncertainties?.length ?? 0) > 0 || interval.reviewStatus === "inferred";
-  const showDate = !!currentDate && localDateKey(interval.windowStart, timezone) !== currentDate;
+  const showDate = !!currentDate && workOsDayKey(interval.windowStart, timezone) !== currentDate;
 
   const submitFeedback = useCallback(async () => {
     const note = feedback.trim();
@@ -263,7 +223,7 @@ export function ActivityIntervalCard({
       <header className="chat-activity-head">
         <span className="chat-activity-when">
           <strong className="chat-activity-label">{interval.label}</strong>
-          {showDate ? <small>{dateLabel(interval.windowStart, timezone)}</small> : null}
+          {showDate ? <small>{formatWorkOsDay(new Date(interval.windowStart), { timezone })}</small> : null}
         </span>
         <span className={`chat-activity-status is-${interval.reviewStatus}`}>{reviewLabel(interval)}</span>
       </header>

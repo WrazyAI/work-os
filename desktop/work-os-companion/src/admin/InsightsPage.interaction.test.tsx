@@ -71,7 +71,7 @@ const returnKey = () => (document.activeElement as HTMLElement).dataset.return;
 it("moves the headline, chart, reading and people together", async () => {
   await show();
   expect(one(".sg-headline strong").textContent).toBe(String(done("", "2026-12-17")));
-  expect(one(".sg-when b").textContent).toContain("2026");
+  expect(one(".sg-when b").textContent).toBe("Dec 17–23");
   await press(all(".sg-plot button")[1]!);
   const day = done("", "2026-12-18", "2026-12-18");
   expect(one(".sg-walk small").textContent).toContain(String(day));
@@ -107,7 +107,7 @@ it("opens a person's records on the figure's own days and returns to it", async 
   await press(one('[data-return="matrix:p-2:2026-12-17"]'));
   const drawer = one('[role="dialog"]');
   expect(drawer.textContent).toContain("Ben Sato");
-  expect(drawer.textContent).toContain("Dec 17, 2026");
+  expect(drawer.textContent).toContain("Dec 17");
   await press(button("Full range"));
   await press(one('[data-return="record:tasks"]'));
   expect(one(".sg-sources header").textContent).toContain("Ben Sato");
@@ -137,7 +137,7 @@ it("comes back from another page to the same record, days and control", async ()
   expect(returnKey()).toBe("source:owner");
   await press(button("Back to Insights"));
   expect(returnKey()).toBe("record:reports");
-  expect(one('[role="dialog"]').textContent).toContain("Nov 24 – Dec 23, 2026");
+  expect(one('[role="dialog"]').textContent).toContain("Nov 24 – Dec 23");
 });
 
 it("keeps figures through a failed refresh and offers another try", async () => {

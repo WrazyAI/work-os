@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { adminPreviewConcernSummary } from "./adminFixtures";
 import {
   activityDestination, buildDecisions, changeLabel, dayClose, evidenceSummary, inTeamFilter, missingReportPeople, nameList, reportsFrom,
-  resolveSelection, scheduleLabel, sourceRows, teamNow, waitingFor, workday, workdayTrends,
+  resolveSelection, scheduleLabel, sourceRows, teamNow, waitingFor, workdayTrends,
 } from "./dispatchModel";
 import { previewOverview, previewReadiness } from "./dispatchPreview";
 import type { AdminOverview, AdminOverviewActivity, EvidenceRow } from "./types";
@@ -150,9 +150,7 @@ describe("workdays", () => {
     expect(trends.metrics.recaps.change).toBeNull();
     expect(changeLabel(trends.metrics.recaps, 7)).toBe("None in the 7 workdays before");
   });
-  it("formats workdays without shifting them into another time zone", () => {
-    expect(workday("2026-12-23", "long")).toBe("Wednesday, Dec 23");
-    expect(workday(null)).toBe("—");
+  it("says how long a report has waited", () => {
     expect(waitingFor("2026-12-21T09:00:00Z", "2026-12-23T10:00:00Z")).toBe("2 days");
     expect(waitingFor(null, "2026-12-23T10:00:00Z")).toBeNull();
   });

@@ -289,7 +289,7 @@ export function TaskEvidenceList({ evidence, loadEvidence, readOnly = false, bus
         <EvidenceThumbnail evidence={item} loadEvidence={loadEvidence} />
         <span className="task-detail-evidence-copy">
           <strong>{item.fileName}</strong>
-          <small>{completionEvidenceTypeLabel(item.contentType)} · {formatEvidenceFileSize(item.sizeBytes)} · Employee-attached · {formatWorkOsDateTime(item.createdAt, undefined, "Time unavailable")}</small>
+          <small>{completionEvidenceTypeLabel(item.contentType)} · {formatEvidenceFileSize(item.sizeBytes)} · Employee-attached · {formatWorkOsDateTime(item.createdAt, undefined, { fallback: "Time unavailable" })}</small>
           {item.note ? <p>{item.note}</p> : null}
         </span>
       </button>

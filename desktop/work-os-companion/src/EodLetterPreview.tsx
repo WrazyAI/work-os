@@ -9,7 +9,7 @@ import { EodSubmittedReport } from "./EodSubmittedReport";
 import { Empty } from "./SharedUi";
 import { EodScreenshotPanel } from "./ScreenshotGallery";
 import { EodComposer, EodLoadingState, TaskRemovalConfirmation } from "./taskSurfaces";
-import { formatWorkOsDate } from "./dateFormat";
+import { formatWorkOsDay } from "./dateFormat";
 import { cleanEodLines, eodCompositionSignature, normalizeEodStructuredReport, type EodCompositionInput, type EodStructuredReport } from "./eodStructured";
 import type { EodReportHistoryRow, EodScreenshotGallery, EodScreenshotHour, OutstandingEodDay } from "./types";
 import { Button } from "./ui/Button";
@@ -363,7 +363,7 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
       }}
     />
     <PageFrame>
-      <PageHeader title="EOD Review" note={formatWorkOsDate(date)} refresh={{ busy: false, onRefresh: () => undefined }} profile={{ name: "Preview Employee", onOpen: () => undefined }} />
+      <PageHeader title="EOD Review" note={formatWorkOsDay(date)} refresh={{ busy: false, onRefresh: () => undefined }} profile={{ name: "Preview Employee", onOpen: () => undefined }} />
       <main className="page">{content}</main>
     </PageFrame>
   </div>;
@@ -479,7 +479,7 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
     reportId="preview-letter-eod"
     reportDate={editorDate}
     structured={editorStructured}
-    dayLabel={selectedReport ? formatWorkOsDate(selectedReport.date, selectedReport.date) : "today"}
+    dayLabel={selectedReport ? formatWorkOsDay(selectedReport.date, { fallback: selectedReport.date }) : "today"}
     authorName="Preview Employee"
     returnedFeedback={showReturned ? {
       managerNotes: selectedReport?.managerNotes ?? "Add the staging plan before resubmitting.",

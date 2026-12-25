@@ -1,8 +1,7 @@
 import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import type { PayrollAuditRow, PayrollReviewStatus } from "@wrazy/work-os-shared/payroll/contracts";
-import { payrollDateRange, payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { Skeleton } from "../../LoadingUi";
-import { formatMinutes, statusLabel, todayIso } from "../data";
+import { statusLabel, todayIso } from "../data";
 import { PersonPrint } from "../DispatchArt";
 import { FilterField, FilterSheet, useCompactAdmin } from "../FilterSheet";
 import { Notice } from "../ui";
@@ -12,9 +11,10 @@ import { PaperRangePicker } from "../../PaperDatePicker";
 import { payPeriodPresets } from "./payPeriods";
 import { PayrollDeleteControl, type PayrollDeleteStage } from "./PayrollDeleteControl";
 import type { AuditView } from "./PayrollPage";
-import { periodText, ReviewState } from "./parts";
+import { ReviewState } from "./parts";
 import { Button } from "../../ui/Button";
 import { Filters } from "../../ui/Choice";
+import { formatWorkOsDay, formatWorkOsRange, formatWorkOsDuration } from "../../dateFormat";
 
 type Period = { from: string; through: string };
 
@@ -30,13 +30,13 @@ const isRunning = (row: PayrollAuditRow) => row.analysisStatus === "queued" || r
 export function auditHours(row: PayrollAuditRow): { value: string; note: string } {
   if (isRunning(row)) return { value: "—", note: row.analysisRevision > 0 ? "Re-analyzing" : "Analyzing" };
   if (row.analysisRevision < 1) return { value: "—", note: row.analysisStatus === "failed" ? "Analysis failed" : row.analysisStatus === "canceled" ? "Analysis canceled" : "No analysis yet" };
-  if (row.status === "approved") return { value: formatMinutes(row.totals.approved), note: `Approved · revision ${row.analysisRevision}` };
+  if (row.status === "approved") return { value: formatWorkOsDuration(row.totals.approved), note: `Approved · revision ${row.analysisRevision}` };
   const interrupted = row.analysisStatus === "failed" ? " · last run failed" : row.analysisStatus === "canceled" ? " · last run canceled" : "";
-  return { value: formatMinutes(row.totals.recommended), note: `Estimate · revision ${row.analysisRevision}${interrupted}` };
+  return { value: formatWorkOsDuration(row.totals.recommended), note: `Estimate · revision ${row.analysisRevision}${interrupted}` };
 }
 
-const periodLabel = ({ from, through }: Period) => from && through ? periodText(from, through)
-  : from ? `From ${payrollFullDate(from)}` : through ? `Through ${payrollFullDate(through)}` : "";
+const periodLabel = ({ from, through }: Period) => from && through ? formatWorkOsRange(from, through)
+  : from ? `From ${formatWorkOsDay(from)}` : through ? `Through ${formatWorkOsDay(through)}` : "";
 
 export function PayrollRegister({
   page, pending, settling, error, approvedMinutes, approvedError, onRetry, search, onSearch, query, status, onStatus, period, onPeriod,
@@ -89,7 +89,7 @@ export function PayrollRegister({
     <section className="pr-ticket" aria-label="Payroll summary">
       <div className="pr-ticket-hours">
         <h2>Approved hours</h2>
-        <strong>{approvedMinutes === null ? "—" : formatMinutes(approvedMinutes)}</strong>
+        <strong>{approvedMinutes === null ? "—" : formatWorkOsDuration(approvedMinutes)}</strong>
         <p>{approvedError ? "Approved hours could not be loaded."
           : counts ? `${count("approved")} of ${all} audit${all === 1 ? "" : "s"} approved`
             : error ? "Unavailable" : "Loading…"}</p>
@@ -136,7 +136,7 @@ export function PayrollRegister({
           <th scope="col">Review status</th><th scope="col">Payable hours</th><th scope="col"><span className="sr-only">Actions</span></th>
         </tr></thead>
         <tbody>{rows.map((row, at) => {
-          const range = payrollDateRange(row.window.from, row.window.through);
+          const range = formatWorkOsRange(row.window.from, row.window.through);
           const hours = auditHours(row);
           return <tr key={row.reviewId} onClick={() => { if (!settling) onOpen(row, at); }}>
             <td className="pr-person">
@@ -146,8 +146,8 @@ export function PayrollRegister({
                   aria-label={`Open ${row.displayName} payroll audit for ${range}${row.active ? "" : ", inactive"}`} onClick={(event) => { event.stopPropagation(); onOpen(row, at); }}><span>{row.displayName}</span>{row.active ? null : <small>Inactive</small>}</button>
               </span>
             </td>
-            <td className="pr-window">{periodText(row.window.from, row.window.through)}<small>Pay date {payrollFullDate(row.payDate)}</small></td>
-            <td className="pr-paydate">{payrollFullDate(row.payDate)}</td>
+            <td className="pr-window">{formatWorkOsRange(row.window.from, row.window.through)}<small>Pay date {formatWorkOsDay(row.payDate)}</small></td>
+            <td className="pr-paydate">{formatWorkOsDay(row.payDate)}</td>
             <td className="pr-status"><ReviewState status={row.status} /></td>
             <td className="pr-hours"><b>{hours.value}</b><small>{hours.note}</small></td>
             <td className="pr-actions" onClick={row.canDelete ? (event) => event.stopPropagation() : undefined}><div>

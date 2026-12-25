@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { formatWorkOsFullDate } from "../dateFormat";
+import { formatWorkOsDay } from "../dateFormat";
 import { PaperDatePicker } from "../PaperDatePicker";
 import { adminKeys, fetchAdminReports, normalizeReports, todayIso } from "./data";
 import { ExitMotion } from "./ExitMotion";
@@ -53,7 +53,7 @@ export function DecisionDialog({ report, decision, note, saving, error, onNote, 
       open
       onClose={onClose}
       title={approving ? "Approve this report?" : "Request changes?"}
-      subtitle={`${personNameOf(report)} · ${formatWorkOsFullDate(report.report_date, "No date")}`}
+      subtitle={`${personNameOf(report)} · ${formatWorkOsDay(report.report_date, { fallback: "No date" })}`}
       width={540}
       backdropClassName="dk-panel dk-confirm db-dialog"
       footer={<div className="dk-foot">

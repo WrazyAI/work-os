@@ -3,6 +3,7 @@ import { ChevronRight, ExternalLink, FolderOpen, Paperclip, X } from "lucide-rea
 import type { EodEvidenceGroup } from "./eodStructured";
 import { useModalScrollLock } from "./modalScrollLock";
 import { IconButton } from "./ui/Button";
+import { formatWorkOsTime } from "./dateFormat";
 
 export type EodScreenshotContent = (portalTarget: HTMLElement) => ReactNode;
 
@@ -24,7 +25,7 @@ function RecordedItems({ group }: { group: EodEvidenceGroup }) {
         {item.summary ? <p>{item.summary}</p> : null}
         {item.meta || item.at ? <div className="eod-evidence-record-meta">
           {item.meta ? <small>{item.meta}</small> : null}
-          {item.at ? <time dateTime={item.at}>{new Date(item.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time> : null}
+          {item.at ? <time dateTime={item.at}>{formatWorkOsTime(item.at)}</time> : null}
         </div> : null}
       </li>)}
     </ul>

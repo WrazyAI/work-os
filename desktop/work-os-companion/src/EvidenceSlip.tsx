@@ -4,6 +4,7 @@ import { EvidencePrint, EvidenceSourceIcon } from "./EvidencePrints";
 import { evidenceTimeLabel, type EvidenceRecord } from "./evidenceJournal";
 import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
 import { Button, ButtonLink, IconButton } from "./ui/Button";
+import { formatWorkOsDay } from "./dateFormat";
 
 export interface EvidenceRecordActions {
   onPreview?: ((attachment: TaskEvidenceRecord) => void) | undefined;
@@ -16,7 +17,7 @@ function postmarkParts(day: string) {
   const date = new Date(`${day}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return null;
   return {
-    monthDay: new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(date),
+    monthDay: formatWorkOsDay(day, { year: false }),
     year: String(date.getUTCFullYear()),
   };
 }

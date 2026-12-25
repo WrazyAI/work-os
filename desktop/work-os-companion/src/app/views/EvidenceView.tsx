@@ -6,7 +6,7 @@ import { EvidenceRecordDialog } from "../../EvidenceRecordDialog";
 import { EvidenceSourceIcon } from "../../EvidencePrints";
 import { EvidenceByline, EvidenceSlip } from "../../EvidenceSlip";
 import { PaperDatePicker } from "../../PaperDatePicker";
-import { formatWorkOsLetterDate, shiftWorkOsDate } from "../../dateFormat";
+import { shiftWorkOsDate, formatWorkOsDay } from "../../dateFormat";
 import {
   arrangeEvidence,
   buildEvidenceRecords,
@@ -239,7 +239,7 @@ export function EvidenceView({ date, today, timezone, rows, status, stale = fals
     <div className="evidence-controls">
       <nav className="evidence-days" aria-label="Evidence date">
         <IconButton icon={ChevronLeft} label="Previous day" disabled={!previousDay} onClick={() => changeDay(previousDay)} />
-        <PaperDatePicker value={date} max={today} today={today} label={`Evidence date: ${formatWorkOsLetterDate(date)}`} onChange={changeDay} triggerClassName="evidence-day-trigger" triggerContent={<span>{formatWorkOsLetterDate(date)}</span>} />
+        <PaperDatePicker value={date} max={today} today={today} label={`Evidence date: ${formatWorkOsDay(date, { weekday: "long" })}`} onChange={changeDay} triggerClassName="evidence-day-trigger" triggerContent={<span>{formatWorkOsDay(date, { weekday: "long" })}</span>} />
         <IconButton icon={ChevronRight} label="Next day" disabled={date >= today} onClick={() => changeDay(shiftWorkOsDate(date, 1))} />
         {!isToday && <Button onClick={() => changeDay(today)}>Today</Button>}
       </nav>

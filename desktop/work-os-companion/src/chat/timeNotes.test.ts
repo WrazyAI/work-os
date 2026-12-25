@@ -29,12 +29,12 @@ describe("chat clock labels", () => {
     expect(text(formatChatDividerLabel("2026-10-11T09:03:00Z", NOW, UTC))).toBe("Yesterday 9:03 AM");
     expect(text(formatChatDividerLabel("2026-10-07T09:03:00Z", NOW, UTC))).toBe("Wednesday 9:03 AM");
     expect(text(formatChatDividerLabel("2026-10-06T09:03:00Z", NOW, UTC))).toBe("Tuesday 9:03 AM");
-    expect(text(formatChatDividerLabel("2026-10-05T09:03:00Z", NOW, UTC))).toBe("October 5, 9:03 AM");
-    expect(text(formatChatDividerLabel("2025-09-30T09:03:00Z", NOW, UTC))).toBe("September 30 ’25, 9:03 AM");
+    expect(text(formatChatDividerLabel("2026-10-05T09:03:00Z", NOW, UTC))).toBe("Oct 5, 9:03 AM");
+    expect(text(formatChatDividerLabel("2025-09-30T09:03:00Z", NOW, UTC))).toBe("Sep 30, 2025, 9:03 AM");
   });
 
   it("titles a hover time with its full local date", () => {
-    expect(text(formatChatTimeTitle("2026-10-07T09:03:00Z", NOW, UTC))).toBe("Wednesday, October 7, 9:03 AM");
+    expect(text(formatChatTimeTitle("2026-10-07T09:03:00Z", NOW, UTC))).toBe("Wednesday, Oct 7, 9:03 AM");
   });
 });
 

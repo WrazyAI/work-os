@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight, RefreshCw, ShieldAlert, TriangleAlert, Users } from "lucide-react";
 import type { AdminReadiness } from "@wrazy/work-os-shared/admin-readiness";
-import { formatWorkOsTime } from "../dateFormat";
+import { formatWorkOsTime, formatWorkOsDay, formatWorkOsDuration } from "../dateFormat";
 import { useOwnPhotoAllowed } from "@wrazy/work-os-shared/ui/Portrait";
 import { useProfileAvatar } from "../ProfileSettings";
 import { relativeTime } from "./data";
@@ -9,9 +9,8 @@ import { ClosedFolderPrint, InboxPrint, PersonPrint } from "./DispatchArt";
 import { DECISION_ICON, METRIC_ICON, Pager, sourceName, useDecisionRecords, useNow } from "./dispatchParts";
 import DispatchPanels, { type DispatchPanel } from "./DispatchPanels";
 import {
-  ACTIVITY_LABEL, METRICS, activityDestination, buildDecisions, changeLabel, dayClose, duration, evidenceSummary, plural, reportSummary,
-  resolveSelection, sourceRows, teamNow, waitingFor, workday, workdayTrends,
-  type Decision, type Selection,
+  ACTIVITY_LABEL, METRICS, activityDestination, buildDecisions, changeLabel, dayClose, evidenceSummary, plural, reportSummary,
+  resolveSelection, sourceRows, teamNow, waitingFor, workdayTrends, type Decision, type Selection,
 } from "./dispatchModel";
 import { useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { AdminConcernSummary, AdminOverview, AdminOverviewActivity, AdminSection, AdminSectionFocus } from "./types";
@@ -194,7 +193,7 @@ export default function Dispatch(props: DispatchProps) {
   const photoFor = (personId: string) => personId === props.viewer?.personId ? photo : null;
 
   const summary = active?.kind === "evidence" && records.evidence.data
-    ? evidenceSummary(records.evidence.data.evidence, active.count, workday(data.date), sourceName) ?? active.summary
+    ? evidenceSummary(records.evidence.data.evidence, active.count, formatWorkOsDay(data.date), sourceName) ?? active.summary
     : active?.kind === "reports" && records.reports.data
       ? reportSummary(records.reports.data.reports, active.count, waitingFor(data.counts.pendingReviewOldestAt, data.generatedAt)) ?? active.summary
       : active?.summary;
@@ -204,7 +203,7 @@ export default function Dispatch(props: DispatchProps) {
   return (
     <div className="dispatch">
       <div className="dp-date">
-        <strong>{workday(data.date, "long")}</strong>
+        <strong>{formatWorkOsDay(data.date, { weekday: "long" })}</strong>
         <SnapshotAge at={data.generatedAt} />
       </div>
 
@@ -367,7 +366,7 @@ export default function Dispatch(props: DispatchProps) {
       <section className="dp-today" aria-labelledby="dp-today-title">
         <h2 id="dp-today-title">Today</h2>
         <div>
-          <button type="button" onClick={() => setPanel({ kind: "observed" })}><b>{duration(today)}</b>Observed time</button>
+          <button type="button" onClick={() => setPanel({ kind: "observed" })}><b>{formatWorkOsDuration(today)}</b>Observed time</button>
           <button type="button" onClick={() => setPanel({ kind: "close" })}><b>{close.submitted} of {close.total}</b>Reports submitted</button>
           <button type="button" onClick={() => setPanel({ kind: "close" })}><b>{data.counts.recapsReviewedToday} of {data.counts.recapsToday}</b>Recaps reviewed</button>
           <button type="button" onClick={() => setPanel({ kind: "sources" })}><b>{plural(reporting, "source")}</b>Sources and setup</button>

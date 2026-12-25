@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { AlertCircle, Archive, ArrowLeft, ChevronDown, ChevronRight, FileText, MessageSquareText } from "lucide-react";
-import { formatWorkOsDateTime, formatWorkOsLetterDate } from "./dateFormat";
+import { formatWorkOsDateTime, formatWorkOsDay } from "./dateFormat";
 import { CheckedMoment } from "./CheckedMoment";
 import { EodLetterReadingView } from "./EodLetterReadingView";
 import { EodLetterStamp } from "./EodLetterArt";
@@ -62,7 +62,7 @@ export function EodSubmittedReport({
     <article className="eod-letter-sheet eod-letter-reading-sheet">
       <header className="eod-letter-head">
         <div className="eod-letter-titleblock">
-          <h2 className="eod-letter-date"><time dateTime={date}>{formatWorkOsLetterDate(date)}</time></h2>
+          <h2 className="eod-letter-date"><time dateTime={date}>{formatWorkOsDay(date, { weekday: "long" })}</time></h2>
           <p className="eod-letter-byline">
             {authorName ? <><span>{authorName}</span><span aria-hidden>→</span></> : null}
             <span>Manager</span>

@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { todayIso } from "../data";
-import { formatDay } from "../docketDates";
 import type { AdminInsights } from "../types";
 import { kindLabel, otherAttention, plural, type Member } from "./model";
 import { Face, ShareList, StaleNote } from "./parts";
 import { isPastDue, useOverdueTasks, type OpenSection } from "./records";
 import type { OpenSource } from "./Signal";
 import { Button } from "../../ui/Button";
+import { formatWorkOsDay } from "../../dateFormat";
 
 /** One thing to follow up. It unfolds into the people or tasks behind it. */
 function Item({ id, label, count, children }: { id: string; label: string; count: number | null; children: (open: boolean) => ReactNode }) {
@@ -35,7 +35,7 @@ function Overdue({ personId, names, open, onOpenSection }: { personId: string; n
     {rows.slice(0, 8).map((task) => {
       const people = (task.assignee_person_ids ?? []).map((id: string) => names.get(id)).filter(Boolean).join(", ");
       return <button key={task.id} type="button" className="sg-line" onClick={() => onOpenSection("tasks", { taskId: String(task.id) })}>
-        <span>{task.title}{people ? <em>{people}</em> : null}</span><small>Due {formatDay(String(task.due_date).slice(0, 10))}</small><ArrowUpRight size={15} aria-hidden />
+        <span>{task.title}{people ? <em>{people}</em> : null}</span><small>Due {formatWorkOsDay(String(task.due_date).slice(0, 10))}</small><ArrowUpRight size={15} aria-hidden />
       </button>;
     })}
     <Button kind="quiet" onClick={() => onOpenSection("tasks", { taskSort: "overdue", ...(personId ? { personId } : {}) })}>Open overdue tasks</Button>

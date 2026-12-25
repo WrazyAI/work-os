@@ -5,6 +5,7 @@ import {
   type EvidenceKindBucket,
 } from "@wrazy/work-os-shared/evidence-kinds";
 import { one, type EvidenceCoverage, type EvidenceRow, type EvidenceSummary } from "./types";
+import { formatWorkOsTime, formatWorkOsDuration } from "../dateFormat";
 
 export type EvidenceTone = "observed" | "quiet" | "warn" | "danger";
 export type EvidenceDirection = "inbound" | "outbound" | null;
@@ -85,16 +86,10 @@ export function evidenceOccurrence(row: EvidenceRow): string {
   return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString();
 }
 
-export function evidenceShortDate(value: string): string {
-  const date = new Date(`${value}T12:00:00Z`);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-}
-
 export function evidenceTime(row: EvidenceRow): string {
   const occurrence = evidenceOccurrence(row);
   if (!occurrence) return "—";
-  return new Date(occurrence).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return formatWorkOsTime(occurrence);
 }
 
 export function evidenceDate(row: EvidenceRow): string {
@@ -159,10 +154,9 @@ export function evidenceDuration(row: EvidenceRow): string | null {
   const seconds = ghl && typeof ghl === "object" ? Number((ghl as Record<string, unknown>).durationSeconds) : Number.NaN;
   if (!Number.isFinite(seconds) || seconds <= 0) return null;
   const whole = Math.round(seconds);
-  const hours = Math.floor(whole / 3600);
-  const minutes = Math.floor((whole % 3600) / 60);
+  if (whole >= 3600) return formatWorkOsDuration(Math.floor(whole / 60));
+  const minutes = Math.floor(whole / 60);
   const rest = whole % 60;
-  if (hours) return `${hours}h ${minutes}m`;
   if (minutes) return `${minutes}m ${rest}s`;
   return `${rest}s`;
 }
@@ -567,10 +561,4 @@ export const COVERAGE_DAY_LIMIT = 92;
 /** Whole days between two ISO dates, counting both. */
 export function daySpan(from: string, to: string): number {
   return Math.max(1, Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000) + 1);
-}
-
-export function evidenceRangeLabel(from: string, to: string, today: string): string {
-  const year = (value: string) => value.slice(0, 4);
-  const short = (value: string) => `${evidenceShortDate(value)}${year(value) === year(today) ? "" : `, ${year(value)}`}`;
-  return from === to ? short(from) : `${year(from) === year(to) ? evidenceShortDate(from) : short(from)} – ${short(to)}`;
 }

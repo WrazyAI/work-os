@@ -4,14 +4,11 @@ import { Activity, ArrowLeft, ArrowUpRight, CalendarClock, Check, ChevronLeft, C
 import {
   CONCERN_LABELS,
   concernResolutionLabel,
-  formatConcernDate,
-  formatConcernTime,
-  formatConcernWindow,
   normalizeConcernEvidence,
   type ConcernKind,
   type ConcernStatus, CONCERN_KINDS } from "@wrazy/work-os-shared/admin-concerns";
 import { useNotifications } from "../NotificationFlyouts";
-import { formatWorkOsDateTime, formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
+import { formatWorkOsDateTime, formatWorkOsTime, formatWorkOsDay, workOsDayKey } from "../dateFormat";
 import { ADMIN_STALE_MS, adminKeys, fetchAdminConcerns, fetchPeople, isoDaysAgo, relativeTime, resolveAdminConcern, todayIso } from "./data";
 import { Face, PAPERS, Paper, PeopleIndexSkeleton, Rings, rovingTarget } from "./PeopleIndex";
 import { Picker } from "./Picker";
@@ -94,16 +91,19 @@ function plural(count: number, one: string, many = `${one}s`) {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+function scheduledWindow(schedule: ReturnType<typeof normalizeConcernEvidence>["schedule"]) {
+  const start = formatWorkOsTime(schedule?.startsAt, schedule?.timezone, "");
+  const end = formatWorkOsTime(schedule?.endsAt, schedule?.timezone, "");
+  return start && end ? `${start}–${end}` : null;
+}
+
 /** The time a concern was raised. A next-morning EOD concern also names its
  * day, because it sits under the workday it is about. */
 function raisedAt(row: AdminConcernRow): string {
   const time = formatWorkOsTime(row.occurredAt, row.timezone);
   if (!time) return "—";
-  let day = row.occurredAt.slice(0, 10);
-  try {
-    day = new Intl.DateTimeFormat("en-CA", { timeZone: row.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(row.occurredAt));
-  } catch { /* An unknown timezone keeps the recorded day. */ }
-  return day === row.concernDate ? time : `${time}, ${formatConcernDate(day)}`;
+  const day = workOsDayKey(row.occurredAt, row.timezone) ?? row.occurredAt.slice(0, 10);
+  return day === row.concernDate ? time : `${time}, ${formatWorkOsDay(day)}`;
 }
 
 /** Amber is open, red is the serious stage, hollow is settled. The words carry
@@ -118,7 +118,7 @@ function Standing({ row }: { row: AdminConcernRow }) {
 }
 
 function ShiftStrip({ row, shift }: { row: AdminConcernRow; shift: ConcernShift }) {
-  const time = (value: number) => formatConcernTime(new Date(value).toISOString(), normalizeConcernEvidence(row.evidence).schedule?.timezone ?? row.timezone);
+  const time = (value: number) => formatWorkOsTime(value, normalizeConcernEvidence(row.evidence).schedule?.timezone ?? row.timezone);
   const place = ({ from, to }: Span): CSSProperties => ({
     left: `${(from - shift.from) / (shift.to - shift.from) * 100}%`,
     width: `${(to - from) / (shift.to - shift.from) * 100}%`,
@@ -145,11 +145,11 @@ function concernFacts(row: AdminConcernRow, shift: ConcernShift | null): Array<[
   const evidence = normalizeConcernEvidence(row.evidence);
   const timezone = evidence.schedule?.timezone ?? row.timezone;
   const facts: Array<[string, string | null]> = [
-    ["Scheduled", shift?.scheduled ? null : formatConcernWindow(evidence.schedule)],
-    ["Clocked in", shift?.worked ? null : formatConcernTime(evidence.session?.clockedInAt, timezone)],
-    ["Last activity", shift && row.kind === "inactivity" ? null : formatConcernTime(evidence.attendance?.observedAt, timezone)],
+    ["Scheduled", shift?.scheduled ? null : scheduledWindow(evidence.schedule)],
+    ["Clocked in", shift?.worked ? null : formatWorkOsTime(evidence.session?.clockedInAt, timezone, "")],
+    ["Last activity", shift && row.kind === "inactivity" ? null : formatWorkOsTime(evidence.attendance?.observedAt, timezone, "")],
     ["Recaps", evidence.readyRecaps != null ? `${evidence.reviewedRecaps ?? 0} of ${evidence.readyRecaps} reviewed` : null],
-    ["EOD report", evidence.report ? `${formatConcernDate(evidence.report.date ?? row.concernDate)} · ${evidence.report.status?.replaceAll("_", " ") ?? "no report"}` : null],
+    ["EOD report", evidence.report ? `${formatWorkOsDay(evidence.report.date ?? row.concernDate)} · ${evidence.report.status?.replaceAll("_", " ") ?? "no report"}` : null],
     ["Detected", formatWorkOsDateTime(row.detectedAt, row.timezone)],
     ["Condition cleared", row.conditionClearedAt ? formatWorkOsDateTime(row.conditionClearedAt, row.timezone) : null],
     ["Email", row.personEmail],
@@ -361,14 +361,14 @@ export default function PeopleConcerns({
           <div className="pi-index">
             <div ref={listRef} className="pi-roster pc-queue" role="group" aria-label="Choose a concern">
               {days.map((day) => (
-                <section key={day.date} aria-label={`${formatWorkOsFullDate(day.date)}, ${plural(day.rows.length, "concern")}`}>
-                  <h3>{formatWorkOsFullDate(day.date)}{day.rows.length > 1 ? <span>{day.rows.length}</span> : null}</h3>
+                <section key={day.date} aria-label={`${formatWorkOsDay(day.date)}, ${plural(day.rows.length, "concern")}`}>
+                  <h3>{formatWorkOsDay(day.date)}{day.rows.length > 1 ? <span>{day.rows.length}</span> : null}</h3>
                   {day.rows.map((entry) => {
                     const index = rows.indexOf(entry);
                     return (
                       <button key={entry.id} type="button" data-concern-id={entry.id} aria-pressed={index === current} tabIndex={index === current ? 0 : -1} onClick={() => setSelection(entry.id)} onKeyDown={(event) => onRowKey(event, index)}>
                         <Paper personId={entry.personId} paper={paperOf(entry.personId)} as="span" className="pi-badge"><Face personId={entry.personId} name={entry.personName} /></Paper>
-                        <span className="pi-name"><b>{entry.label || entry.kindLabel}</b><small>{entry.personName} · <span className="pc-day">{formatConcernDate(entry.concernDate)}, </span>{raisedAt(entry)}</small></span>
+                        <span className="pi-name"><b>{entry.label || entry.kindLabel}</b><small>{entry.personName} · <span className="pc-day">{formatWorkOsDay(entry.concernDate)}, </span>{raisedAt(entry)}</small></span>
                         <Standing row={entry} />
                       </button>
                     );
@@ -380,7 +380,7 @@ export default function PeopleConcerns({
 
             <article className="pi-file" aria-label={`${row.personName}: ${row.label || row.kindLabel}`}>
               <header>
-                <b>{formatWorkOsFullDate(row.concernDate)}</b>
+                <b>{formatWorkOsDay(row.concernDate)}</b>
                 <IconButton icon={ChevronLeft} label="Previous concern" disabled={rows.length === 1} onClick={() => choose((current + rows.length - 1) % rows.length, false)} />
                 <span role="status"><span className="sr-only">{row.personName}, {row.label || row.kindLabel}, </span>{current + 1} / {rows.length}</span>
                 <IconButton icon={ChevronRight} label="Next concern" disabled={rows.length === 1} onClick={() => choose((current + 1) % rows.length, false)} />

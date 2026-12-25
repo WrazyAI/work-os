@@ -11,7 +11,7 @@ import { stripPlaceholderBottleneck } from "./interpretation";
 import EodReportDocument from "./EodReportDocument";
 import { TaskEvidenceList } from "./CompletionEvidence";
 import type { EvidenceLoader } from "./EvidencePreview";
-import { formatWorkOsDate, formatWorkOsDateTime } from "./dateFormat";
+import { formatWorkOsDateTime, formatWorkOsDay, formatWorkOsWeekday } from "./dateFormat";
 import { safeTaskText, taskKind, type TaskRow } from "./taskWorkspace";
 import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
 import { ProgressRing } from "./ProgressRing";
@@ -544,7 +544,7 @@ function TaskDetailProperties({ task, currentDate, readOnly, assignablePeople = 
   const assigneeLocked = canAssign && assignablePeople.length > 0 && assignees.some((id) => !assignableIds.has(id));
   const changed = assignees.length !== selected.length || assignees.some((id) => !selected.includes(id));
   const due = typeof task.due_date === "string" && task.due_date
-    ? task.due_date.slice(0, 10) === currentDate ? "Today" : formatWorkOsDate(task.due_date)
+    ? task.due_date.slice(0, 10) === currentDate ? "Today" : formatWorkOsDay(task.due_date)
     : "No date";
   const assigneeText = names.length ? names.join(", ") : "Unassigned";
   return <dl className="task-detail-properties">
@@ -688,7 +688,7 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
   // says nothing about this task.
   const location = [project && project !== taskSourceLabel(task) ? project : null, milestone || null].filter(Boolean).join(", ");
   const addedAt = typeof task.provider_created_at === "string" && task.provider_created_at ? task.provider_created_at : task.created_at;
-  const added = typeof addedAt === "string" && addedAt ? `Added ${formatWorkOsDate(addedAt.slice(0, 10))}` : "";
+  const added = typeof addedAt === "string" && addedAt ? `Added ${formatWorkOsDay(addedAt.slice(0, 10))}` : "";
   const assignedByYou = currentPersonId !== null && typeof task.assigned_by_person_id === "string" && task.assigned_by_person_id === currentPersonId;
   const origin = added ? `${added}${assignedByYou ? ", assigned by you" : ""}` : assignedByYou ? "Assigned by you" : "";
   // A healthy record needs no chip; only an unsaved or unreadable one speaks up.
@@ -794,7 +794,7 @@ function DateLeaf({ value }: { value: string }) {
     const day = Number(match[3]);
     const date = new Date(Date.UTC(year, month, day, 12));
     if (date.getUTCFullYear() === year && date.getUTCMonth() === month && date.getUTCDate() === day) {
-      const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long" }).format(date);
+      const weekday = formatWorkOsWeekday(value);
       return <span className="due-leaf">
         <span className="due-leaf-band"><span>{DUE_MONTHS_SHORT[month]} {year}</span><span>{weekday}</span></span>
         <span className="due-leaf-body"><span className="due-leaf-day">{day}</span><span className="due-leaf-hint">Change date</span></span>
@@ -1190,7 +1190,7 @@ export function EodComposer({ initialMarkdown, source, dayLabel = "today", retur
     {source === "ai" && screenshotSyncUnavailable && <p className="eod-screenshot-unavailable" role="status">Screenshot context was unavailable for this draft. It uses {dayReference} recorded work only.</p>}
     {loomEnabled && <div className="eod-loom">
       <Button icon={Video} aria-expanded={loomOpen} onClick={() => { setLoomOpen((current) => !current); setLoomError(null); }}>{loomOpen ? "Cancel Loom analysis" : "Recorded a Loom instead?"}</Button>
-      {loomAttached ? <p className="eod-loom-readback" role="status">In this draft: {loomAttached.title ?? "Loom recording"}{formatLoomLength(loomAttached.durationSeconds)} · recorded {loomAttached.createdLocalDate ? formatWorkOsDate(loomAttached.createdLocalDate) : "an unverified date"}{loomAttached.verdict === "unknown" ? " (unverified)" : ""}.</p> : null}
+      {loomAttached ? <p className="eod-loom-readback" role="status">In this draft: {loomAttached.title ?? "Loom recording"}{formatLoomLength(loomAttached.durationSeconds)} · recorded {loomAttached.createdLocalDate ? formatWorkOsDay(loomAttached.createdLocalDate) : "an unverified date"}{loomAttached.verdict === "unknown" ? " (unverified)" : ""}.</p> : null}
       {loomOpen ? <div className="eod-loom-panel" role="group" aria-label="Loom analysis">
         <p className="eod-loom-hint">Paste your Loom link and Work OS rebuilds the draft from what you said — the recording never has to be a second EOD, and no video is stored.</p>
         <div className="eod-loom-row">
@@ -1198,7 +1198,7 @@ export function EodComposer({ initialMarkdown, source, dayLabel = "today", retur
           <Button disabled={!loomUrl.trim() || loomReading} onClick={() => void readLoom()}>{loomReading ? "Reading…" : "Read Loom"}</Button>
         </div>
         {loomReadback?.metadataAvailable ? <p className={`eod-loom-readback ${loomReadback.usableForDay ? "" : "is-warning"}`} role="status">
-          {loomReadback.title ?? "Loom recording"}{formatLoomLength(loomReadback.durationSeconds)} · recorded {loomReadback.createdLocalDate ? formatWorkOsDate(loomReadback.createdLocalDate) : "an unverified date"}{loomReadback.usableForDay ? "" : ` — it can't be used for ${dayReference} report`}.
+          {loomReadback.title ?? "Loom recording"}{formatLoomLength(loomReadback.durationSeconds)} · recorded {loomReadback.createdLocalDate ? formatWorkOsDay(loomReadback.createdLocalDate) : "an unverified date"}{loomReadback.usableForDay ? "" : ` — it can't be used for ${dayReference} report`}.
         </p> : null}
         {loomReadback && !loomReadback.metadataAvailable ? <p className="eod-loom-readback is-warning" role="status">Loom returned no public metadata — the recording may be private. Paste the transcript so the draft can still use what you said.</p> : null}
         <details className="eod-loom-transcript">

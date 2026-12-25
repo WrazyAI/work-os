@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from "react";
 import { ArrowUpRight, Check, Search } from "lucide-react";
 import { taskDisplayState } from "@wrazy/work-os-shared/task-permissions";
-import { formatWorkOsFullDate } from "./dateFormat";
+import { formatWorkOsDay } from "./dateFormat";
 import { TaskListSkeleton } from "./LoadingUi";
 import { safeTaskText, type TaskRow } from "./taskWorkspace";
 import { Button } from "./ui/Button";
@@ -42,7 +42,7 @@ export function TaskFinderResults(props: TaskFinderResultProps) {
             return <li key={String(task.id)}><button type="button" className="task-finder-result" onClick={() => props.onOpen(task)}>
               <span className={`task-finder-mark ${state === "complete" ? "is-done" : ""}`} aria-hidden="true">{state === "complete" ? <Check size={14} /> : <span />}</span>
               <span className="task-finder-copy"><strong>{title}</strong><small>{safeTaskText(task.project?.name, "Work OS")}{task.description ? ` · ${safeTaskText(task.description, "")}` : ""}</small></span>
-              <span className="task-finder-meta"><span className={`task-state ${state}`}>{label}</span><span>{task.due_date ? formatWorkOsFullDate(task.due_date) : "No due date"}</span></span>
+              <span className="task-finder-meta"><span className={`task-state ${state}`}>{label}</span><span>{task.due_date ? formatWorkOsDay(task.due_date) : "No due date"}</span></span>
               <ArrowUpRight size={15} className="task-finder-open" aria-hidden="true" />
             </button></li>;
           })}

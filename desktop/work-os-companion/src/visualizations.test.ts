@@ -639,7 +639,7 @@ describe("operational visualizations", () => {
     expect(memoryPanel).toContain('className="memory-section activity"');
     expect(memoryPanel).toContain('<Tabs label="Memory views"');
     expect(memoryPanel).toContain("memoryDateLabel");
-    expect(memoryPanel).toContain("formatWorkOsDate");
+    expect(memoryPanel).toContain("formatWorkOsDay");
     expect(memoryStyles).toContain(".memory-summary {");
     expect(memoryStyles).toContain(".memory-modal-panel");
     expect(memoryStyles).toContain(".memory-cards");

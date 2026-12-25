@@ -4,7 +4,6 @@ import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { isUnreviewedRecap } from "@wrazy/work-os-shared/recap-review";
 import {
   adminRecapDayKey,
-  adminRecapDayLabel,
   adminRecapMatches,
   adminRecapStatusLabel,
   groupAdminRecaps,
@@ -21,6 +20,7 @@ import { EvidenceLine, RecapReading, toneClass, toRecapRow } from "./RecapLedger
 import { useKept, useSection, type SectionMemory } from "./sectionMemory";
 import { Drawer, Notice } from "./ui";
 import { Button, IconButton } from "../ui/Button";
+import { namedDay } from "./docketDates";
 
 export const RECAP_STATUS_OPTIONS: Array<{ value: AdminRecapStatusFilter; label: string }> = [
   { value: "all", label: "All statuses" },
@@ -135,7 +135,7 @@ export default function EvidenceRecaps({ personId, from, to, search, status, sel
         <div className="cf-queue" ref={queue} role="region" aria-label="Activity recaps" onKeyDown={onKeyDown}>
           {groups.map((group) => (
             <div key={group.date || "unknown"}>
-              <h3><span>{adminRecapDayLabel(group.date, today) || "No date recorded"}</span><span>{group.items.length}</span></h3>
+              <h3><span>{namedDay(group.date, today) || "No date recorded"}</span><span>{group.items.length}</span></h3>
               {group.items.map((recap) => (
                 <button key={recap.id} type="button" className="cf-row" data-key={recap.id} aria-current={recap === current || undefined} tabIndex={recap === current ? 0 : -1} onClick={() => { onSelect(recap.id); if (window.matchMedia?.(EVIDENCE_NARROW).matches) setReading(true); }}>
                   <PersonPrint personId={recap.personId ?? ""} name={recap.personName ?? "Unmapped person"} />
@@ -167,7 +167,7 @@ export default function EvidenceRecaps({ personId, from, to, search, status, sel
         open={reading}
         onClose={() => setReading(false)}
         title="Activity recap"
-        subtitle={adminRecapDayLabel(adminRecapDayKey(current), today)}
+        subtitle={namedDay(adminRecapDayKey(current), today)}
         width={560}
         backdropClassName="dk-panel cf-panel is-recap"
         actions={<>

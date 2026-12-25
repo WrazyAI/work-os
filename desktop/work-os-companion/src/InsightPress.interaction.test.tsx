@@ -1,10 +1,14 @@
 // @vitest-environment happy-dom
+import { formatWorkOsDay } from "./dateFormat";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PersonalInsights } from "./InsightsView";
 import { NotificationProvider } from "./NotificationFlyouts";
 import type { InsightDay, InsightsData } from "./types";
+
+// The fixtures are from 2026, and a date leaves out only the current year.
+vi.setSystemTime("2026-12-23T12:00:00Z");
 
 function pressDay(overrides: Partial<InsightDay> & { date: string }): InsightDay {
   return {
@@ -169,23 +173,23 @@ describe("Press Insights production experience", () => {
     expect(host.textContent).toContain("1 additional task completed outside the plan");
     expect(host.textContent).toContain("Sunday, Sep 13");
 
-    await act(async () => buttonByText(host, "Saturday, September 12, 2026: 2 tasks completed").click());
+    await act(async () => buttonByText(host, "Saturday, Sep 12: 2 tasks completed").click());
     expect(host.textContent).toContain("2 of 2 planned tasks completed");
     expect(host.textContent).toContain("100%");
     expect(host.textContent).not.toContain("1 additional task completed outside the plan");
     expect(host.querySelector(".ip-total strong")?.textContent).toBe("14");
     expect(host.textContent).toContain("Saturday, Sep 12");
 
-    await act(async () => buttonByText(host, "Thursday, September 10, 2026: 2 tasks completed").click());
+    await act(async () => buttonByText(host, "Thursday, Sep 10: 2 tasks completed").click());
     expect(host.textContent).toContain("No plan recorded");
     expect(host.querySelector(".ip-seal b")?.textContent).toBe("—");
     expect(host.querySelector(".ip-plan")?.textContent).not.toContain("0%");
 
-    await act(async () => buttonByText(host, "Wednesday, September 9, 2026: 1 task completed").click());
+    await act(async () => buttonByText(host, "Wednesday, Sep 9: 1 task completed").click());
     expect(host.textContent).toContain("0 of 3 planned tasks completed");
     expect(host.querySelector(".ip-seal b")?.textContent).toBe("0%");
 
-    await act(async () => buttonByText(host, "Friday, September 11, 2026: 2 tasks completed").click());
+    await act(async () => buttonByText(host, "Friday, Sep 11: 2 tasks completed").click());
     expect(host.textContent).toContain("No planned tasks recorded");
     expect(host.textContent).toContain("2 additional tasks completed outside the plan");
     expect(host.querySelector(".ip-seal b")?.textContent).toBe("—");
@@ -217,20 +221,20 @@ describe("Press Insights production experience", () => {
 
   it("supports arrow, Home and End keyboard chart navigation with roving focus", async () => {
     await renderInsights(pressFixture());
-    const last = buttonByText(host, "Sunday, September 13, 2026");
+    const last = buttonByText(host, "Sunday, Sep 13");
     expect(last.getAttribute("aria-pressed")).toBe("true");
     expect(last.tabIndex).toBe(0);
     await act(async () => {
       last.focus();
       last.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
     });
-    expect(buttonByText(host, "Saturday, September 12, 2026").getAttribute("aria-pressed")).toBe("true");
-    expect(document.activeElement).toBe(buttonByText(host, "Saturday, September 12, 2026"));
+    expect(buttonByText(host, "Saturday, Sep 12").getAttribute("aria-pressed")).toBe("true");
+    expect(document.activeElement).toBe(buttonByText(host, "Saturday, Sep 12"));
     await act(async () => document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true })));
-    expect(buttonByText(host, "Monday, September 7, 2026").getAttribute("aria-pressed")).toBe("true");
+    expect(buttonByText(host, "Monday, Sep 7").getAttribute("aria-pressed")).toBe("true");
     await act(async () => document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
-    expect(buttonByText(host, "Sunday, September 13, 2026").getAttribute("aria-pressed")).toBe("true");
-    expect(host.querySelector(".ip-sr-only table")?.textContent).toContain("Sunday, September 13");
+    expect(buttonByText(host, "Sunday, Sep 13").getAttribute("aria-pressed")).toBe("true");
+    expect(host.querySelector(".ip-sr-only table")?.textContent).toContain("Sunday, Sep 13");
   });
 
   it("opens the selected day record, navigates days, runs correction and restores focus", async () => {
@@ -242,7 +246,7 @@ describe("Press Insights production experience", () => {
     await act(async () => trigger.click());
     let dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(dialog.textContent).toContain("Day record");
-    expect(dialog.textContent).toContain("Sunday, September 13");
+    expect(dialog.textContent).toContain("Sunday, Sep 13");
     expect(dialog.textContent).toContain("Workday focus");
     expect(dialog.textContent).toContain("Finish the checkout revisions");
     expect(dialog.textContent).toContain("Confirmed plan");
@@ -253,11 +257,11 @@ describe("Press Insights production experience", () => {
     expect(dialog.querySelector('[role="region"]')?.getAttribute("tabindex")).toBe("0");
 
     await act(async () => buttonByText(dialog, "Previous day").click());
-    expect(dialog.textContent).toContain("Saturday, September 12");
+    expect(dialog.textContent).toContain("Saturday, Sep 12");
     expect(host.querySelector(".ip-total strong")?.textContent).toBe("14");
 
     await act(async () => buttonByText(dialog, "Next day").click());
-    expect(dialog.textContent).toContain("Sunday, September 13");
+    expect(dialog.textContent).toContain("Sunday, Sep 13");
     await act(async () => buttonByText(dialog, "Correct session").click());
     expect(correct).toHaveBeenCalledWith(expect.objectContaining({ status: "needs_correction", sessionId: "session-13" }), "2026-09-13");
     expect(document.body.querySelector('[role="dialog"]')).toBeNull();
@@ -271,7 +275,7 @@ describe("Press Insights production experience", () => {
     await act(async () => buttonByText(dialog, "Previous day").click());
     await act(async () => buttonByText(dialog, "Previous day").click());
     await act(async () => buttonByText(dialog, "Previous day").click());
-    expect(dialog.textContent).toContain("Monday, September 7");
+    expect(dialog.textContent).toContain("Monday, Sep 7");
     expect(buttonByText(dialog, "Previous day").getAttribute("aria-disabled")).toBe("true");
     await act(async () => buttonByText(dialog, "Close the checkout review").click());
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ type: "task", id: "task-7" }));
@@ -291,10 +295,7 @@ describe("Press Insights production experience", () => {
       const row = dialog.querySelector<HTMLButtonElement>(`button[data-date="${date}"]`)!;
       await act(async () => row.click());
       dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
-      expect(dialog.textContent).toContain(`${date.slice(0, 4)}`);
-      expect(dialog.querySelector(".ip-record-date")?.textContent).toContain(
-        new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`)),
-      );
+      expect(dialog.querySelector(".ip-record-date")?.textContent).toBe(formatWorkOsDay(date, { weekday: "long" }));
       await act(async () => buttonByText(dialog, "All days").click());
       dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
     }
@@ -305,8 +306,8 @@ describe("Press Insights production experience", () => {
     await renderInsights(data);
     await act(async () => buttonByText(host, "Compare periods").click());
     let dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
-    expect(dialog.textContent).toContain("Sep 7 – Sep 13, 2026");
-    expect(dialog.textContent).toContain("Aug 31 – Sep 6, 2026");
+    expect(dialog.textContent).toContain("Sep 7–13");
+    expect(dialog.textContent).toContain("Aug 31 – Sep 6");
     expect(dialog.textContent).toContain("Tasks completed");
     expect(dialog.textContent).toContain("Plan completion");
     expect(dialog.textContent).toContain("7 of 14 (50%)");
@@ -406,7 +407,7 @@ describe("Press Insights production experience", () => {
     const data = pressFixture();
     await renderInsights(data, { onViewChange: change });
     await act(async () => buttonByText(host, "Session time").click());
-    await act(async () => buttonByText(host, "Saturday, September 12, 2026").click());
+    await act(async () => buttonByText(host, "Saturday, Sep 12").click());
     expect(change).toHaveBeenLastCalledWith({ metric: "session", date: "2026-09-12" });
     const month = buttonByText(host, "30 days");
     month.focus();

@@ -25,7 +25,7 @@ import { startInstanceHeartbeat } from "./instanceHeartbeat";
 import { loadMachineCadence } from "./localSettings";
 import { openDebuggerWindow } from "./openDebugger";
 import { FEATURES } from "./features";
-import { formatWorkOsDate, formatWorkOsDateTime, formatWorkOsTime as formatTime } from "./dateFormat";
+import { formatWorkOsDateTime, formatWorkOsTime as formatTime, formatWorkOsDay, setWorkOsTimeFormat } from "./dateFormat";
 import { useNotifications, type NotificationAction } from "./NotificationFlyouts";
 import { applyDayScenario, DEBUG_PRESETS, DEFAULT_DEBUG_SCENARIO, insightsFixture, scenarioAttendance } from "./scenarios";
 import { alignOfflineClock } from "./offlineClock";
@@ -190,7 +190,7 @@ import {
   readAdminAttentionSeen,
   readOverdueDigestState,
   readSeenIds,
-  timeRemaining,
+  remainingShiftLabel,
   views,
   WORKSPACE_MODE_KEY,
   worktivityControlTransport,
@@ -686,6 +686,8 @@ export default function App() {
   /** Signing in and setting up while a scenario is on: simulated from here down. */
   const rehearsal = useRehearsal(debugScenario, onboarding);
   const visibleOnboarding = ADMIN_SHELL_UNMAPPED ? null : rehearsal.data;
+  // Set before anything below renders, so every time on screen follows it.
+  if (visibleOnboarding) setWorkOsTimeFormat(visibleOnboarding.profile.timeFormat);
   /* The profile page is the one settings destination with a local draft. Its
    * dirty flag fences every route out of the page until the person saves or
    * explicitly discards; each blocked attempt gets a fresh token so the page
@@ -6504,7 +6506,7 @@ export default function App() {
         title={views.find((item) => item.id === view)?.label ?? ""}
         titleHidden={view === "settings"}
         note={view === "day" || view === "review" ? <>
-          <span>{formatWorkOsDate(visibleDay?.shiftDate)}</span>
+          <span>{formatWorkOsDay(visibleDay?.shiftDate)}</span>
           {view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}
         </> : undefined}
         help={pageGuideView ? { label: `How ${pageGuideLabel} works`, onOpen: () => openGuide(pageGuideView) } : undefined}
@@ -6622,7 +6624,7 @@ export default function App() {
         progressPercent={pulse.progressPercent}
         shiftStart={formatTime(visibleDay?.shift?.startsAt, visibleDay?.shift?.timezone)}
         shiftEnd={formatTime(visibleDay?.shift?.endsAt, visibleDay?.shift?.timezone)}
-        remaining={timeRemaining(visibleDay?.shift?.endsAt)}
+        remaining={remainingShiftLabel(visibleDay?.shift?.endsAt, new Date())}
         timezone={visibleDay?.shift?.timezone}
         attendance={visibleDay?.attendance}
         providerBreakSeconds={workSession?.provider_break_seconds ?? visibleDay?.attendance?.providerBreakSeconds ?? 0}
@@ -6909,7 +6911,7 @@ export default function App() {
       />
     )}
     {lateClockIn && <LateClockInNotice late={{ ...lateClockIn, clockedInAt: workSession?.clocked_in_at ?? lateClockIn.clockedInAt }} timezone={dashboardTimezone ?? undefined} onClose={() => setLateClockIn(null)} />}
-    {missedClockOut && <div className="task-modal-backdrop"><section className="task-modal" role="dialog" aria-modal="true" aria-labelledby="missed-clockout-title"><header><div><span>Session correction · {formatWorkOsDate(missedClockOut.date)}</span><h2 id="missed-clockout-title">Enter the exact clock-out time</h2></div><IconButton icon={X} label="Close correction" onClick={() => setMissedClockOut(null)} /></header><div className="task-modal-body"><p>Work OS will not infer this timestamp. Enter the time you actually stopped working.</p>{missedClockOut.clockedInAt && <small>Clocked in {formatWorkOsDateTime(missedClockOut.clockedInAt)}</small>}<label><span>Clock-out timestamp</span><input type="datetime-local" value={missedClockOutAt} onChange={(event) => setMissedClockOutAt(event.target.value)} /></label><label><span>Correction note <em>optional</em></span><textarea value={missedClockOutReason} onChange={(event) => setMissedClockOutReason(event.target.value)} /></label></div><footer><Button onClick={() => setMissedClockOut(null)}>Cancel</Button><Button kind="primary" disabled={busy || !missedClockOutAt} onClick={correctMissedClockOut}>Save correction</Button></footer></section></div>}
+    {missedClockOut && <div className="task-modal-backdrop"><section className="task-modal" role="dialog" aria-modal="true" aria-labelledby="missed-clockout-title"><header><div><span>Session correction · {formatWorkOsDay(missedClockOut.date)}</span><h2 id="missed-clockout-title">Enter the exact clock-out time</h2></div><IconButton icon={X} label="Close correction" onClick={() => setMissedClockOut(null)} /></header><div className="task-modal-body"><p>Work OS will not infer this timestamp. Enter the time you actually stopped working.</p>{missedClockOut.clockedInAt && <small>Clocked in {formatWorkOsDateTime(missedClockOut.clockedInAt)}</small>}<label><span>Clock-out timestamp</span><input type="datetime-local" value={missedClockOutAt} onChange={(event) => setMissedClockOutAt(event.target.value)} /></label><label><span>Correction note <em>optional</em></span><textarea value={missedClockOutReason} onChange={(event) => setMissedClockOutReason(event.target.value)} /></label></div><footer><Button onClick={() => setMissedClockOut(null)}>Cancel</Button><Button kind="primary" disabled={busy || !missedClockOutAt} onClick={correctMissedClockOut}>Save correction</Button></footer></section></div>}
     {clockOutConfirmation && (
       <AttendanceConfirmation
         title={extendedClockOut || clockOutExtendedPrompt ? "Confirm extended shift" : "Confirm clock-out"}

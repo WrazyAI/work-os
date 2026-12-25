@@ -32,6 +32,7 @@ import { usePortraitEditor } from "../portraits";
 import { memberSubject, portraitMembers, PortraitStudio } from "./PortraitStudio";
 import { AdminCard, AdminRowsSkeleton, Notice, Pill, SelectField, TextField } from "./ui";
 import { Button } from "../ui/Button";
+import { formatWorkOsTime } from "../dateFormat";
 
 const FEATURES: Array<{ key: string; label: string; detail: string }> = [
   { key: "employee_companion", label: "Employee workspace", detail: "Plans, updates, EOD reports, and the employee companion login." },
@@ -76,12 +77,6 @@ export function SettingsErrorNotices({ errors }: { errors: unknown[] }) {
   return <>{errors.filter(Boolean).map((error, index) => (
     <Notice key={index} tone="err">{(error as Error).message}</Notice>
   ))}</>;
-}
-
-function formatResetSentTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "just now";
-  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
 /** The Blueprints page keeps the feature visible while its authoring half is
@@ -440,7 +435,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
                         </Button>
                       ) : sentRecord ? (
                         <span className="admin-member-reset-sent">
-                          <span className="admin-member-reset-receipt">Sent {formatResetSentTime(sentRecord.sentAt)}</span>
+                          <span className="admin-member-reset-receipt">Sent {formatWorkOsTime(sentRecord.sentAt, undefined, "just now")}</span>
                           <Button kind="quiet"
                             disabled={passwordReset.isPending}
                             onClick={() => {

@@ -1,6 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { formatWorkOsDateTime } from "./dateFormat";
-import { minutesLabel } from "./insights";
+import { formatWorkOsDateTime, formatWorkOsDuration } from "./dateFormat";
 import type { InsightDay, InsightsData } from "./types";
 
 type RecordAction = (reference: InsightDay["references"][number]) => void;
@@ -38,7 +37,7 @@ export function EvidenceSources({ data }: { data: InsightsData }) {
           <dd>{showCount ? <>{records(source.evidenceCount)}<small>{status}</small></> : status}</dd>
         </div>;
       }) : <div><dt>Integrations</dt><dd>Source status unavailable</dd></div>}
-      <div><dt>Worktivity app &amp; site time</dt><dd>{tracked.length ? `${minutesLabel(trackedMinutes)} tracked · ${tracked.length} ${tracked.length === 1 ? "day" : "days"}` : "No tracked app time"}
+      <div><dt>Worktivity app &amp; site time</dt><dd>{tracked.length ? `${formatWorkOsDuration(trackedMinutes)} tracked · ${tracked.length} ${tracked.length === 1 ? "day" : "days"}` : "No tracked app time"}
         <small>{freshness.worktivityObservedAt ? `Attendance last observed ${formatWorkOsDateTime(freshness.worktivityObservedAt)}` : "No attendance timestamp"}</small>
       </dd></div>
     </dl>

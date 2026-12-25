@@ -1,5 +1,5 @@
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Pin, PinOff } from "lucide-react";
-import { formatWorkOsDate } from "./dateFormat";
+import { formatWorkOsDay } from "./dateFormat";
 import { FadeArc } from "./LoadingUi";
 import { MASCOT } from "./mascot";
 import { taskCheckboxA11y, taskCheckboxEnabled, taskDueDateSeed } from "./taskActions";
@@ -44,8 +44,8 @@ export function PaperTaskTicket({ queue, current, pinned, source = "plan", reaso
       : due === today
         ? "Due today"
         : due < today
-          ? `Overdue · ${formatWorkOsDate(due)}`
-          : `Due ${formatWorkOsDate(due)}`;
+          ? `Overdue · ${formatWorkOsDay(due)}`
+          : `Due ${formatWorkOsDay(due)}`;
   const showReason = Boolean(current && source === "otto");
   const tickLabel = current ? taskCheckboxA11y(current, flight === "completing", title) : null;
   return <section className="paper-ticket" data-sheet="lime" aria-label="Up next" aria-busy={status === "loading" || undefined} data-source={current ? source : undefined}>

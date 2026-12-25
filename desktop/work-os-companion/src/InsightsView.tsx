@@ -15,7 +15,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { apiRequest } from "./api";
-import { formatWorkOsDateTime, shiftWorkOsDate } from "./dateFormat";
+import { formatWorkOsDateTime, shiftWorkOsDate, formatWorkOsRange, formatWorkOsDuration, formatWorkOsDay } from "./dateFormat";
 import { useNotifications } from "./NotificationFlyouts";
 import { InsightSynthesisCard, type InsightSynthesisState } from "./InsightSynthesis";
 import { PaperDatePicker } from "./PaperDatePicker";
@@ -27,28 +27,9 @@ import { ActivityDonut, ConsistencyChips, DailyRhythmStrip, FlowStages, HeatmapG
 import { EvidenceSources } from "./InsightRecords";
 import { ScrollFadeRegion } from "./ScrollFadeRegion";
 import {
-  comparablePeriod,
-  consistencyChips,
-  dailyPlanProgress,
-  flowBreakdown,
-  formatInsightDuration,
-  formatInsightMetricComparison,
-  formatInsightMetricValue,
-  formatInsightPeriod,
-  heatmapCells,
-  insightAppTime,
-  insightMetricValue,
-  insightPlanTotals,
-  insightPreviousPeriodLabel,
-  insightRangeLabel,
-  insightRangeLength,
-  insightRangeSummary,
-  insightSeries,
-  INSIGHT_METRICS,
-  onTimeRate,
-  planStatusLabel,
-  shiftInsightPeriod,
-  updateKindBreakdown,
+  comparablePeriod, consistencyChips, dailyPlanProgress, flowBreakdown, formatInsightMetricComparison, formatInsightMetricValue,
+  heatmapCells, insightAppTime, insightMetricValue, insightPlanTotals, insightPreviousPeriodLabel, insightRangeLabel, insightRangeLength,
+  insightRangeSummary, insightSeries, INSIGHT_METRICS, onTimeRate, planStatusLabel, shiftInsightPeriod, updateKindBreakdown,
   type InsightMetricKey,
 } from "./insights";
 import type { InsightDay, InsightsData } from "./types";
@@ -94,12 +75,6 @@ function PressInsightsSkeleton() {
     </div>
     <div className="ip-skeleton-links">{Array.from({ length: 3 }, (_, index) => <i key={index} />)}</div>
   </section>;
-}
-
-function formatWeekdayShortMonth(date: string): string {
-  const parsed = new Date(`${date}T12:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return date;
-  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(parsed);
 }
 
 /** The employee Insights page, rebuilt as the Press printed record. The
@@ -251,7 +226,7 @@ export function PersonalInsights({
   const throughValue = data?.through ?? through ?? "";
   const maxDate = currentDate || data?.through || through || "";
   const fallbackFrom = throughValue ? shiftWorkOsDate(throughValue, -(insightRangeLength(range) - 1)) : "";
-  const periodLabel = data ? formatInsightPeriod(data.from, data.through) : throughValue ? formatInsightPeriod(fallbackFrom, throughValue) : "Your progress";
+  const periodLabel = data ? formatWorkOsRange(data.from, data.through) : throughValue ? formatWorkOsRange(fallbackFrom, throughValue) : "Your progress";
   const periodNavigation = Boolean(onThrough && throughValue);
   const previousThrough = periodNavigation ? shiftInsightPeriod(range, throughValue, -1) : null;
   const nextThrough = periodNavigation ? shiftInsightPeriod(range, throughValue, 1, maxDate) : null;
@@ -294,7 +269,7 @@ export function PersonalInsights({
       key: "recorded-days",
       label: "Days recorded",
       percent: ratio(recordedDays, dayCount),
-      detail: `${recordedDays} of ${dayCount} day${dayCount === 1 ? "" : "s"} with observed time${recordedDays > 0 && rangeSummary ? ` · ${formatInsightDuration(rangeSummary.averageObservedSeconds)} average` : ""}`,
+      detail: `${recordedDays} of ${dayCount} day${dayCount === 1 ? "" : "s"} with observed time${recordedDays > 0 && rangeSummary ? ` · ${formatWorkOsDuration(rangeSummary.averageObservedSeconds / 60)} average` : ""}`,
     },
   ];
   const hasUpdateChart = updateSlices.some((slice) => slice.value > 0);
@@ -374,9 +349,9 @@ export function PersonalInsights({
                 {selectedDay ? (
                   <div className="ip-pick">
                     <div aria-live="polite" aria-atomic="true">
-                      <b>{formatWeekdayShortMonth(selectedDay.date)}</b>
+                      <b>{formatWorkOsDay(selectedDay.date, { weekday: "long" })}</b>
                       <p>
-                        {selectedDay.tasksCompleted} {selectedDay.tasksCompleted === 1 ? "task" : "tasks"} completed · {formatInsightDuration(selectedDay.observedSeconds)} in sessions · {selectedDay.updates} {selectedDay.updates === 1 ? "check-in" : "check-ins"}
+                        {selectedDay.tasksCompleted} {selectedDay.tasksCompleted === 1 ? "task" : "tasks"} completed · {formatWorkOsDuration(selectedDay.observedSeconds / 60)} in sessions · {selectedDay.updates} {selectedDay.updates === 1 ? "check-in" : "check-ins"}
                       </p>
                     </div>
                     {data.days.length > 1 ? <><IconButton icon={ChevronLeft} label="Previous day" aria-disabled={selectedIndex <= 0 || undefined} onClick={() => data.days[selectedIndex - 1] && selectDay(data.days[selectedIndex - 1]!.date)} />
@@ -393,11 +368,11 @@ export function PersonalInsights({
                   <div>
                     <h2>Plan progress</h2>
                     <p className="ip-plan-date">
-                      {selectedDay ? formatWeekdayShortMonth(selectedDay.date) : "—"}
+                      {selectedDay ? formatWorkOsDay(selectedDay.date, { weekday: "long" }) : "—"}
                       {selectedPlan && selectedPlan.planStatus !== "none" && selectedPlan.planStatus !== "confirmed" ? ` · ${planStatusLabel(selectedPlan.planStatus)}` : ""}
                     </p>
                   </div>
-                  <IconButton icon={ArrowUpRight} label={selectedDay ? `Open day record for ${formatWeekdayShortMonth(selectedDay.date)}` : "Open day record"} onClick={() => openDay()} />
+                  <IconButton icon={ArrowUpRight} label={selectedDay ? `Open day record for ${formatWorkOsDay(selectedDay.date, { weekday: "long" })}` : "Open day record"} onClick={() => openDay()} />
                 </div>
                 {selectedDay && selectedPlan ? (
                   <>
@@ -442,7 +417,7 @@ export function PersonalInsights({
               </button>
               <button type="button" onClick={() => openDialog("appTime")}>
                 <Disc3 size={30} strokeWidth={1.65} aria-hidden="true" />
-                <span>App time<small>{activity.trackedMinutes > 0 ? `${formatInsightDuration(activity.trackedMinutes * 60)} recorded` : "Worktivity app & site time"}</small></span>
+                <span>App time<small>{activity.trackedMinutes > 0 ? `${formatWorkOsDuration((activity.trackedMinutes * 60) / 60)} recorded` : "Worktivity app & site time"}</small></span>
                 <ArrowUpRight size={17} aria-hidden="true" />
               </button>
               <button type="button" onClick={() => openDialog("daily")}>
@@ -468,7 +443,7 @@ export function PersonalInsights({
               <header className="ip-record-head">
                 <div>
                   <h2 id="ip-record-title">Supporting record</h2>
-                  <p>Plan reliability, rhythm, mix, closing attention and sources for {formatInsightPeriod(data.from, data.through)}.</p>
+                  <p>Plan reliability, rhythm, mix, closing attention and sources for {formatWorkOsRange(data.from, data.through)}.</p>
                 </div>
               </header>
 
@@ -582,7 +557,7 @@ export function PersonalInsights({
               <details className="ip-fold">
                 <summary>
                   <span>Evidence &amp; sources</span>
-                  <small>{data.totals.outputEvidence} evidence record{data.totals.outputEvidence === 1 ? "" : "s"} · {activity.trackedMinutes > 0 ? `${formatInsightDuration(activity.trackedMinutes * 60)} app time` : "No app time"}</small>
+                  <small>{data.totals.outputEvidence} evidence record{data.totals.outputEvidence === 1 ? "" : "s"} · {activity.trackedMinutes > 0 ? `${formatWorkOsDuration((activity.trackedMinutes * 60) / 60)} app time` : "No app time"}</small>
                   <ChevronRight size={17} aria-hidden="true" />
                 </summary>
                 <div className="ip-fold-body">

@@ -1,13 +1,16 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { NotificationProvider } from "./NotificationFlyouts";
 import { seedAdminFixtures } from "./admin/adminFixtures";
 import { isoDaysAgo } from "./admin/data";
-import { formatWorkOsFullDate, shiftWorkOsDate } from "./dateFormat";
+import { shiftWorkOsDate, formatWorkOsDay } from "./dateFormat";
 import TasksPage, { sortTaskRows, TASK_SORT_COLUMNS, TaskTableHead, type TaskSortState } from "./admin/TasksPage";
 import { attachAdminAssigneeNames } from "./admin/data";
+
+// The fixtures are from 2026, and a date leaves out only the current year.
+vi.setSystemTime("2026-12-23T12:00:00Z");
 
 function renderPageWithState(state: "dense" | "sparse") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -166,11 +169,11 @@ describe("administration task table dates and details", () => {
     const derived = cellsOf(rowFor(body, "Quarterly retention policy review"))[2];
     expect(derived).toContain(">Today</time>");
     expect(derived).toContain(">Default<");
-    expect(derived).toContain(`Created ${formatWorkOsFullDate(isoDaysAgo(1))}.`);
+    expect(derived).toContain(`Created ${formatWorkOsDay(isoDaysAgo(1))}.`);
     // A recorded due date still wins over the default, and carries no tag.
     const recorded = cellsOf(rowFor(body, "Retry handling for failed billing webhooks"))[2];
     expect(recorded).toContain('dateTime="2026-10-12"');
-    expect(recorded).toContain("Created Sep 28, 2026.");
+    expect(recorded).toContain("Created Sep 28.");
     expect(recorded).not.toContain("Default");
     // The one row that records no created date says nothing about it.
     const rows = body.match(/<tr[\s\S]*?<\/tr>/g) ?? [];

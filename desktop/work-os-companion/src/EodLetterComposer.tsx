@@ -19,7 +19,7 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { formatWorkOsDateTime, formatWorkOsLetterDate } from "./dateFormat";
+import { formatWorkOsDateTime, formatWorkOsDay } from "./dateFormat";
 import { EodEvidenceDrawer, type EodScreenshotContent } from "./EodEvidenceDrawer";
 import { EodLetterStamp } from "./EodLetterArt";
 import "./styles/eod-guided.css";
@@ -654,7 +654,7 @@ export function EodLetterComposer({
   const editedSummary = Boolean(summary.trim()) && summarySource === null;
   const showSummaryEditor = !summaryPending && (summaryEditing || (current && Boolean(summary.trim())) || editedSummary);
   const filledCount = FIELDS.filter((field) => composition[field].length > 0).length;
-  const dateLabel = reportDate ? formatWorkOsLetterDate(reportDate) : dayLabel === "today" ? "Today’s report" : dayLabel;
+  const dateLabel = reportDate ? formatWorkOsDay(reportDate, { weekday: "long" }) : dayLabel === "today" ? "Today’s report" : dayLabel;
   const evidenceRows = eodDayRecordRows(structured.evidence);
   const loomGroup = structured.evidence.find((group) => group.source === "loom");
   const loomRecordedCount = loomGroup?.items.length ?? 0;

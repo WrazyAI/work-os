@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { formatWorkOsDateTime, formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
+import { formatWorkOsDateTime, formatWorkOsTime, formatWorkOsDay } from "../dateFormat";
 import EodSectionIcon from "../EodSectionIcon";
 import { eodStructuredFromReport } from "../eodStructured";
 import { EodEvidenceIcon } from "../EodEvidenceIcon";
@@ -89,12 +89,12 @@ export function ReportReader({ report, position, total, drafts, saving, error, o
   useLayoutEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [view]);
 
   return (
-    <article className="db-page" aria-label={`${name}, ${formatWorkOsFullDate(report.report_date, "no date")}`}>
+    <article className="db-page" aria-label={`${name}, ${formatWorkOsDay(report.report_date, { fallback: "no date" })}`}>
       <Button kind="quiet" icon={ArrowLeft} className="db-back" onClick={onBack}>All reports</Button>
       <header className="db-head">
         <div className="db-who">
           <h2 tabIndex={-1}>{name}</h2>
-          <p>{formatWorkOsFullDate(report.report_date, "No date")}<i aria-hidden>·</i>{reportStatusText(report.status)}</p>
+          <p>{formatWorkOsDay(report.report_date, { fallback: "No date" })}<i aria-hidden>·</i>{reportStatusText(report.status)}</p>
         </div>
         {personId && settled ? (
           <ConcernFlag personId={personId} personName={report.person?.display_name} date={report.report_date} onOpen={() => onOpenConcerns?.(personId, name)} />

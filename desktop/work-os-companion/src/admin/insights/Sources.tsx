@@ -2,11 +2,12 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { AdminRowsSkeleton, Notice } from "../ui";
 import type { AdminInsights } from "../types";
-import { factsFor, formatMetric, fullDay, periodLabel, type Member } from "./model";
+import { factsFor, formatMetric, type Member } from "./model";
 import { Engraved } from "./Signal";
 import { SOURCES, clock, ownerTarget, useSourceRecords, type OpenSection, type SourceKind, type SourceScope } from "./records";
 import { Button, IconButton } from "../../ui/Button";
 import { Filters } from "../../ui/Choice";
+import { formatWorkOsDay, formatWorkOsRange } from "../../dateFormat";
 
 const PAGE = 15;
 
@@ -72,7 +73,7 @@ export function Sources({ data, member, scope, onScope, onBack, onSettled, onOpe
     <Button kind="quiet" icon={ArrowLeft} onClick={onBack}>Back to Insights</Button>
     <header>
       <Engraved member={member} />
-      <div><h2 ref={title} tabIndex={-1}>{member.name}</h2><p>{periodLabel(scope.from, scope.to)}</p></div>
+      <div><h2 ref={title} tabIndex={-1}>{member.name}</h2><p>{formatWorkOsRange(scope.from, scope.to)}</p></div>
       <Button kind="primary" trailingIcon={ArrowUpRight} data-return="source:owner" onClick={() => onOpenSection(owner.section, owner.focus)}>Open in {source.owner}</Button>
     </header>
     <Filters label="Record type" items={SOURCES.map(({ kind, label }) => ({ id: kind, label }))} value={scope.kind} onChange={(kind) => onScope({ ...scope, kind, row: 0 })} />
@@ -114,7 +115,7 @@ function Rows({ scope, member, owner, onRow, onSettled, onOpenSection }: { scope
     {result.refreshFailed ? <Notice tone="warn" action={<Button kind="quiet" onClick={result.retry}>Try again</Button>}>{scope.kind === "time" ? "Clock times couldn’t load. Daily totals are shown." : "These records couldn’t refresh and may be out of date."}</Notice> : null}
     {result.capped ? <Notice tone="warn">There are more records on one day than can be listed here.</Notice> : null}
     {rows.length ? <ul className="sg-rows">{rows.slice(start, end).map((row) => <li key={row.id}>
-      <time dateTime={row.day}>{fullDay(row.day)}{row.at ? <small>{clock(row.at)}</small> : null}</time>
+      <time dateTime={row.day}>{formatWorkOsDay(row.day)}{row.at ? <small>{clock(row.at)}</small> : null}</time>
       <span><b>{row.title}</b>{row.detail ? <small>{row.detail}</small> : null}</span>
       {row.value ? <strong>{row.value}</strong> : null}
       {row.target ? <IconButton icon={ArrowUpRight} label={`Open ${row.title}`} data-return={`source:${row.id}`} onClick={() => onOpenSection(row.target!.section, row.target!.focus)} /> : null}

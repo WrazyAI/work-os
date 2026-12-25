@@ -1,4 +1,5 @@
 import type { AttendanceProjection, DayData, WorkSession } from "./types";
+import { formatWorkOsDuration } from "./dateFormat";
 
 export interface ShiftPulse {
   elapsedLabel: string;
@@ -43,11 +44,11 @@ export function shiftPulse(
   const observedElapsedMs = observedClockedInAt === null ? 0 : Math.max(0, observedEnd - observedClockedInAt - observedBreakSeconds * 1000);
   const observedMinutes = Math.floor(observedElapsedMs / 60_000);
   const observedBreakMinutes = Math.floor(observedBreakSeconds / 60);
-  const observedElapsedLabel = `${String(Math.floor(observedMinutes / 60)).padStart(2, "0")}:${String(observedMinutes % 60).padStart(2, "0")}`;
-  const observedBreakLabel = `${String(Math.floor(observedBreakMinutes / 60)).padStart(2, "0")}:${String(observedBreakMinutes % 60).padStart(2, "0")}`;
+  const observedElapsedLabel = formatWorkOsDuration(observedMinutes);
+  const observedBreakLabel = formatWorkOsDuration(observedBreakMinutes);
   const clockedInAt = validTime(session?.clocked_in_at);
   if (!session || clockedInAt === null || session.state === "clocked_out") {
-    return { elapsedLabel: "00:00", breakLabel: "00:00", breakSeconds: 0, progressPercent, observedElapsedLabel, observedBreakLabel, schedulePhase };
+    return { elapsedLabel: "0m", breakLabel: "0m", breakSeconds: 0, progressPercent, observedElapsedLabel, observedBreakLabel, schedulePhase };
   }
   const clockedOutAt = validTime(session.clocked_out_at);
   const end = clockedOutAt ?? now.getTime();
@@ -56,8 +57,8 @@ export function shiftPulse(
     : session.paused_seconds || 0);
   const elapsedMs = Math.max(0, end - clockedInAt - breakSeconds * 1000);
   const totalMinutes = Math.floor(elapsedMs / 60_000);
-  const elapsedLabel = `${String(Math.floor(totalMinutes / 60)).padStart(2, "0")}:${String(totalMinutes % 60).padStart(2, "0")}`;
+  const elapsedLabel = formatWorkOsDuration(totalMinutes);
   const breakMinutes = Math.floor(breakSeconds / 60);
-  const breakLabel = `${String(Math.floor(breakMinutes / 60)).padStart(2, "0")}:${String(breakMinutes % 60).padStart(2, "0")}`;
+  const breakLabel = formatWorkOsDuration(breakMinutes);
   return { elapsedLabel, breakLabel, breakSeconds, progressPercent, observedElapsedLabel, observedBreakLabel, schedulePhase };
 }

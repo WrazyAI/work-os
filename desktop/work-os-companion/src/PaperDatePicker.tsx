@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays } from "lucide-react";
-import { formatWorkOsDay } from "./dateFormat";
+import { formatWorkOsDay, workOsToday } from "./dateFormat";
 import { computeMenuPlacement } from "./menuPlacement";
-import { calendarDayName, localToday, PaperCalendar, PaperRangeCalendar, type DatePreset, type DateSpan } from "./PaperCalendar";
+import { calendarDayName, PaperCalendar, PaperRangeCalendar, type DatePreset, type DateSpan } from "./PaperCalendar";
 import { Button } from "./ui/Button";
 import "./paper-datepicker.css";
 
@@ -135,7 +135,7 @@ function CalendarPopover({ ref, id, disabled, align = "left", label, title, clas
 }
 
 /** One day. */
-export function PaperDatePicker({ value, onChange, label, placeholder = "No date", spanFrom, min, max, today = localToday(), todayLabel = "Today", clearable = false, clearLabel = "Clear date", triggerClassName = "", triggerContent, showIcon = false, ...trigger }: TriggerProps & {
+export function PaperDatePicker({ value, onChange, label, placeholder = "No date", spanFrom, min, max, today = workOsToday(), todayLabel = "Today", clearable = false, clearLabel = "Clear date", triggerClassName = "", triggerContent, showIcon = false, ...trigger }: TriggerProps & {
   /** YYYY-MM-DD, or an empty string. */
   value: string;
   onChange: (value: string) => void;

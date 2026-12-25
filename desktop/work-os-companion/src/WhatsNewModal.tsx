@@ -2,8 +2,9 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Clock, X } from "lucide-react";
 import { displayUpdateVersion } from "./updater";
 import { useModalScrollLock } from "./modalScrollLock";
-import { formatReleaseDate, type ChangelogHistoryEntry } from "./whatsNew";
+import { type ChangelogHistoryEntry } from "./whatsNew";
 import { Button, IconButton } from "./ui/Button";
+import { formatWorkOsDay } from "./dateFormat";
 
 const HISTORY_PAGE_SIZE = 20;
 
@@ -24,7 +25,7 @@ export const ChangelogHistory = memo(function ChangelogHistory({ entries, visibl
         <section className="whats-new-release" key={entry.version}>
           <header>
             <h3><span className="sr-only">Version </span>{displayUpdateVersion(entry.version)}</h3>
-            {entry.date ? <time className="whats-new-date" dateTime={entry.date}>{formatReleaseDate(entry.date)}</time> : null}
+            {entry.date ? <time className="whats-new-date" dateTime={entry.date}>{formatWorkOsDay(entry.date)}</time> : null}
             {entry.installed && <span className="whats-new-installed">This version</span>}
           </header>
           {entry.bullets.length > 0
@@ -77,7 +78,7 @@ export function WhatsNewModal({ displayVersion, bullets, history = [], onClose }
           </h2>
           {view === "history"
             ? <p>{history.length} logged update{history.length === 1 ? "" : "s"}</p>
-            : shipped ? <p>What changed on <time dateTime={shipped}>{formatReleaseDate(shipped)}</time></p> : <p>What changed</p>}
+            : shipped ? <p>What changed on <time dateTime={shipped}>{formatWorkOsDay(shipped)}</time></p> : <p>What changed</p>}
         </div>
         <IconButton icon={X} label="Close changelog" onClick={onClose} />
       </header>

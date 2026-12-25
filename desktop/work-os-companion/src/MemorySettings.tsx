@@ -4,7 +4,7 @@ import { MASCOT } from "./mascot";
 import { MascotMark } from "./chat/MascotMark";
 import { useModalScrollLock } from "./modalScrollLock";
 import { renderViewportSurface } from "./viewportSurface";
-import { formatWorkOsDate } from "./dateFormat";
+import { formatWorkOsDay } from "./dateFormat";
 import type { MemoryFact, MemoryRecent } from "./types";
 import { Button, IconButton } from "./ui/Button";
 import { Tabs } from "./ui/Choice";
@@ -46,7 +46,7 @@ const KIND_LABELS: Record<string, string> = {
 export function memoryDateLabel(entry: { local_date: string | null; occurred_at: string }): string {
   const raw = entry.local_date || entry.occurred_at;
   const dateOnly = typeof raw === "string" ? raw.slice(0, 10) : "";
-  return formatWorkOsDate(dateOnly, "—");
+  return formatWorkOsDay(dateOnly);
 }
 
 const newestFirst = (left: MemoryFact, right: MemoryFact) => String(right.occurred_at).localeCompare(String(left.occurred_at));

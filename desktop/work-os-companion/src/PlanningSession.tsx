@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Pencil, Trash2, Video, X
 import type { DailyPlan } from "./types";
 import { AnnotationPopover, SelectionAnnotator, rectFromElement, type SelectionRect } from "./SelectionAnnotator";
 import { FadeArc, Wave } from "./LoadingUi";
-import { formatWorkOsDate } from "./dateFormat";
+import { formatWorkOsDay } from "./dateFormat";
 import { CheckedMoment } from "./CheckedMoment";
 import { useModalScrollLock } from "./modalScrollLock";
 import {
@@ -23,14 +23,7 @@ import {
 import { PLAN_SAVE_FALLBACK, type PlanningConfirmResult } from "./planningSave";
 import { Button, IconButton } from "./ui/Button";
 
-/** Work OS dates are calendar dates, so a stored shift date is formatted in UTC
- * and never shifts with the viewer's timezone; a missing date is the local day. */
-function planningDateLabel(value?: string | null) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? "");
-  const date = match ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12)) : new Date();
-  if (Number.isNaN(date.getTime())) return "Today";
-  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", ...(match ? { timeZone: "UTC" as const } : {}) }).format(date);
-}
+const planningDateLabel = (value?: string | null) => formatWorkOsDay(value || new Date(), { weekday: "long", fallback: "Today" });
 
 export type PlanningSessionState = "idle" | "drafting" | "interpreting" | "refining" | "clarifying" | "reviewing" | "saving" | "saved" | "confirmed" | "offline_fallback" | "ai_unavailable" | "save_error" | "conflict";
 /** The planning modal is a two-view flow: the input view and the drafted plan. */
@@ -686,7 +679,7 @@ export function PlanningSession({
                 <Button disabled={!loomUrl.trim() || loomReading || working} onClick={() => void readLoom()}>{loomReading ? "Reading…" : "Read Loom"}</Button>
               </div>
               {loomError ? <p className="planning-loom-message is-error" role="alert"><AlertTriangle size={14} />{loomError}</p> : null}
-              {loomReadback ? <div className={`planning-loom-readback${loomReadback.usableForDay ? "" : " is-warning"}`} role="status"><CheckCircle2 size={15} /><span><strong>{loomReadback.title ?? "Loom recording"}</strong><small>Recorded {loomReadback.createdLocalDate ? formatWorkOsDate(loomReadback.createdLocalDate) : "on an unverified date"}{loomReadback.durationSeconds ? ` - ${Math.round(loomReadback.durationSeconds / 60)} min` : ""}</small>{loomReadback.usableForDay ? <em>Ready for today's plan</em> : <em>Not usable for today's plan</em>}</span></div> : null}
+              {loomReadback ? <div className={`planning-loom-readback${loomReadback.usableForDay ? "" : " is-warning"}`} role="status"><CheckCircle2 size={15} /><span><strong>{loomReadback.title ?? "Loom recording"}</strong><small>Recorded {loomReadback.createdLocalDate ? formatWorkOsDay(loomReadback.createdLocalDate) : "on an unverified date"}{loomReadback.durationSeconds ? ` - ${Math.round(loomReadback.durationSeconds / 60)} min` : ""}</small>{loomReadback.usableForDay ? <em>Ready for today's plan</em> : <em>Not usable for today's plan</em>}</span></div> : null}
               <details className="planning-loom-transcript"><summary>{loomTranscript.trim() ? "Transcript attached" : "Paste a transcript instead"}</summary><textarea value={loomTranscript} onChange={(event) => setLoomTranscript(event.target.value)} rows={3} maxLength={50000} placeholder="Paste the recording's transcript to build from it without the link." aria-label="Loom transcript" /></details>
               {hasLoomSource && input.trim() ? <Button title="Build without the text above" onClick={() => void build(true)} disabled={working || loomReading || loomReadback?.usableForDay === false}>Use Loom only</Button> : null}
             </div> : null}

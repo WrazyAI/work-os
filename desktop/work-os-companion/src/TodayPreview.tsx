@@ -12,7 +12,7 @@ import { TaskDetailsModal } from "./taskSurfaces";
 import { useModalFocusTrap } from "./app/hooks/useModalFocusTrap";
 import SidebarNav, { type SidebarNavProps } from "./SidebarNav";
 import { taskCapabilities } from "@wrazy/work-os-shared/task-permissions";
-import { formatWorkOsDate } from "./dateFormat";
+import { formatWorkOsDay } from "./dateFormat";
 import { Button } from "./ui/Button";
 import { PageFrame, PageHeader } from "./ui/PageFrame";
 
@@ -174,7 +174,7 @@ function PreviewMetricPanel({ title, tasks, onClose, onReopen }: {
         const id = String(task.id);
         const open = expanded === id;
         const completed = task.completed === true;
-        const due = typeof task.due_date === "string" ? formatWorkOsDate(task.due_date.slice(0, 10), "—", new Date(`${task.due_date.slice(0, 10)}T12:00:00Z`)) : "No date";
+        const due = typeof task.due_date === "string" ? formatWorkOsDay(task.due_date.slice(0, 10), { year: false }) : "No date";
         return <article key={id} className="preview-metric-task">
           <button type="button" className="preview-metric-task-title" aria-expanded={open} onClick={() => setExpanded(open ? null : id)}>
             <strong>{task.title ?? "Untitled task"}</strong>
@@ -303,7 +303,7 @@ export default function TodayPreview({ rail }: { rail?: PreviewRailExtras | unde
   const activeModel = buildWorkdayDashboardModel({ active: true, paused: false, observedOnly, currentDate: "2026-08-25", shift: activeShift, attendance: activeAttendance, activityWatch: watchMode, pulse: activePulse, tasks: activeTasks, carryover: [...previousTasks, ...otherTasks], focus: goal, focusSource: "Your focus note", niftySync: { fresh: true, syncedAt: "2026-08-25T13:42:00Z" } }, activeNow.getTime());
   return <div className="workspace my-day today-preview">{taskPanel}
     <PreviewRail extras={rail} />
-    <PageFrame>{header(formatWorkOsDate(currentDate, "—", new Date(`${currentDate}T12:00:00Z`)))}
+    <PageFrame>{header(formatWorkOsDay(currentDate, { year: false }))}
       {worktivityControlNotice}
       <ActiveWorkdayDashboard {...actionProps} attendanceControlsSupported={attendanceControlsSupported} model={activeModel} tasks={activeTasks} previousTasks={previousTasks} otherTasks={otherTasks} currentDate="2026-08-25" busy={worktivityControlBusy} week={previewWeek("2026-08-25")} nextCheckIn="12:00 PM" canPause={!observedOnly} canClockOut={!observedOnly} observedOnly={observedOnly} onOpenTasks={openTasksView} onOpenCarryover={() => setMetricPanel("carryover")} onOpenOverdue={() => setMetricPanel("overdue")} onOpenFocus={() => { setPanel("goal"); setOpen(true); }} onOpenTask={(task) => setOpenTask(task)} onToggleTask={(task, completed) => setTasks((current) => current.map((item) => item.id === task.id ? { ...item, completed } : item))} onPause={() => setWorktivityControlPreview({ status: "starting", phase: "desktop" })} onClockOut={() => setWorktivityControlPreview({ status: "starting", phase: "desktop" })} onAddTask={() => setTasks((current) => [...current, { id: crypto.randomUUID(), title: "New task for today", due_date: "2026-08-25", completed: false }])} onRetryPendingTask={() => undefined} onDismissPendingTask={() => undefined} />
       <ProgressComposer input={input} open={open} panel={panel} pending={pending} receipt={receipt} busy={false} required={false} goal={goal} goalProvenance="employee" goalSuggestion={null} saveState="saved" onInput={setInput} onOpen={() => { setPanel("update"); setOpen(true); }} onOpenGoal={() => { setPanel("goal"); setOpen(true); }} onClose={() => { setOpen(false); setPending(""); }} onSubmit={() => { if (!input.trim()) return; setPending(input.trim()); setReceipt(null); setInput(""); setPanel("update"); setOpen(true); }} onClassify={(kind) => { const text = pending; if (kind === "new_task") setTasks((current) => [...current, { id: crypto.randomUUID(), title: text, due_date: "2026-08-25", completed: false }]); setReceipt({ text, kind, createdAt: new Date().toISOString(), message: kind === "new_task" ? `Added “${text}” to today’s tasks and recorded the update.` : `Recorded “${text}” as ${kind.replaceAll("_", " ")} for today.` }); setPending(""); }} onApplyGoal={setGoal} />

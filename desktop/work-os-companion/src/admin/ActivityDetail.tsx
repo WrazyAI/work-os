@@ -7,7 +7,7 @@ import {
   MessageSquareText,
   Users,
 } from "lucide-react";
-import { formatWorkOsFullDate } from "../dateFormat";
+import { formatWorkOsDay } from "../dateFormat";
 import { relativeTime, statusLabel } from "./data";
 import { evidenceSourceLabel } from "./evidenceModel";
 import type { AdminOverviewActivity, AdminSection, AdminSectionFocus } from "./types";
@@ -123,7 +123,7 @@ export function activityRecordFromUpdate(
     { label: "Update kind", value: statusLabel(kind) },
     { label: "Counted as progress", value: substantive ? "Yes" : "No, routine check-in" },
   ];
-  if (update.shift_date) facts.push({ label: "Workday", value: formatWorkOsFullDate(update.shift_date) });
+  if (update.shift_date) facts.push({ label: "Workday", value: formatWorkOsDay(update.shift_date) });
   return {
     id: `update:${String(update.id ?? at ?? "record")}`,
     kind: "update",

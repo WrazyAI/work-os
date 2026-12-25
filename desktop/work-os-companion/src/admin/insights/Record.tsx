@@ -1,11 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { todayIso } from "../data";
-import { formatDay } from "../docketDates";
 import type { AdminInsights } from "../types";
 import { Drawer } from "../ui";
 import { PersonApps } from "./Apps";
-import { factsFor, hours, matrixBuckets, percent, periodLabel, plural, trackedLabel, type Member } from "./model";
+import { factsFor, matrixBuckets, percent, plural, trackedLabel, type Member } from "./model";
 import { Meter, SourceLink } from "./parts";
 import { lastActivity, sessionText } from "./People";
 import { isPastDue, useOverdueTasks, type OpenSection, type SourceKind } from "./records";
@@ -13,6 +12,7 @@ import { Engraved, type OpenSource } from "./Signal";
 import type { RecordScope } from "./view";
 import { Button, IconButton } from "../../ui/Button";
 import { ViewSwitch } from "../../ui/Choice";
+import { formatWorkOsDay, formatWorkOsRange, formatWorkOsDuration } from "../../dateFormat";
 
 const DAYS = 10;
 
@@ -38,7 +38,7 @@ export function RecordPanel({ data, member, scope, onScope, onClose, openSource,
   const bucket = scope.whole || index < 0 ? null : buckets[index]!;
   const kind = data.range === "7d" ? "day" : "week";
   const days = { from: bucket?.start ?? data.from, to: bucket?.end ?? data.through };
-  const dates = periodLabel(days.from, days.to);
+  const dates = formatWorkOsRange(days.from, days.to);
   const facts = factsFor(member, bucket?.days);
   const { row } = member;
   const overdue = useOverdueTasks(member.id, today, true);
@@ -49,7 +49,7 @@ export function RecordPanel({ data, member, scope, onScope, onClose, openSource,
   const shown = allDays ? daily : daily.slice(0, DAYS);
 
   const link = (source: SourceKind, text: string, count: number, words: string, range = days, key = `record:${source}`) =>
-    <SourceLink returnKey={key} label={`${words}, ${member.name}, ${periodLabel(range.from, range.to)}: ${text}. Open records`}
+    <SourceLink returnKey={key} label={`${words}, ${member.name}, ${formatWorkOsRange(range.from, range.to)}: ${text}. Open records`}
       onOpen={count > 0 ? () => openSource(source, member.id, range, key) : undefined}>{text}</SourceLink>;
   // The period totals include weekends; a day or week adds its own workdays.
   const tasks = bucket ? facts?.outcomesCompleted ?? null : row.outcomesCompleted;
@@ -97,8 +97,8 @@ export function RecordPanel({ data, member, scope, onScope, onClose, openSource,
             const open = event.currentTarget.open;
             if (open !== scope.days.includes(day.date)) onScope({ ...scope, days: open ? [...scope.days, day.date] : scope.days.filter((date) => date !== day.date) });
           }}>
-            <summary><span>{formatDay(day.date, { weekday: "short", month: "short", day: "numeric" })}</span><small>{[
-              day.observedMinutes ? hours(day.observedMinutes) : "No session", plural(day.outcomesCompleted, "task"),
+            <summary><span>{formatWorkOsDay(day.date, { weekday: "short" })}</span><small>{[
+              day.observedMinutes ? formatWorkOsDuration(day.observedMinutes) : "No session", plural(day.outcomesCompleted, "task"),
             ].join(" · ")}</small><ChevronDown size={16} aria-hidden /></summary>
             <dl className="sg-ledger">
               <Fact label="Tasks completed">{link("tasks", String(day.outcomesCompleted), day.outcomesCompleted, "Tasks completed", at, `day:${day.date}:tasks`)}</Fact>

@@ -1,13 +1,14 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, Minus, Users } from "lucide-react";
 import { StackedTimeBars } from "./charts";
-import { attendanceLabel, attendanceTone, formatMinutes, relativeTime, shortDate } from "./data";
+import { attendanceLabel, attendanceTone, relativeTime } from "./data";
 import { onShiftNow } from "./dispatchModel";
 import { Avatar, Pill } from "./ui";
 import { Skeleton } from "../LoadingUi";
 import type { AdminOverview, AdminSection, AdminSectionFocus } from "./types";
 import { Button } from "../ui/Button";
 import "./overview-signal.css";
+import { formatWorkOsDay, formatWorkOsDuration, formatWorkOsMonth } from "../dateFormat";
 
 /** The administration overview as one instrument.
  *
@@ -96,14 +97,6 @@ function deltaText(current: number, previous: number) {
   if (delta === null) return "no prior record";
   if (delta === 0) return "level with prior 7";
   return `${Math.abs(delta)}% ${delta > 0 ? "above" : "below"} prior 7`;
-}
-
-function axisParts(value: string) {
-  const date = new Date(`${value}T12:00:00Z`);
-  return {
-    month: Number.isFinite(date.getTime()) ? date.toLocaleDateString(undefined, { month: "short" }) : "",
-    day: Number.isFinite(date.getTime()) ? date.getDate() : value,
-  };
 }
 
 function totalsFor(days: Day[]): Totals {
@@ -296,7 +289,7 @@ function TrendBars({ days, metric, metricLabel, refs = [], caption, height = 168
     const clamped = Math.min(Math.max(index, 0), days.length - 1);
     setActive(clamped);
     const day = days[clamped];
-    setAnnouncement(`${shortDate(day.date)}. ${plural(day.completed, "completed task")}, ${plural(day.updates, "update")}, ${plural(day.recaps, "recap")}, ${plural(day.evidence, "evidence row")}, ${formatMinutes(day.minutes)} observed.`);
+    setAnnouncement(`${formatWorkOsDay(day.date)}. ${plural(day.completed, "completed task")}, ${plural(day.updates, "update")}, ${plural(day.recaps, "recap")}, ${plural(day.evidence, "evidence row")}, ${formatWorkOsDuration(day.minutes)} observed.`);
   };
   const step = (direction: number) => {
     const current = active ?? days.length - 1;
@@ -311,7 +304,7 @@ function TrendBars({ days, metric, metricLabel, refs = [], caption, height = 168
         style={{ height }}
         tabIndex={0}
         role="img"
-        aria-label={`${metricLabel} per workday, ${days.length} workdays ending ${shortDate(days[days.length - 1]?.date)}. Use the left and right arrow keys to review each workday. The exact values are listed after the chart.`}
+        aria-label={`${metricLabel} per workday, ${days.length} workdays ending ${formatWorkOsDay(days[days.length - 1]?.date)}. Use the left and right arrow keys to review each workday. The exact values are listed after the chart.`}
         onFocus={() => { if (active === null) setActive(days.length - 1); }}
         onBlur={() => setActive(null)}
         onMouseLeave={() => setActive(null)}
@@ -354,20 +347,19 @@ function TrendBars({ days, metric, metricLabel, refs = [], caption, height = 168
             style={active !== null && active <= 1 ? { left: 0 } : active !== null && active >= days.length - 2 ? { right: 0 } : { left: `${((Number(active) + 0.5) / days.length) * 100}%` }}
             aria-hidden
           >
-            <b>{shortDate(activeDay.date)}</b>
+            <b>{formatWorkOsDay(activeDay.date)}</b>
             <span><i />Completed tasks<em>{activeDay.completed}</em></span>
             <span><i />Updates<em>{activeDay.updates}</em></span>
             <span><i />Recaps<em>{activeDay.recaps}</em></span>
             <span><i />Evidence<em>{activeDay.evidence}</em></span>
-            <span><i />Observed<em>{formatMinutes(activeDay.minutes)}</em></span>
+            <span><i />Observed<em>{formatWorkOsDuration(activeDay.minutes)}</em></span>
           </span>
         ) : null}
       </div>
       <span className="ovp-chart-axis" aria-hidden>
         {days.map((day, index) => {
-          const parts = axisParts(day.date);
           const show = index === 0 || index === days.length - 1 || index % 2 === 0;
-          return <i key={day.date}>{show ? <><span className="ovp-axis-month">{parts.month} </span>{parts.day}</> : ""}</i>;
+          return <i key={day.date}>{show ? <><span className="ovp-axis-month">{formatWorkOsMonth(day.date, { short: true })} </span>{Number(day.date.slice(-2))}</> : ""}</i>;
         })}
       </span>
       <figcaption className="ovp-chart-caption">{caption}</figcaption>
@@ -517,7 +509,7 @@ function TimeBand({ model }: { model: Model }) {
           <h3 id="ovp-time-title">Observed time</h3>
           <p>Session time per workday, split by teammate. Clock-in to clock-out minus pauses, never app tracking or a score.</p>
         </div>
-        <span className="ovp-chart-total"><b>{formatMinutes(model.recentTotals.minutes)}</b><small>last 7 workdays</small></span>
+        <span className="ovp-chart-total"><b>{formatWorkOsDuration(model.recentTotals.minutes)}</b><small>last 7 workdays</small></span>
       </div>
       {hasTime
         ? <StackedTimeBars ariaLabel="Observed work time per workday for the last 14 workdays, split by teammate" points={model.data.timeSeries} />
@@ -643,7 +635,7 @@ function SignalBoard({ header, secondary, model, attention, readiness, onOpenSec
             height={210}
           />
           <div className="ovp-trend-summary">
-            <span><b>{values[bestIndex] ?? 0}</b><small>best day · {model.days[bestIndex] ? shortDate(model.days[bestIndex].date) : "—"}</small></span>
+            <span><b>{values[bestIndex] ?? 0}</b><small>best day · {model.days[bestIndex] ? formatWorkOsDay(model.days[bestIndex].date) : "—"}</small></span>
             <span><b>{dailyMean.toFixed(1)}</b><small>14-day mean</small></span>
             <span><b>{daysAbove}</b><small>days above mean</small></span>
             <span><b>{model.priorTotals[metric]}</b><small>prior 7 days</small></span>

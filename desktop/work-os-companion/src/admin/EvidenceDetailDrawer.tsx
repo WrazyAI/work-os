@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Camera, ChevronLeft, ChevronRight, ExternalLink, Flag, Lock } from "lucide-react";
 import { ScreenshotImage } from "../ScreenshotImage";
 import { useNotifications } from "../NotificationFlyouts";
-import { formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
+import { formatWorkOsTime, formatWorkOsDay } from "../dateFormat";
 import { relativeTime, requestScreenshotAccess, statusLabel } from "./data";
 import { ExitMotion } from "./ExitMotion";
 import { EvidenceGlyph, EvidenceWho } from "./EvidenceParts";
@@ -65,8 +65,8 @@ export default function EvidenceDetailDrawer({ row, role, viewerPersonId = "", o
 
   const provider: Array<[string, ReactNode]> = row ? [
     ["Outcome", status!.label],
-    ["Occurred", `${formatWorkOsFullDate(occurred)} · ${formatWorkOsTime(occurred)}`],
-    ["Copied in", sameInstant(occurred, row.created_at) ? "Same as occurred" : `${formatWorkOsFullDate(row.created_at)} · ${formatWorkOsTime(row.created_at)}`],
+    ["Occurred", `${formatWorkOsDay(occurred)} · ${formatWorkOsTime(occurred)}`],
+    ["Copied in", sameInstant(occurred, row.created_at) ? "Same as occurred" : `${formatWorkOsDay(row.created_at)} · ${formatWorkOsTime(row.created_at)}`],
     ["Evidence type", statusLabel(row.event?.evidence_class ?? "—")],
     ["Content", evidenceContentLabel(row)],
   ] : [];
@@ -80,7 +80,7 @@ export default function EvidenceDetailDrawer({ row, role, viewerPersonId = "", o
       onClose={onClose}
       lead={row ? <EvidenceGlyph row={row} size={20} /> : undefined}
       title={row ? row.title || UNTITLED : "Evidence"}
-      subtitle={row ? `${evidenceSourceLabel(row.source)} · ${personHeading} · ${formatWorkOsFullDate(evidenceDate(row))}` : undefined}
+      subtitle={row ? `${evidenceSourceLabel(row.source)} · ${personHeading} · ${formatWorkOsDay(evidenceDate(row))}` : undefined}
       actions={onPrev || onNext ? <>
         <IconButton icon={ChevronLeft} label="Previous record" disabled={!onPrev} onClick={onPrev} />
         <IconButton icon={ChevronRight} label="Next record" disabled={!onNext} onClick={onNext} />

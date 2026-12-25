@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { payrollFullDateTime } from "@wrazy/work-os-shared/payroll/dates";
 import { payrollUsageView } from "@wrazy/work-os-shared/payroll/usage";
 import type { PayrollReview, PayrollUsageStatus } from "@wrazy/work-os-shared/payroll/contracts";
 import { Button } from "../../ui/Button";
+import { formatWorkOsDateTime } from "../../dateFormat";
 
 export function PayrollUseControl({ record, onAttest, busy }: {
   record: PayrollReview;
@@ -25,8 +25,8 @@ export function PayrollUseControl({ record, onAttest, busy }: {
     <p className="pr-use-status" data-tone={view.tone}>{view.label}</p>
     <p>
       {!usage ? "Confirm whether this report was used to pay."
-        : view.stale ? `Confirmed ${payrollFullDateTime(usage.attestedAt, record.period.timezone)} for an earlier version of this report. The report was re-analyzed, so confirm it again.`
-          : `Confirmed ${payrollFullDateTime(usage.attestedAt, record.period.timezone)}`}
+        : view.stale ? `Confirmed ${formatWorkOsDateTime(usage.attestedAt, record.period.timezone, { fallback: "Unavailable" })} for an earlier version of this report. The report was re-analyzed, so confirm it again.`
+          : `Confirmed ${formatWorkOsDateTime(usage.attestedAt, record.period.timezone, { fallback: "Unavailable" })}`}
     </p>
     {usage?.note ? <p>Note: {usage.note}</p> : null}
     <div className="ui-switch" role="group" aria-label="Payroll use confirmation">

@@ -1,15 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight, RefreshCw, Search } from "lucide-react";
 import { InsightDialog } from "../InsightDialog";
-import { formatWorkOsDateTime, formatWorkOsTime } from "../dateFormat";
+import { formatWorkOsDateTime, formatWorkOsTime, formatWorkOsDay, formatWorkOsDuration } from "../dateFormat";
 import { attendanceLabel, relativeTime } from "./data";
 import type { DispatchProps } from "./Dispatch";
 import { Engraving, PersonPrint } from "./DispatchArt";
 import { Pager, sourceName, useNow, type DecisionRecords } from "./dispatchParts";
 import {
-  METRICS, TEAM_FILTERS, changeLabel, concernKinds, dayClose, duration, eodLabel, inTeamFilter, missingReportPeople, observedByPerson, oneDecimal,
-  plural, reportsFrom, scheduleLabel, sourceRows, teamNow, waitingFor, workday,
-  type Decision, type MetricKey, type TeamFilter, type Workday, type WorkdayTrends,
+  METRICS, TEAM_FILTERS, changeLabel, concernKinds, dayClose, eodLabel, inTeamFilter, missingReportPeople, observedByPerson, oneDecimal,
+  plural, reportsFrom, scheduleLabel, sourceRows, teamNow, waitingFor, type Decision, type MetricKey, type TeamFilter, type Workday,
+  type WorkdayTrends,
 } from "./dispatchModel";
 import type { AdminOverviewPerson } from "./types";
 import { Button } from "../ui/Button";
@@ -77,7 +77,7 @@ function DecisionPanel(props: PanelProps) {
     const people = missingReportPeople(data);
     list = people.length ? <ul className="dp-rows">{people.map((person) => (
       <RecordRow key={person.personId} title={person.name} lead={<PersonPrint personId={person.personId} name={person.name} photo={props.photoFor(person.personId)} />}
-        note={`${plural(person.days, "workday")} missing${person.latest ? `, latest ${workday(person.latest, "weekday")}` : ""}`} onOpen={() => onOpenPerson(person.personId)} />
+        note={`${plural(person.days, "workday")} missing${person.latest ? `, latest ${formatWorkOsDay(person.latest, { weekday: "short" })}` : ""}`} onOpen={() => onOpenPerson(person.personId)} />
     ))}</ul> : <p className="dp-none">The count loaded, but not the names. Open People to find them.</p>;
   } else if (decision.kind === "evidence" || decision.kind === "reports") {
     const query = decision.kind === "evidence" ? records.evidence : records.reports;
@@ -88,7 +88,7 @@ function DecisionPanel(props: PanelProps) {
         open: () => target && onOpenSection(target.section, target.focus),
       }))
       : (records.reports.data?.reports ?? []).map((row) => ({
-        id: row.id, title: `${workday(row.report_date, "weekday")} report`, person: row.person?.display_name ?? "No person linked",
+        id: row.id, title: `${formatWorkOsDay(row.report_date, { weekday: "short" })} report`, person: row.person?.display_name ?? "No person linked",
         note: row.submitted_at ? `Submitted ${formatWorkOsDateTime(row.submitted_at)}` : "Submission time not recorded",
         open: () => onOpenSection("review", { reportId: row.id, ...(row.person_id ? { personId: row.person_id } : {}) }),
       }));
@@ -236,12 +236,12 @@ export function WorkdayChart({ trends, metric }: { trends: WorkdayTrends; metric
             data-prior={index < recentStart || undefined}
             tabIndex={index === current ? 0 : -1}
             aria-pressed={index === current}
-            aria-label={`${workday(item.date, "long")}, ${item[metric].toLocaleString("en-US")} ${item[metric] === 1 ? info.one : info.many}${item.today ? ", still in progress" : ""}`}
+            aria-label={`${formatWorkOsDay(item.date, { weekday: "long" })}, ${item[metric].toLocaleString("en-US")} ${item[metric] === 1 ? info.one : info.many}${item.today ? ", still in progress" : ""}`}
             onClick={() => select(item.date)}
             onPointerEnter={(event) => { if (event.pointerType === "mouse") select(item.date); }}
           >
             <i data-zero={item[metric] === 0 || undefined} style={{ height: level(item[metric]) }} />
-            <span aria-hidden>{workday(item.date).replace(/^\D+/, "")}</span>
+            <span aria-hidden>{Number(item.date.slice(-2))}</span>
           </button>
         ))}
       </div>
@@ -250,7 +250,7 @@ export function WorkdayChart({ trends, metric }: { trends: WorkdayTrends; metric
     <DayReceipt day={day} metric={metric} />
     <Facts>
       <Fact label="Daily average">{oneDecimal(trend.average)} a day{trend.priorAverage !== null ? `, against ${oneDecimal(trend.priorAverage)} in the ${plural(trends.prior.length, "workday")} before` : ""}</Fact>
-      <Fact label="Best day">{trend.best ? `${workday(trend.best.date, "weekday")}, ${trend.best[metric].toLocaleString("en-US")}` : "None recorded"}</Fact>
+      <Fact label="Best day">{trend.best ? `${formatWorkOsDay(trend.best.date, { weekday: "short" })}, ${trend.best[metric].toLocaleString("en-US")}` : "None recorded"}</Fact>
       <Fact label="Above average">{trend.above} of {plural(trends.recent.length, "workday")}</Fact>
       <Fact label="What counts">{info.definition}</Fact>
     </Facts>
@@ -260,10 +260,10 @@ export function WorkdayChart({ trends, metric }: { trends: WorkdayTrends; metric
 function DayReceipt({ day, metric }: { day: Workday; metric: MetricKey }) {
   return (
     <section className="dp-receipt" aria-live="polite" aria-atomic="true">
-      <h3>{workday(day.date, "long")}{day.today ? <small>Still in progress</small> : null}</h3>
+      <h3>{formatWorkOsDay(day.date, { weekday: "long" })}{day.today ? <small>Still in progress</small> : null}</h3>
       <dl>
         {METRICS.map((item) => <div key={item.id} data-active={item.id === metric || undefined}><dt>{item.label}</dt><dd>{day[item.id].toLocaleString("en-US")}</dd></div>)}
-        <div><dt>Observed time</dt><dd>{day.minutes === null ? "No record" : duration(day.minutes)}</dd></div>
+        <div><dt>Observed time</dt><dd>{day.minutes === null ? "No record" : formatWorkOsDuration(day.minutes)}</dd></div>
       </dl>
     </section>
   );
@@ -287,7 +287,7 @@ function TrendPanel({ panel, onPanel, trends, onOpenSection, onOpenRecaps }: Pan
         <table>
           <thead><tr><th scope="col">Workday</th>{METRICS.map((item) => <th key={item.id} scope="col">{item.label}</th>)}<th scope="col">Observed time</th></tr></thead>
           <tbody>{[...trends.days].reverse().map((day) => (
-            <tr key={day.date}><th scope="row">{workday(day.date, "weekday")}</th>{METRICS.map((item) => <td key={item.id}>{day[item.id].toLocaleString("en-US")}</td>)}<td>{day.minutes === null ? "No record" : duration(day.minutes)}</td></tr>
+            <tr key={day.date}><th scope="row">{formatWorkOsDay(day.date, { weekday: "short" })}</th>{METRICS.map((item) => <td key={item.id}>{day[item.id].toLocaleString("en-US")}</td>)}<td>{day.minutes === null ? "No record" : formatWorkOsDuration(day.minutes)}</td></tr>
           ))}</tbody>
         </table>
       </div>
@@ -308,8 +308,8 @@ function ObservedPanel({ data, trends, onOpenPerson }: PanelProps) {
   const longest = Math.max(1, ...people.map((person) => person.minutes));
   return <>
     <div className="dp-panel-lead">
-      <h3>{duration(trends.minutes.total)}</h3>
-      <p>Session time across the team in the last {plural(trends.recent.length, "workday")}.{trends.minutes.priorDays ? ` The ${plural(trends.minutes.priorDays, "workday")} before had ${duration(trends.minutes.prior)}.` : ""}</p>
+      <h3>{formatWorkOsDuration(trends.minutes.total)}</h3>
+      <p>Session time across the team in the last {plural(trends.recent.length, "workday")}.{trends.minutes.priorDays ? ` The ${plural(trends.minutes.priorDays, "workday")} before had ${formatWorkOsDuration(trends.minutes.prior)}.` : ""}</p>
     </div>
     {corrections.length ? <>
       <h3 className="dp-sub">Needs a time correction</h3>
@@ -326,12 +326,12 @@ function ObservedPanel({ data, trends, onOpenPerson }: PanelProps) {
             if (!next.delete(day.date)) next.add(day.date);
             return next;
           })}>
-            <span className="dp-row-main">{workday(day.date, "weekday")}{day.today ? <small>So far</small> : null}</span>
+            <span className="dp-row-main">{formatWorkOsDay(day.date, { weekday: "short" })}{day.today ? <small>So far</small> : null}</span>
             <i aria-hidden><em style={{ width: `${(day.minutes ?? 0) / high * 100}%` }} /></i>
-            <b>{day.minutes === null ? "No record" : duration(day.minutes)}</b>
+            <b>{day.minutes === null ? "No record" : formatWorkOsDuration(day.minutes)}</b>
             {rows.length ? <ChevronRight aria-hidden data-open={expanded} /> : <span className="dp-gap" />}
           </button>
-          {expanded ? <dl className="dp-split">{rows.map((person) => <div key={person.personId}><dt>{person.name}</dt><dd>{duration(person.minutes)}</dd></div>)}</dl> : null}
+          {expanded ? <dl className="dp-split">{rows.map((person) => <div key={person.personId}><dt>{person.name}</dt><dd>{formatWorkOsDuration(person.minutes)}</dd></div>)}</dl> : null}
         </li>
       );
     })}</ul>
@@ -342,7 +342,7 @@ function ObservedPanel({ data, trends, onOpenPerson }: PanelProps) {
           <button type="button" className="dp-row dp-time" disabled={!active.has(person.personId)} onClick={() => onOpenPerson(person.personId)}>
             <span className="dp-row-main">{person.name}</span>
             <i aria-hidden><em style={{ width: `${person.minutes / longest * 100}%` }} /></i>
-            <b>{duration(person.minutes)}</b>
+            <b>{formatWorkOsDuration(person.minutes)}</b>
             {active.has(person.personId) ? <ArrowUpRight aria-hidden /> : <span className="dp-gap" />}
           </button>
         </li>
@@ -363,7 +363,7 @@ function ClosePanel({ data, onOpenPerson, onOpenSection, onOpenRecaps, photoFor 
   return <>
     <div className="dp-panel-lead">
       <h3>{close.submitted} of {close.total} submitted</h3>
-      <p>EOD reports for {workday(data.date, "long")}.</p>
+      <p>EOD reports for {formatWorkOsDay(data.date, { weekday: "long" })}.</p>
     </div>
     <Facts>
       <Fact label="Drafts today">{counts.reportsDraftedToday}</Fact>
@@ -408,7 +408,7 @@ function SourcesPanel({ data, readiness, failed, refreshing, onRefresh, onOpenSe
       <Button kind="primary" trailingIcon={ArrowRight} className="dp-action" onClick={() => onOpenSection("settings", { settingsPage: "connections" })}>Open connections</Button>
       <Button kind="quiet" className="dp-link" onClick={() => onOpenSection("settings", { settingsPage: "workspace-status" })}>Workspace status</Button>
     </div>
-    <p className="dp-note dp-quiet">“Today” is the workspace day, {workday(data.date, "long")}, which turns over at midnight UTC. Times are shown in your time zone.</p>
+    <p className="dp-note dp-quiet">“Today” is the workspace day, {formatWorkOsDay(data.date, { weekday: "long" })}, which turns over at midnight UTC. Times are shown in your time zone.</p>
   </>;
 }
 

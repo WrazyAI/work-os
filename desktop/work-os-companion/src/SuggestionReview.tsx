@@ -7,7 +7,7 @@ import { MASCOT } from "./mascot";
 import { MascotMark } from "./chat/MascotMark";
 import { useModalScrollLock } from "./modalScrollLock";
 import { renderViewportSurface } from "./viewportSurface";
-import { formatWorkOsDate } from "./dateFormat";
+import { formatWorkOsDay } from "./dateFormat";
 import type { PendingSuggestion } from "./types";
 import { Button, IconButton } from "./ui/Button";
 
@@ -93,7 +93,7 @@ export function SuggestionCard({ proposal, busy, onDecide }: {
   const meta = suggestionStatusMeta(proposal.status);
   const actions = suggestionActions(proposal.status);
   const fields = suggestionFields(proposal);
-  const proposed = /^\d{4}-\d{2}-\d{2}/.test(proposal.created_at) ? formatWorkOsDate(proposal.created_at.slice(0, 10)) : null;
+  const proposed = /^\d{4}-\d{2}-\d{2}/.test(proposal.created_at) ? formatWorkOsDay(proposal.created_at.slice(0, 10)) : null;
   return <article className="suggestion-card" data-status={proposal.status}>
     <header className="suggestion-card-head">
       <div className="suggestion-card-identity">

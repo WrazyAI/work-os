@@ -157,7 +157,7 @@ describe("Memory sections", () => {
     expect(html).toContain('class="memory-section facts"');
     expect(html).toContain("Owns checkout reporting.");
     expect(html).toContain("Forget: Owns checkout reporting.");
-    expect(html).toContain("Kept September 10");
+    expect(html).toContain("Kept Sep 10");
     expect(html).not.toContain("T00:00:00");
   });
 

@@ -1,18 +1,8 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check } from "lucide-react";
-import { formatWorkOsDateTime } from "./dateFormat";
+import { formatWorkOsDateTime, formatWorkOsDay, formatWorkOsRange, formatWorkOsDuration } from "./dateFormat";
 import { RecordLinks } from "./InsightRecords";
 import {
-  comparablePeriod,
-  dailyPlanProgress,
-  formatInsightDayHeading,
-  formatInsightDuration,
-  formatInsightMonthDay,
-  formatInsightPeriod,
-  insightAppTime,
-  insightComparisonRows,
-  insightPlanTotals,
-  insightTrackedMinutes,
-  planStatusLabel,
+  comparablePeriod, dailyPlanProgress, insightAppTime, insightComparisonRows, insightPlanTotals, insightTrackedMinutes, planStatusLabel,
 } from "./insights";
 import type { InsightDay, InsightsData } from "./types";
 import { Button, IconButton } from "./ui/Button";
@@ -23,12 +13,6 @@ type CorrectionAction = (quality: NonNullable<InsightDay["sessionQuality"]>, dat
 
 const tasksWord = (count: number) => `${count} ${count === 1 ? "task" : "tasks"}`;
 const checkInsWord = (count: number) => `${count} ${count === 1 ? "check-in" : "check-ins"}`;
-
-function formatRecordDate(date: string): string {
-  const parsed = new Date(`${date}T12:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return date;
-  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(parsed);
-}
 
 function provenanceLabel(value: string | null | undefined): string | null {
   switch (value) {
@@ -83,7 +67,7 @@ function AppRows({ apps, total }: { apps: Array<{ name: string; minutes: number 
             <span className="ip-app-name">{app.name}</span>
             <i className="ip-app-track" aria-hidden="true"><b style={{ width: `${Math.max(app.minutes > 0 ? 2 : 0, share)}%` }} /></i>
             <span className="ip-app-share">{share}%</span>
-            <strong>{formatInsightDuration(app.minutes * 60)}</strong>
+            <strong>{formatWorkOsDuration((app.minutes * 60) / 60)}</strong>
           </li>
         );
       })}
@@ -126,7 +110,7 @@ export function DayRecordPanel({
     <div className="ip-record-panel">
       <div className="ip-record-nav">
         <IconButton icon={ArrowLeft} label="Previous day" aria-disabled={!previous || undefined} onClick={() => previous && onSelectDate(previous.date)} />
-        <strong className="ip-record-date">{formatRecordDate(day.date)}</strong>
+        <strong className="ip-record-date">{formatWorkOsDay(day.date, { weekday: "long" })}</strong>
         <IconButton icon={ArrowRight} label="Next day" aria-disabled={!next || undefined} onClick={() => next && onSelectDate(next.date)} />
       </div>
 
@@ -177,7 +161,7 @@ export function DayRecordPanel({
       </section>
 
       <section className="ip-record-section">
-        <h3>Session time · {formatInsightDuration(day.observedSeconds)}</h3>
+        <h3>Session time · {formatWorkOsDuration(day.observedSeconds / 60)}</h3>
         {needsCorrection && quality ? (
           <div className="ip-correction" role="status">
             <strong>Needs correction</strong>
@@ -192,7 +176,7 @@ export function DayRecordPanel({
           <p>No tracked app or site time for this day.</p>
         ) : (
           <>
-            <p><b>{formatInsightDuration(trackedMinutes * 60)}</b> of app and site time recorded by Worktivity</p>
+            <p><b>{formatWorkOsDuration((trackedMinutes * 60) / 60)}</b> of app and site time recorded by Worktivity</p>
             {day.topApps?.length ? (
               <AppRows apps={day.topApps} total={trackedMinutes} />
             ) : (
@@ -211,7 +195,7 @@ export function DayRecordPanel({
           <div><dt>Overdue at close</dt><dd>{day.overdue}</dd></div>
           <div><dt>Carried over</dt><dd>{day.carried ?? day.carryOver}</dd></div>
           <div><dt>Created without a due date</dt><dd>{day.unplanned ?? 0}</dd></div>
-          <div><dt>Paused</dt><dd>{formatInsightDuration(day.pausedSeconds)}</dd></div>
+          <div><dt>Paused</dt><dd>{formatWorkOsDuration(day.pausedSeconds / 60)}</dd></div>
           <div><dt>Break source</dt><dd>{breakSourceLabel(day.breakFreshness)}</dd></div>
           <div><dt>Session</dt><dd>{sessionStatusLabel(quality?.status)}</dd></div>
         </dl>
@@ -255,7 +239,7 @@ export function DailyBreakdownPanel({
   const rows = [...data.days].reverse();
   return (
     <div className="ip-daily-panel">
-      <p className="ip-dialog-intro"><b>{formatInsightPeriod(data.from, data.through)}</b> · {percent === null ? "No planned tasks recorded in this period" : `${plannedCompleted} of ${planned} planned tasks completed (${percent}%)`}</p>
+      <p className="ip-dialog-intro"><b>{formatWorkOsRange(data.from, data.through)}</b> · {percent === null ? "No planned tasks recorded in this period" : `${plannedCompleted} of ${planned} planned tasks completed (${percent}%)`}</p>
       <p className="ip-dialog-sub">Newest first · select a day to open its record.</p>
       {rows.length ? (
         <div className="ip-day-table" role="group" aria-label="Daily breakdown, newest first">
@@ -270,13 +254,13 @@ export function DailyBreakdownPanel({
                 type="button"
                 className={`ip-day-row${day.date === selectedDate ? " is-selected" : ""}`}
                 data-date={day.date}
-                aria-label={`${formatInsightDayHeading(day.date)}, ${day.date.slice(0, 4)}: ${tasksWord(day.tasksCompleted)} completed, ${planProgressLabel(day)}, ${formatInsightDuration(day.observedSeconds)} in sessions, ${checkInsWord(day.updates)}`}
+                aria-label={`${formatWorkOsDay(day.date, { weekday: "long" })}: ${tasksWord(day.tasksCompleted)} completed, ${planProgressLabel(day)}, ${formatWorkOsDuration(day.observedSeconds / 60)} in sessions, ${checkInsWord(day.updates)}`}
                 onClick={() => onSelectDay(day.date)}
               >
-                <span className="ip-day-date">{formatInsightMonthDay(day.date)}</span>
+                <span className="ip-day-date">{formatWorkOsDay(day.date)}</span>
                 <span>{day.tasksCompleted}</span>
                 <span>{plan.state === "recorded" ? `${plan.completed} / ${plan.planned}` : "—"}</span>
-                <span>{formatInsightDuration(day.observedSeconds)}</span>
+                <span>{formatWorkOsDuration(day.observedSeconds / 60)}</span>
                 <span className="ip-col-checkins">{day.updates}</span>
                 <ArrowUpRight size={15} aria-hidden="true" />
               </button>
@@ -302,8 +286,8 @@ export function ComparePeriodsPanel({ data }: { data: InsightsData }) {
   return (
     <div className="ip-compare-panel">
       <p className="ip-dialog-intro">
-        <b>{formatInsightPeriod(data.from, data.through)}</b>
-        {comparison ? <> compared with <b>{formatInsightPeriod(comparison.from, comparison.through)}</b></> : null}
+        <b>{formatWorkOsRange(data.from, data.through)}</b>
+        {comparison ? <> compared with <b>{formatWorkOsRange(comparison.from, comparison.through)}</b></> : null}
       </p>
       {!comparison ? <p className="ip-dialog-sub">No earlier period available to compare. Current period values are shown without a change.</p> : null}
       <p className="ip-dialog-sub">Raw totals and percentages stay on their own scales. More hours, check-ins or app time is context, not a better score.</p>
@@ -351,10 +335,10 @@ export function AppTimePanel({ data }: { data: InsightsData }) {
   const residual = Math.max(0, summary.trackedMinutes - listedMinutes);
   const apps = residual > 0 ? [...summary.apps, { name: "Other apps/sites", minutes: residual }] : summary.apps;
   const days = [...data.days].reverse();
-  const observedLabel = formatInsightDuration(Number(data.totals.observedSeconds ?? 0));
+  const observedLabel = formatWorkOsDuration((Number(data.totals.observedSeconds ?? 0)) / 60);
   return (
     <div className="ip-app-panel">
-      <p className="ip-dialog-intro"><b>{formatInsightPeriod(data.from, data.through)}</b> · Worktivity app and site time</p>
+      <p className="ip-dialog-intro"><b>{formatWorkOsRange(data.from, data.through)}</b> · Worktivity app and site time</p>
       <p className="ip-dialog-sub">
         {data.freshness.worktivityObservedAt
           ? `Attendance last observed ${formatWorkOsDateTime(data.freshness.worktivityObservedAt)}.`
@@ -368,7 +352,7 @@ export function AppTimePanel({ data }: { data: InsightsData }) {
         </div>
       ) : (
         <>
-          <p className="ip-app-total"><strong>{formatInsightDuration(summary.trackedMinutes * 60)}</strong> recorded by Worktivity across {summary.daysTracked} of {data.days.length} {data.days.length === 1 ? "day" : "days"}</p>
+          <p className="ip-app-total"><strong>{formatWorkOsDuration((summary.trackedMinutes * 60) / 60)}</strong> recorded by Worktivity across {summary.daysTracked} of {data.days.length} {data.days.length === 1 ? "day" : "days"}</p>
           <section className="ip-record-section">
             <h3>Apps and sites</h3>
             {apps.length ? <AppRows apps={apps} total={summary.trackedMinutes} /> : <p>App names were not included in the Worktivity summaries for this period.</p>}
@@ -380,21 +364,21 @@ export function AppTimePanel({ data }: { data: InsightsData }) {
               {days.map((day) => {
                 const minutes = insightTrackedMinutes(day);
                 if (minutes === null) {
-                  return <div key={day.date} className="ip-app-day is-missing"><span>{formatInsightMonthDay(day.date)}</span><span>Not recorded</span></div>;
+                  return <div key={day.date} className="ip-app-day is-missing"><span>{formatWorkOsDay(day.date)}</span><span>Not recorded</span></div>;
                 }
                 if (minutes <= 0) {
-                  return <div key={day.date} className="ip-app-day is-zero"><span>{formatInsightMonthDay(day.date)}</span><span>0h 00m</span><small>No tracked app or site time</small></div>;
+                  return <div key={day.date} className="ip-app-day is-zero"><span>{formatWorkOsDay(day.date)}</span><span>0m</span><small>No tracked app or site time</small></div>;
                 }
                 return (
                   <details key={day.date} className="ip-app-day">
                     <summary>
-                      <span>{formatInsightMonthDay(day.date)}</span>
-                      <strong>{formatInsightDuration(minutes * 60)}</strong>
+                      <span>{formatWorkOsDay(day.date)}</span>
+                      <strong>{formatWorkOsDuration((minutes * 60) / 60)}</strong>
                       <small>{day.topApps?.length ? day.topApps.slice(0, 2).map((app) => app.name).join(" · ") : "App names not recorded"}</small>
                     </summary>
                     <div className="ip-app-day-body">
                       {day.topApps?.length ? <AppRows apps={day.topApps} total={minutes} /> : <p>App names were not included in this day's Worktivity summary.</p>}
-                      <p className="ip-note">Session time this day: {formatInsightDuration(day.observedSeconds)}. App time is separate.</p>
+                      <p className="ip-note">Session time this day: {formatWorkOsDuration(day.observedSeconds / 60)}. App time is separate.</p>
                     </div>
                   </details>
                 );

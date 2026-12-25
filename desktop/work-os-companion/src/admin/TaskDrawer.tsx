@@ -3,7 +3,7 @@ import { Activity, Archive, ArrowLeft, Check, ChevronRight, Pencil, RotateCcw, T
 import { taskRequiresCompletionEvidence, type TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
 import type { TaskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 import { TaskEvidenceList } from "../CompletionEvidence";
-import { formatWorkOsFullDate } from "../dateFormat";
+import { formatWorkOsDay } from "../dateFormat";
 import { TaskDetailSkeleton } from "../LoadingUi";
 import { displayTaskState, taskStatusLabel, taskStatusOptions } from "../taskActions";
 import { adminTaskStatusRecord, currentWorkflowStatus, taskAssigneeIds, taskCreatedDate, taskEffectiveDueDate, taskTitle, trimmedText } from "./adminTaskModel";
@@ -112,14 +112,14 @@ export function TaskDrawer({ detail, loading, refreshing, error, roster, today, 
       <dl className="dk-facts">
         <Fact label="Status"><StatusPill task={task} today={today} /></Fact>
         <Fact label="Due">
-          {due ? formatWorkOsFullDate(due) : "—"}
+          {due ? formatWorkOsDay(due) : "—"}
           {due && !recorded ? <small>No due date was recorded, so this is one day after the task was created.</small> : null}
         </Fact>
         <Fact label="Priority">{trimmedText(task.priority) ? statusLabel(String(task.priority)) : "None"}</Fact>
         <Fact label="Labels">{task.labels?.length ? <span className="dk-labels">{task.labels.map((label) => <i key={label}>{label}</i>)}</span> : "None"}</Fact>
         {assignedBy ? <Fact label="Assigned by">{assignedBy}</Fact> : null}
-        <Fact label="Created">{formatWorkOsFullDate(taskCreatedDate(task))}</Fact>
-        {task.completed === true && task.completed_at ? <Fact label="Completed">{formatWorkOsFullDate(String(task.completed_at).slice(0, 10))}</Fact> : null}
+        <Fact label="Created">{formatWorkOsDay(taskCreatedDate(task))}</Fact>
+        {task.completed === true && task.completed_at ? <Fact label="Completed">{formatWorkOsDay(String(task.completed_at).slice(0, 10))}</Fact> : null}
         <Fact label="Updated">{task.updated_at ? relativeTime(String(task.updated_at)) : "—"}</Fact>
       </dl>
       {texts.map(([label, value]) => trimmedText(value) ? <section key={label} className="dk-section"><h3>{label}</h3><p className="dk-description">{String(value)}</p></section> : null)}
@@ -172,7 +172,7 @@ export function TaskDrawer({ detail, loading, refreshing, error, roster, today, 
           {subtasks.map((subtask) => (
             <li key={String(subtask.id)}>
               <button type="button" onClick={() => onOpenTask(String(subtask.id))}>
-                <span><b className={subtask.completed ? "is-done" : undefined}>{taskTitle(subtask, "Subtask")}</b><small>{taskEffectiveDueDate(subtask) ? `Due ${formatWorkOsFullDate(taskEffectiveDueDate(subtask))}` : "No due date"}</small></span>
+                <span><b className={subtask.completed ? "is-done" : undefined}>{taskTitle(subtask, "Subtask")}</b><small>{taskEffectiveDueDate(subtask) ? `Due ${formatWorkOsDay(taskEffectiveDueDate(subtask))}` : "No due date"}</small></span>
                 <StatusPill task={subtask} today={today} />
                 <ChevronRight size={16} aria-hidden />
               </button>

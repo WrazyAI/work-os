@@ -217,7 +217,7 @@ function EvidenceMetadataPreview({ evidence }: { evidence: TaskEvidenceRecord })
         <div><dt>File name</dt><dd>{evidence.fileName}</dd></div>
         <div><dt>Type</dt><dd>{typeLabel}</dd></div>
         <div><dt>Size</dt><dd>{formatEvidenceFileSize(evidence.sizeBytes)}</dd></div>
-        <div><dt>Attached</dt><dd>{evidence.createdAt ? formatWorkOsDateTime(evidence.createdAt, undefined, "Time unavailable") : "Time unavailable"}</dd></div>
+        <div><dt>Attached</dt><dd>{evidence.createdAt ? formatWorkOsDateTime(evidence.createdAt, undefined, { fallback: "Time unavailable" }) : "Time unavailable"}</dd></div>
         <div><dt>Provenance</dt><dd>Employee-attached</dd></div>
         {evidence.note ? <div><dt>Note</dt><dd>{evidence.note}</dd></div> : null}
       </dl>
@@ -338,7 +338,7 @@ export function EvidencePreviewDialog({ evidence, loadEvidence, onDownload, onCl
         <footer>
           <div className="evidence-preview-meta">
             <span>{formatEvidenceFileSize(evidence.sizeBytes)}</span>
-            <span>{evidence.createdAt ? formatWorkOsDateTime(evidence.createdAt, undefined, "Time unavailable") : "Time unavailable"}</span>
+            <span>{evidence.createdAt ? formatWorkOsDateTime(evidence.createdAt, undefined, { fallback: "Time unavailable" }) : "Time unavailable"}</span>
             {evidence.note ? <span className="evidence-preview-note">{evidence.note}</span> : null}
           </div>
           {onDownload ? <Button kind="primary" icon={Download} onClick={() => onDownload(evidence)}>Download</Button> : null}

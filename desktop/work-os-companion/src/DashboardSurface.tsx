@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, CheckCircle2, ChevronRight, CirclePause, CirclePlay, Pencil, Pin, RefreshCw, Target, X } from "lucide-react";
-import { formatWorkOsDate, formatWorkOsTime } from "./dateFormat";
+import { formatWorkOsTime, formatWorkOsDay, formatWorkOsWeekday } from "./dateFormat";
 import { dashboardRemainingLabel, type WorkdayDashboardModel } from "./dashboardModel";
 import type { DashboardWeekData } from "./types";
 import { MascotPet } from "./MascotPet";
@@ -79,15 +79,6 @@ export interface ActiveWorkdayDashboardProps extends DashboardSurfaceActions {
 
 function syncClass(tone: WorkdayDashboardModel["sync"]["tone"]) {
   return `dashboard-status-${tone}`;
-}
-
-/** Keep elapsed and remaining readings in the same duration vocabulary. */
-function elapsedDuration(label: string) {
-  const match = /^(\d+):([0-5]\d)$/.exec(label);
-  if (!match) return label;
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
 /** Small, explicit reveals keep secondary facts out of the command row. The
@@ -180,7 +171,7 @@ function DashboardTaskRow({ task, currentDate, busy = false, taskFlight, onOpenT
   const state = taskState(task, currentDate);
   const progress = subtaskProgress(task);
   const due = typeof task.due_date === "string" && /^\d{4}-\d{2}-\d{2}/.test(task.due_date) ? task.due_date.slice(0, 10) : null;
-  const dueLabel = due ? due === currentDate ? "Today" : formatWorkOsDate(due) : "No date";
+  const dueLabel = due ? due === currentDate ? "Today" : formatWorkOsDay(due) : "No date";
   const stateLabel = task.blocked || task.blocked_reason ? "Blocked" : task.workflow_status === "in_progress" ? "In progress" : state === "overdue" ? "Overdue" : "";
   const next = actions.upNext;
   const pinned = next?.source === "pin" && next.task?.id === task.id;
@@ -274,7 +265,7 @@ function WorkdayReadings({ readings }: { readings: Array<[label: string, value: 
 
 function PulseTimeline({ model, showPosition = true, expanded = false }: { model: WorkdayDashboardModel; showPosition?: boolean; expanded?: boolean }) {
   const progress = Math.max(0, Math.min(100, model.pulse.progressPercent));
-  const localTime = Number.isFinite(model.asOf) ? new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(model.asOf)) : "Unavailable";
+  const localTime = formatWorkOsTime(model.asOf, undefined, "Unavailable");
   const start = formatWorkOsTime(model.schedule.startsAt ?? undefined, model.schedule.timezone ?? undefined);
   const end = formatWorkOsTime(model.schedule.endsAt ?? undefined, model.schedule.timezone ?? undefined);
   // The axis names the scheduled window only: the reader's own clock already
@@ -304,7 +295,7 @@ function WeekInstrument({ week, loading = false, error = false, currentDate }: {
   const area = points.length
     ? `${line} L${points[points.length - 1].x.toFixed(1)} 122 L${points[0].x.toFixed(1)} 122 Z`
     : "";
-  const label = days.map((entry) => `${formatWorkOsDate(entry.date)} ${Number(entry.tasksCompleted ?? 0)} tasks completed`).join(", ");
+  const label = days.map((entry) => `${formatWorkOsDay(entry.date)} ${Number(entry.tasksCompleted ?? 0)} tasks completed`).join(", ");
   const todayIndex = days.findIndex((entry) => entry.date === currentDate);
   const heading = week?.range === "day" ? "Today" : week?.range === "30d" ? "Last 30 days" : "This week";
   return <section className="dashboard-instrument dashboard-week" aria-labelledby="dashboard-week-title">
@@ -323,18 +314,11 @@ function WeekInstrument({ week, loading = false, error = false, currentDate }: {
         {points.length > 1 ? <path className="dashboard-week-area" d={area} /> : null}
         {points.length > 1 ? <path className="dashboard-week-line" pathLength={1} d={line} /> : null}
         {points.map((point, index) => <circle key={`${point.date}-dot`} className={index === todayIndex ? "dashboard-week-dot is-today" : "dashboard-week-dot"} cx={point.x} cy={point.y} r={index === todayIndex ? 4.2 : 3.4} />)}
-        {days.map((entry, index) => <text key={`${entry.date}-label`} className={index === todayIndex ? "dashboard-week-day is-today" : "dashboard-week-day"} x={points[index]?.x ?? 0} y="146" textAnchor="middle">{index === todayIndex ? "Today" : weekdayInitial(entry.date)}</text>)}
+        {days.map((entry, index) => <text key={`${entry.date}-label`} className={index === todayIndex ? "dashboard-week-day is-today" : "dashboard-week-day"} x={points[index]?.x ?? 0} y="146" textAnchor="middle">{index === todayIndex ? "Today" : formatWorkOsWeekday(entry.date).slice(0, 1)}</text>)}
       </svg>
       <p className="dashboard-instrument-note">Tasks completed, not a productivity score.{todayIndex >= 0 ? " Today is the filled mark." : ""}</p>
     </> : <div className="dashboard-instrument-empty">{loading ? "Loading this week’s record…" : error ? "This week’s record is unavailable right now." : "No recorded days in this range."}</div>}
   </section>;
-}
-
-function weekdayInitial(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
-  const parsed = new Date(`${value}T12:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return "";
-  return new Intl.DateTimeFormat(undefined, { timeZone: "UTC", weekday: "narrow" }).format(parsed);
 }
 
 function DashboardMargin({ week, weekLoading = false, weekError = false, currentDate }: {
@@ -412,8 +396,8 @@ function WorkdayBand({ model, currentDate, observedOnly = false, children }: { m
   const phase = model.schedule.phase;
   // Before the window opens there is no share of it to report.
   const windowOpened = phase !== "unavailable" && phase !== "upcoming";
-  const elapsed = elapsedDuration(observedOnly ? model.pulse.observedElapsedLabel : model.pulse.elapsedLabel);
-  const away = elapsedDuration(observedOnly ? model.pulse.observedBreakLabel : model.pulse.breakLabel);
+  const elapsed = observedOnly ? model.pulse.observedElapsedLabel : model.pulse.elapsedLabel;
+  const away = observedOnly ? model.pulse.observedBreakLabel : model.pulse.breakLabel;
   const remaining = dashboardRemainingLabel(model).replace(" remaining", "");
   return <>
     <section className="workday-band" onClick={(event) => { if (!(event.target as Element).closest("button, a, input, select, textarea, summary, details")) setOpen(true); }}>
@@ -422,7 +406,7 @@ function WorkdayBand({ model, currentDate, observedOnly = false, children }: { m
     </section>
     {open && createPortal(<div className={`paper-sheet-backdrop workday-details-backdrop${closing ? " is-closing" : ""}`} onMouseDown={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
       <div ref={dialog} className="paper-sheet workday-details-dialog" role="dialog" aria-modal="true" aria-labelledby="workday-details-title">
-        <header className="workday-details-header"><div><h2 id="workday-details-title">Your workday</h2><p>{formatWorkOsDate(currentDate)}</p></div><button ref={close} type="button" className="paper-sheet-close" aria-label="Close workday details" onClick={dismiss}><X size={18} aria-hidden="true" /></button></header>
+        <header className="workday-details-header"><div><h2 id="workday-details-title">Your workday</h2><p>{formatWorkOsDay(currentDate)}</p></div><button ref={close} type="button" className="paper-sheet-close" aria-label="Close workday details" onClick={dismiss}><X size={18} aria-hidden="true" /></button></header>
         <div className="paper-sheet-body workday-details-body">
           <div className="workday-details-status"><span className={`dashboard-status-dot ${syncClass(model.stateTone)}`} aria-hidden="true" /><strong>{model.stateLabel}</strong>{model.attendance?.source === "worktivity" && !model.attendance.stale && (model.state === "active" || model.state === "paused" || model.state === "observed") && <span className="workday-provider"><img src={worktivityMark} alt="" /> From Worktivity</span>}</div>
           {model.stateTone !== "signal" && <p className="workday-details-explanation">{model.stateDetail}</p>}
@@ -573,7 +557,7 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
       <div className="workday-band-instrument">
         <div className="band-reading">
           <small>Elapsed</small>
-          <strong>{elapsedDuration(observedOnly ? model.pulse.observedElapsedLabel : model.pulse.elapsedLabel)}</strong>
+          <strong>{observedOnly ? model.pulse.observedElapsedLabel : model.pulse.elapsedLabel}</strong>
         </div>
         {model.flexible ? <div className="band-window"><small className="band-window-range">Flexible hours · no required end time</small></div> : <PulseTimeline model={model} />}
         {!model.flexible && <div className="band-reading is-end">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { formatWorkOsDuration } from "./dateFormat";
 import { Moon, Sun } from "lucide-react";
 import { applyAppearance, type TextSize, type ThemePreference } from "./appearance";
 import { PersonalInsights, type InsightDialogState } from "./InsightsView";
@@ -332,7 +333,7 @@ export default function InsightsPreview() {
     const totals = fixture.totals;
     const plan = insightPlanTotals(fixture.days);
     return {
-      synthesis: `**What went well**\n\n${totals.tasksCompleted} tasks were completed in this range, with ${plan.completed} of ${plan.planned} planned tasks completed. Session time held at ${Math.floor(totals.observedSeconds / 3600)}h ${String(Math.round((totals.observedSeconds % 3600) / 60)).padStart(2, "0")}m.\n\n**Needs attention**\n\n${totals.outcomesLate} completed tasks landed after their due dates, and ${totals.updatesByKind?.blocked ?? fixture.updateKinds?.blocked ?? 0} ${(totals.updatesByKind?.blocked ?? fixture.updateKinds?.blocked ?? 0) === 1 ? "blocker was" : "blockers were"} reported through check-ins.\n\n**Next focus**\n\nReview the carried work and set the next action for the remaining plan items.`,
+      synthesis: `**What went well**\n\n${totals.tasksCompleted} tasks were completed in this range, with ${plan.completed} of ${plan.planned} planned tasks completed. Session time held at ${formatWorkOsDuration(totals.observedSeconds / 60)}.\n\n**Needs attention**\n\n${totals.outcomesLate} completed tasks landed after their due dates, and ${totals.updatesByKind?.blocked ?? fixture.updateKinds?.blocked ?? 0} ${(totals.updatesByKind?.blocked ?? fixture.updateKinds?.blocked ?? 0) === 1 ? "blocker was" : "blockers were"} reported through check-ins.\n\n**Next focus**\n\nReview the carried work and set the next action for the remaining plan items.`,
       mode: "ai" as const,
     };
   };

@@ -87,7 +87,7 @@ describe("administration primitives", () => {
     expect(stacked).toContain('role="group"');
     expect(stacked).toContain('tabindex="0"');
     expect(stacked).toContain("aria-describedby=");
-    expect(stacked).toContain("2h observed");
+    expect(stacked).toContain("2h 00m observed");
     expect(stacked).toContain('class="admin-legend-button"');
     expect(stacked).toContain('aria-pressed="false"');
     expect(stacked).toContain("admin-chart-live");

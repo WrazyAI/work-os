@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { currentPayrollWindowForDate, payrollIsStandardWindow, payrollPayDateForThrough, payrollWindowDayCount } from "@wrazy/work-os-shared/payroll/window";
-import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { ADMIN_STALE_MS, statusLabel, todayIso } from "../data";
 import { PersonPrint } from "../DispatchArt";
 import { Picker } from "../Picker";
@@ -9,8 +8,9 @@ import { Notice } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
 import { PaperRangeCalendar } from "../../PaperCalendar";
 import { payPeriodPresets } from "./payPeriods";
-import { PayrollPanel, periodText, useSendOnce } from "./parts";
+import { PayrollPanel, useSendOnce } from "./parts";
 import { Button } from "../../ui/Button";
+import { formatWorkOsDay, formatWorkOsRange } from "../../dateFormat";
 
 export type StartedAudit = {
   reviewId: string; personId: string; name: string; payDate: string; window: { from: string; through: string };
@@ -123,8 +123,8 @@ export function NewPayrollAudit({ organizationId, userId, onClose, onOpen }: {
       {/* An existing audit takes this place: the dates are already above. */}
       <div className="pr-new-summary" role="status" hidden={Boolean(match) && standard}>
         {problem ? <p>{problem}</p> : <>
-          <p><b>{periodText(from, through)}</b> · {payrollWindowDayCount(from, through)} day{from === through ? "" : "s"}</p>
-          <p>Pay date {payrollFullDate(payDate)}{standard ? "" : ". A partial window can be analyzed but not approved."}</p>
+          <p><b>{formatWorkOsRange(from, through)}</b> · {payrollWindowDayCount(from, through)} day{from === through ? "" : "s"}</p>
+          <p>Pay date {formatWorkOsDay(payDate)}{standard ? "" : ". A partial window can be analyzed but not approved."}</p>
         </>}
       </div>
       {match ? <div className="pr-existing">

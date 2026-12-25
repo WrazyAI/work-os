@@ -77,7 +77,7 @@ import { deriveTaskContext } from "./avatarTaskContext";
 import { agendaReceipt, applicableAnswers, unansweredQuestions, withAnswerRound, type AgendaAnswers } from "./avatarAgenda";
 import { buildPlanItemsFromInterpretation } from "./planItems";
 import type { PlanningInterpretation } from "./PlanningSession";
-import { formatWorkOsDate } from "./dateFormat";
+import { formatWorkOsDay, workOsToday } from "./dateFormat";
 import type { WorkSession, ActivityIntervalCard as ActivityIntervalCardData, RecapNextStepItem } from "./types";
 import { RecapNextStepsCard, type RecapNextStepState, type RecapNextStepsMoment } from "./RecapNextStepsCard";
 import { AvatarPromptBubble } from "./AvatarPromptBubble";
@@ -977,7 +977,7 @@ export default function AvatarApp(): React.ReactElement {
 
   /* A local midnight retires yesterday's arrival; an empty-to-loaded shift
      date during boot must never clear one that just landed. */
-  const adminAttentionLocalDay = new Date(now).toLocaleDateString("en-CA");
+  const adminAttentionLocalDay = workOsToday(new Date(now));
   const adminAttentionLocalDayRef = useRef(adminAttentionLocalDay);
   useEffect(() => {
     if (adminAttentionLocalDayRef.current === adminAttentionLocalDay) return;
@@ -3220,7 +3220,7 @@ export default function AvatarApp(): React.ReactElement {
     }
     if (decision.reason === "not_newer" || latest.reviewStatus !== "inferred") return;
     setRecapSurfaceBlocked(false);
-    const recapDay = facts.shiftDate || new Date().toLocaleDateString("en-CA");
+    const recapDay = facts.shiftDate || workOsToday();
     const recapDismissed = isPromptDismissed(
       promptDismissals,
       "recap",
@@ -3454,7 +3454,7 @@ export default function AvatarApp(): React.ReactElement {
         ? "Showing last update"
         : facts.niftySyncing
           ? "Today is syncing"
-          : formatWorkOsDate(facts.shiftDate);
+          : formatWorkOsDay(facts.shiftDate);
 
   // Agenda opens the composer once when it first becomes due; an explicit
   // collapse is respected until the shift or plan state actually changes.

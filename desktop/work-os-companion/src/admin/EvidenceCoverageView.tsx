@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { ChevronLeft, ChevronRight, Files, Mail } from "lucide-react";
-import { formatWorkOsFullDate } from "../dateFormat";
+import { formatWorkOsDay, formatWorkOsRange, formatWorkOsWeekday } from "../dateFormat";
 import { PersonPrint } from "./DispatchArt";
-import { buildCoverageRows, coverageCell, coverageLevel, evidenceRangeLabel, evidenceShortDate, UNATTRIBUTED } from "./evidenceModel";
+import { buildCoverageRows, coverageCell, coverageLevel, UNATTRIBUTED } from "./evidenceModel";
 import type { EvidenceSummary } from "./types";
 import { IconButton } from "../ui/Button";
 
@@ -38,7 +38,7 @@ export default function EvidenceCoverageView({ summary, people, dates, today, li
         </div>
         <div className="cf-shift">
           <IconButton icon={ChevronLeft} label="Earlier days" onClick={() => onShift(-1)} />
-          <span role="status">{evidenceRangeLabel(first, last, today)}</span>
+          <span role="status">{formatWorkOsRange(first, last)}</span>
           <IconButton icon={ChevronRight} label="Later days" disabled={last >= today} onClick={() => onShift(1)} />
         </div>
       </header>
@@ -49,7 +49,7 @@ export default function EvidenceCoverageView({ summary, people, dates, today, li
           <thead>
             <tr>
               <th scope="col">Employee</th>
-              {dates.map((date, index) => <th scope="col" key={date} aria-label={formatWorkOsFullDate(date)}><span>{new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })}</span>{!index || date.endsWith("-01") ? evidenceShortDate(date) : Number(date.slice(8))}</th>)}
+              {dates.map((date, index) => <th scope="col" key={date} aria-label={formatWorkOsDay(date)}><span>{formatWorkOsWeekday(date, "short")}</span>{!index || date.endsWith("-01") ? formatWorkOsDay(date) : Number(date.slice(8))}</th>)}
               <th scope="col">Total</th>
             </tr>
           </thead>
@@ -65,7 +65,7 @@ export default function EvidenceCoverageView({ summary, people, dates, today, li
                   if (!cell.count) return <td key={date}><span className="cf-cell" data-level="0"><span aria-hidden>–</span><span className="sr-only">No records</span></span></td>;
                   const words = `${cell.count.toLocaleString("en-US")} ${cell.count === 1 ? "record" : "records"}${cell.emails ? `, ${cell.emails} ${cell.emails === 1 ? "email" : "emails"}` : ""}`;
                   return <td key={date}>
-                    <button type="button" className="cf-cell" data-cell={`${row.personId ?? UNATTRIBUTED}:${date}`} data-level={coverageLevel(cell.count)} title={`${row.name} · ${evidenceShortDate(date)} · ${words}`} aria-label={`${row.name}, ${formatWorkOsFullDate(date)}, ${words}`} onClick={() => onOpen({ personId: row.personId, name: row.name, date })}>
+                    <button type="button" className="cf-cell" data-cell={`${row.personId ?? UNATTRIBUTED}:${date}`} data-level={coverageLevel(cell.count)} title={`${row.name} · ${formatWorkOsDay(date)} · ${words}`} aria-label={`${row.name}, ${formatWorkOsDay(date)}, ${words}`} onClick={() => onOpen({ personId: row.personId, name: row.name, date })}>
                       {cell.count.toLocaleString("en-US")}{cell.emails ? <Mail size={10} aria-hidden /> : null}
                     </button>
                   </td>;

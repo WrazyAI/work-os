@@ -7,7 +7,8 @@ import {
 } from "../data";
 import { shiftDay } from "../docketDates";
 import type { AdminSection, AdminSectionFocus, EvidenceRow, WorkOsReportRow } from "../types";
-import { hours, type Member } from "./model";
+import { type Member } from "./model";
+import { formatWorkOsDuration, formatWorkOsTime } from "../../dateFormat";
 
 /** The records behind one figure: who, which days, and what kind. Everything
  * here is a read the administration API already offers, asked for only when a
@@ -159,7 +160,7 @@ function evidenceRows(rows: readonly EvidenceRow[], apps: boolean): SourceRow[] 
       at: row.recorded_at ?? row.created_at,
       title: row.title,
       detail: [apps ? names.slice(0, 4).join(", ") : evidenceSourceLabel(row.source), apps ? "" : row.summary].filter(Boolean).join(" · ") || null,
-      value: row.source === "worktivity" && minutes ? hours(minutes) : null,
+      value: row.source === "worktivity" && minutes ? formatWorkOsDuration(minutes) : null,
       target: { section: "evidence" as const, focus: { personId: row.person_id ?? undefined, evidenceSource: row.source, evidenceDate: day } },
     };
   }).sort(byRecent);
@@ -209,20 +210,19 @@ export function sessionRows(member: Pick<Member, "id" | "days">, scope: Pick<Sou
       day,
       at: null,
       title: `${clock(start)} – ${end ? clock(end) : "still open"}`,
-      detail: [paused ? `${hours(paused)} paused` : "No pauses", session.correction_status === "needs_correction" ? "Needs a correction" : ""].filter(Boolean).join(" · "),
-      value: hours(Math.max(0, minutes)),
+      detail: [paused ? `${formatWorkOsDuration(paused)} paused` : "No pauses", session.correction_status === "needs_correction" ? "Needs a correction" : ""].filter(Boolean).join(" · "),
+      value: formatWorkOsDuration(Math.max(0, minutes)),
       target: { section: "people", focus: { personId: member.id } },
     });
   }
   for (const day of member.days ?? []) {
     if (!day.observedMinutes || timed.has(day.date) || !within(day.date)) continue;
-    rows.push({ id: day.date, day: day.date, at: null, title: "Session time for the day", detail: null, value: hours(day.observedMinutes), target: { section: "people", focus: { personId: member.id } } });
+    rows.push({ id: day.date, day: day.date, at: null, title: "Session time for the day", detail: null, value: formatWorkOsDuration(day.observedMinutes), target: { section: "people", focus: { personId: member.id } } });
   }
   return rows.sort((a, b) => b.day.localeCompare(a.day) || a.title.localeCompare(b.title));
 }
 
-const clockFormat = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
-export const clock = (value: string) => Number.isFinite(Date.parse(value)) ? clockFormat.format(new Date(value)) : "—";
+export const clock = (value: string) => formatWorkOsTime(value);
 
 /* One hook for the source view --------------------------------------------- */
 

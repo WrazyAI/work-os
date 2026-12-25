@@ -4,29 +4,12 @@ import { apiRequest } from "../api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, CalendarClock, FileCheck2, MessageSquareText, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useNotifications } from "../NotificationFlyouts";
-import { formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
+import { formatWorkOsTime, formatWorkOsDay, formatWorkOsDuration, formatWorkOsClock } from "../dateFormat";
 import { buildPersonWorkdays, recapDaysFromIntervals, recapReviewLabel, recapsForDay, reportForDay } from "./adminPersonRecord";
 import {
-  adminKeys,
-  ADMIN_DETAIL_STALE_MS,
-  ADMIN_STALE_MS,
-  attendanceLabel,
-  fetchAdminOverview,
-  fetchPeople,
-  fetchPersonDetail,
-  fetchPersonEngagement,
-  formatDuration,
-  isoDaysAgo,
-  normalizeAdminOverview,
-  normalizePeople,
-  normalizePersonDetail,
-  normalizePersonEngagement,
-  relativeTime,
-  reportTone,
-  setAdminPersonConcernExclusion,
-  statusLabel,
-  todayIso,
-  updateAdminPerson,
+  adminKeys, ADMIN_DETAIL_STALE_MS, ADMIN_STALE_MS, attendanceLabel, fetchAdminOverview, fetchPeople, fetchPersonDetail,
+  fetchPersonEngagement, isoDaysAgo, normalizeAdminOverview, normalizePeople, normalizePersonDetail, normalizePersonEngagement, relativeTime,
+  reportTone, setAdminPersonConcernExclusion, statusLabel, todayIso, updateAdminPerson,
 } from "./data";
 import { AdminRowsSkeleton, Avatar, Drawer, KeyValue, Notice, Pill, SelectField } from "./ui";
 import PeopleConcerns from "./PeopleConcerns";
@@ -320,7 +303,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                 </div>
                 <div className="admin-kv">
                   <span>Observed time</span>
-                  <b>{selectedStatus?.session || todayWorkday ? formatDuration(observedSeconds) : "No session"}</b>
+                  <b>{selectedStatus?.session || todayWorkday ? formatWorkOsDuration(observedSeconds / 60) : "No session"}</b>
                 </div>
                 <Measure
                   label="Recaps"
@@ -385,8 +368,8 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                 <ul className="admin-rows">
                   {detail.data.schedules.slice(0, 4).map((schedule, index) => (
                     <li key={index}>
-                      <span>{schedule.arrangement === "flexible" ? "Flexible hours" : `${String(schedule.shift_start ?? schedule.start ?? "").slice(0, 5)}–${String(schedule.shift_end ?? schedule.end ?? "").slice(0, 5)}`}</span>
-                      <small>{String(schedule.timezone ?? "")} · from {formatWorkOsFullDate(String(schedule.effective_from ?? ""))}</small>
+                      <span>{schedule.arrangement === "flexible" ? "Flexible hours" : `${formatWorkOsClock(String(schedule.shift_start ?? schedule.start ?? ""))}–${formatWorkOsClock(String(schedule.shift_end ?? schedule.end ?? ""))}`}</span>
+                      <small>{String(schedule.timezone ?? "")} · from {formatWorkOsDay(String(schedule.effective_from ?? ""))}</small>
                     </li>
                   ))}
                 </ul>
@@ -407,9 +390,9 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                     <tbody>
                       {workdays.map((workday) => (
                         <tr key={workday.date} className="static">
-                          <td data-label="Day">{formatWorkOsFullDate(workday.date)}</td>
+                          <td data-label="Day">{formatWorkOsDay(workday.date)}</td>
                           <td data-label="State">{statusLabel(workday.state)}</td>
-                          <td data-label="Observed" className="admin-numeric">{workday.observedSeconds ? formatDuration(workday.observedSeconds) : "—"}</td>
+                          <td data-label="Observed" className="admin-numeric">{workday.observedSeconds ? formatWorkOsDuration(workday.observedSeconds / 60) : "—"}</td>
                           <td data-label="Recaps" className="admin-numeric" title={workday.recapCount ? `${workday.recapCount} recap${workday.recapCount === 1 ? "" : "s"} · ${workday.recapReviewed} reviewed` : "No recaps"}>
                             {workday.recapCount ? String(workday.recapCount) : "—"}
                           </td>
@@ -454,7 +437,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                   {deliveryFailureNote(engagement.data.prompts) ? <p className="admin-quiet">{deliveryFailureNote(engagement.data.prompts)}</p> : null}
                   <div className="admin-today-grid">
                     <KeyValue label="Notifications" value={`${engagement.data.bell.opens} ${engagement.data.bell.opens === 1 ? "open" : "opens"} · ${engagement.data.bell.reads} read`} />
-                    <KeyValue label="Otto" value={`${engagement.data.mascot.openNow ? "Open now" : "Closed"} · ${formatDuration(engagement.data.mascot.visibleSeconds)} visible`} />
+                    <KeyValue label="Otto" value={`${engagement.data.mascot.openNow ? "Open now" : "Closed"} · ${formatWorkOsDuration(engagement.data.mascot.visibleSeconds / 60)} visible`} />
                     <KeyValue label="Morning plan" value={`${engagement.data.morningPlan.confirmedDays} confirmed`} />
                   </div>
                   <p className="admin-quiet">{presenceNote(engagement.data)}</p>
@@ -503,7 +486,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                   <ul className="admin-rows spaced admin-report-list">
                     {detail.data.reports.slice(0, 6).map((report, index) => {
                       const reportId = String(report.id ?? "");
-                      const reportDate = formatWorkOsFullDate(String(report.report_date ?? ""), "Report");
+                      const reportDate = formatWorkOsDay(String(report.report_date ?? ""), { fallback: "Report" });
                       const status = String(report.status ?? "draft");
                       const reportTitle = String(report.title ?? "").trim() || "End-of-day report";
                       return (
