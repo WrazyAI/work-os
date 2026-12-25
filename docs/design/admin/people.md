@@ -20,9 +20,12 @@
 right, and one Open record action into the person drawer. It uses the docket
 shell shared with Tasks, EOD Review, and Evidence. Each row carries the
 portrait or initials, name, role, and shift state. The day shows recaps,
-completed tasks, evidence, schedule, latest recap, EOD report, and email from
+tasks completed, evidence, schedule, latest recap, EOD report, and email from
 the already loaded team record, so choosing someone never sends a request. A
 missing value is a dash, never an invented state.
+
+A long name steps down in size on the cover and breaks at a hyphen or syllable, so it
+is never cut (`nameLength`).
 
 The cover's paper follows the person's place in the full team, so filtering
 does not recolor anyone. It is decoration, never a status, and a portrait
@@ -43,10 +46,10 @@ there; a settled one sits in Workdays. The drawer is where a mapping or role is
 set.
 
 **Person record.** The drawer's Today record reads status now, observed time,
-Recaps (ready interval recaps recorded today), Completed tasks (tasks completed
+Recaps (ready interval recaps recorded today), Tasks completed (finished
 today), Evidence (today's evidence), and EOD (the day's report status, or a
 dash when no report exists). Today’s Recaps measure opens Admin Otto on its Recaps tab,
-Completed tasks opens Tasks & Recaps filtered to the person in the Completed view, Evidence
+Tasks completed opens Tasks & Recaps filtered to the person in the Completed view, Evidence
 opens Evidence filtered to the person, and EOD opens that day's report in EOD
 Review. Recent workdays is one row per day with that day's observed session
 time and recap count. The Recaps section lists that day’s recaps, and `View all recaps`

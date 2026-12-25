@@ -18,6 +18,9 @@ export type AdminSection = "overview" | "people" | "tasks" | "review" | "payroll
  * a person, report, or task opens its drawer, and the evidence section can
  * land on its activity-recap tab. */
 export interface AdminSectionFocus {
+  /** Opens the section at its defaults, for a count that names no filter of
+   * its own. Without a focus a section opens as it was left. */
+  fresh?: true;
   personId?: string;
   /** The person's display name when the destination is already known, so a
    * person-filtered ledger can name the filter before its first read lands. */

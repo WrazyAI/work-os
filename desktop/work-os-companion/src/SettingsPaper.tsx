@@ -600,7 +600,7 @@ export default function SettingsPaper() {
       case "session":
         return section(
           "Account access",
-          row("Offline queue", "Changes waiting to sync.", "0 pending"),
+          row("Offline updates", "Changes waiting to sync.", "0 pending"),
           row(
             "Agent access",
             "1 active · 1 inactive",
@@ -687,8 +687,8 @@ export default function SettingsPaper() {
         return section(
           "Troubleshooting",
           row(
-            "Scenario debugger",
-            "Inspect recent app events.",
+            "Diagnostics window",
+            "Open the troubleshooting tools.",
             info(
               "Inspect",
               "Sample events",
@@ -697,7 +697,7 @@ export default function SettingsPaper() {
           ),
           row(
             "Export diagnostics",
-            "A redacted ZIP excludes tokens and queue bodies.",
+            "Save a ZIP of recent app events with private details removed.",
             info(
               "Preview ZIP",
               "Archive contents",
@@ -744,8 +744,8 @@ export default function SettingsPaper() {
             <ShieldCheck />,
           ),
           row(
-            "Schema readiness",
-            "All required tables are available.",
+            "Database",
+            "The workspace database is up to date.",
             "Ready",
           ),
           row(

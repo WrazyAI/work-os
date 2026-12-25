@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Activity, ArrowLeft, ArrowUpRight, CalendarClock, Check, ChevronLeft, ChevronRight, Clock, FileWarning, MessageSquareOff, RefreshCw, Search, UserX, X } from "lucide-react";
 import {
@@ -18,6 +18,7 @@ import { ADMIN_STALE_MS, adminKeys, fetchAdminConcerns, fetchPeople, isoDaysAgo,
 import { Face, PAPERS, Paper, PeopleIndexSkeleton, Rings, rovingTarget } from "./PeopleIndex";
 import { Picker } from "./Picker";
 import { AdminButton, Empty, Notice } from "./ui";
+import { revealRow, useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { AdminConcernList, AdminConcernRow, AdminConcernSummary } from "./types";
 import "./docket.css";
 import "./people.css";
@@ -187,6 +188,7 @@ export default function PeopleConcerns({
   onBack,
   onOpenPerson,
   writesDisabled = false,
+  memory,
 }: {
   initialStatus?: ConcernStatus;
   initialConcernId?: string;
@@ -197,6 +199,7 @@ export default function PeopleConcerns({
   onOpenPerson: (personId: string) => void;
   /** Preview seam: concerns can be read, but never resolved. */
   writesDisabled?: boolean;
+  memory?: SectionMemory;
 }) {
   const queryClient = useQueryClient();
   const notifications = useNotifications();
@@ -204,13 +207,15 @@ export default function PeopleConcerns({
   const listRef = useRef<HTMLDivElement>(null);
   const focusNext = useRef(false);
   const linkShown = useRef(false);
-  const [status, setStatus] = useState<ConcernStatus>(initialStatus);
-  const [personId, setPersonId] = useState(initialPersonId ?? "");
-  const [kind, setKind] = useState("");
-  const [query, setQuery] = useState("");
-  const [needle, setNeedle] = useState("");
-  const [range, setRange] = useState<Range>("30");
-  const [selection, setSelection] = useState(initialConcernId ?? "");
+  const { slot } = useSection(memory);
+  const [status, setStatus] = useKept<ConcernStatus>(slot, "status", initialStatus);
+  const [personId, setPersonId] = useKept(slot, "personId", initialPersonId ?? "");
+  const [linkedName] = useKept(slot, "personName", initialPersonName?.trim() ?? "");
+  const [kind, setKind] = useKept(slot, "kind", "");
+  const [query, setQuery] = useKept(slot, "query", "");
+  const [needle, setNeedle] = useState(query.trim());
+  const [range, setRange] = useKept<Range>(slot, "range", "30");
+  const [selection, setSelection] = useKept(slot, "selection", initialConcernId ?? "");
 
   useEffect(() => {
     const timer = window.setTimeout(() => setNeedle(query.trim()), 250);
@@ -272,6 +277,13 @@ export default function PeopleConcerns({
     (rootRef.current?.querySelector<HTMLElement>(".pc-resolve:not(:disabled)") ?? rootRef.current?.querySelector<HTMLElement>('.dk-views [aria-pressed="true"]'))?.focus();
   }, [data, resolve.isPending]);
 
+  const queueShown = useRef(false);
+  useLayoutEffect(() => {
+    if (queueShown.current || !data) return;
+    queueShown.current = true;
+    revealRow(listRef.current);
+  }, [data]);
+
   useEffect(() => {
     if (!initialConcernId || linkShown.current || !data) return;
     linkShown.current = true;
@@ -302,7 +314,7 @@ export default function PeopleConcerns({
 
   const pending = data?.counts.pending ?? 0;
   const matching = data?.counts.filtered ?? 0;
-  const personName = personId ? data?.concerns.find((entry) => entry.personId === personId)?.personName ?? (initialPersonName?.trim() || "This teammate") : null;
+  const personName = personId ? data?.concerns.find((entry) => entry.personId === personId)?.personName ?? (linkedName || "This teammate") : null;
   const filtered = !!(personId || kind || needle);
   const summary = !data ? ""
     : personName ? `${plural(matching, status === "pending" ? "unresolved concern" : "resolved concern")} for ${personName}`

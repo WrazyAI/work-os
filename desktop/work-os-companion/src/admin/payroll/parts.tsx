@@ -40,10 +40,3 @@ export function PayrollPanel({ confirm, children, ...props }: Omit<ComponentProp
     <ExitMotion layer=".pr-panel" />
   </Drawer>;
 }
-
-/** The element that scrolls the page: the window frame's content when the app
- * draws its own title bar, the document otherwise. */
-export function pageScroller(): HTMLElement {
-  const shell = document.querySelector<HTMLElement>(".window-chrome-content");
-  return shell && shell.scrollHeight > shell.clientHeight ? shell : document.documentElement;
-}

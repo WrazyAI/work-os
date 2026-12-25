@@ -15,7 +15,11 @@ import { SettingsConfirmAction } from "./SettingsConfirmAction";
 import { SETTINGS_BODY_CLASS, SettingsSidebar } from "./SettingsSidebar";
 import { SettingsPageHead } from "./SettingsPageHead";
 import { useSettingsNavigation, useSettingsScopeMemory } from "./settingsNavigation";
+import { SETTINGS_PAGES } from "./settingsSections";
 import { VoicePicker } from "./VoicePicker";
+
+/** What an employee on a Stable build can open: everything but Diagnostics. */
+const EMPLOYEE_PAGES = SETTINGS_PAGES.filter((page) => !page.requiresDiagnostics);
 
 let host: HTMLElement;
 let root: Root;
@@ -52,8 +56,8 @@ const type = async (value: string) => {
 };
 const results = () => Array.from(document.querySelectorAll<HTMLElement>("[data-settings-result]")).map((row) => row.dataset.settingsResult);
 
-function EmployeeSettings({ gate }: { gate?: (run: () => void) => void }) {
-  const nav = useSettingsNavigation(true);
+function EmployeeSettings({ gate, diagnostics = false }: { gate?: (run: () => void) => void; diagnostics?: boolean }) {
+  const nav = useSettingsNavigation(true, diagnostics);
   const page = nav.pages.find((entry) => entry.id === nav.active)!;
   return <>
     <SettingsSidebar
@@ -102,7 +106,7 @@ describe("the settings finder", () => {
     await press(input, "Enter");
     expect($(".settings-finder")).not.toBeNull();
     await click($(".settings-finder-empty button"));
-    expect(results()).toHaveLength(10);
+    expect(results()).toHaveLength(EMPLOYEE_PAGES.length);
     expect(document.activeElement).toBe(input);
   });
 
@@ -158,6 +162,17 @@ describe("the settings finder", () => {
 });
 
 describe("the settings index", () => {
+  it("lists Diagnostics only for administrators and Nightly builds", async () => {
+    // A page kept from an earlier Nightly falls back to one that is listed.
+    localStorage.setItem("work-os.settings-page", "diagnostics");
+    await act(async () => root.render(<EmployeeSettings />));
+    expect(host.textContent).not.toContain("Diagnostics");
+    expect(host.querySelector("h2, h1")?.textContent).not.toBe("");
+    await act(async () => root.render(<EmployeeSettings diagnostics />));
+    expect(host.textContent).toContain("Diagnostics");
+    expect(adminSettingsPages(true).map((page) => page.id)).toContain("diagnostics");
+  });
+
   it("returns each scope to the page last opened there", async () => {
     await act(async () => root.render(<AdminSettings />));
     const scope = (label: string) => Array.from(document.querySelectorAll<HTMLElement>(".settings-scope button")).find((node) => node.textContent === label)!;
@@ -304,7 +319,7 @@ describe("moving between pages in a narrow window", () => {
 
   it("offers every employee page, no workspace page, and opens the chosen one", async () => {
     await act(async () => root.render(<EmployeeSettings />));
-    expect(options()).toHaveLength(10);
+    expect(options()).toHaveLength(EMPLOYEE_PAGES.length);
     expect(options()).not.toContain("members");
     await choose("voice");
     expect($("#settings-page-title")!.textContent).toBe("Voice");

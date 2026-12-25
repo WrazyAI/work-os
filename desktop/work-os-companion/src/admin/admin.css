@@ -51,9 +51,18 @@
   max-width: 100%;
 }
 
-/* Narrow widths: the masthead utilities move below the title block instead of
-   squeezing it into two lines (design.md §4.3). */
-@media (max-width: 720px) {
+/* Below 900px the page name and its controls share one line: the way back to
+   the employee view keeps its name for hover and screen readers and shows its
+   icon, and the line takes no more height than its controls. */
+@media (max-width: 899px) {
+  .admin-workspace .masthead { min-height: 0; margin-bottom: 14px; padding: 12px 0; }
+  .admin-workspace .mast-actions .admin-switch:has(.admin-switch-label) { justify-content: center; width: 40px; min-height: 40px; padding: 0; }
+  .admin-switch-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* On a phone's width the controls move below the title instead of squeezing it
+   into two lines (design.md §4.3). */
+@media (max-width: 480px) {
   .admin-workspace .masthead {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;

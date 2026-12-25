@@ -45,6 +45,18 @@ action keeps a 40px target (`.admin-controls`, grouped by
 clear/reset behavior and a result count when active. Filtered empty says No
 tasks match these filters, never No tasks.
 
+### Narrow filters
+
+Below 900px every administration page with more than one filter uses the shared
+`FilterSheet` (`admin/FilterSheet.tsx`). Search and the page's own views stay on the
+page beside one **Filters** button. The button shows how many filters are applied and
+says it in its accessible name (`Filters, 2 applied`); search is visible, so it is not
+counted. The sheet is the shared side panel. It names each control, applies a choice
+at once, and ends with **Clear filters** (only when one is applied) and **Done**. Dates
+unfold inside the sheet, and Escape closes them before it closes the sheet. Widening
+the window puts the same controls back in the toolbar with their values. Never write a
+second narrow layout for a filter row.
+
 ## Menus and detached surfaces
 
 Menus open near their trigger, float above content, and never change row height.

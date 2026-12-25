@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, type KeyboardEvent } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { isUnreviewedRecap } from "@wrazy/work-os-shared/recap-review";
@@ -18,6 +18,7 @@ import { CasefileSkeleton, EVIDENCE_NARROW, EvidenceEmpty } from "./EvidenceCase
 import { useQueueSelection } from "./EvidenceParts";
 import { ExitMotion } from "./ExitMotion";
 import { EvidenceLine, RecapReading, toneClass, toRecapRow } from "./RecapLedger";
+import { useKept, useSection, type SectionMemory } from "./sectionMemory";
 import { AdminButton, Drawer, Notice } from "./ui";
 
 export const RECAP_STATUS_OPTIONS: Array<{ value: AdminRecapStatusFilter; label: string }> = [
@@ -37,7 +38,7 @@ function stateLabel(recap: AdminRecapRow) {
   return recap.generationStatus === "preparing" ? "Preparing" : recap.generationStatus === "failed" ? "Not generated" : "Unavailable";
 }
 
-export default function EvidenceRecaps({ personId, from, to, search, status, selectedId, filtered, onSelect, onClear, onOpenRecords }: {
+export default function EvidenceRecaps({ personId, from, to, search, status, selectedId, filtered, onSelect, onClear, onOpenRecords, memory }: {
   personId: string;
   from: string;
   to: string;
@@ -48,7 +49,9 @@ export default function EvidenceRecaps({ personId, from, to, search, status, sel
   onSelect: (id: string) => void;
   onClear: () => void;
   onOpenRecords: (recap: AdminRecapRow) => void;
+  memory?: SectionMemory;
 }) {
+  const { slot } = useSection(memory);
   const today = todayIso();
   const awaiting = status === "awaiting";
   // The awaiting rule runs on the server, before its row limit, so an older
@@ -72,7 +75,7 @@ export default function EvidenceRecaps({ personId, from, to, search, status, sel
   const current = order.find((row) => row.id === selectedId) ?? order[0] ?? null;
   const index = current ? order.indexOf(current) : -1;
   const more = intervals.hasNextPage;
-  const [reading, setReading] = useState(false);
+  const [reading, setReading] = useKept(slot, "recapReading", false);
   const queue = useRef<HTMLDivElement>(null);
   const moveFocus = useRef(false);
   useQueueSelection(queue, current?.id ?? null, moveFocus);
@@ -82,9 +85,10 @@ export default function EvidenceRecaps({ personId, from, to, search, status, sel
     const media = window.matchMedia?.(EVIDENCE_NARROW);
     if (!media) return;
     const update = () => { if (!media.matches) setReading(false); };
+    update();
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
-  }, []);
+  }, [setReading]);
 
   if (intervals.isPending) return <CasefileSkeleton label="Loading activity recaps" />;
   if (intervals.isLoadingError) {

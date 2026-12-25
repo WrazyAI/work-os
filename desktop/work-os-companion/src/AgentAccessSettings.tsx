@@ -24,7 +24,7 @@ type ScopeOption = { id: string; label: string };
 
 const SURFACE_COPY = {
   employee: {
-    bandTitle: "Scoped tokens",
+    bandTitle: "Access tokens",
     bandDetail: "Let external agents read your tasks, log progress, and attach completion evidence. Secrets are shown once.",
     emptyTitle: "No active agent tokens",
     emptyCopy: "Create one when an external agent needs to work on your tasks.",

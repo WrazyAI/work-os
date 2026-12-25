@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import PeoplePage from "./PeoplePage";
+import { nameLength } from "./PeopleIndex";
 import { seedAdminFixtures } from "./adminFixtures";
 import { adminKeys } from "./data";
 import { NotificationProvider } from "../NotificationFlyouts";
@@ -159,4 +160,11 @@ it("offers Retry when the team cannot load, and keeps the last team when a refre
   await settle();
   expect(host.textContent).toContain("Showing the last team record");
   expect(names()).toHaveLength(8);
+});
+
+it("steps the card title down for a long name or a long surname", () => {
+  expect(["Ada Lin", "Maya Fernandez"].map(nameLength)).toEqual([undefined, undefined]);
+  // Short overall, but the surname alone would not fit the largest size.
+  expect(["Joost Vandenberg", "Christopher Lee", "Mohammed Abdulrahman"].map(nameLength)).toEqual(["medium", "medium", "medium"]);
+  expect(["Marie Vandenberghe-Dubois", "Maximiliana Konstantinopoulou"].map(nameLength)).toEqual(["long", "long"]);
 });

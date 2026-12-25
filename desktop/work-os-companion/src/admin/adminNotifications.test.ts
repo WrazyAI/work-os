@@ -11,7 +11,7 @@ import {
 describe("administration notifications", () => {
   it("reports a stale overview snapshot with its own generation time", () => {
     const now = Date.parse("2026-10-15T12:00:00.000Z");
-    expect(overviewStaleMessage("2026-10-15T11:00:00.000Z", now)).toBe("This snapshot was generated 1h ago and may not reflect the current record.");
+    expect(overviewStaleMessage("2026-10-15T11:00:00.000Z", now)).toBe("These numbers are from 1h ago and may have changed since.");
     expect(overviewStaleMessage(new Date(now - ADMIN_OVERVIEW_STALE_AFTER_MS + 1_000).toISOString(), now)).toBeNull();
     expect(overviewStaleMessage(null, now)).toBeNull();
     expect(overviewStaleMessage("not-a-date", now)).toBeNull();
@@ -20,11 +20,11 @@ describe("administration notifications", () => {
   });
 
   it("names only the degraded states the status endpoint reports", () => {
-    expect(workspaceDegradedNotice({ schema: { ready: false, migration: "0021" } })?.title).toBe("Work OS schema is not ready");
+    expect(workspaceDegradedNotice({ schema: { ready: false, migration: "0021" } })?.title).toBe("Work OS needs a database update");
     expect(workspaceDegradedNotice({ schema: { ready: true, migration: "0021" } })).toBeNull();
     expect(workspaceDegradedNotice(undefined)).toBeNull();
     // The schema caveat comes first: a missing migration is the blocking state.
-    expect(workspaceDegradedNotice({ schema: { ready: false, migration: "0021" } })?.title).toBe("Work OS schema is not ready");
+    expect(workspaceDegradedNotice({ schema: { ready: false, migration: "0021" } })?.title).toBe("Work OS needs a database update");
   });
 
 

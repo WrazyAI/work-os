@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowLeftRight, CircleCheck, CircleHelp, MessageCircle, RefreshCw, ShieldAlert } from "lucide-react";
 import { concernButtonLabel, concernCountLabel, concernTone } from "@wrazy/work-os-shared/admin-concerns";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
@@ -11,11 +11,9 @@ import { adminSidebarCounts } from "./adminNotificationModel";
 import OverviewPage from "./OverviewPage";
 import PeoplePage from "./PeoplePage";
 import TasksPage from "./TasksPage";
-import type { DecisionNotes } from "./ReviewDialogs";
 import ReviewPage from "./ReviewPage";
 import PayrollPage from "./payroll/PayrollPage";
 import InsightsPage from "./InsightsPage";
-import { newMemory } from "./insights/view";
 import EvidencePage from "./EvidencePage";
 import SettingsPage from "./SettingsPage";
 import { AdminSettingsContent, adminSettingsPages, type AdminSettingsPageId } from "../AdminSettingsWorkspace";
@@ -23,6 +21,7 @@ import { SettingsSidebar } from "../SettingsSidebar";
 import { useSettingsScopeMemory } from "../settingsNavigation";
 import type { PersonalSettingsProps } from "../PersonalSettings";
 import { AdminCard, Notice } from "./ui";
+import { forget, isLinked, KeepPlace, newAdminMemory, type AdminMemory } from "./sectionMemory";
 import { TaskRecordViewProvider, type TaskRecordView } from "./TaskRecordView";
 import type { GuideView } from "../guideState";
 import type { AdminConcernSummary, AdminSection, AdminSectionFocus, SessionResponse } from "./types";
@@ -44,6 +43,13 @@ type Focus = AdminSectionFocus;
 
 function taskRecordViewFromFocus(focus: AdminSectionFocus): TaskRecordView {
   return focus.taskRecordView === "recaps" || focus.recapId ? "recaps" : "tasks";
+}
+
+/** A link starts its section over. Tasks and Recaps are one page with two records. */
+function startOver(memory: AdminMemory, section: AdminSection, focus: AdminSectionFocus) {
+  if (section === "settings" || !isLinked(focus)) return;
+  if (section === "tasks") forget(memory.tasks, memory.recaps);
+  else forget(section === "people" && focus.peopleView === "concerns" ? memory.concerns : memory[section]);
 }
 
 /** The notification center's data and row actions, owned by the shell exactly as the
@@ -126,21 +132,30 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
   requestNavigation?: ((run: () => void) => void) | undefined;
 }) {
   const [settingsPage, setSettingsPage] = useState<AdminSettingsPageId>("workspace-status");
-  // A fresh navigation focus remounts Tasks & Recaps and Evidence even when it repeats the
-  // same target, so Otto's View in App cannot inherit a locally switched tab
-  // or another selected recap, and a filtered link always applies its filters.
-  const [taskFocusNavigation, setTaskFocusNavigation] = useState({ focus, revision: 0 });
-  // Unsent review notes outlive a visit to another section, but never the
-  // account that typed them.
-  const reviewNotes = useMemo<DecisionNotes>(() => new Map(), [session.organizationId, session.userId]);
-  // Where the reader was in Insights, for the way back from a record it opened.
-  const insightsMemory = useMemo(newMemory, [session.organizationId, session.userId]);
+  // Where the reader left each section, and their unsent review notes. Another
+  // account, organization or role starts with nothing remembered.
+  const account = `${session.organizationId}:${session.userId}:${session.role}`;
+  const memory = useMemo(newAdminMemory, [account]); // eslint-disable-line react-hooks/exhaustive-deps -- the account is what it belongs to
+  // Every link remounts its section even when it repeats the same target, so
+  // Otto's View in App cannot inherit a locally switched tab or another
+  // selected recap, and a filtered link always applies its filters.
+  const [visit, setVisit] = useState(() => { startOver(memory, section, focus); return { focus, memory, revision: 0 }; });
   const [insightsTrip, setInsightsTrip] = useState<AdminSectionFocus | null>(null);
   const [taskRecordView, setTaskRecordView] = useState<TaskRecordView>(() => taskRecordViewFromFocus(focus));
-  if (taskFocusNavigation.focus !== focus) {
-    setTaskFocusNavigation({ focus, revision: taskFocusNavigation.revision + 1 });
-    setTaskRecordView(taskRecordViewFromFocus(focus));
+  const linked = isLinked(focus);
+  if (visit.focus !== focus || visit.memory !== memory) {
+    startOver(memory, section, focus);
+    setVisit({ focus, memory, revision: visit.revision + 1 });
+    if (visit.memory !== memory || (section === "tasks" && linked)) setTaskRecordView(taskRecordViewFromFocus(focus));
   }
+  // Without a link, People opens on whichever of its two pages was left.
+  const peopleView = focus.peopleView ?? (linked ? "roster" : memory.peopleView);
+  useEffect(() => { if (section === "people") memory.peopleView = peopleView; }, [memory, peopleView, section]);
+  const visitKey = linked ? `link-${visit.revision}` : "kept";
+  const place = section === "settings" ? null
+    : section === "people" && peopleView === "concerns" ? memory.concerns
+      : section === "tasks" && taskRecordView === "recaps" ? memory.recaps
+        : memory[section];
   const lastNonSettingsSection = useRef<AdminSection>("overview");
   useEffect(() => {
     if (section !== "settings") lastNonSettingsSection.current = section;
@@ -200,13 +215,15 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
   const preview = import.meta.env.DEV && section === "overview" ? overviewPreview : undefined;
 
   const content = section === "overview"
-    ? preview?.content ?? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} concerns={concernSummary} viewer={{ personId: session.personId ?? null, avatarUrl: profile?.avatarUrl ?? null }} />
+    ? preview?.content ?? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} memory={memory.overview} concerns={concernSummary} viewer={{ personId: session.personId ?? null, avatarUrl: profile?.avatarUrl ?? null }} />
     : section === "people"
       ? <PeoplePage
-          key={`${focus.personId ?? "people"}:${focus.peopleView ?? "roster"}:${focus.concernId ?? ""}`}
+          key={`${visitKey}:${peopleView}`}
+          memory={memory.people}
+          concernsMemory={memory.concerns}
           initialPersonId={focus.personId}
           initialPersonName={focus.personName}
-          initialView={focus.peopleView}
+          initialView={peopleView}
           initialConcernId={focus.concernId}
           writesDisabled={writesDisabled}
           onOpenReport={(reportId) => navigate("review", { reportId, personId: focus.personId })}
@@ -215,7 +232,9 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
         />
       : section === "tasks"
         ? (taskPreview?.page ?? <TasksPage
-            key={`tasks-${taskFocusNavigation.revision}-${focus.taskId ?? ""}-${focus.personId ?? ""}-${focus.taskView ?? ""}-${focus.taskSort ?? ""}-${focus.taskRecordView ?? ""}-${focus.recapId ?? ""}`}
+            key={visitKey}
+            memory={memory.tasks}
+            recapsMemory={memory.recaps}
             initialTaskId={focus.taskId}
             initialPersonId={focus.personId}
             // The overview's overdue figure and the Overdue view read one
@@ -228,26 +247,28 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
           />)
         : section === "review"
           ? <ReviewPage
-              key={`review-${focus.reportId ?? ""}-${focus.personId ?? ""}-${focus.reportsFrom ?? ""}-${focus.reportsTo ?? ""}`}
+              key={visitKey}
+              memory={memory.review}
               initialReportId={focus.reportId}
               initialPersonId={focus.personId}
               initialFrom={focus.reportsFrom}
               initialTo={focus.reportsTo}
-              notes={reviewNotes}
+              notes={memory.notes}
               onOpenEvidence={(personId) => navigate("evidence", { personId })}
               onOpenRecaps={onOpenRecaps}
               onOpenConcerns={(personId, personName) => navigate("people", { personId, personName: personName ?? undefined, peopleView: "concerns" })}
             />
           : section === "payroll"
-            ? <PayrollPage key={`${session.organizationId}:${session.userId}`} organizationId={session.organizationId} userId={session.userId} />
+            ? <PayrollPage key={visitKey} memory={memory.payroll} organizationId={session.organizationId} userId={session.userId} />
           : section === "insights"
-            ? <InsightsPage key={focus.personId ?? "insights"} initialPersonId={focus.personId} memory={insightsMemory} onOpenSection={(next, nextFocus = {}) => {
+            ? <InsightsPage key={visitKey} initialPersonId={focus.personId} memory={memory.insights} onOpenSection={(next, nextFocus = {}) => {
                 setInsightsTrip(nextFocus);
                 navigate(next, nextFocus);
               }} />
             : section === "evidence"
               ? <EvidencePage
-                  key={`${taskFocusNavigation.revision}:${focus.evidenceTab ?? "evidence"}:${focus.personId ?? ""}:${focus.evidenceSource ?? ""}:${focus.evidenceCorrection ?? ""}:${focus.evidenceDate ?? ""}:${focus.evidenceThrough ?? ""}`}
+                  key={visitKey}
+                  memory={memory.evidence}
                   initialTab={focus.evidenceTab}
                   initialPersonId={focus.personId}
                   initialSource={focus.evidenceSource}
@@ -284,7 +305,8 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
         activeView="day"
         onNavigate={() => undefined}
         adminSection={section}
-        onAdminNavigate={(next) => navigate(next)}
+        // People's own entry leads back to the team while Concerns is open.
+        onAdminNavigate={(next) => navigate(next, next === "people" && section === "people" ? { peopleView: "roster" } : undefined)}
         onNewChat={() => onNewChat?.()}
         onSwitchWorkspace={onSwitchToEmployee}
         switchLabel="Switch to employee view"
@@ -316,7 +338,7 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
           </div>
           <div className="mast-actions">
             {section !== "insights" && insightsTrip && insightsTrip === focus ? (
-              <button type="button" className="admin-switch" onClick={() => { insightsMemory.resume = true; navigate("insights"); }}>
+              <button type="button" className="admin-switch" onClick={() => { memory.insights.resume = true; navigate("insights"); }}>
                 <ArrowLeft size={14} aria-hidden /> Back to Insights
               </button>
             ) : null}
@@ -340,8 +362,8 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
             ) : null}
             {session.personId ? (
               onSwitchToEmployee ? (
-                <button type="button" className="admin-switch" onClick={switchToEmployee} title="Open your own workday">
-                  <ArrowLeftRight size={14} aria-hidden /> Switch to employee view
+                <button type="button" className="admin-switch" onClick={switchToEmployee} title="Switch to employee view">
+                  <ArrowLeftRight size={14} aria-hidden /> <span className="admin-switch-label">Switch to employee view</span>
                 </button>
               ) : null
             ) : (
@@ -371,7 +393,10 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
         <main className="page admin-page">
           {ottoNotice ? <Notice tone="warn">{ottoNotice}</Notice> : null}
           {session.role === "admin" ? (
-            content
+            <Fragment key={account}>
+              <KeepPlace key={`${section}:${visitKey}:${peopleView}:${taskRecordView}`} slot={place} linked={linked} />
+              {content}
+            </Fragment>
           ) : (
             <AdminCard title="Administration requires an admin membership">
               <Notice tone="warn">This account is not an administrator of the workspace. Switch back to the employee view to continue.</Notice>

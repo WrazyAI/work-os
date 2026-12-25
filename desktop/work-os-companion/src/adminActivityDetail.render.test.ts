@@ -56,7 +56,7 @@ describe("administration activity detail", () => {
     expect(record.provenance).toBe("employee");
     expect(record.reportId).toBe("r-4");
     expect(record.facts).toContainEqual({ label: "Workday", value: "Oct 14, 2026" });
-    expect(record.facts).toContainEqual({ label: "Substantive", value: "No — routine check-in" });
+    expect(record.facts).toContainEqual({ label: "Counted as progress", value: "No, routine check-in" });
   });
 
   it("degrades sparse rows without undefined copy", () => {
@@ -92,7 +92,7 @@ describe("administration activity detail", () => {
       title: "Progress update",
       detail: "Drafted the settings information architecture.",
       provenance: "employee",
-      facts: [{ label: "Substantive", value: "Yes — recorded as progress" }],
+      facts: [{ label: "Counted as progress", value: "Yes" }],
       reportId: "r-2",
     };
     const markup = renderToStaticMarkup(createElement(ActivityDetailDrawer, {
@@ -106,13 +106,13 @@ describe("administration activity detail", () => {
     expect(markup).toContain("Progress update");
     expect(markup).toContain("Amara Okafor");
     expect(markup).toContain(">AO<");
-    expect(markup).toContain("Provenance: Employee");
-    expect(markup).toContain("Provenance</span><b>Employee");
+    expect(markup).toContain("Source: Employee");
+    expect(markup).toContain("Source</span><b>Employee");
     expect(markup).toContain("Recorded");
     expect(markup).toContain("Open Amara Okafor");
     expect(markup).toContain("Open EOD review");
     expect(markup).toContain("Drafted the settings information architecture.");
-    expect(markup).toContain("Yes — recorded as progress");
+    expect(markup).toContain("Counted as progress</span><b>Yes");
     expect(markup).not.toContain("undefined");
   });
 
@@ -132,7 +132,7 @@ describe("administration activity detail", () => {
     expect(withoutNav).toContain("Workspace");
     const withNav = renderToStaticMarkup(createElement(ActivityDetailDrawer, { record, onClose: () => undefined, onOpenSection: () => undefined }));
     expect(withNav).toContain("Open evidence");
-    expect(withNav).toContain("Provenance: Github");
+    expect(withNav).toContain("Source: GitHub");
   });
 
   it("keeps the EOD action singular when a report action is also available", () => {

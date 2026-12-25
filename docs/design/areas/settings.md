@@ -77,6 +77,9 @@ for administrators, the grouped destinations, and the signed-in account.
   About), and Data & privacy (Diagnostics, Reset).
 - **Workspace** holds Workspace (Workspace status, Features, Insights
   exclusions, Holidays, Members, Teams) and Integrations (Connections, Blueprints).
+- **Diagnostics** is listed only for administrators and for anyone on a Nightly build,
+  in the index, the finder and the Help menu. Ctrl+Shift+D and the first-run setup's
+  Help menu still open it, so support can guide an employee through it.
 - Only administrators see the Personal/Workspace switch. It returns to the
   page last open in each scope. Employees are never offered a workspace page,
   including as a search result. An administrator without an employee record

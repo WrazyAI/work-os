@@ -54,7 +54,7 @@ describe("agent access inline views", () => {
       apiBase: "app.wrazyhq.com",
       onManage: () => undefined,
     }));
-    expect(markup).toContain("Scoped tokens");
+    expect(markup).toContain("Access tokens");
     expect(markup).toContain("Manage tokens");
     expect(markup).toContain("https://app.wrazyhq.com/docs/agent-api/user");
   });

@@ -65,7 +65,7 @@ export function FollowUp({ data, team, personId, openSource, onOpenSection }: {
       <Item id="overdue" label="Overdue tasks" count={data.overdueOpen}>{(open) => <Overdue personId={personId} names={names} open={open} onOpenSection={onOpenSection} />}</Item>
       <Item id="returned" label="Returned reports" count={data.totals.eodRejected}>{() => returned.map((member) => <PersonLine key={member.id} member={member} note={plural(member.row.eodRejected, "report")}
         onOpen={() => openSource("reports", member.id, whole, "follow:returned")} />)}</Item>
-      {other.map((line) => <p className="sg-item is-line" key={line}><span>{line}{/EOD report/.test(line) ? <> <button type="button" className="sg-link" data-return="follow:eod" onClick={() => onOpenSection("review", personId ? { personId } : {})}>Open EOD Review</button></> : null}</span></p>)}
+      {other.map((line) => <p className="sg-item is-line" key={line}><span>{line}{/EOD report/.test(line) ? <> <button type="button" className="sg-link" data-return="follow:eod" onClick={() => onOpenSection("review", personId ? { personId } : { fresh: true })}>Open EOD Review</button></> : null}</span></p>)}
       {data.notes.nextFocus.length ? <div className="sg-next"><h3>Next</h3><ul>{data.notes.nextFocus.map((line) => <li key={line}>{line}</li>)}</ul></div> : null}
     </section>
     <section className="sg-panel" aria-labelledby="sg-kinds-title">

@@ -683,7 +683,6 @@ export default function App() {
   /** Signing in and setting up while a scenario is on: simulated from here down. */
   const rehearsal = useRehearsal(debugScenario, onboarding);
   const visibleOnboarding = ADMIN_SHELL_UNMAPPED ? null : rehearsal.data;
-  const settingsNav = useSettingsNavigation(!!visibleOnboarding);
   /* The profile page is the one settings destination with a local draft. Its
    * dirty flag fences every route out of the page until the person saves or
    * explicitly discards; each blocked attempt gets a fresh token so the page
@@ -739,6 +738,10 @@ export default function App() {
     enabled: (signedIn || ADMIN_SHELL_BOOT) && !syncBypass,
     staleTime: 5 * 60_000,
   });
+  // Diagnostics is a support tool: administrators see it, and so does anyone
+  // testing a Nightly. Ctrl+Shift+D still opens it for a guided support call.
+  const showDiagnostics = updateChannel === "nightly" || workSessionQuery.data?.role === "admin";
+  const settingsNav = useSettingsNavigation(!!visibleOnboarding, showDiagnostics);
   // Portraits follow the connected workspace. A session read still answering
   // for another one gives no scope, so no avatar can show the wrong person.
   const portraitUserId = workSessionQuery.data?.userId;
@@ -1859,7 +1862,7 @@ export default function App() {
         void emit(OTTO_ADMIN_ATTENTION_DISMISS_EVENT, parsed).catch(() => undefined);
         if (item.kind === "recap_reviewed") openAdminOttoSurface({ tab: "recaps" });
         else if (item.kind === "concerns") navigateAdmin("people", { peopleView: "concerns" });
-        else navigateAdmin("review", item.personId ? { personId: item.personId } : undefined);
+        else navigateAdmin("review", item.personId ? { personId: item.personId } : { fresh: true });
       });
     }).then((cleanup) => {
       if (cancelled) cleanup(); else off = cleanup;
@@ -1963,7 +1966,7 @@ export default function App() {
         dismiss();
         if (item.kind === "recap_reviewed") openAdminOttoSurface({ tab: "recaps", recap: options.recap ?? null });
         else if (item.kind === "concerns") navigateAdmin("people", { peopleView: "concerns" });
-        else navigateAdmin("review", item.personId ? { personId: item.personId } : undefined);
+        else navigateAdmin("review", item.personId ? { personId: item.personId } : { fresh: true });
       });
     };
     const listen: NotificationAction[] = item.kind === "recap_reviewed" && item.count === 1 && options.recap
@@ -2761,7 +2764,7 @@ export default function App() {
   useEffect(() => {
     if (insightsQuery.data) {
       setInsights(insightsQuery.data);
-      if (insightsQuery.data.freshness.stale) notifications.info(`Showing retained insight data${insightsQuery.data.freshness.staleAt ? ` from ${formatWorkOsDateTime(insightsQuery.data.freshness.staleAt)}` : ""}.`, "Insights refresh delayed");
+      if (insightsQuery.data.freshness.stale) notifications.info(`Showing saved Insights${insightsQuery.data.freshness.staleAt ? ` from ${formatWorkOsDateTime(insightsQuery.data.freshness.staleAt)}` : ""}.`, "Insights refresh delayed");
     }
     setInsightsLoading(insightsQuery.isFetching && insightsQuery.data === undefined);
   }, [insightsQuery.data, insightsQuery.isFetching, notifications]);
@@ -3069,6 +3072,7 @@ export default function App() {
       void adminOttoDeliveryRef.current?.stop();
       setLateClockIn(null);
       setSession(null);
+      setAdminSection("overview"); setAdminFocus({});
       setConnectNotice(sessionNotice("invalid"));
       notifications.error("This device's connection is no longer accepted. Connect it again to keep working.", "Connect this device");
     });
@@ -4053,7 +4057,7 @@ export default function App() {
       requestOttoAudioStop();
       void adminOttoDeliveryRef.current?.stop();
       await clearWorkOsAccountCache(queryClient, session?.token ?? null);
-      setSession(null); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setLateClockIn(null); setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setEvidenceDate(""); setEvidenceFocusId(null);
+      setSession(null); setAdminSection("overview"); setAdminFocus({}); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setLateClockIn(null); setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setEvidenceDate(""); setEvidenceFocusId(null);
       setScenario(DEFAULT_DEBUG_SCENARIO); setBusy(false);
     }
   }
@@ -6923,7 +6927,7 @@ export default function App() {
     otto: isTauri() ? { visible: avatarWindowVisible, onToggle: () => void toggleOtto() } : undefined,
     onGuide: pageGuideView ? () => openGuide(pageGuideView) : undefined,
     onWhatsNew: openChangelogFromAdmin,
-    onDiagnostics: isTauri() ? () => void openDebugger() : undefined,
+    onDiagnostics: isTauri() && showDiagnostics ? () => void openDebugger() : undefined,
   }) : [];
   return <WorkOsPortraits scope={portraitScope} transport={ADMIN_SHELL_BOOT ? portraitFixtureTransport : undefined}>
     {frameWindow(<BootOverlay hold={welcome.holding} surface={firstRun.up ? surfaceNow === "admin" || surfaceNow === "workspace" ? surfaceNow : "onboarding" : landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, firstRun.up && !visibleOnboarding && surfaceNow !== "admin" ? "Connect" : pageLabel, firstRun.up && landing !== "workspace" ? null : statusLabel)}

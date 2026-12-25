@@ -58,7 +58,7 @@ test("the desktop administration Tasks & Recaps page fetches recap intervals and
   assert.match(ledger, /Screenshots/);
   assert.match(ledger, /GitHub/);
   assert.match(ledger, /GoHighLevel/);
-  assert.match(ledger, /Provenance/);
+  assert.match(ledger, /How this recap was made/);
   assert.doesNotMatch(ledger, />\s*(Recap folio|Recap detail|Details & evidence|Work record|Source & provenance)/);
 });
 

@@ -1,0 +1,11 @@
+{
+  "id": "admin-page-polish",
+  "type": "fix",
+  "summary": "Admin rows and cards read clearly: payroll names, the dark payroll ticket, the selected recap, long names, and the EOD day summary.",
+  "verification": "Ledger 84abeaa0-3972-4d7d-b408-4058b9f2e509. PeopleIndex.interaction.test.tsx, PayrollPage.interaction.test.tsx and EvidencePage.interaction.test.tsx; checked in Chromium light, dark and 720x600 with sample data. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "Admins: long names fit on the People card, and the payroll summary matches the dark theme.",
+    "Admins: the open recap is now clearly marked, and the EOD day summary is easier to read."
+  ]
+}

@@ -75,8 +75,11 @@ describe("admin notification decisions", () => {
     expect(counts.review.label).toBe("1 EOD report awaiting review");
   });
 
-  it("keeps the pulse line to the four live workspace measures", () => {
-    expect(adminNotificationPulse(overview()).map((item) => item.label)).toEqual(["on shift", "recaps", "completed tasks", "evidence"]);
+  it("keeps the pulse line to the live workspace measures", () => {
+    const counted = (onShift: number, paused: number) => adminNotificationPulse(overview({ counts: { ...overview().counts, onShift, paused } })).map((item) => `${item.value} ${item.label}`);
+    // The server's on-shift total includes paused people; the line does not.
+    expect(counted(5, 1).slice(0, 2)).toEqual(["4 on shift", "1 paused"]);
+    expect(adminNotificationPulse(overview({ counts: { ...overview().counts, onShift: 4, paused: 0 } })).map((item) => item.label)).toEqual(["on shift", "recaps", "tasks completed", "evidence records"]);
     expect(adminNotificationPulse(null)).toEqual([]);
   });
 

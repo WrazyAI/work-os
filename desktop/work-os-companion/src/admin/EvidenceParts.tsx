@@ -41,9 +41,9 @@ export function EvidenceWho({ row, role }: { row: EvidenceRow; role?: string | n
 
 const FRAME_NOTES: Record<Exclude<ScreenshotState, "none">, string> = {
   deleted: "The image was deleted. Its summary stays on the record.",
-  own: "This is your own frame. Open the record to view it.",
-  reviewable: "The frame can be opened with a recorded reason.",
-  restricted: "The frame is restricted. Only flagged or disputed records can be reviewed.",
+  own: "This is your own screenshot. Open the record to view it.",
+  reviewable: "The screenshot can be opened with a recorded reason.",
+  restricted: "The screenshot is restricted. Only flagged or disputed records can be reviewed.",
 };
 
 export function FrameNote({ row, viewerPersonId }: { row: EvidenceRow; viewerPersonId: string }) {
@@ -59,9 +59,15 @@ export function useQueueSelection(queue: RefObject<HTMLElement | null>, selected
     const parent = queue.current;
     const node = selectedKey ? parent?.querySelector<HTMLElement>(`[data-key="${CSS.escape(selectedKey)}"]`) : null;
     if (!parent || !node) return;
-    if (moveFocus.current) {
+    const moved = moveFocus.current;
+    if (moved) {
       moveFocus.current = false;
       node.focus({ preventScroll: true });
+    }
+    // In a narrow window the list has no scroller of its own: the page moves.
+    if (parent.scrollHeight <= parent.clientHeight + 1) {
+      if (moved) node.scrollIntoView?.({ block: "nearest" });
+      return;
     }
     // The day heading stays pinned over the top row.
     const box = parent.getBoundingClientRect();

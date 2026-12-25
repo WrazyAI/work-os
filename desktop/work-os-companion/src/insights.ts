@@ -403,7 +403,7 @@ export function consistencyChips(consistency: InsightConsistency | null | undefi
       key: "update",
       label: "Check-ins recorded",
       value: `${consistency.daysWithUpdate}/${consistency.dayCount}`,
-      detail: "days with a substantive check-in",
+      detail: "days with a check-in on a plan or task",
     });
     chips.push({
       key: "completion",
@@ -440,7 +440,7 @@ export function consistencyChips(consistency: InsightConsistency | null | undefi
   }
   if (days.length) {
     chips.push({ key: "goal", label: "Goals written", value: `${fallbackGoals}/${days.length}`, detail: "days with a written goal" });
-    chips.push({ key: "update", label: "Check-ins recorded", value: `${fallbackUpdates}/${days.length}`, detail: "days with a substantive check-in" });
+    chips.push({ key: "update", label: "Check-ins recorded", value: `${fallbackUpdates}/${days.length}`, detail: "days with a check-in on a plan or task" });
   }
   return chips;
 }
@@ -690,7 +690,7 @@ export function insightComparisonRows(data: InsightsData): InsightComparisonRow[
       barPrevious: comparable ? Math.max(0, Number(previousTotals?.observedSeconds ?? 0)) : null,
       note: "Recorded session time after breaks; separate from app and site time.",
     },
-    countRow("updates", "Check-ins", Number(data.totals.updates ?? 0), comparable ? Number(previousTotals?.updates ?? 0) : null, "Substantive check-ins recorded in this period."),
+    countRow("updates", "Check-ins", Number(data.totals.updates ?? 0), comparable ? Number(previousTotals?.updates ?? 0) : null, "Check-ins that confirmed a plan or changed a task in this period."),
     {
       key: "planCompletion",
       label: "Plan completion",
@@ -724,9 +724,9 @@ export function insightComparisonRows(data: InsightsData): InsightComparisonRow[
       note: "Only completed tasks with a due date; undated work is never classified either way.",
     },
     countRow("daysRecorded", "Days with recorded work", currentDaysRecorded, comparable ? previousDaysRecorded : null, `Of ${data.days.length} day${data.days.length === 1 ? "" : "s"} in the period with recorded session time.`),
-    countRow("daysWithCheckIn", "Days with a check-in", currentDaysWithCheckIn, comparable ? previousDaysWithCheckIn : null, `Of ${data.days.length} day${data.days.length === 1 ? "" : "s"} with at least one substantive check-in.`),
-    countRow("closingCarryOver", "Carry-over at close", currentCarryOver, comparable ? previousCarryOver : null, "Closing snapshot; not summed across days."),
-    countRow("closingOverdue", "Overdue at close", currentOverdue, comparable ? previousOverdue : null, "Closing snapshot; not summed across days."),
+    countRow("daysWithCheckIn", "Days with a check-in", currentDaysWithCheckIn, comparable ? previousDaysWithCheckIn : null, `Of ${data.days.length} day${data.days.length === 1 ? "" : "s"} with at least one check-in that confirmed a plan or changed a task.`),
+    countRow("closingCarryOver", "Carry-over at close", currentCarryOver, comparable ? previousCarryOver : null, "Counted once at the end of the period, not added up day by day."),
+    countRow("closingOverdue", "Overdue at close", currentOverdue, comparable ? previousOverdue : null, "Counted once at the end of the period, not added up day by day."),
     countRow("outputEvidence", "Evidence records", Number(data.totals.outputEvidence ?? 0), comparable ? Number(previousTotals?.outputEvidence ?? 0) : null, "Evidence rows from connected sources and uploads; excludes app and site time."),
     {
       key: "trackedMinutes",

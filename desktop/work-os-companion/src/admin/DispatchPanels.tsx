@@ -67,7 +67,7 @@ function RecordRow({ title, note, onOpen, lead, end }: { title: string; note?: R
 function DecisionPanel(props: PanelProps) {
   const { decisions, index, data, records, readiness, concerns, onOpenPerson, onOpenSection } = props;
   const decision = decisions[index];
-  if (!decision) return <p className="dp-none">Nothing is waiting in this snapshot.</p>;
+  if (!decision) return <p className="dp-none">Nothing was waiting at the last update.</p>;
   const { target } = decision;
   let list: ReactNode = null;
 
@@ -76,7 +76,7 @@ function DecisionPanel(props: PanelProps) {
     list = people.length ? <ul className="dp-rows">{people.map((person) => (
       <RecordRow key={person.personId} title={person.name} lead={<PersonPrint personId={person.personId} name={person.name} photo={props.photoFor(person.personId)} />}
         note={`${plural(person.days, "workday")} missing${person.latest ? `, latest ${workday(person.latest, "weekday")}` : ""}`} onOpen={() => onOpenPerson(person.personId)} />
-    ))}</ul> : <p className="dp-none">The snapshot has the count, but not the names. Open People to find them.</p>;
+    ))}</ul> : <p className="dp-none">The count loaded, but not the names. Open People to find them.</p>;
   } else if (decision.kind === "evidence" || decision.kind === "reports") {
     const query = decision.kind === "evidence" ? records.evidence : records.reports;
     const rows = decision.kind === "evidence"
@@ -95,7 +95,7 @@ function DecisionPanel(props: PanelProps) {
         : rows.length ? <>
           <ul className="dp-rows">{rows.slice(0, 8).map((row) => <RecordRow key={row.id} title={row.person} note={<>{row.title}<br />{row.note}</>} onOpen={row.open} />)}</ul>
           {rows.length > 8 ? <p className="dp-foot dp-quiet">Showing 8 of {rows.length}. Open the page for the rest.</p> : null}
-        </> : <p className="dp-none">No matching records were found. They may have been handled since this snapshot.</p>;
+        </> : <p className="dp-none">No matching records were found. They may have been handled since the last update.</p>;
   } else if (decision.kind === "concerns") {
     const eod = concerns?.pendingByKind.eod_missing ?? 0;
     list = <>
@@ -155,7 +155,6 @@ function TeamPanel({ data, team, panel, onPanel, onOpenPerson, photoFor }: Panel
   const needle = query.trim().toLocaleLowerCase();
   const matches = team.people.filter((person) => inTeamFilter(person.attendance.state, filter)
     && (!needle || `${person.displayName} ${person.roleProfile ?? ""}`.toLocaleLowerCase().includes(needle)));
-  const paused = matches.filter((person) => person.attendance.state === "paused").length;
   return <>
     <div className="dp-filters" role="group" aria-label="Attendance">
       {TEAM_FILTERS.map((item) => (
@@ -163,7 +162,7 @@ function TeamPanel({ data, team, panel, onPanel, onOpenPerson, photoFor }: Panel
       ))}
     </div>
     {team.total > 12 || query ? <label className="dp-search"><Search aria-hidden /><input type="search" value={query} placeholder="Find by name or role" aria-label="Find a teammate" onChange={(event) => setQuery(event.target.value)} /></label> : null}
-    <p className="dp-quiet dp-note" role="status">{plural(matches.length, "person", "people")}{filter === "on_shift" && paused ? `, including ${paused} paused` : ""}. Attendance comes from Worktivity{data.freshness.worktivityObservedAt ? `, last heard ${relativeTime(data.freshness.worktivityObservedAt, now)}` : ", which hasn’t reported yet"}.</p>
+    <p className="dp-quiet dp-note" role="status">{plural(matches.length, "person", "people")}. Attendance comes from Worktivity{data.freshness.worktivityObservedAt ? `, last heard ${relativeTime(data.freshness.worktivityObservedAt, now)}` : ", which hasn’t reported yet"}.</p>
     {matches.length ? <ul className="dp-passes">
       {matches.slice(0, limit).map((person) => (
         <li key={person.personId}>
@@ -278,7 +277,7 @@ function TrendPanel({ panel, onPanel, trends, onOpenSection, onOpenRecaps }: Pan
   const go = () => {
     if (metric === "recaps") return onOpenRecaps();
     if (metric === "completed") return onOpenSection("tasks", { taskView: "completed" });
-    return onOpenSection(metric === "evidence" ? "evidence" : "people");
+    return onOpenSection(metric === "evidence" ? "evidence" : "people", { fresh: true });
   };
   return <>
     <div className="dp-filters" role="group" aria-label="Measure">
@@ -356,7 +355,7 @@ function ObservedPanel({ data, trends, onOpenPerson }: PanelProps) {
         </li>
       ))}</ul>
     </> : null}
-    <p className="dp-note dp-quiet">Clock-in to clock-out, minus recorded pauses. An open session counts up to this snapshot. This isn’t app usage and it doesn’t measure performance. Records change when a session is corrected.</p>
+    <p className="dp-note dp-quiet">Clock-in to clock-out, minus recorded pauses. An open session counts up to the last update. This isn’t app usage and it doesn’t measure performance. Records change when a session is corrected.</p>
   </>;
 }
 
@@ -396,8 +395,8 @@ function SourcesPanel({ data, readiness, failed, refreshing, onRefresh, onOpenSe
   const issues = readiness.report?.issues ?? [];
   return <>
     <div className="dp-panel-lead">
-      <h3>Snapshot from {formatWorkOsTime(data.generatedAt)}</h3>
-      <p>{failed ? "The latest refresh failed, so this is the last snapshot that loaded." : `Updated ${relativeTime(data.generatedAt, now)}. It refreshes every minute while this window is in front.`}</p>
+      <h3>Numbers from {formatWorkOsTime(data.generatedAt)}</h3>
+      <p>{failed ? "The latest refresh failed, so these are the last numbers that loaded." : `Updated ${relativeTime(data.generatedAt, now)}. It refreshes every minute while this window is in front.`}</p>
       <button type="button" className="dp-link" disabled={refreshing} onClick={onRefresh}><RefreshCw aria-hidden />{refreshing ? "Refreshing" : "Refresh now"}</button>
     </div>
     <h3 className="dp-sub">Last record received</h3>

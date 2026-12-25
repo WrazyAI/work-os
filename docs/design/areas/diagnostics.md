@@ -17,7 +17,8 @@
 **Implementation starting points:** [DebugWindow.tsx](../../../desktop/work-os-companion/src/DebugWindow.tsx), [DebugSidebar.tsx](../../../desktop/work-os-companion/src/DebugSidebar.tsx), [debugSections.ts](../../../desktop/work-os-companion/src/debugSections.ts), [debugParts.tsx](../../../desktop/work-os-companion/src/debugParts.tsx), [useRehearsal.ts](../../../desktop/work-os-companion/src/welcome/useRehearsal.ts).
 
 The companion debugger is an opt-in developer window and a category workspace,
-not one scrolling page of controls. Its rail groups nine destinations —
+not one scrolling page of controls. Settings lists it only for administrators and
+Nightly builds ([Settings](settings.md#settings-as-a-category-workspace)). Its rail groups nine destinations —
 Overview, Presets, Sign-in & setup, Welcomes & guides, Workday, and Companion
 under Scenario; Backend & writes under Safety; Live trace and Export under
 Diagnostics — and one category owns the content stage at a time. Overview states

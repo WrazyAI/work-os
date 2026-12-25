@@ -127,7 +127,7 @@ function PayrollFrameGallery({ urls, busy, error }: { urls: string[]; busy: bool
     <div
       className="pr-frame-stage"
       tabIndex={urls.length > 1 ? 0 : undefined}
-      aria-label={urls.length > 1 ? "Evidence frames. Use the arrow keys to move between frames." : undefined}
+      aria-label={urls.length > 1 ? "Screenshots. Use the arrow keys to move between them." : undefined}
       onKeyDown={(event) => {
         // The fullscreen viewer owns arrows while it is open; handling them
         // here too would advance two frames per press.
@@ -137,26 +137,26 @@ function PayrollFrameGallery({ urls, busy, error }: { urls: string[]; busy: bool
       }}
     >
       {urls.length
-        ? <button ref={openRef} type="button" className="pr-frame-open" onClick={() => setFullscreen(true)} aria-label="Open evidence frame full screen">
-          <img src={urls[index]} alt={`Evidence frame ${index + 1} of ${urls.length}`} />
+        ? <button ref={openRef} type="button" className="pr-frame-open" onClick={() => setFullscreen(true)} aria-label="Open screenshot full screen">
+          <img src={urls[index]} alt={`Screenshot ${index + 1} of ${urls.length}`} />
         </button>
-        : <p className="pr-frame-state">{busy ? "Opening frames…" : error ? "Frames could not be opened." : "No frames linked."}</p>}
+        : <p className="pr-frame-state">{busy ? "Opening screenshots…" : error ? "Screenshots could not be opened." : "No screenshots linked."}</p>}
       {urls.length > 1 ? <>
-        <button type="button" className="pr-frame-nav prev" aria-label="Previous frame" onClick={() => step(-1)}><ChevronLeft size={18} aria-hidden /></button>
-        <button type="button" className="pr-frame-nav next" aria-label="Next frame" onClick={() => step(1)}><ChevronRight size={18} aria-hidden /></button>
+        <button type="button" className="pr-frame-nav prev" aria-label="Previous screenshot" onClick={() => step(-1)}><ChevronLeft size={18} aria-hidden /></button>
+        <button type="button" className="pr-frame-nav next" aria-label="Next screenshot" onClick={() => step(1)}><ChevronRight size={18} aria-hidden /></button>
         <span className="pr-frame-counter">{index + 1} / {urls.length}</span>
       </> : null}
     </div>
-    {urls.length > 1 ? <div className="pr-frame-thumbs" aria-label="Evidence frames">
-      {urls.map((url, thumb) => <button key={url} type="button" className={`pr-frame-thumb${thumb === index ? " is-current" : ""}`} aria-label={`Show frame ${thumb + 1}`} aria-pressed={thumb === index} onClick={() => setIndex(thumb)}><img src={url} alt="" /></button>)}
+    {urls.length > 1 ? <div className="pr-frame-thumbs" aria-label="Screenshots">
+      {urls.map((url, thumb) => <button key={url} type="button" className={`pr-frame-thumb${thumb === index ? " is-current" : ""}`} aria-label={`Show screenshot ${thumb + 1}`} aria-pressed={thumb === index} onClick={() => setIndex(thumb)}><img src={url} alt="" /></button>)}
     </div> : null}
     {fullscreen && urls.length && typeof document !== "undefined" ? createPortal(
-      <div className="pr-frame-fullscreen" role="dialog" aria-modal="true" aria-label="Evidence frame full screen" onClick={() => setFullscreen(false)}>
+      <div className="pr-frame-fullscreen" role="dialog" aria-modal="true" aria-label="Screenshot full screen" onClick={() => setFullscreen(false)}>
         <button ref={closeRef} type="button" className="pr-frame-close" aria-label="Close full screen" onClick={() => setFullscreen(false)}><X size={20} aria-hidden /></button>
-        <img src={urls[index]} alt={`Evidence frame ${index + 1} of ${urls.length} full screen`} onClick={(event) => event.stopPropagation()} />
+        <img src={urls[index]} alt={`Screenshot ${index + 1} of ${urls.length} full screen`} onClick={(event) => event.stopPropagation()} />
         {urls.length > 1 ? <>
-          <button type="button" className="pr-frame-nav prev" aria-label="Previous frame" onClick={(event) => { event.stopPropagation(); step(-1); }}><ChevronLeft size={18} aria-hidden /></button>
-          <button type="button" className="pr-frame-nav next" aria-label="Next frame" onClick={(event) => { event.stopPropagation(); step(1); }}><ChevronRight size={18} aria-hidden /></button>
+          <button type="button" className="pr-frame-nav prev" aria-label="Previous screenshot" onClick={(event) => { event.stopPropagation(); step(-1); }}><ChevronLeft size={18} aria-hidden /></button>
+          <button type="button" className="pr-frame-nav next" aria-label="Next screenshot" onClick={(event) => { event.stopPropagation(); step(1); }}><ChevronRight size={18} aria-hidden /></button>
           <span className="pr-frame-counter">{index + 1} / {urls.length}</span>
         </> : null}
       </div>, document.body) : null}
@@ -170,7 +170,7 @@ export function PayrollFrameDialog({ record, finding, onClose }: { record: Payro
   return <PayrollPanel open width={640} onClose={onClose} title={`Evidence · ${FINDING_LABELS[finding.kind]}`}
     footer={<div className="dk-foot"><AdminButton onClick={onClose} disabled={busy}>Close</AdminButton></div>}>
     <div className="pr-stack">
-      <p className="pr-note">{payrollFullDate(finding.date)} · {summaries.length} same-day {summaries.length === 1 ? "frame" : "frames"}. Representative evidence, not a complete gallery; access is logged.</p>
+      <p className="pr-note">{payrollFullDate(finding.date)} · {summaries.length} same-day {summaries.length === 1 ? "screenshot" : "screenshots"}. Representative evidence, not a complete gallery; access is logged.</p>
       <PayrollFrameGallery urls={urls} busy={busy} error={error} />
       <label className="pr-field"><span>Access reason</span><input value={reason} maxLength={500} disabled={busy} onChange={(event) => setReason(event.target.value)} placeholder="Why are you reviewing this evidence?" /></label>
       <div><AdminButton onClick={() => void load(reason)} disabled={busy || !reason.trim()}>{busy ? "Opening…" : "Reload with this reason"}</AdminButton></div>
@@ -251,11 +251,11 @@ export function PayrollFindingDrawer({ record, finding, meta, canDecide, readOnl
 
       {summaries.length ? <section className="pr-frames" aria-labelledby="payroll-frames-title">
         <div className="pr-frames-head">
-          <h3 id="payroll-frames-title">Evidence frames</h3>
-          <span>{summaries.length} same-day {summaries.length === 1 ? "frame" : "frames"}</span>
+          <h3 id="payroll-frames-title">Screenshots</h3>
+          <span>{summaries.length} same-day {summaries.length === 1 ? "screenshot" : "screenshots"}</span>
         </div>
         <PayrollFrameGallery urls={frames.urls} busy={frames.busy} error={frames.error} />
-        <p className="pr-note">Representative evidence, not a complete gallery. Opening frames is logged.</p>
+        <p className="pr-note">Representative evidence, not a complete gallery. Opening screenshots is recorded.</p>
       </section> : null}
 
       <PayrollSources organizationId={record.scope.organizationId} reviewId={record.id} citations={finding.citations} labels={record.sourceLabels} />

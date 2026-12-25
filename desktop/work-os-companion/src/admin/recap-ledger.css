@@ -33,13 +33,12 @@ section + section > .admin-recap-day { border-top: 1px solid var(--line); }
   cursor: pointer;
 }
 .dk .admin-recap-row:focus-visible { outline-offset: -3px; }
-.admin-recap-row[aria-current="true"] { background: var(--inset); box-shadow: inset 4px 0 var(--blue); }
 .admin-recap-row .dp-person { width: 34px; }
 .admin-recap-row-main { display: grid; gap: 3px; min-width: 0; }
 .admin-recap-row-top { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; }
 .admin-recap-person { font-size: 14px; font-weight: 620; }
 .admin-recap-row-time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.dk[data-layout="calendar"] .admin-recap-row-time { padding: 2px 7px; border-radius: 7px; background: var(--dk-progress); color: var(--dk-progress-ink); font-weight: 560; }
+.dk[data-layout="calendar"] .admin-recap-row:not([aria-current="true"]) .admin-recap-row-time { padding: 2px 7px; border-radius: 7px; background: var(--dk-progress); color: var(--dk-progress-ink); font-weight: 560; }
 .admin-recap-row-top .admin-recap-status { margin-left: auto; }
 .admin-recap-headline { font-size: 16px; font-weight: 640; letter-spacing: -0.028em; line-height: 1.3; text-wrap: pretty; }
 .admin-recap-row-detail { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 14px; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -52,6 +51,12 @@ section + section > .admin-recap-day { border-top: 1px solid var(--line); }
 .admin-recap-status.tone-confirmed { background: var(--dk-done); color: var(--dk-done-ink); }
 .admin-recap-status.tone-amended { background: var(--dk-progress); color: var(--dk-progress-ink); }
 .admin-recap-status.tone-auto { background: var(--inset); }
+
+/* The open recap is filled, like the selected row on People and Evidence. */
+.admin-recap-row[aria-current="true"] { background: var(--blue); color: #fff; }
+.admin-recap-row[aria-current="true"] :is(.admin-recap-row-time, .admin-recap-row-detail, .admin-recap-evidence-line, .admin-recap-row-chevron) { color: #f2f4ff; }
+.admin-recap-row[aria-current="true"] .admin-recap-status { background: #fffef7; box-shadow: none; color: #191b15; }
+.dk .admin-recap-row[aria-current="true"]:focus-visible { outline-color: #fff; outline-offset: -4px; }
 
 .admin-recap-loading { display: grid; gap: 12px; padding: 20px; }
 .admin-recap-loading i { height: 58px; border-radius: 12px; background: var(--inset); }

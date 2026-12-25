@@ -40,8 +40,15 @@ the same records and never stack:
   whole week. Tasks sit on their effective due date, recaps on their recorded
   local date.
 
+Below 900px the views and search stay on the page and person, project and order (or a
+recap's person, status and dates) open from one
+[Filters button](../patterns/controls.md#narrow-filters). When that window is also 700px
+tall or less, the lime summary becomes one line without its drawing, so tasks start in
+the upper half of the window.
+
 Search, person, project, status, and sort belong to the page and survive a
 layout change. A day filter does not: it is cleared on leaving the calendar.
+Leaving the section keeps all of it; see [Returning to a section](shell.md#returning-to-a-section).
 
 **Meaning of color.** Lime is the summary and finished work, cobalt is the
 calendar and work in progress, orange is only ever overdue. Faces are the shared
@@ -73,14 +80,14 @@ Selecting a row opens a read-only detail panel beside the ledger on wide
 screens and as a slide-over on narrower layouts. It leads with the person,
 state, window, headline, detail, observed activity, flow, employee correction,
 and noted gaps, then keeps evidence behind plain disclosures: Screenshots,
-GitHub, GoHighLevel, and Provenance. On the reader's own recap, Screenshots is
+GitHub, GoHighLevel, and How this recap was made. On the reader's own recap, Screenshots is
 the shared [sideways strip and preview](../areas/recaps.md#screenshot-strip-and-preview).
 A teammate's picture opens only in [Evidence](evidence.md#screenshots), for a
 disputed or flagged record and with a reason, so a teammate's recap here lists
 each shot's description, says where such a picture opens, and requests none. Screenshot retention and usage are called
 out only when exceptional (`Not used in recap`, `Image expired`), coverage is
 one quiet line, provider activity keeps its Performed / Triggered relation and
-safe external link, and Provenance carries reviewed/generated times, coverage,
+safe external link, and How this recap was made carries reviewed/generated times, coverage,
 payroll auto-approval, retention, and the context-not-completion note.
 Unnecessary section chrome is omitted. Previous/next and close controls are
 icon-only with accessible names and follow the ledger's order; the panel closes

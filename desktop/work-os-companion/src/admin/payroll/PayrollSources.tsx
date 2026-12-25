@@ -93,7 +93,7 @@ export function PayrollEvidenceDrawer({ organizationId, reviewId, citation, onCl
       {card?.kind === "recap" && card.recap.reviewVersion !== citation.revision ? <Notice tone="warn">
         This recap changed after the brief cited revision {citation.revision}; showing revision {card.recap.reviewVersion}.
       </Notice> : null}
-      <p className="pr-note">Source revision {citation.revision} · read from this payroll review’s frozen evidence.</p>
+      <p className="pr-note">Source revision {citation.revision} · from the evidence saved with this payroll review.</p>
     </div>
   </PayrollPanel>;
 }
@@ -171,17 +171,17 @@ function RecapEvidenceCard({ recap }: { recap: PayrollRecapEvidence }) {
       <ul className="pr-list">{recap.uncertainties.map((note) => <li key={note}>{note}</li>)}</ul>
     </section> : null}
     <details className="pr-evidence-section pr-evidence-disclosure">
-      <summary>Evidence · {recap.evidence.length} {recap.evidence.length === 1 ? "frame" : "frames"}</summary>
+      <summary>Evidence · {recap.evidence.length} {recap.evidence.length === 1 ? "screenshot" : "screenshots"}</summary>
       {recap.evidence.length ? <ul className="pr-evidence-frames">{recap.evidence.map((frame, index) => <li key={`${frame.summaryId ?? index}-${frame.capturedAt}`}>
         <span className="pr-note">{payrollTimeLabel(frame.capturedAt, recap.timezone)}</span>
         {frame.visibleApp ? <strong>{frame.visibleApp}</strong> : null}
-        <span>{frame.frameSummary || "Frame retained without a text summary."}</span>
+        <span>{frame.frameSummary || "This screenshot has no text summary."}</span>
         {frame.usedInModel ? <em>used in recap</em> : null}
         {!frame.retained ? <em>image expired</em> : null}
-      </li>)}</ul> : <p className="pr-note">{recap.evidenceExpired ? "Screenshots expired under the 30-day retention policy. The recap text is kept." : "No frames are linked to this recap."}</p>}
+      </li>)}</ul> : <p className="pr-note">{recap.evidenceExpired ? "Screenshots are deleted after 30 days. The recap text is kept." : "No screenshots are linked to this recap."}</p>}
       {recap.coverage?.framesAnalyzed != null ? <p className="pr-note">{recap.coverage.framesRecorded != null && recap.coverage.framesRecorded > recap.coverage.framesAnalyzed
-        ? `${recap.coverage.framesAnalyzed} of ${recap.coverage.framesRecorded} frames analyzed`
-        : `${recap.coverage.framesAnalyzed} frame${recap.coverage.framesAnalyzed === 1 ? "" : "s"} analyzed`}</p> : null}
+        ? `${recap.coverage.framesAnalyzed} of ${recap.coverage.framesRecorded} screenshots analyzed`
+        : `${recap.coverage.framesAnalyzed} screenshot${recap.coverage.framesAnalyzed === 1 ? "" : "s"} analyzed`}</p> : null}
     </details>
     {recap.reviewedAt ? <p className="pr-note">Reviewed {payrollFullDateTime(recap.reviewedAt, recap.timezone)} · revision {recap.reviewVersion}</p> : null}
   </section>;

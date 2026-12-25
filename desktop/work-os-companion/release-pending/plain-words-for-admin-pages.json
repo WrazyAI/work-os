@@ -1,0 +1,11 @@
+{
+  "id": "plain-words-for-admin-pages",
+  "type": "fix",
+  "summary": "Settings, notifications, Overview, Insights, Payroll and Evidence say what they mean without internal terms, and Diagnostics shows only to administrators and on Nightly builds.",
+  "verification": "Ledger 84abeaa0-3972-4d7d-b408-4058b9f2e509. SettingsFolio.interaction.test.tsx, adminNotifications.test.ts and the affected admin suites; checked in Chromium light, dark and 720x600 with sample data. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "Settings, Insights, Payroll and Evidence now use plain words in place of technical ones.",
+    "Diagnostics in Settings now shows only to administrators and on Nightly builds. Ctrl+Shift+D still opens it."
+  ]
+}

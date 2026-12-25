@@ -7,7 +7,8 @@ import { payrollFullDate, payrollFullDateTime, payrollTimeLabel } from "@wrazy/w
 import { ADMIN_DETAIL_STALE_MS, formatMinutes, statusLabel } from "../data";
 import { AdminButton, Notice } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
-import { pageScroller, PayrollPanel, periodText, useSendOnce } from "./parts";
+import { pageScroller, recordState, useCloseIfGone } from "../sectionMemory";
+import { PayrollPanel, periodText, useSendOnce } from "./parts";
 import { CoverPicture } from "./PayrollArt";
 import { FINDING_LABELS, PayrollFindingDrawer, PayrollFrameDialog, type FindingAction } from "./PayrollFindingReview";
 import { describeDay, firstWorkedDay, PayrollHours, reportDays } from "./PayrollHours";
@@ -27,11 +28,13 @@ export type AuditWalk = {
 /** One audit as a timecard: a printed cover, its place in the list, then the
  * report. The cover comes from the row that was opened, so it is there at once
  * and nothing moves when the report arrives under it. */
-export function PayrollAuditDetail({ organizationId, userId, reviewId, personId, name, payDate, window: opened, section = "payroll-hours", onSection, arrive = "back", walk = null, onBack }: {
+export function PayrollAuditDetail({ organizationId, userId, reviewId, personId, name, payDate, window: opened, section = "payroll-hours", onSection, arrive = "back", walk = null, onBack, onGone }: {
   organizationId: string; userId: string; reviewId: string; personId: string; name: string; payDate: string;
   window?: { from: string; through: string };
   section?: string; onSection?: (section: string) => void;
   arrive?: "back" | "previous" | "next"; walk?: AuditWalk | null; onBack: () => void;
+  /** Set for an audit reopened from memory: it closes quietly if it was deleted. */
+  onGone?: () => void;
 }) {
   const page = useRef<HTMLDivElement>(null);
   const request = useRef<string | null>(null);
@@ -46,6 +49,7 @@ export function PayrollAuditDetail({ organizationId, userId, reviewId, personId,
     refetchIntervalInBackground: false,
     retry: false,
   });
+  useCloseIfGone(!!onGone, reviewId, recordState(review), () => onGone?.());
   const runId = review.data?.run?.id;
   const running = isRunning(review.data);
   useEffect(() => {
@@ -401,7 +405,7 @@ function AuditRecord({ record, userId, section, onSection, writesDisabled, onRes
             <AdminButton disabled={writesDisabled} onClick={() => setIntent({ kind: "reopen" })}>Reopen with reason</AdminButton>
           </> : <>
             {record.blockers.length ? <ul className="pr-blockers">{record.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul> : null}
-            <p>{canApprove ? "Approving creates an immutable receipt for this revision." : approvalHint ?? "Finish the review before approving."}</p>
+            <p>{canApprove ? "Approving saves a receipt for this revision that cannot be changed." : approvalHint ?? "Finish the review before approving."}</p>
             {!canApprove && !stale && attention.length ? <AdminButton variant="primary" onClick={() => focusView("payroll-findings")}>Review {attention.length} finding{attention.length === 1 ? "" : "s"}</AdminButton> : null}
             <AdminButton variant={canApprove ? "primary" : "secondary"} disabled={!canApprove || writesDisabled} onClick={() => setIntent({ kind: "approve" })}>Approve payable hours</AdminButton>
             {rebuild}
@@ -496,15 +500,15 @@ function AuditRecord({ record, userId, section, onSection, writesDisabled, onRes
           </section> : null}
 
           {activeView === "payroll-evidence" && framed.length ? <section {...panel("payroll-evidence")}>
-            <SectionHead id="payroll-evidence" title="Evidence frames">Linked to excluded inactivity. Access is guarded.</SectionHead>
+            <SectionHead id="payroll-evidence" title="Screenshots">Linked to excluded inactivity. Opening one needs a reason.</SectionHead>
             <ul className="pr-evidence-list">
               {framed.map((finding) => <li key={finding.id}><button type="button" onClick={() => setFrameFinding(finding)}>
                 <Camera size={18} aria-hidden />
                 <span><b>{payrollFullDate(finding.date)}</b><small>{range(finding)} · {amount(finding)} of inactivity</small></span>
-                <span>Open {finding.frameSummaryIds?.length ?? 0} frame{finding.frameSummaryIds?.length === 1 ? "" : "s"}<ArrowRight size={15} aria-hidden /></span>
+                <span>Open {finding.frameSummaryIds?.length ?? 0} screenshot{finding.frameSummaryIds?.length === 1 ? "" : "s"}<ArrowRight size={15} aria-hidden /></span>
               </button></li>)}
             </ul>
-            <p className="pr-note">Opening frames records a reason and rechecks consent, expiry, and sensitive-content policy.</p>
+            <p className="pr-note">Your reason is recorded. Consent, expiry and sensitive content are checked again before a screenshot opens.</p>
           </section> : null}
 
           {activeView === "payroll-daily" ? <section {...panel("payroll-daily")}>
@@ -539,7 +543,7 @@ function AuditRecord({ record, userId, section, onSection, writesDisabled, onRes
                       <div><dt>Held</dt><dd>{formatMinutes(item.minutes.held)}</dd></div>
                       <div><dt>Manual exclusions</dt><dd>{formatMinutes(item.minutes.manualExcluded)}</dd></div>
                     </dl>
-                    {item.evidence ? <p>{item.evidence.sessions.length} session{item.evidence.sessions.length === 1 ? "" : "s"}, {item.evidence.sampledFrames} frame{item.evidence.sampledFrames === 1 ? "" : "s"} analyzed.</p> : null}
+                    {item.evidence ? <p>{item.evidence.sessions.length} session{item.evidence.sessions.length === 1 ? "" : "s"}, {item.evidence.sampledFrames} screenshot{item.evidence.sampledFrames === 1 ? "" : "s"} analyzed.</p> : null}
                     {item.evidence?.sessions.length ? <ul className="pr-list">{item.evidence.sessions.map((session, index) => (
                       <li key={index}>Session {index + 1}: {session.recorded ? `${time(session.recorded.startMs)} to ${time(session.recorded.endMs)}` : "Recorded time unavailable"}</li>
                     ))}</ul> : null}
@@ -609,8 +613,8 @@ function ExcludedGroup({ title, detail, findings, onFrame, formatTime, empty, co
         <span>{finding.span ? `${formatTime(finding.span.startMs)}–${formatTime(finding.span.endMs)}` : "—"}</span>
         <b>{finding.minutes === 0 && finding.durationMs > 0 ? "Under 1 min" : formatMinutes(finding.minutes)}</b>
         {finding.kind === "inactivity" && frames.length
-          ? <button type="button" className="pr-link" aria-label={`Open ${frames.length} ${frames.length === 1 ? "frame" : "frames"} for ${payrollFullDate(finding.date)}`} onClick={() => onFrame(finding)}>{frames.length} frame{frames.length === 1 ? "" : "s"}</button>
-          : <small>{finding.kind === "break" ? "No frames by policy" : finding.kind === "inactivity" ? "No linked frames" : "Not reviewable by policy"}</small>}
+          ? <button type="button" className="pr-link" aria-label={`Open ${frames.length} ${frames.length === 1 ? "screenshot" : "screenshots"} for ${payrollFullDate(finding.date)}`} onClick={() => onFrame(finding)}>{frames.length} screenshot{frames.length === 1 ? "" : "s"}</button>
+          : <small>{finding.kind === "break" ? "No screenshots for breaks" : finding.kind === "inactivity" ? "No linked screenshots" : "Not reviewable by policy"}</small>}
       </div>;
     })}</div> : <p className="pr-note">{empty}</p>;
   return collapsed && findings.length

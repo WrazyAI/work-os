@@ -96,7 +96,7 @@ describe("administration settings takeover", () => {
     expect(markup).toContain('data-active-card="status"');
     expect(markup).toContain("System health");
     // The page's title and description are printed once, in its header.
-    expect(markup.match(/Schema readiness and the workspace database/g)).toHaveLength(1);
+    expect(markup.match(/Whether the workspace database is up to date/g)).toHaveLength(1);
   });
 
   it("keeps Blueprints visible with an explanation of the starter and the missing authoring half", () => {

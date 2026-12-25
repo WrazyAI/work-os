@@ -26,6 +26,8 @@ export type SettingsNavPage<T extends string = string> = {
   description: string;
   keywords: string[];
   requiresPersonalRecord?: boolean;
+  /** Troubleshooting tools: administrators, and anyone on a Nightly build. */
+  requiresDiagnostics?: boolean;
 };
 
 export type SettingsPageMeta = SettingsNavPage<SettingsPageId> & {
@@ -41,7 +43,7 @@ export const SETTINGS_PAGES: SettingsPageMeta[] = [
   },
   {
     id: "session", label: "Session", group: "Account", icon: KeyRound,
-    description: "Your signed-in account and queued updates.",
+    description: "Your signed-in account and updates waiting to sync.",
     keywords: ["sign out", "account", "offline", "queue", "sync", "session", "agent access", "tokens", "api"],
     blocks: ["session"],
   },
@@ -77,9 +79,9 @@ export const SETTINGS_PAGES: SettingsPageMeta[] = [
   },
   {
     id: "diagnostics", label: "Diagnostics", group: "Data & privacy", icon: Activity,
-    description: "Open the scenario debugger or export a redacted diagnostics archive.",
-    keywords: ["debugger", "diagnostics", "export", "logs"],
-    blocks: ["diagnostics"],
+    description: "Troubleshooting tools and a report to share with support.",
+    keywords: ["debugger", "diagnostics", "export", "logs", "redacted", "support"],
+    requiresDiagnostics: true, blocks: ["diagnostics"],
   },
   {
     id: "reset", label: "Reset", group: "Data & privacy", icon: RotateCcw,
@@ -229,8 +231,8 @@ export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & 
       return <section className="settings-group" aria-labelledby="settings-diagnostics-title">
         <header className="settings-group-head"><h3 id="settings-diagnostics-title">Troubleshooting</h3></header>
         <section className="settings-panel">
-          <Setting title="Scenario debugger" detail="Open the diagnostics window. Ctrl+Shift+D"><button type="button" className="quiet-action" onClick={props.onOpenDebugger}><Bug size={15} /> Open</button></Setting>
-          <Setting title="Export diagnostics" detail="Create a redacted ZIP of recent events. Tokens and queue bodies stay out."><button type="button" className="quiet-action" onClick={props.onExportDiagnostics}>Export</button></Setting>
+          <Setting title="Diagnostics window" detail="Open the troubleshooting tools. Ctrl+Shift+D"><button type="button" className="quiet-action" onClick={props.onOpenDebugger}><Bug size={15} /> Open</button></Setting>
+          <Setting title="Export diagnostics" detail="Save a ZIP of recent app events with private details removed. Access tokens and the text of waiting updates are left out."><button type="button" className="quiet-action" onClick={props.onExportDiagnostics}>Export</button></Setting>
         </section>
       </section>;
 

@@ -39,7 +39,7 @@ keeps the live workspace decision count.
   and no tablist.
 - **Summary** — one card above the rows states the total they add up to, and
   never restates a row: lime with `N unread` for the person, blue with `N need
-  attention` and today's pulse (on shift, recaps, completed tasks, evidence) for
+  attention` and today's pulse (on shift, paused, recaps, tasks completed, evidence) for
   the workspace. A read list says `All read` with the number still open; only an
   empty list says the employee is caught up.
 - **Read state** — the employee badge is unread, not total workload. A row is

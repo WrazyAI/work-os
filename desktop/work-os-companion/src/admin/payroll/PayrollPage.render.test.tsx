@@ -33,7 +33,7 @@ describe("native payroll audit history", () => {
     expect(markup).not.toContain('aria-label="Payroll view"');
     expect(markup).not.toContain(">Records<");
     expect((markup.match(/data-audit-open=/g) ?? []).length).toBe(4);
-    expect(markup).toContain("4 retained audits");
+    expect(markup).toContain("4 audits");
     expect(markup).toContain('aria-label="Open Ada Okafor payroll audit for December 1, 2026 – December 11, 2026"');
     expect(markup).toContain('aria-label="Open Mei Tanaka payroll audit for December 1, 2026 – December 15, 2026"');
     expect(markup).toContain(">Audit period<");
@@ -66,8 +66,8 @@ describe("native payroll audit history", () => {
     const base = { reviewId: "r", personId: "p", displayName: "Ada", active: true, payDate: "2026-12-16",
       window: { from: "2026-12-01", through: "2026-12-15" }, canDelete: true, analysisRevision: 2,
       totals: { recorded: 500, eligibleTracked: 500, outside: 0, break: 0, inactivity: 0, held: 0, manualExcluded: 0, recommended: 480, approved: 0 } };
-    expect(auditHours({ ...base, status: "needs_review", analysisStatus: "done" })).toEqual({ value: "8h", note: "Estimate · rev 2" });
-    expect(auditHours({ ...base, status: "approved", analysisStatus: "done", totals: { ...base.totals, approved: 450 } })).toEqual({ value: "7h 30m", note: "Approved · rev 2" });
+    expect(auditHours({ ...base, status: "needs_review", analysisStatus: "done" })).toEqual({ value: "8h", note: "Estimate · revision 2" });
+    expect(auditHours({ ...base, status: "approved", analysisStatus: "done", totals: { ...base.totals, approved: 450 } })).toEqual({ value: "7h 30m", note: "Approved · revision 2" });
     expect(auditHours({ ...base, status: "needs_review", analysisStatus: "running" }).value).toBe("—");
     expect(auditHours({ ...base, status: "failed", analysisStatus: "failed", analysisRevision: 0 })).toEqual({ value: "—", note: "Analysis failed" });
     expect(auditHours({ ...base, status: "needs_review", analysisStatus: "failed" }).note).toContain("last run failed");
