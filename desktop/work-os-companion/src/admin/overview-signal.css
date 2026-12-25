@@ -12,7 +12,7 @@
   width: 100%;
   max-width: 1200px;
   min-width: 0;
-  color: var(--ink);
+  color: var(--ui-text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -28,7 +28,7 @@
 }
 
 .ovp :is(button, [tabindex]):focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--ui-lime);
   outline-offset: 2px;
 }
 
@@ -46,7 +46,7 @@
 
 .ovp-kicker {
   display: block;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.01em;
@@ -76,14 +76,14 @@
 .ovp-deck {
   max-width: 64ch;
   margin: 12px 0 0;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-small);
   line-height: 1.55;
 }
 
 .ovp-note {
   margin: 0;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   line-height: 1.45;
 }
@@ -91,13 +91,13 @@
 .ovp-footnote {
   max-width: 100ch;
   margin: 0;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   line-height: 1.6;
 }
 
 .ovp-footnote span {
-  color: var(--muted);
+  color: var(--ui-muted);
 }
 
 .ovp-text-action {
@@ -108,7 +108,7 @@
   border: 0;
   border-bottom: 1px solid transparent;
   background: transparent;
-  color: var(--ink);
+  color: var(--ui-text);
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
   transition: border-color 120ms var(--ease-product), color 120ms var(--ease-product);
@@ -119,7 +119,7 @@
 }
 
 .ovp-text-action:hover {
-  border-color: var(--line-strong);
+  border-color: var(--ui-rule-strong);
 }
 
 .ovp-text-action:hover svg {
@@ -136,16 +136,16 @@
   justify-content: center;
   width: 30px;
   height: 30px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 8px;
   background: transparent;
-  color: var(--muted);
+  color: var(--ui-muted);
   transition: background-color 120ms var(--ease-product), color 120ms var(--ease-product);
 }
 
 .ovp-icon-action:hover {
-  background: var(--inset);
-  color: var(--ink);
+  background: var(--ui-inset);
+  color: var(--ui-text);
 }
 
 /* --- Deltas and chart totals --------------------------------------------- */
@@ -154,7 +154,7 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
   line-height: 1.3;
@@ -186,7 +186,7 @@
 .ovp-chart-total small {
   display: block;
   margin-top: 3px;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
 }
 
@@ -205,9 +205,9 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: var(--ovp-radius);
-  background: var(--paper);
+  background: var(--ui-sheet);
 }
 
 .ovp-pulse-cell {
@@ -216,8 +216,8 @@
   gap: 8px;
   padding: 16px 18px 17px;
   border: 0;
-  border-left: 1px solid var(--line);
-  background: var(--paper);
+  border-left: 1px solid var(--ui-rule);
+  background: var(--ui-sheet);
   text-align: left;
   cursor: pointer;
   animation: ovp-rise 240ms var(--ease-product) both;
@@ -233,7 +233,7 @@
 .ovp-pulse-cell:nth-child(4) { animation-delay: 105ms; }
 
 .ovp-pulse-cell:hover {
-  background: var(--inset);
+  background: var(--ui-inset);
 }
 
 .ovp-pulse-cell:active {
@@ -262,7 +262,7 @@
 }
 
 .ovp-pulse-foot > small {
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   white-space: nowrap;
 }
@@ -281,9 +281,9 @@
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 1px;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: var(--ovp-radius);
-  background: var(--line);
+  background: var(--ui-rule);
 }
 
 .ovp-module {
@@ -292,7 +292,7 @@
   align-content: start;
   gap: 16px;
   padding: 20px 22px;
-  background: var(--paper);
+  background: var(--ui-sheet);
 }
 
 .ovp-module .admin-chart {
@@ -323,7 +323,7 @@
 .ovp-module-head p {
   max-width: 56ch;
   margin: 4px 0 0;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   line-height: 1.45;
 }
@@ -333,9 +333,9 @@
   flex: none;
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 9px;
-  background: var(--inset);
+  background: var(--ui-inset);
 }
 
 .ovp-metric-switch button {
@@ -343,7 +343,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
   line-height: 1.2;
@@ -351,12 +351,12 @@
 }
 
 .ovp-metric-switch button:hover {
-  color: var(--ink);
+  color: var(--ui-text);
 }
 
 .ovp-metric-switch button.is-active {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--ui-sheet);
+  color: var(--ui-text);
 }
 
 .ovp-trend-summary {
@@ -364,14 +364,14 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
   margin-top: 2px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }
 
 .ovp-trend-summary > span {
   display: grid;
   gap: 1px;
   padding: 12px 10px 0;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--ui-rule);
 }
 
 .ovp-trend-summary > span:first-child {
@@ -387,7 +387,7 @@
 }
 
 .ovp-trend-summary small {
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   line-height: 1.3;
 }
@@ -396,7 +396,7 @@
   display: grid;
   gap: 8px;
   padding-top: 14px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }
 
 /* --- Coverage ------------------------------------------------------------ */
@@ -412,7 +412,7 @@
   gap: 2px;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--inset);
+  background: var(--ui-inset);
 }
 
 .ovp-coverage-bar i {
@@ -421,15 +421,15 @@
 }
 
 .ovp-coverage-bar i.is-active { background: var(--chart-ink); }
-.ovp-coverage-bar i.is-paused { background: var(--warning); }
-.ovp-coverage-bar i.is-off { background: var(--line-strong); }
-.ovp-coverage-bar i.is-unknown { background: var(--faint); }
+.ovp-coverage-bar i.is-paused { background: var(--ui-warning); }
+.ovp-coverage-bar i.is-off { background: var(--ui-rule-strong); }
+.ovp-coverage-bar i.is-unknown { background: var(--ui-muted); }
 
 .ovp-coverage-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 5px 12px;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
 }
 
@@ -446,13 +446,13 @@
 }
 
 .ovp-coverage-legend i.is-active { background: var(--chart-ink); }
-.ovp-coverage-legend i.is-paused { background: var(--warning); }
-.ovp-coverage-legend i.is-off { background: var(--line-strong); }
-.ovp-coverage-legend i.is-unknown { background: var(--faint); }
+.ovp-coverage-legend i.is-paused { background: var(--ui-warning); }
+.ovp-coverage-legend i.is-off { background: var(--ui-rule-strong); }
+.ovp-coverage-legend i.is-unknown { background: var(--ui-muted); }
 
 .ovp-coverage-legend b {
   margin-left: 1px;
-  color: var(--ink);
+  color: var(--ui-text);
   font-weight: var(--weight-semibold);
 }
 
@@ -466,7 +466,7 @@
 }
 
 .ovp-people li {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }
 
 .ovp-people li:first-child {
@@ -487,7 +487,7 @@
 }
 
 .ovp-person-row:hover {
-  background: var(--inset);
+  background: var(--ui-inset);
 }
 
 .ovp-person-copy {
@@ -506,7 +506,7 @@
 }
 
 .ovp-person-copy small {
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
 }
 
@@ -516,14 +516,14 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 2px 3px;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   line-height: 1.35;
 }
 
 .ovp-person-facts b {
   margin-left: 4px;
-  color: var(--ink);
+  color: var(--ui-text);
   font-weight: var(--weight-semibold);
 }
 
@@ -542,7 +542,7 @@
 }
 
 .ovp-decisions li {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }
 
 .ovp-decisions li:first-child {
@@ -562,7 +562,7 @@
 }
 
 .ovp-decision:hover {
-  background: var(--inset);
+  background: var(--ui-inset);
 }
 
 .ovp-decision:active {
@@ -576,7 +576,7 @@
 
 .ovp-decision .admin-dot.error,
 .ovp-decision .admin-dot.err {
-  background: var(--danger);
+  background: var(--ui-danger);
 }
 
 .ovp-decision-copy {
@@ -593,7 +593,7 @@
 }
 
 .ovp-decision-copy small {
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
 }
 
@@ -606,12 +606,12 @@
 
 .ovp-decision > svg {
   flex: none;
-  color: var(--muted);
+  color: var(--ui-muted);
   transition: transform 120ms var(--ease-product), color 120ms var(--ease-product);
 }
 
 .ovp-decision:hover > svg {
-  color: var(--ink);
+  color: var(--ui-text);
   transform: translateX(2px);
 }
 
@@ -627,7 +627,7 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   line-height: 1.45;
 }
@@ -635,7 +635,7 @@
 .ovp-clear svg {
   flex: none;
   margin-top: 1px;
-  color: var(--signal-deep);
+  color: var(--ui-ok);
 }
 
 /* --- Day close and old review ------------------------------------------- */
@@ -662,7 +662,7 @@
 .ovp-oldest small {
   display: block;
   margin-top: 2px;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   line-height: 1.35;
 }
@@ -691,7 +691,7 @@
 }
 
 .ovp-close-row small {
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   font-weight: var(--weight-medium);
 }
@@ -712,24 +712,24 @@
   height: 4px;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--inset);
+  background: var(--ui-inset);
 }
 
 .ovp-meter i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--signal-deep);
+  background: var(--ui-ok);
   transition: width 220ms var(--ease-product);
 }
 
 .ovp-close-row.is-flag {
   padding-top: 8px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }
 
 .ovp-close-row.is-flag.is-on b {
-  color: var(--danger);
+  color: var(--ui-danger);
 }
 
 /* --- Charts -------------------------------------------------------------- */
@@ -742,14 +742,14 @@
 
 .ovp-chart-plot {
   position: relative;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--ui-rule);
   outline: none;
   touch-action: pan-y;
 }
 
 .ovp-chart-plot:focus-visible {
   border-radius: 4px;
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--ui-lime);
   outline-offset: 5px;
 }
 
@@ -764,7 +764,7 @@
   position: absolute;
   right: 0;
   left: 0;
-  border-top: 1px dashed var(--line);
+  border-top: 1px dashed var(--ui-rule);
   opacity: 0.55;
 }
 
@@ -780,7 +780,7 @@
 
 .ovp-chart-ref i {
   display: block;
-  border-top: 1px dashed var(--muted);
+  border-top: 1px dashed var(--ui-muted);
   opacity: 0.65;
 }
 
@@ -789,8 +789,8 @@
   top: -15px;
   right: 0;
   padding: 0 3px;
-  background: var(--paper);
-  color: var(--muted);
+  background: var(--ui-sheet);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
   letter-spacing: 0;
@@ -802,12 +802,12 @@
 }
 
 .ovp-chart-ref.is-recent i {
-  border-top-color: var(--observed);
+  border-top-color: var(--ui-observed);
   opacity: 0.9;
 }
 
 .ovp-chart-ref.is-recent b {
-  color: var(--observed);
+  color: var(--ui-observed);
 }
 
 .ovp-chart-bars {
@@ -840,7 +840,7 @@
 }
 
 .ovp-chart-slot.is-active .ovp-chart-bar {
-  background: var(--observed);
+  background: var(--ui-observed);
   opacity: 1;
 }
 
@@ -853,7 +853,7 @@
 
 .ovp-chart-axis i {
   overflow: hidden;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   font-style: normal;
   text-align: center;
@@ -870,13 +870,13 @@
 
 .ovp-chart-caption {
   margin: 0;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   line-height: 1.45;
 }
 
 .ovp-chart-caption b {
-  color: var(--ink);
+  color: var(--ui-text);
   font-weight: var(--weight-semibold);
 }
 
@@ -893,8 +893,8 @@
   gap: 2px;
   padding: 8px 10px;
   border-radius: 9px;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--ui-text);
+  color: var(--ui-on-fill);
   box-shadow: 0 12px 30px rgba(18, 22, 18, 0.2);
   font-size: var(--type-note);
   line-height: 1.3;
@@ -938,8 +938,8 @@
 /* --- Sources ------------------------------------------------------------- */
 
 .ovp-sources {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
+  border-bottom: 1px solid var(--ui-rule);
 }
 
 .ovp-sources summary {
@@ -949,7 +949,7 @@
   gap: 12px;
   min-height: 38px;
   padding: 8px 2px;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
   cursor: pointer;
@@ -957,7 +957,7 @@
 }
 
 .ovp-sources summary:hover {
-  color: var(--ink);
+  color: var(--ui-text);
 }
 
 .ovp-sources summary svg {
@@ -975,7 +975,7 @@
   gap: 1px;
   margin: 0 0 12px;
   padding-top: 12px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }
 
 .ovp-sources dl > div {
@@ -983,7 +983,7 @@
   min-width: 0;
   gap: 2px;
   padding: 0 10px;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--ui-rule);
 }
 
 .ovp-sources dl > div:first-child {
@@ -992,7 +992,7 @@
 }
 
 .ovp-sources dt {
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
 }
@@ -1006,7 +1006,7 @@
 }
 
 .ovp-sources dd small {
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   font-weight: var(--weight-medium);
   line-height: 1.35;
@@ -1023,14 +1023,14 @@
   align-content: center;
   min-height: 360px;
   padding: 40px 24px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: var(--ovp-radius);
-  background: var(--paper);
+  background: var(--ui-sheet);
 }
 
 .ovp-empty-note {
   margin: 0;
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
   line-height: 1.45;
 }
@@ -1082,7 +1082,7 @@
   }
 
   .ovp-pulse-cell:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--ui-rule);
   }
 
   .ovp-span-8,
@@ -1110,11 +1110,11 @@
   .ovp-trend-summary > span:nth-child(3) {
     padding-left: 0;
     border-left: 0;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--ui-rule);
   }
 
   .ovp-trend-summary > span:nth-child(4) {
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--ui-rule);
   }
 
   .ovp-pulse {
@@ -1126,7 +1126,7 @@
   }
 
   .ovp-pulse-cell:nth-child(n + 2) {
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--ui-rule);
   }
 
   .ovp-module {

@@ -6,22 +6,22 @@
  * page you are on (the day, the row) and nothing else; orange underlines the
  * open section. Everything is scoped to `.db` and the dialogs it opens. */
 
-.db { --db-mark: #d4fc69; --db-queue: #efede4; --db-ring: 44px; }
-:root[data-theme="dark"] .db { --db-mark: #465429; --db-queue: #353832; }
+.db { --db-mark: #d4fc69; --db-ring: 44px; }
+:root[data-theme="dark"] .db { --db-mark: #465429; }
 .admin-stage:has(.db) .page.admin-page { padding-bottom: 28px; }
 .db :is(ol, blockquote, pre) { margin: 0; padding: 0; list-style: none; }
-.db-quiet { color: var(--muted); font-size: var(--type-small); line-height: 1.5; }
+.db-quiet { color: var(--ui-muted); font-size: var(--type-small); line-height: 1.5; }
 
 /* Toolbar ---------------------------------------------------------------- */
-.db-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 0 12px; border-top: 1px solid var(--line); }
+.db-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 0 12px; border-top: 1px solid var(--ui-rule); }
 .db-filters { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .db-filters .dk-picker { width: 172px; }
 
 :is(.db, .cf, .dk-filters) .admin-range { position: relative; }
-:is(.db, .cf, .dk-filters) .admin-range-button { position: relative; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--ink); cursor: pointer; }
-:is(.db, .cf, .dk-filters) .admin-range-button[aria-expanded="true"] { border-color: var(--ink); }
-:is(.db, .cf, .dk-filters) .admin-range-button.is-active { border-color: var(--ink); }
-:is(.db, .cf, .dk-filters) .admin-range-button.is-active::after { top: 1px; right: 1px; width: 9px; height: 9px; border: 2px solid var(--ground); border-radius: 50%; background: #ff7143; box-sizing: content-box; }
+:is(.db, .cf, .dk-filters) .admin-range-button { position: relative; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--ui-rule); border-radius: 50%; background: var(--ui-sheet); color: var(--ui-text); cursor: pointer; }
+:is(.db, .cf, .dk-filters) .admin-range-button[aria-expanded="true"] { border-color: var(--ui-text); }
+:is(.db, .cf, .dk-filters) .admin-range-button.is-active { border-color: var(--ui-text); }
+:is(.db, .cf, .dk-filters) .admin-range-button.is-active::after { top: 1px; right: 1px; width: 9px; height: 9px; border: 2px solid var(--ui-ground); border-radius: 50%; background: #ff7143; box-sizing: content-box; }
 
 /* Days ------------------------------------------------------------------- */
 .db-days { position: relative; margin-bottom: 14px; }
@@ -30,13 +30,13 @@
 .db-days[data-start] .db-days-strip { mask-image: linear-gradient(90deg, transparent 34px, #000 76px); }
 .db-days[data-end] .db-days-strip { mask-image: linear-gradient(-90deg, transparent 34px, #000 76px); }
 .db-days[data-start][data-end] .db-days-strip { mask-image: linear-gradient(90deg, transparent 34px, #000 76px calc(100% - 76px), transparent calc(100% - 34px)); }
-.db-days-strip button { position: relative; display: flex; flex: none; align-items: center; gap: 9px; min-height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--paper); color: var(--ink); font-size: var(--type-small); font-weight: var(--weight-semibold); white-space: nowrap; cursor: pointer; }
+.db-days-strip button { position: relative; display: flex; flex: none; align-items: center; gap: 9px; min-height: 42px; padding: 0 14px; border: 1px solid var(--ui-rule); border-radius: 11px; background: var(--ui-sheet); color: var(--ui-text); font-size: var(--type-small); font-weight: var(--weight-semibold); white-space: nowrap; cursor: pointer; }
 .db .db-days-strip button:focus-visible { outline-offset: -3px; }
 .db-days-strip b { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
-.db-days-strip button[aria-pressed="true"] { border-color: #191b15; background: var(--lime); color: var(--on-print); }
+.db-days-strip button[aria-pressed="true"] { border-color: #191b15; background: var(--ui-lime); color: var(--ui-on-lime); }
 .db .db-days-strip button[aria-pressed="true"]:focus-visible { outline-color: #191b15; }
-.db-days-strip button[data-open]:not([aria-pressed="true"])::after { content: ""; position: absolute; right: 14px; bottom: 5px; left: 14px; height: 2px; border-radius: 2px; background: var(--ink); }
-.db-days-more { position: absolute; top: 1px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--paper); color: var(--ink); cursor: pointer; }
+.db-days-strip button[data-open]:not([aria-pressed="true"])::after { content: ""; position: absolute; right: 14px; bottom: 5px; left: 14px; height: 2px; border-radius: 2px; background: var(--ui-text); }
+.db-days-more { position: absolute; top: 1px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--ui-rule-strong); border-radius: 50%; background: var(--ui-sheet); color: var(--ui-text); cursor: pointer; }
 .db-days-more.is-start { left: 0; }
 .db-days-more.is-end { right: 0; }
 
@@ -57,8 +57,8 @@
 }
 .db-queue,
 .db-reader { min-width: 0; min-height: 0; }
-.db-queue { display: flex; flex-direction: column; padding: 14px 26px 0 14px; border-radius: 15px 0 0 15px; background: var(--db-queue); }
-.db-reader { border-radius: 0 15px 15px 0; background: var(--paper); box-shadow: -5px 0 14px #16181214; }
+.db-queue { display: flex; flex-direction: column; padding: 14px 26px 0 14px; border-radius: 15px 0 0 15px; background: var(--ui-inset); }
+.db-reader { border-radius: 0 15px 15px 0; background: var(--ui-sheet); box-shadow: -5px 0 14px #16181214; }
 /* The rings sit on the seam. Both pages keep their content outside this strip,
  * and whole rings only: the last one is never cut in half. */
 .db-rings {
@@ -72,46 +72,46 @@
 }
 
 /* Queue page */
-.db-queue > header { display: flex; flex: none; align-items: center; gap: 14px; padding: 0 6px 12px; border-bottom: 1px solid var(--line); }
+.db-queue > header { display: flex; flex: none; align-items: center; gap: 14px; padding: 0 6px 12px; border-bottom: 1px solid var(--ui-rule); }
 .db-calendar { flex: none; width: 104px; height: auto; }
 .db-queue > header b { display: block; font-size: var(--type-section); font-weight: var(--weight-semibold); letter-spacing: -0.05em; line-height: 1.15; }
 .db-queue > header span { display: block; margin-top: 3px; font-size: var(--type-body); }
-.db-queue ul { position: relative; flex: 1; min-height: 0; margin: 0 -10px 0 0; padding: 8px 10px 14px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.db-queue ul { position: relative; flex: 1; min-height: 0; margin: 0 -10px 0 0; padding: 8px 10px 14px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--ui-rule-strong) transparent; }
 .db-queue > p { padding: 22px 8px; }
-.db-queue li + li { border-top: 1px solid var(--line); }
+.db-queue li + li { border-top: 1px solid var(--ui-rule); }
 .db-queue li:has([aria-current]),
 .db-queue li:has([aria-current]) + li { border-color: transparent; }
-.db-queue li button { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; height: 88px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.db-queue li button { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; height: 88px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: var(--ui-text); text-align: left; cursor: pointer; }
 .db .db-queue li button:focus-visible { outline-offset: -2px; }
 .db-queue li button[aria-current] { background: var(--db-mark); }
 .db-queue .dp-person { width: 42px; }
 .db-queue li button > span:last-child { min-width: 0; }
 .db-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .db-row-top b { overflow: hidden; font-size: var(--type-body); font-weight: var(--weight-semibold); letter-spacing: -0.03em; text-overflow: ellipsis; white-space: nowrap; }
-.db-queue small { display: block; overflow: hidden; color: var(--muted); font-size: var(--type-note); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.db-queue small { display: block; overflow: hidden; color: var(--ui-muted); font-size: var(--type-note); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
 .db-row-top small { flex: none; }
-.db-row-line { display: block; overflow: hidden; margin: 2px 0 3px; color: var(--ink-soft); font-size: var(--type-small); text-overflow: ellipsis; white-space: nowrap; }
+.db-row-line { display: block; overflow: hidden; margin: 2px 0 3px; color: var(--ui-text-soft); font-size: var(--type-small); text-overflow: ellipsis; white-space: nowrap; }
 .db-queue li button[aria-current] small { color: inherit; }
 
 /* Only a page too narrow for both shows one at a time, with a way back. */
 .db .db-back { display: none; }
-.db-tabs { flex: none; margin: 0 28px; border-bottom: 1px solid var(--line); }
+.db-tabs { flex: none; margin: 0 28px; border-bottom: 1px solid var(--ui-rule); }
 
 /* Report page ------------------------------------------------------------ */
 .db-page { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; padding-left: 12px; }
 .db-head { display: flex; flex: none; align-items: center; gap: 12px; padding: 24px 28px 14px; }
 .db-who { flex: 1; min-width: 0; }
 .db-who h2 { font-size: var(--type-title-small); font-weight: var(--weight-bold); letter-spacing: -0.058em; line-height: 1.12; outline: none; overflow-wrap: break-word; }
-.db-who p { margin-top: 5px; color: var(--muted); font-size: var(--type-body); }
+.db-who p { margin-top: 5px; color: var(--ui-muted); font-size: var(--type-body); }
 .db-who i { margin: 0 8px; font-style: normal; }
 .db .admin-concern-flag { flex: none; min-height: 40px; padding: 0 14px; border-radius: 24px; font: var(--weight-semibold) var(--type-small)/1 var(--dk-face); }
 .db-pager { display: flex; flex: none; align-items: center; gap: 6px; }
-.db-pager span { margin-right: 4px; color: var(--muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.db-pager span { margin-right: 4px; color: var(--ui-muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.db-scroll { flex: 1; min-height: 0; padding: 24px 28px 28px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.db-scroll { flex: 1; min-height: 0; padding: 24px 28px 28px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--ui-rule-strong) transparent; }
 .db .db-scroll:focus-visible { outline-offset: -4px; }
 .db-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; max-width: 860px; }
-.db :is(.eod-reading h3, .db-content h3) { color: var(--ink); font: var(--weight-semibold) var(--type-body)/1.35 var(--dk-face); letter-spacing: -0.025em; }
+.db :is(.eod-reading h3, .db-content h3) { color: var(--ui-text); font: var(--weight-semibold) var(--type-body)/1.35 var(--dk-face); letter-spacing: -0.025em; }
 .db .eod-reading { gap: 28px; }
 .db .eod-reading-summary { gap: 8px; padding: 0; border: 0; border-radius: 0; background: none; }
 .db .eod-reading-summary > p { max-width: 62ch; font: var(--weight-regular) var(--type-section)/1.45 var(--dk-face); letter-spacing: -0.02em; }
@@ -120,25 +120,25 @@
 .db .eod-reading .eod-reading-body { grid-template-columns: minmax(0, 1fr); }
 .db .eod-reading-entries > h3 { margin-bottom: 10px; }
 .db .eod-reading-evidence { padding: 0; border: 0; border-radius: 0; background: none; }
-.db .eod-reading .eod-reading-section { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px 0; border-top: 1px dashed var(--line-strong); }
+.db .eod-reading .eod-reading-section { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px 0; border-top: 1px dashed var(--ui-rule-strong); }
 .db .eod-reading-section h4 { font: var(--weight-semibold) var(--type-body)/1.5 var(--dk-face); letter-spacing: -0.015em; }
-.db .eod-reading-section-icon { color: var(--ink); }
-.db .eod-reading .eod-reading-section-count { margin-left: 0; padding: 1px 7px; border-radius: 12px; background: var(--inset); color: var(--ink); }
+.db .eod-reading-section-icon { color: var(--ui-text); }
+.db .eod-reading .eod-reading-section-count { margin-left: 0; padding: 1px 7px; border-radius: 12px; background: var(--ui-inset); color: var(--ui-text); }
 .db .eod-reading-section > ul { gap: 8px; font-size: var(--type-body); }
 .db .eod-reading-section > p { font-size: var(--type-body); }
 .db a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
-.db-note { padding: 16px 18px; border-radius: 14px; background: var(--inset); }
+.db-note { padding: 16px 18px; border-radius: 14px; background: var(--ui-inset); }
 .db-note p { margin-top: 5px; font-size: var(--type-body); line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
 .db-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 14px 20px; }
-.db-facts dt { color: var(--muted); font-size: var(--type-small); }
+.db-facts dt { color: var(--ui-muted); font-size: var(--type-small); }
 .db-facts dd { margin-top: 2px; font-weight: var(--weight-semibold); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .db-legacy { display: grid; gap: 10px; min-width: 0; }
-.db-legacy + .db-legacy { padding-top: 20px; border-top: 1px dashed var(--line-strong); }
+.db-legacy + .db-legacy { padding-top: 20px; border-top: 1px dashed var(--ui-rule-strong); }
 .db-legacy h3 { display: flex; align-items: center; gap: 8px; }
 .db-legacy h4 { font-size: var(--type-body); font-weight: var(--weight-semibold); }
 .db-legacy ul { display: grid; gap: 8px; padding-left: 1.3em; font-size: var(--type-body); line-height: 1.5; list-style: disc; overflow-wrap: anywhere; }
-.db-legacy li::marker { color: var(--muted); font-size: 0.75em; }
+.db-legacy li::marker { color: var(--ui-muted); font-size: 0.75em; }
 .db-legacy .is-note { margin-left: -1.3em; list-style: none; }
 .db-legacy[data-kind="summary"] ul { padding: 0; font: var(--weight-regular) var(--type-section)/1.45 var(--dk-face); letter-spacing: -0.02em; list-style: none; }
 .db-legacy[data-kind="summary"] .is-note { margin: 0; }
@@ -148,20 +148,20 @@
 .db-block > :not(.admin-button, a) { box-sizing: border-box; width: 100%; }
 .db-block > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .db-block > header + .db-quiet { margin-top: -8px; }
-.db-block > header small { color: var(--muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
+.db-block > header small { color: var(--ui-muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
 
 /* Disclosures: the report's own evidence groups and the page's folds match. */
-.db-folds { display: grid; grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--line); }
-.db .eod-reading .eod-reading-sources { display: block; background: none; border-bottom: 1px solid var(--line); }
-.db :is(.db-fold, .eod-reading-source) { background: none; interpolate-size: allow-keywords; border-top: 1px solid var(--line); }
-.db .eod-reading-attachment { margin: 0; border-bottom: 1px solid var(--line); }
+.db-folds { display: grid; grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--ui-rule); }
+.db .eod-reading .eod-reading-sources { display: block; background: none; border-bottom: 1px solid var(--ui-rule); }
+.db :is(.db-fold, .eod-reading-source) { background: none; interpolate-size: allow-keywords; border-top: 1px solid var(--ui-rule); }
+.db .eod-reading-attachment { margin: 0; border-bottom: 1px solid var(--ui-rule); }
 .db :is(.db-fold, .eod-reading-source) > summary { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 8px 0 4px; border-radius: 8px; font-size: var(--type-body); list-style: none; cursor: pointer; }
 .db :is(.db-fold, .eod-reading-source) > summary::-webkit-details-marker { display: none; }
 .db .db-fold > summary b { flex: 1; min-width: 0; font-weight: var(--weight-semibold); }
-.db :is(.db-fold, .eod-reading-source) > summary small { flex: none; color: var(--muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
-.db .db-fold > summary .lucide:last-child { color: var(--muted); }
+.db :is(.db-fold, .eod-reading-source) > summary small { flex: none; color: var(--ui-muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
+.db .db-fold > summary .lucide:last-child { color: var(--ui-muted); }
 .db details[open] > summary > .lucide:last-child { transform: rotate(180deg); }
-.db .eod-source-icon { color: var(--ink); }
+.db .eod-source-icon { color: var(--ui-text); }
 .db-fold-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 6px 8px 20px 4px; }
 .db .eod-reading-records { padding: 2px 8px 18px 34px; }
 
@@ -169,47 +169,47 @@
 .db-records li { display: flex; gap: 14px; }
 .db-records li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .db-records :is(strong, .db-link) { font-weight: var(--weight-semibold); }
-.db-records p { margin-top: 3px; color: var(--ink-soft); line-height: 1.5; }
-.db-records small { display: block; margin-top: 4px; color: var(--muted); font-size: var(--type-small); }
+.db-records p { margin-top: 3px; color: var(--ui-text-soft); line-height: 1.5; }
+.db-records small { display: block; margin-top: 4px; color: var(--ui-muted); font-size: var(--type-small); }
 .db-link .lucide { display: inline; margin-left: 4px; vertical-align: -2px; }
-.db-thumb { display: grid; flex: none; place-items: center; align-self: start; width: 104px; aspect-ratio: 16 / 10; padding: 0; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--inset); color: var(--muted); font-size: var(--type-small); cursor: zoom-in; }
+.db-thumb { display: grid; flex: none; place-items: center; align-self: start; width: 104px; aspect-ratio: 16 / 10; padding: 0; overflow: hidden; border: 1px solid var(--ui-rule-strong); border-radius: 10px; background: var(--ui-inset); color: var(--ui-muted); font-size: var(--type-small); cursor: zoom-in; }
 .db-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .db-frame.admin-shot-modal { z-index: 130; }
 
-.db-recaps > li { padding: 18px 0 20px; border-top: 1px dashed var(--line-strong); }
-.db-recaps > li:last-child { border-bottom: 1px dashed var(--line-strong); }
+.db-recaps > li { padding: 18px 0 20px; border-top: 1px dashed var(--ui-rule-strong); }
+.db-recaps > li:last-child { border-bottom: 1px dashed var(--ui-rule-strong); }
 .db-recap-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--type-small); }
 .db-recap-meta b { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
-.db-recap-meta span { padding: 2px 9px; border: 1px solid var(--line-strong); border-radius: 14px; }
-.db-recap-meta span[data-status="confirmed"] { border-color: transparent; background: var(--dk-done); color: var(--dk-done-ink); }
-.db-recap-meta span[data-status="amended"] { border-color: transparent; background: var(--dk-progress); color: var(--dk-progress-ink); }
-.db-recap-meta small { color: var(--muted); font-size: var(--type-small); }
+.db-recap-meta span { padding: 2px 9px; border: 1px solid var(--ui-rule-strong); border-radius: 14px; }
+.db-recap-meta span[data-status="confirmed"] { border-color: transparent; background: var(--ui-done-soft); color: var(--ui-on-done-soft); }
+.db-recap-meta span[data-status="amended"] { border-color: transparent; background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
+.db-recap-meta small { color: var(--ui-muted); font-size: var(--type-small); }
 .db-recaps h4 { margin: 9px 0 0; font-size: var(--type-lead); font-weight: var(--weight-semibold); letter-spacing: -0.032em; line-height: 1.3; }
-.db-recaps > li > p:not(.db-recap-meta) { margin-top: 5px; max-width: 68ch; color: var(--ink-soft); line-height: 1.5; }
-.db .db-recaps blockquote { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--inset); }
+.db-recaps > li > p:not(.db-recap-meta) { margin-top: 5px; max-width: 68ch; color: var(--ui-text-soft); line-height: 1.5; }
+.db .db-recaps blockquote { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--ui-inset); }
 .db-recaps blockquote b { font-size: var(--type-small); font-weight: var(--weight-semibold); }
 .db-recaps ul { display: grid; gap: 6px; margin-top: 12px; }
 .db-recaps ul li { display: flex; flex-wrap: wrap; gap: 2px 10px; }
-.db-recaps ul span { flex: none; min-width: 84px; color: var(--muted); }
+.db-recaps ul span { flex: none; min-width: 84px; color: var(--ui-muted); }
 .db-recaps > li > small { display: block; margin-top: 12px; }
 
-.db-events li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 13px 4px; border-top: 1px solid var(--line); }
-.db-events li:last-child { border-bottom: 1px solid var(--line); }
+.db-events li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 13px 4px; border-top: 1px solid var(--ui-rule); }
+.db-events li:last-child { border-bottom: 1px solid var(--ui-rule); }
 .db-events b { font-weight: var(--weight-semibold); }
-.db-events time { color: var(--muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
+.db-events time { color: var(--ui-muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
 
-.db-decide { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 10px 16px; min-height: 72px; margin-left: -12px; padding: 0 24px 0 40px; border-top: 1px solid var(--line); border-radius: 0 0 15px 0; background: var(--paper); }
-.db-decide > p { flex: 1; min-width: 0; color: var(--muted); font-size: var(--type-small); line-height: 1.4; }
-.db-decide > .is-error { color: var(--danger); font-weight: var(--weight-semibold); }
+.db-decide { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 10px 16px; min-height: 72px; margin-left: -12px; padding: 0 24px 0 40px; border-top: 1px solid var(--ui-rule); border-radius: 0 0 15px 0; background: var(--ui-sheet); }
+.db-decide > p { flex: 1; min-width: 0; color: var(--ui-muted); font-size: var(--type-small); line-height: 1.4; }
+.db-decide > .is-error { color: var(--ui-danger); font-weight: var(--weight-semibold); }
 .db-decide > div { display: flex; flex: none; gap: 8px; }
 
 .db-message { display: grid; align-content: center; justify-items: start; gap: 8px; box-sizing: border-box; height: 100%; max-width: 480px; margin: 0 auto; padding: 32px 32px 60px 48px; }
 .db-message h2 { font-size: var(--type-feature); font-weight: var(--weight-semibold); letter-spacing: -0.052em; line-height: 1.15; outline: none; }
-.db-message p { color: var(--muted); font-size: var(--type-body); line-height: 1.5; }
+.db-message p { color: var(--ui-muted); font-size: var(--type-body); line-height: 1.5; }
 .db-message > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 /* Loading keeps the notebook's own geometry, so nothing moves when it lands. */
-.db .db-bone { --skeleton-base: var(--line); --skeleton-beam: var(--inset); height: 11px; border-radius: 6px; }
+.db .db-bone { --skeleton-base: var(--ui-rule); --skeleton-beam: var(--ui-inset); height: 11px; border-radius: 6px; }
 .db .db-queue .db-loading { overflow: hidden; }
 .db-queue .db-loading li { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 12px; align-items: center; height: 88px; padding: 0 10px; }
 .db .db-queue .db-loading li > i { height: 42px; border-radius: 50%; }
@@ -230,20 +230,20 @@
 body:has(.db):has(> .db-dialog) { overflow: clip !important; }
 
 /* Dialogs ---------------------------------------------------------------- */
-.db-dialog textarea { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.db-dialog textarea { scrollbar-width: thin; scrollbar-color: var(--ui-rule-strong) transparent; }
 .db-dialog .db-version textarea { min-height: 200px; font-size: var(--type-body); }
 .db-dialog .admin-check { justify-self: start; min-height: 40px; margin: -4px 0 -4px -6px; }
-.db-guard { min-height: 42px; color: var(--muted); font-size: var(--type-body); line-height: 1.5; }
-.db-guard b { color: var(--ink); font-weight: var(--weight-semibold); }
+.db-guard { min-height: 42px; color: var(--ui-muted); font-size: var(--type-body); line-height: 1.5; }
+.db-guard b { color: var(--ui-text); font-weight: var(--weight-semibold); }
 
 /* Pointer ---------------------------------------------------------------- */
 @media (hover: hover) {
   .db-days-strip button:not([aria-pressed="true"]):hover,
-  :is(.db, .cf, .dk-filters) .admin-range-button:hover { border-color: var(--line-strong); background: var(--paper); }
-  .db-days-more:hover { border-color: var(--ink); }
-  .db-queue li button:not([aria-current]):hover { background: var(--dk-hover); }
-  .db :is(.db-fold, .eod-reading-source) > summary:hover { background: var(--dk-hover); }
-  .db-thumb:hover { border-color: var(--ink); }
+  :is(.db, .cf, .dk-filters) .admin-range-button:hover { border-color: var(--ui-rule-strong); background: var(--ui-sheet); }
+  .db-days-more:hover { border-color: var(--ui-text); }
+  .db-queue li button:not([aria-current]):hover { background: var(--ui-hover); }
+  .db :is(.db-fold, .eod-reading-source) > summary:hover { background: var(--ui-hover); }
+  .db-thumb:hover { border-color: var(--ui-text); }
 }
 
 /* Motion: presses answer in 90ms, states in 130ms, content in 150ms, folds in

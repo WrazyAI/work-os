@@ -88,7 +88,7 @@ describe("soft ash theme tokens", () => {
   });
 
   it("sets the inherited foreground for dark surfaces", () => {
-    expect(darkBlock).toContain("color: var(--ink);");
+    expect(darkBlock).toContain("color: var(--ui-text);");
   });
 
   it("defines line-strong and the graphite foreground in both materials", () => {
@@ -212,13 +212,13 @@ describe("administration status labels", () => {
   const light = tokens(block(":root"));
 
   it.each([".admin-pill.info", ".admin-pill.observed"])("%s follows the theme and stays readable", (selector) => {
-    expect(rule(selector)).toContain("color: var(--observed);");
-    expect(rule(selector)).toContain("background: var(--observed-soft);");
+    expect(rule(selector)).toContain("color: var(--ui-observed);");
+    expect(rule(selector)).toContain("background: var(--ui-observed-soft);");
     for (const theme of [light, dark]) expect(contrast(theme.get("observed")!, theme.get("observed-soft")!)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("keeps green for the clear Concerns button's icon, never its words", () => {
     expect(rule(".admin-concerns-button.is-clear")).toBe("");
-    expect(rule(".admin-concerns-button.is-clear > svg")).toContain("color: var(--signal-deep);");
+    expect(rule(".admin-concerns-button.is-clear > svg")).toContain("color: var(--ui-ok);");
   });
 });

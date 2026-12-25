@@ -5,64 +5,64 @@
   max-width: 100%;
   margin: 8px 0;
   padding: 11px;
-  border: 1px solid var(--tool-line);
+  border: 1px solid var(--ui-rule);
   border-radius: 12px;
-  background: var(--tool-paper);
-  color: var(--tool-ink);
+  background: var(--ui-sheet);
+  color: var(--ui-text);
   overflow-wrap: anywhere;
 }
 
 .tool-approval-card > * { min-width: 0; }
 
 .tool-approval-card > header { display: flex; align-items: center; gap: 8px; }
-.tool-approval-icon { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 8px; background: var(--tool-success-soft); color: var(--tool-success); }
+.tool-approval-icon { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 8px; background: var(--ui-ok-soft); color: var(--ui-ok); }
 .tool-approval-card header div { min-width: 0; flex: 1; }
-.tool-approval-card header small { display: block; color: var(--tool-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); letter-spacing: .08em; text-transform: uppercase; }
+.tool-approval-card header small { display: block; color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); letter-spacing: .08em; text-transform: uppercase; }
 .tool-approval-card header strong { display: block; overflow: hidden; font: var(--weight-semibold) var(--type-note)/1.35 ui-monospace, "Cascadia Code", Consolas, monospace; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: anywhere; }
-.tool-approval-choice { display: inline-flex; gap: 5px; align-items: center; color: var(--tool-success); font-size: var(--type-note); font-weight: var(--weight-semibold); cursor: pointer; }
-.tool-approval-choice input { accent-color: var(--tool-signal-strong); }
+.tool-approval-choice { display: inline-flex; gap: 5px; align-items: center; color: var(--ui-ok); font-size: var(--type-note); font-weight: var(--weight-semibold); cursor: pointer; }
+.tool-approval-choice input { accent-color: var(--ui-ok); }
 .tool-approval-actions { display: inline-flex; align-items: center; gap: 7px; }
-.tool-approval-actions button { border: 0; background: transparent; color: var(--tool-danger); font-size: var(--type-note); font-weight: var(--weight-semibold); cursor: pointer; }
-.tool-approval-card > p { margin: 0; color: var(--tool-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); }
-.tool-approval-action { display: grid; gap: 2px; margin: 0; padding: 8px 9px; border-radius: 9px; background: var(--tool-inset); }
-.tool-approval-action > span { color: var(--tool-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); letter-spacing: .08em; text-transform: uppercase; }
-.tool-approval-action > strong { color: var(--tool-ink); font-size: var(--type-note); line-height: 1.4; overflow-wrap: anywhere; }
+.tool-approval-actions button { border: 0; background: transparent; color: var(--ui-danger); font-size: var(--type-note); font-weight: var(--weight-semibold); cursor: pointer; }
+.tool-approval-card > p { margin: 0; color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); }
+.tool-approval-action { display: grid; gap: 2px; margin: 0; padding: 8px 9px; border-radius: 9px; background: var(--ui-soft); }
+.tool-approval-action > span { color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); letter-spacing: .08em; text-transform: uppercase; }
+.tool-approval-action > strong { color: var(--ui-text); font-size: var(--type-note); line-height: 1.4; overflow-wrap: anywhere; }
 
 .tool-approval-card select { max-width: 100%; }
-.tool-approval-command { margin: 0; color: var(--tool-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); letter-spacing: .06em; text-transform: uppercase; }
+.tool-approval-command { margin: 0; color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); letter-spacing: .06em; text-transform: uppercase; }
 .tool-approval-command summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; }
 .tool-approval-command summary::-webkit-details-marker { display: none; }
 .tool-approval-command summary::before { content: "▸"; font-size: var(--type-note); }
 .tool-approval-command[open] summary::before { content: "▾"; }
-.tool-approval-command summary:focus-visible { outline: 2px solid var(--tool-signal-strong); outline-offset: 2px; border-radius: 4px; }
+.tool-approval-command summary:focus-visible { outline: 2px solid var(--ui-ok); outline-offset: 2px; border-radius: 4px; }
 .tool-approval-command code { margin-top: 5px; }
 .tool-approval-command code,
 .tool-approval-transport code { display: block; overflow-wrap: anywhere; padding: 8px; border-radius: 8px; background: #182018; color: #e7f7ca; font: var(--type-note)/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; white-space: pre-wrap; text-transform: none; letter-spacing: 0; font-weight: var(--weight-regular); }
-.tool-approval-transport { margin: 2px 0 -4px; color: var(--tool-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); letter-spacing: .06em; text-transform: uppercase; }
+.tool-approval-transport { margin: 2px 0 -4px; color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); letter-spacing: .06em; text-transform: uppercase; }
 .tool-approval-transport summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 4px; }
 .tool-approval-transport summary::-webkit-details-marker { display: none; }
 .tool-approval-transport summary::before { content: "▸"; font-size: var(--type-note); }
 .tool-approval-transport[open] summary::before { content: "▾"; }
-.tool-approval-transport summary:focus-visible { outline: 2px solid var(--tool-signal-strong); outline-offset: 2px; border-radius: 4px; }
+.tool-approval-transport summary:focus-visible { outline: 2px solid var(--ui-ok); outline-offset: 2px; border-radius: 4px; }
 .tool-approval-transport code { margin-top: 5px; }
-.tool-approval-card > footer { display: flex; gap: 5px; align-items: center; color: var(--tool-muted); font-size: var(--type-note); line-height: 1.35; }
-.tool-approval-card.is-recorded { border-color: var(--tool-success); background: var(--tool-success-soft); }
-.tool-approval-card.is-queued { border-color: var(--tool-warning); background: var(--tool-warning-soft); }
-.tool-approval-card.is-processing { border-color: var(--tool-info); background: var(--tool-info-soft); }
-.tool-approval-card.is-failed { border-color: var(--tool-danger); background: var(--tool-danger-soft); }
-.tool-approval-card.is-denied { border-color: var(--tool-line); background: var(--tool-inset); }
-.tool-approval-card.is-pending { border-color: var(--tool-success); box-shadow: 0 1px 2px rgba(20, 30, 18, 0.05), 0 4px 14px rgba(20, 30, 18, 0.05); }
-.tool-approval-state { display: inline-flex; gap: 4px; align-items: center; padding: 3px 8px; border-radius: 999px; background: var(--tool-success-soft); color: var(--tool-success); font-size: var(--type-note); font-weight: var(--weight-semibold); white-space: nowrap; }
-.tool-approval-step { flex: 0 0 auto; padding: 3px 8px; border-radius: 999px; background: var(--tool-inset); color: var(--tool-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tool-approval-card.is-failed .tool-approval-state { background: var(--tool-danger-soft); color: var(--tool-danger); }
-.tool-approval-card.is-queued .tool-approval-state { background: var(--tool-warning-soft); color: var(--tool-warning); }
-.tool-approval-card.is-processing .tool-approval-state { background: var(--tool-info-soft); color: var(--tool-info); }
-.tool-approval-card.is-denied .tool-approval-state { background: var(--tool-inset); color: var(--tool-muted); }
+.tool-approval-card > footer { display: flex; gap: 5px; align-items: center; color: var(--ui-muted); font-size: var(--type-note); line-height: 1.35; }
+.tool-approval-card.is-recorded { border-color: var(--ui-ok); background: var(--ui-ok-soft); }
+.tool-approval-card.is-queued { border-color: var(--ui-warning); background: var(--ui-warning-soft); }
+.tool-approval-card.is-processing { border-color: var(--ui-accent); background: var(--ui-accent-soft); }
+.tool-approval-card.is-failed { border-color: var(--ui-danger); background: var(--ui-danger-soft); }
+.tool-approval-card.is-denied { border-color: var(--ui-rule); background: var(--ui-soft); }
+.tool-approval-card.is-pending { border-color: var(--ui-ok); box-shadow: 0 1px 2px rgba(20, 30, 18, 0.05), 0 4px 14px rgba(20, 30, 18, 0.05); }
+.tool-approval-state { display: inline-flex; gap: 4px; align-items: center; padding: 3px 8px; border-radius: 999px; background: var(--ui-ok-soft); color: var(--ui-ok); font-size: var(--type-note); font-weight: var(--weight-semibold); white-space: nowrap; }
+.tool-approval-step { flex: 0 0 auto; padding: 3px 8px; border-radius: 999px; background: var(--ui-soft); color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tool-approval-card.is-failed .tool-approval-state { background: var(--ui-danger-soft); color: var(--ui-danger); }
+.tool-approval-card.is-queued .tool-approval-state { background: var(--ui-warning-soft); color: var(--ui-warning); }
+.tool-approval-card.is-processing .tool-approval-state { background: var(--ui-accent-soft); color: var(--ui-accent); }
+.tool-approval-card.is-denied .tool-approval-state { background: var(--ui-soft); color: var(--ui-muted); }
 .tool-approval-choice { min-height: 28px; }
 .tool-approval-actions button { min-height: 28px; padding: 0 4px; }
 .tool-approval-actions button:focus-visible,
-.tool-approval-choice input:focus-visible { outline: 2px solid var(--tool-signal-strong); outline-offset: 2px; }
+.tool-approval-choice input:focus-visible { outline: 2px solid var(--ui-ok); outline-offset: 2px; }
 
-.tool-display-error { margin: 6px 0; color: var(--tool-danger); font-size: var(--type-note); line-height: 1.4; }
+.tool-display-error { margin: 6px 0; color: var(--ui-danger); font-size: var(--type-note); line-height: 1.4; }
 
 @media (prefers-reduced-motion: reduce) { .tool-approval-card { transition: none !important; animation: none !important; } }

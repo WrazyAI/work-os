@@ -419,12 +419,12 @@
   justify-items: center;
   gap: 8px;
   padding: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 12px;
 }
 
 .otto-preview-cell small {
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: 10px;
 }
 
@@ -458,10 +458,10 @@
 }
 
 .mascot-lab-controls button {
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 999px;
-  background: var(--white);
-  color: var(--ink);
+  background: var(--ui-raised);
+  color: var(--ui-text);
   padding: 7px 10px;
   font: 650 11px/1 Manrope, Inter, sans-serif;
   cursor: pointer;
@@ -477,7 +477,7 @@
   display: grid;
   min-height: 280px;
   place-items: center;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 18px;
   background: #fbfcf8;
 }
@@ -517,7 +517,7 @@
   gap: 8px;
   min-height: 126px;
   padding: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 14px;
 }
 

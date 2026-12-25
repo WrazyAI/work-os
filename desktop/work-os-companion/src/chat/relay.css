@@ -8,130 +8,17 @@
 
 :is(.conversation-surface, .avatar-shell, .otto-view-menu, .admin-recap-filter-menu, .chat-glide-menu, .a2-launch, .shot-viewer) {
   --relay-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  --relay-lime: #d4fb65;
-  --relay-lime-ink: #171912;
-  --relay-lime-soft: #434a2b;
-  --relay-lime-line: #17191238;
-  --relay-lime-well: #bfe554;
-  --relay-cobalt: #334ce2;
-  --relay-on-cobalt: #ffffff;
-  --relay-tile: #ffb492;
-  --relay-tile-ink: #241f1c;
-  --relay-canvas: #fffef8;
-  --relay-soft: #f1f0e9;
-  --relay-softer: #f8f7f0;
-  --relay-ink: #191b15;
-  --relay-ink-2: #44463e;
-  --relay-muted: #65675d;
-  --relay-line: #dcdcd2;
-  --relay-line-strong: #b9baae;
-  --relay-action: #181a15;
-  --relay-on-action: #fffef8;
-  --relay-check: #2f7a2c;
-  --relay-check-soft: #e6f3d8;
-  --relay-warn: #8a5207;
-  --relay-warn-soft: #fdecd2;
-  --relay-danger: #b23b31;
-  --relay-danger-soft: #fbe5df;
-  --relay-info: #334ce2;
-  --relay-info-soft: #e6e9fc;
-  --relay-focus: #334ce2;
   --relay-shadow: 0 28px 70px rgba(25, 27, 18, 0.2), 0 4px 14px rgba(25, 27, 18, 0.07);
   --relay-lift: 0 10px 28px rgba(25, 27, 18, 0.1);
   --relay-ease: cubic-bezier(0.2, 0.75, 0.2, 1);
-
-  --conversation-paper: var(--relay-canvas);
-  --conversation-surface: var(--relay-canvas);
-  --conversation-ink: var(--relay-ink);
-  --conversation-graphite: var(--relay-action);
-  --conversation-on-graphite: var(--relay-on-action);
-  --conversation-signal: var(--relay-lime);
-  --conversation-signal-deep: var(--relay-check);
-  --conversation-focus: var(--relay-focus);
-  --conversation-muted: var(--relay-muted);
-  --conversation-line: var(--relay-line);
-  --conversation-danger: var(--relay-danger);
   --conversation-shadow: var(--relay-shadow);
   --conversation-radius: 26px;
-
-  --tool-ink: var(--relay-ink);
-  --tool-muted: var(--relay-muted);
-  --tool-faint: var(--relay-muted);
-  --tool-paper: var(--relay-canvas);
-  --tool-inset: var(--relay-soft);
-  --tool-hover: var(--relay-soft);
-  --tool-line: var(--relay-line);
-  --tool-line-strong: var(--relay-line-strong);
-  --tool-signal: var(--relay-lime);
-  --tool-signal-strong: var(--relay-check);
-  --tool-success: var(--relay-check);
-  --tool-success-soft: var(--relay-check-soft);
-  --tool-warning: var(--relay-warn);
-  --tool-warning-soft: var(--relay-warn-soft);
-  --tool-danger: var(--relay-danger);
-  --tool-danger-soft: var(--relay-danger-soft);
-  --tool-info: var(--relay-info);
-  --tool-info-soft: var(--relay-info-soft);
   --tool-radius: 18px;
   --tool-shadow: none;
   --tool-shadow-hover: none;
-
-  --color-ink: var(--relay-ink);
-  --color-ink-2: var(--relay-ink-2);
-  --color-ink-3: var(--relay-muted);
-  --color-ink-soft: var(--relay-ink-2);
-  --color-muted: var(--relay-muted);
-  --color-surface: var(--relay-canvas);
-  --color-raised: var(--relay-canvas);
-  --color-field: var(--relay-soft);
-  --color-inset: var(--relay-soft);
-  --color-hover: var(--relay-soft);
-  --color-line: var(--relay-line);
-  --color-line-strong: var(--relay-line-strong);
-  --color-focus: var(--relay-focus);
-  --color-danger: var(--relay-danger);
-  --color-danger-tint: var(--relay-danger-soft);
-  --color-danger-soft: var(--relay-danger-soft);
-  --color-warning: var(--relay-warn);
-  --color-green: var(--relay-check);
-  --color-green-tint: var(--relay-check-soft);
-  --color-accent-ink: var(--relay-check);
-  --color-accent-tint: var(--relay-check-soft);
-  --color-signal-deep: var(--relay-check);
-  --color-signal-strong: var(--relay-focus);
-
-  --ink: var(--relay-ink);
-  --ink-soft: var(--relay-ink-2);
-  --ink-2: var(--relay-ink-2);
-  --ink-3: var(--relay-muted);
-  --muted: var(--relay-muted);
-  --faint: var(--relay-muted);
-  --line: var(--relay-line);
-  --line-strong: var(--relay-line-strong);
-  --inset: var(--relay-soft);
-  --avatar-ink: var(--relay-ink);
 }
 
 :root[data-theme="dark"] :is(.conversation-surface, .avatar-shell, .otto-view-menu, .admin-recap-filter-menu, .chat-glide-menu, .a2-launch, .shot-viewer) {
-  --relay-canvas: #2a2b29;
-  --relay-soft: #373835;
-  --relay-softer: #313230;
-  --relay-ink: #faf9f0;
-  --relay-ink-2: #dddcd1;
-  --relay-muted: #c1c2b9;
-  --relay-line: #494b46;
-  --relay-line-strong: #6a6c64;
-  --relay-action: #f5f4ec;
-  --relay-on-action: #181915;
-  --relay-check: #a5dc7c;
-  --relay-check-soft: #334128;
-  --relay-warn: #f3c27a;
-  --relay-warn-soft: #473a24;
-  --relay-danger: #ff9e8f;
-  --relay-danger-soft: #4b2f2a;
-  --relay-info: #b3bfff;
-  --relay-info-soft: #343a5c;
-  --relay-focus: #c4ea5a;
   --relay-shadow: 0 28px 70px rgba(0, 0, 0, 0.5), 0 4px 14px rgba(0, 0, 0, 0.24);
   --relay-lift: 0 10px 28px rgba(0, 0, 0, 0.3);
 }
@@ -157,8 +44,8 @@
   gap: 10px;
   height: 60px;
   padding: 0 10px 0 12px;
-  background: var(--relay-lime);
-  color: var(--relay-lime-ink);
+  background: var(--ui-lime);
+  color: var(--ui-on-lime);
   user-select: none;
 }
 .otto-wave {
@@ -168,7 +55,7 @@
   width: calc(100% - 180px);
   height: 100%;
   fill: none;
-  stroke: var(--relay-lime-ink);
+  stroke: var(--ui-on-lime);
   stroke-width: 1;
   opacity: 0.34;
   pointer-events: none;
@@ -204,7 +91,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--relay-lime-ink);
+  color: var(--ui-on-lime);
   font-size: var(--type-note);
   font-weight: var(--weight-medium);
   line-height: 1.3;
@@ -231,7 +118,7 @@
   gap: 2px;
   padding: 3px;
   border-radius: 999px;
-  background: var(--relay-lime-well);
+  background: var(--ui-lime-well);
 }
 .otto-bar .chat-tab {
   position: relative;
@@ -245,7 +132,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--relay-lime-ink);
+  color: var(--ui-on-lime);
   font-size: var(--type-small);
   font-weight: var(--weight-semibold);
   line-height: 1;
@@ -256,12 +143,12 @@
 /* The pill is 34px tall; the press area reaches the 40px touch floor. */
 .otto-bar .chat-tab::before { position: absolute; inset: -4px 0; content: ""; }
 .otto-bar .chat-tab:hover { background: #17191214; }
-.otto-bar .chat-tab[aria-selected="true"] { background: var(--relay-lime-ink); color: #fffef8; }
+.otto-bar .chat-tab[aria-selected="true"] { background: var(--ui-on-lime); color: #fffef8; }
 .otto-bar .chat-tab-count {
   min-width: 18px;
   padding: 3px 5px;
   border-radius: 999px;
-  background: var(--relay-lime-ink);
+  background: var(--ui-on-lime);
   color: #fffef8;
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
@@ -269,7 +156,7 @@
   line-height: 1.2;
   text-align: center;
 }
-.otto-bar .chat-tab[aria-selected="true"] .chat-tab-count { background: var(--relay-lime); color: var(--relay-lime-ink); }
+.otto-bar .chat-tab[aria-selected="true"] .chat-tab-count { background: var(--ui-lime); color: var(--ui-on-lime); }
 
 .otto-bar-actions {
   display: flex;
@@ -290,17 +177,17 @@
   border-radius: 50%;
   background: transparent;
   box-shadow: none;
-  color: var(--relay-lime-ink);
+  color: var(--ui-on-lime);
   cursor: pointer;
   transition: background-color 100ms ease;
 }
 .otto-bar .otto-bar-actions button:hover:not(:disabled) { background: #1719121c; }
 .otto-bar .otto-bar-actions button:active:not(:disabled) { background: #1719122e; }
 .otto-bar .otto-bar-actions button:disabled { opacity: 0.55; cursor: default; }
-.otto-bar .otto-bar-actions .recap-filter-button.is-active { background: var(--relay-lime-ink); color: var(--relay-lime); }
+.otto-bar .otto-bar-actions .recap-filter-button.is-active { background: var(--ui-on-lime); color: var(--ui-lime); }
 .otto-bar .otto-bar-actions svg { width: 17px; height: 17px; stroke-width: 1.9; }
 .otto-bar button:focus-visible {
-  outline: 2px solid var(--relay-lime-ink);
+  outline: 2px solid var(--ui-on-lime);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -319,7 +206,7 @@
   border-radius: 14px;
   background: transparent;
   box-shadow: none;
-  color: var(--relay-lime-ink);
+  color: var(--ui-on-lime);
 }
 .otto-bar .otto-view-switch:hover { background: #17191214; }
 .otto-bar :is(.otto-view-switch-mark, .otto-bar-mark .chat-mascot-mark, .otto-view-switch-static .chat-mascot-mark) {
@@ -337,8 +224,8 @@
   height: 15px;
   padding: 2px;
   border: 0;
-  background: var(--relay-lime-ink);
-  color: var(--relay-lime);
+  background: var(--ui-on-lime);
+  color: var(--ui-lime);
 }
 
 /* The floating window is 400px wide: the same row, one step tighter. */
@@ -376,17 +263,17 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--relay-ink);
+  color: var(--ui-text);
   font: var(--weight-semibold) var(--type-small)/1.2 var(--relay-face);
   letter-spacing: -0.014em;
   cursor: pointer;
   transition: background-color 100ms ease, opacity 100ms ease;
 }
-.otto-pill { background: var(--relay-action); color: var(--relay-on-action); }
-.otto-pill:hover:not(:disabled) { background: color-mix(in srgb, var(--relay-action) 86%, var(--relay-canvas)); }
-.otto-quiet:hover:not(:disabled) { background: var(--relay-soft); }
+.otto-pill { background: var(--ui-text); color: var(--ui-on-fill); }
+.otto-pill:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-text) 86%, var(--ui-sheet)); }
+.otto-quiet:hover:not(:disabled) { background: var(--ui-soft); }
 :is(.otto-pill, .otto-quiet):disabled { opacity: 0.5; cursor: default; }
-:is(.otto-pill, .otto-quiet):focus-visible { outline: 2px solid var(--relay-focus); outline-offset: 2px; }
+:is(.otto-pill, .otto-quiet):focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
 
 /* A lost connection is a strip in the reading area, never a third header row. */
 .otto-strip {
@@ -397,8 +284,8 @@
   margin: 10px 12px 0;
   padding: 6px 6px 6px 14px;
   border-radius: 14px;
-  background: var(--relay-warn-soft);
-  color: var(--relay-ink);
+  background: var(--ui-warning-soft);
+  color: var(--ui-text);
   font-size: var(--type-small);
   font-weight: var(--weight-medium);
 }
@@ -408,16 +295,16 @@
   padding: 0 12px;
   border: 0;
   border-radius: 999px;
-  background: var(--relay-action);
-  color: var(--relay-on-action);
+  background: var(--ui-text);
+  color: var(--ui-on-fill);
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 
 /* ── The command menu over the composer ─────────────────────────────────── */
-.chat-glide-menu { padding: 6px; border: 1px solid var(--relay-line-strong); border-radius: 18px; background: var(--relay-canvas); box-shadow: var(--relay-shadow); font-family: var(--relay-face); }
-.chat-glide-menu > span:first-child { inset-inline: 6px; border-radius: 12px; background: var(--relay-soft); transition: top 120ms var(--relay-ease), height 120ms var(--relay-ease), opacity 100ms ease !important; }
+.chat-glide-menu { padding: 6px; border: 1px solid var(--ui-rule-strong); border-radius: 18px; background: var(--ui-sheet); box-shadow: var(--relay-shadow); font-family: var(--relay-face); }
+.chat-glide-menu > span:first-child { inset-inline: 6px; border-radius: 12px; background: var(--ui-soft); transition: top 120ms var(--relay-ease), height 120ms var(--relay-ease), opacity 100ms ease !important; }
 .chat-glide-menu button { height: auto; min-height: 42px; padding: 0 12px; border-radius: 12px; }
 .chat-glide-menu button > span { font-size: var(--type-small); letter-spacing: -0.015em; }
 .chat-glide-menu button > span.font-medium { font-weight: var(--weight-semibold); }
@@ -436,18 +323,18 @@
   height: 36px;
   padding: 0;
   place-items: center;
-  border: 1px solid var(--relay-line-strong);
+  border: 1px solid var(--ui-rule-strong);
   border-radius: 50%;
-  background: var(--conversation-surface, var(--relay-paper));
-  color: var(--relay-ink);
+  background: var(--ui-sheet);
+  color: var(--ui-text);
   box-shadow: 0 4px 12px rgba(25, 27, 18, 0.14);
   cursor: pointer;
   transform: translateX(-50%);
   animation: otto-jump-in 140ms ease-out;
   transition: border-color 100ms ease;
 }
-.otto-jump:hover { border-color: var(--relay-ink); }
-.otto-jump:focus-visible { outline: 2px solid var(--conversation-focus); outline-offset: 2px; }
+.otto-jump:hover { border-color: var(--ui-text); }
+.otto-jump:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
 .otto-jump svg { width: 16px; height: 16px; }
 @keyframes otto-jump-in { from { opacity: 0; transform: translate(-50%, 4px); } }
 @media (prefers-reduced-motion: reduce) { .otto-jump { animation: none; } }

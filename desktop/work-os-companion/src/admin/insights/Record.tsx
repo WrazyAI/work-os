@@ -58,7 +58,7 @@ export function RecordPanel({ data, member, scope, onScope, onClose, openSource,
   const evidence = bucket ? facts ? facts.evidenceActivity + facts.evidenceOutput : null : row.evidenceActivity + row.evidenceOutput;
   const count = (value: number | null, source: SourceKind, words: string) => value === null ? "Not available" : link(source, String(value), value, words);
 
-  return <Drawer open onClose={onClose} title={member.name} subtitle={member.role} width={640} backdropClassName="dk-panel sg-panel-drawer" lead={<Engraved member={member} />}>
+  return <Drawer open onClose={onClose} title={member.name} subtitle={member.role} width={640} backdropClassName="dk-panel sg-panel-drawer" sheet="tint" lead={<Engraved member={member} />}>
     <div className="sg-record">
       <div className="sg-scope">
         <ViewSwitch label="Dates shown" items={[{ id: "one", label: `One ${kind}`, disabled: !buckets.length }, { id: "whole", label: "Full range" }]} value={bucket ? "one" : "whole"} onChange={(next) => onScope(next === "whole" ? { ...scope, whole: true } : { ...scope, whole: false, interval: index < 0 ? buckets.at(-1)?.key ?? null : scope.interval })} />
@@ -80,7 +80,7 @@ export function RecordPanel({ data, member, scope, onScope, onClose, openSource,
       </dl>
 
       {bucket ? <p className="sg-quiet">Late tasks, plans, approvals and app totals are kept for the full range. <Button kind="quiet" onClick={() => onScope({ ...scope, whole: true })}>Show the full range</Button></p>
-        : <section className="sg-plan is-small"><h3>Planned items completed</h3><strong>{plan === null ? "No plan" : `${plan}%`}</strong><p>{row.planned ? `${row.plannedCompleted} of ${row.planned} planned` : "Nothing was planned in this period"}</p><Meter value={plan} label="Planned items completed" /></section>}
+        : <section className="sg-plan is-small" data-sheet="tint"><h3>Planned items completed</h3><strong>{plan === null ? "No plan" : `${plan}%`}</strong><p>{row.planned ? `${row.plannedCompleted} of ${row.planned} planned` : "Nothing was planned in this period"}</p><Meter value={plan} label="Planned items completed" /></section>}
 
       <details className="sg-item" open={!!scope.apps} onToggle={(event) => { if (event.currentTarget.open !== !!scope.apps) onScope({ ...scope, apps: event.currentTarget.open }); }}>
         <summary>Apps & sites<b>{bucket ? "" : trackedLabel(row.trackedMinutes, row.evidenceActivity)}</b><ChevronDown size={16} aria-hidden /></summary>

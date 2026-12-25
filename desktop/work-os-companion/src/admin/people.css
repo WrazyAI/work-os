@@ -12,26 +12,26 @@
 .admin-stage:has(.pi) .page.admin-page { padding-bottom: 48px; }
 
 /* Filters ----------------------------------------------------------------- */
-.pi-tools { display: flex; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pi-tools { display: flex; gap: 8px; padding-top: 14px; border-top: 1px solid var(--ui-rule); }
 .pi-tools .dk-search { flex: 1; height: 44px; }
 .pi-tools .dk-picker { box-sizing: border-box; width: 176px; height: 44px; }
 .pi-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 42px; margin: 10px 0 14px; }
-.pi-shown { margin-left: auto; color: var(--muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
+.pi-shown { margin-left: auto; color: var(--ui-muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
 
 /* Index ------------------------------------------------------------------- */
 .pi-index { display: grid; grid-template-columns: minmax(0, 39fr) minmax(0, 61fr); gap: 16px; align-items: start; }
 .pi-roster,
-.pi-file { box-sizing: border-box; min-width: 0; border: 1px solid var(--line); border-radius: 21px; background: var(--paper); }
+.pi-file { box-sizing: border-box; min-width: 0; border: 1px solid var(--ui-rule); border-radius: 21px; background: var(--ui-sheet); }
 /* Eight teammates, then it scrolls: the day beside it stays in view. */
-.pi-roster { display: grid; grid-auto-rows: var(--pi-row); align-content: start; height: calc(8 * var(--pi-row) + 18px); padding: 8px; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 8px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
-.pi-roster button { display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-width: 0; padding: 8px 12px; border: 0; border-radius: 14px; background: none; color: var(--ink); text-align: left; }
-.pi-roster button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.pi-roster { display: grid; grid-auto-rows: var(--pi-row); align-content: start; height: calc(8 * var(--pi-row) + 18px); padding: 8px; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 8px; scrollbar-width: thin; scrollbar-color: var(--ui-rule-strong) transparent; }
+.pi-roster button { display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-width: 0; padding: 8px 12px; border: 0; border-radius: 14px; background: none; color: var(--ui-text); text-align: left; }
+.pi-roster button[aria-pressed="true"] { background: var(--ui-cobalt); color: #fff; }
 .pi .pi-roster button:focus-visible { outline-offset: -3px; }
 .pi .pi-roster button[aria-pressed="true"]:focus-visible { outline-color: #fff; outline-offset: -5px; }
 .pi-badge { flex: none; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; }
 .pi-name { flex: 1; min-width: 0; }
 .pi-name b { display: -webkit-box; padding-right: 2px; overflow: hidden; font-size: var(--type-body); font-weight: var(--weight-semibold); letter-spacing: -0.026em; line-height: 1.25; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.pi-name small { display: block; overflow: hidden; margin-top: 2px; color: var(--muted); font-size: var(--type-small); text-overflow: ellipsis; white-space: nowrap; }
+.pi-name small { display: block; overflow: hidden; margin-top: 2px; color: var(--ui-muted); font-size: var(--type-small); text-overflow: ellipsis; white-space: nowrap; }
 .pi-roster button[aria-pressed="true"] small { color: #f2f4ff; }
 
 .pi-face { display: block; color: #191b15; }
@@ -49,8 +49,8 @@
 
 /* The chosen teammate's day ------------------------------------------------ */
 .pi-file { display: flex; flex-direction: column; min-height: calc(8 * var(--pi-row) + 18px); padding: 0 24px 22px; }
-.pi-file > header { display: flex; align-items: center; gap: 9px; min-height: 60px; color: var(--muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
-.pi-file > header b { margin-right: auto; color: var(--ink); font-size: var(--type-section); font-weight: var(--weight-semibold); letter-spacing: -0.05em; }
+.pi-file > header { display: flex; align-items: center; gap: 9px; min-height: 60px; color: var(--ui-muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
+.pi-file > header b { margin-right: auto; color: var(--ui-text); font-size: var(--type-section); font-weight: var(--weight-semibold); letter-spacing: -0.05em; }
 .pi-cover { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; min-height: 196px; padding: 0 22px; border-radius: 15px; color: #191b15; overflow: hidden; isolation: isolate; }
 .pi-rings { position: absolute; inset: 0 auto 0 40%; z-index: -1; width: 75%; height: 100%; fill: none; stroke: #191b15; stroke-width: 0.8; opacity: 0.5; -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%); mask-image: linear-gradient(90deg, transparent, #000 38%); }
 .pi-title { flex: 1; min-width: 0; padding: 16px 0; }
@@ -63,16 +63,16 @@
 .pi-cover > .pi-face.is-round span { font-size: var(--type-title); font-weight: var(--weight-bold); letter-spacing: -0.06em; }
 
 .pi .pi-numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 20px 0 14px; }
-.pi-numbers > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; min-width: 0; padding-left: 20px; border-left: 1px dashed var(--line-strong); }
+.pi-numbers > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; min-width: 0; padding-left: 20px; border-left: 1px dashed var(--ui-rule-strong); }
 .pi-numbers > div:first-child { padding-left: 0; border-left: 0; }
-.pi-numbers dt { color: var(--muted); font-size: var(--type-small); }
+.pi-numbers dt { color: var(--ui-muted); font-size: var(--type-small); }
 .pi-numbers dd { font-size: var(--type-title-small); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; letter-spacing: -0.06em; line-height: 1.15; }
 .pi .pi-facts { margin-bottom: 18px; }
-.pi-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); font-size: var(--type-body); }
-.pi-facts dt { flex: none; color: var(--muted); }
+.pi-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--ui-rule); font-size: var(--type-body); }
+.pi-facts dt { flex: none; color: var(--ui-muted); }
 .pi-facts dd { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
 
-.pi-empty { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 340px; padding: 32px 24px; border: 1px solid var(--line); border-radius: 21px; background: var(--paper); text-align: center; }
+.pi-empty { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 340px; padding: 32px 24px; border: 1px solid var(--ui-rule); border-radius: 21px; background: var(--ui-sheet); text-align: center; }
 .pi-empty .admin-empty { justify-items: center; padding: 0; text-align: center; }
 .pi-empty .admin-empty strong { font: var(--weight-semibold) var(--type-lead)/1.3 var(--dk-face); letter-spacing: -0.035em; }
 .pi-empty .admin-empty p { margin-top: 6px; font-size: var(--type-body); }
@@ -85,25 +85,25 @@
 .pi-record .admin-drawer-body { padding-top: 0; }
 .pi-record .admin-person-record { gap: 0; }
 .pi-record .admin-person-record > [hidden] { display: none; }
-.pi-nav { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 2px; padding: 8px 0 12px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.pi-nav { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 2px; padding: 8px 0 12px; border-bottom: 1px solid var(--ui-rule); background: var(--ui-sheet); }
 .pi-record .admin-person-record > .admin-notice { margin-top: 16px; }
 .pi-record .admin-person-record > .admin-block { gap: 14px; padding: 22px 0; border: 0; }
-.pi-record .admin-person-record > .admin-block:not([hidden]) ~ .admin-block { border-top: 1px solid var(--line); }
-.pi-record .admin-block h3 { color: var(--ink); font: var(--weight-semibold) var(--type-lead)/1.3 var(--dk-face); letter-spacing: -0.035em; text-transform: none; }
+.pi-record .admin-person-record > .admin-block:not([hidden]) ~ .admin-block { border-top: 1px solid var(--ui-rule); }
+.pi-record .admin-block h3 { color: var(--ui-text); font: var(--weight-semibold) var(--type-lead)/1.3 var(--dk-face); letter-spacing: -0.035em; text-transform: none; }
 .pi-record .admin-block h3 svg { display: none; }
-.pi-record .admin-kv span { color: var(--muted); font: var(--weight-medium) var(--type-small)/1.3 var(--dk-face); letter-spacing: 0; text-transform: none; }
+.pi-record .admin-kv span { color: var(--ui-muted); font: var(--weight-medium) var(--type-small)/1.3 var(--dk-face); letter-spacing: 0; text-transform: none; }
 .pi-record .admin-today-grid .admin-kv { align-content: start; padding: 2px 0; }
 .pi-record .admin-kv b { font: var(--weight-semibold) var(--type-body)/1.35 var(--dk-face); }
 .pi-record .admin-kv b.is-mono { font: var(--weight-semibold) var(--type-small)/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; }
 .pi-record :is(.admin-empty-note, .admin-recap-items p, .admin-rows, .admin-rows small, .admin-report-list) { font-size: var(--type-small); line-height: 1.5; }
 .pi-record :is(.admin-pill, .admin-recap-head b, .admin-table :is(th, td), .admin-report-row :is(b, small, span), .admin-rows span, .admin-field, select) { font-family: var(--dk-face); }
 
-.pi-record [aria-label="Work arrangement review"] button { border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: var(--weight-semibold) var(--type-body) var(--dk-face); cursor: pointer; }
-.pi-record [aria-label="Work arrangement review"] button:first-child { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.pi-record [aria-label="Work arrangement review"] button { border: 1px solid var(--ui-rule); border-radius: 999px; background: transparent; color: var(--ui-text); font: var(--weight-semibold) var(--type-body) var(--dk-face); cursor: pointer; }
+.pi-record [aria-label="Work arrangement review"] button:first-child { border-color: var(--ui-text); background: var(--ui-text); color: var(--ui-on-fill); }
 .pi-record [aria-label="Work arrangement review"] button:disabled { opacity: 0.5; cursor: default; }
 
 @media (hover: hover) {
-  .pi-roster button:not([aria-pressed="true"]):hover { background: var(--inset); }
+  .pi-roster button:not([aria-pressed="true"]):hover { background: var(--ui-inset); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .pi-cover > .pi-face { animation: pi-rise 0.2s ease-out; }

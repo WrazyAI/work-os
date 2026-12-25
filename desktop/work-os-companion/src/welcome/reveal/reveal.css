@@ -22,13 +22,13 @@
 /* These pages have no list of parts above them. */
 .a2[data-returning] .a2-body { padding-top: clamp(28px, 6.5cqh, 64px); }
 .a2-page[data-part="review"] h1 { max-width: 9ch; font-size: clamp(34px, 10.4cqi, 54px); }
-.rv-rows { margin: 26px 0 0; padding: 0; border-top: 1.5px solid var(--ink); list-style: none; }
-.rv-rows li { border-bottom: 1px solid var(--rule); }
+.rv-rows { margin: 26px 0 0; padding: 0; border-top: 1.5px solid var(--ui-text); list-style: none; }
+.rv-rows li { border-bottom: 1px solid var(--ui-rule); }
 .rv-rows button { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 3px 12px; align-items: baseline; width: 100%; min-height: clamp(68px, 10.5cqh, 100px); padding: 14px 0; align-content: center; border: 0; background: none; color: inherit; text-align: left; }
-.rv-rows button > span { grid-row: span 2; display: grid; justify-items: start; gap: 6px; color: var(--ink-2); font-size: 14px; }
-.rv-rows em { padding: 2px 7px; border-radius: 6px; background: var(--lime); color: #191b16; font-size: 12px; font-style: normal; font-weight: 660; letter-spacing: -0.02em; }
+.rv-rows button > span { grid-row: span 2; display: grid; justify-items: start; gap: 6px; color: var(--ui-text-soft); font-size: 14px; }
+.rv-rows em { padding: 2px 7px; border-radius: 6px; background: var(--ui-lime); color: #191b16; font-size: 12px; font-style: normal; font-weight: 660; letter-spacing: -0.02em; }
 .rv-rows b { font-size: 17px; font-weight: 660; letter-spacing: -0.03em; line-height: 1.25; overflow-wrap: anywhere; }
-.rv-rows small { grid-column: 2; color: var(--ink-2); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.rv-rows small { grid-column: 2; color: var(--ui-text-soft); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .rv-rows i { grid-column: 3; grid-row: 1; font-size: 14px; font-style: normal; font-weight: 620; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 @media (hover: hover) { .rv-rows button:hover:not(:disabled) i { text-decoration-thickness: 2px; } }
 .rv-hours { margin-top: 18px; font-size: 15px; font-weight: 540; line-height: 1.4; } .rv-hours:empty { display: none; }

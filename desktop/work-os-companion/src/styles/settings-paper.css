@@ -1,16 +1,8 @@
 .sp {
-  --canvas: #f3f1e9;
-  --ink: #191b16;
-  --low: #626359;
-  --line: #1c1d1829;
-  --white: #fffef9;
-  --soft: #e9e7de;
-  --lime: #d4fb67;
-  --blue: #3949eb;
-  --stamp: var(--lime);
+  --stamp: var(--ui-lime);
   --size: 14px;
-  background: var(--canvas);
-  color: var(--ink);
+  background: var(--ui-ground);
+  color: var(--ui-text);
   font:
     510 var(--size)/1.42 TrailInter,
     Inter,
@@ -23,15 +15,7 @@
 .sp[data-large="true"] {
   --size: 16.1px;
 }
-.sp[data-dark="true"] {
-  --canvas: #232422;
-  --ink: #f6f4ec;
-  --low: #b6b5a9;
-  --line: rgba(246, 244, 236, 0.2);
-  --white: #2c2d2b;
-  --soft: #30312f;
-  --blue: #adadff;
-  --lime: #c3ef58;
+.sp[data-theme="dark"] {
   color-scheme: dark;
 }
 .sp[data-workspace="true"] {
@@ -72,7 +56,7 @@
   cursor: default;
 }
 .sp button:enabled:hover:where(:not([aria-pressed="true"], [aria-current])) {
-  background-color: var(--line);
+  background-color: var(--ui-rule);
 }
 .sp :is(button, input, select):focus-visible {
   outline: 3px solid #7982ff;
@@ -89,7 +73,7 @@
 }
 .sp :is(small, p) {
   display: block;
-  color: var(--low);
+  color: var(--ui-muted);
   font-size: 0.94em;
   line-height: 1.5;
   font-weight: 480;
@@ -100,8 +84,8 @@
 }
 .sp aside {
   width: clamp(232px, 22vw, 292px);
-  background: var(--white);
-  border-right: 1px solid var(--line);
+  background: var(--ui-raised);
+  border-right: 1px solid var(--ui-rule);
   padding: 0 16px;
   display: flex;
   flex-direction: column;
@@ -136,8 +120,8 @@
 .sp button.sp-find {
   padding: 0 12px;
   border-radius: 12px;
-  color: var(--low);
-  border: 1px solid var(--line);
+  color: var(--ui-muted);
+  border: 1px solid var(--ui-rule);
   justify-content: flex-start;
   font-weight: 500;
   min-height: 42px;
@@ -151,7 +135,7 @@
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+  scrollbar-color: var(--ui-rule) transparent;
   flex: 1;
   padding: 0 4px 15px;
   margin: 0 -4px;
@@ -161,7 +145,7 @@
   font-size: 11px;
   letter-spacing: 0.085em;
   text-transform: uppercase;
-  color: var(--low);
+  color: var(--ui-muted);
   font-weight: 675;
   margin: 22px 12px 6px;
 }
@@ -177,7 +161,7 @@
   text-align: left;
 }
 .sp .sp-link[aria-current] {
-  background: var(--lime);
+  background: var(--ui-lime);
   color: #171912;
   font-weight: 665;
 }
@@ -189,7 +173,7 @@
   margin-left: auto;
 }
 .sp-person {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
   padding: 16px 7px;
   overflow-wrap: anywhere;
   font-weight: 650;
@@ -214,7 +198,7 @@
   flex: 1;
   overflow: auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+  scrollbar-color: var(--ui-rule) transparent;
 }
 .sp-bound {
   width: 100%;
@@ -233,12 +217,12 @@
   width: 40px;
   flex: none;
   border-radius: 50%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
 }
 .sp-pills {
   display: inline-flex;
   padding: 3px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 30px;
   max-width: 100%;
   gap: 2px;
@@ -252,8 +236,8 @@
 .sp .sp-pills button[aria-pressed="true"],
 .sp .sp-action,
 .sp .sp-days button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--white);
+  background: var(--ui-text);
+  color: var(--ui-on-fill);
 }
 .sp .sp-action {
   padding: 0 16px;
@@ -304,7 +288,7 @@
   place-items: center;
   flex: none;
   position: relative;
-  color: var(--blue);
+  color: var(--ui-cobalt);
 }
 .sp-emblem svg:first-child {
   width: 100%;
@@ -319,11 +303,11 @@
 }
 .sp-content {
   border-radius: 20px;
-  border: 1px solid var(--line);
-  background: var(--white);
+  border: 1px solid var(--ui-rule);
+  background: var(--ui-raised);
   box-shadow:
-    0 4px 0 -1px var(--soft),
-    0 4px 0 var(--line),
+    0 4px 0 -1px var(--ui-inset),
+    0 4px 0 var(--ui-rule),
     0 14px 34px #281a0906;
 }
 .sp section {
@@ -333,7 +317,7 @@
   gap: 16px;
 }
 .sp section + section {
-  border-top: 1px dashed var(--line);
+  border-top: 1px dashed var(--ui-rule);
   position: relative;
 }
 .sp section h3 {
@@ -349,7 +333,7 @@
 }
 .sp-row + .sp-row,
 .sp form + .sp-row {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }
 .sp-name {
   min-width: 0;
@@ -390,8 +374,8 @@
   width: 46px;
   height: 26px;
   border-radius: 20px;
-  background: var(--soft);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--ui-inset);
+  box-shadow: inset 0 0 0 1px var(--ui-rule);
 }
 .sp-switch span {
   position: absolute;
@@ -399,7 +383,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--low);
+  background: var(--ui-muted);
   transition: transform 165ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .sp .sp-switch[aria-checked="true"]:before {
@@ -407,13 +391,13 @@
   box-shadow: inset 0 0 0 1px #ffffff65;
 }
 .sp-switch[aria-checked="true"] span {
-  background: var(--lime);
+  background: var(--ui-lime);
   transform: translateX(20px);
 }
 .sp footer {
   justify-content: space-between;
   font-size: 12px;
-  color: var(--low);
+  color: var(--ui-muted);
   margin-top: 20px;
 }
 .sp footer button {
@@ -425,9 +409,9 @@
 }
 .sp input,
 .sp select {
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 10px;
-  background: var(--white);
+  background: var(--ui-raised);
   padding: 9px 12px;
   min-height: 40px;
   max-width: 100%;
@@ -453,11 +437,11 @@
   padding: 0 9px;
 }
 .sp .sp-tabs button[aria-pressed="true"] {
-  background: var(--soft);
+  background: var(--ui-inset);
 }
 .sp-tabs {
   padding: 10px 22px;
-  border-block: 1px solid var(--line);
+  border-block: 1px solid var(--ui-rule);
 }
 .sp-profile {
   padding: 24px 30px;
@@ -480,11 +464,11 @@
 .sp-themes button {
   display: block;
   padding: 8px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 14px;
 }
 .sp-themes button[aria-pressed="true"] {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--ui-text);
 }
 .sp-themes button span {
   display: flex;
@@ -571,16 +555,16 @@
 }
 .sp dialog {
   margin: auto;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   width: min(520px, 92vw);
   max-height: 85dvh;
   border-radius: 20px;
   padding: 0;
-  background: var(--white);
-  color: var(--ink);
+  background: var(--ui-raised);
+  color: var(--ui-text);
   overflow: auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+  scrollbar-color: var(--ui-rule) transparent;
 }
 .sp dialog::backdrop {
   background: var(--scrim);
@@ -589,8 +573,8 @@
   position: sticky;
   top: 0;
   padding: 12px 18px;
-  border-bottom: 1px solid var(--line);
-  background: var(--white);
+  border-bottom: 1px solid var(--ui-rule);
+  background: var(--ui-raised);
 }
 .sp-search input {
   border: 0;
@@ -638,9 +622,9 @@
   bottom: 25px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--ink);
+  background: var(--ui-text);
   padding: 14px 20px;
-  color: var(--white);
+  color: var(--ui-on-fill);
   border-radius: 24px;
 }
 .sp-Tabs .sp-bound {
@@ -670,11 +654,11 @@
   position: relative;
 }
 .sp-folders button:not([aria-pressed="true"])[data-ink] {
-  color: var(--ink);
-  background: var(--soft);
+  color: var(--ui-text);
+  background: var(--ui-inset);
 }
 .sp-folders button[data-ink]:hover {
-  box-shadow: inset 0 0 0 2px var(--line);
+  box-shadow: inset 0 0 0 2px var(--ui-rule);
 }
 .sp-folders .sp-find {
   margin-left: auto;
@@ -682,9 +666,9 @@
   margin-bottom: 6px;
 }
 .sp-index {
-  background: var(--white);
+  background: var(--ui-raised);
   padding: 13px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-bottom: 0;
   border-radius: 0 16px 0 0;
 }
@@ -694,8 +678,8 @@
   gap: 7px;
 }
 .sp-index .sp-link[aria-current] {
-  background: var(--ink);
-  color: var(--white);
+  background: var(--ui-text);
+  color: var(--ui-on-fill);
 }
 .sp-index .sp-link i {
   display: none;
@@ -704,14 +688,14 @@
   padding: 24px 38px;
   background: #c9c7ff;
   color: #171729;
-  --low: #413d65;
-  --blue: #3934a7;
+  --ui-muted: #413d65;
+  --ui-cobalt: #3934a7;
   --stamp: #faf8ec;
 }
 .sp-Tabs[data-workspace="true"] .sp-header {
   background: #ffc298;
-  --low: #5b2d11;
-  --blue: #853210;
+  --ui-muted: #5b2d11;
+  --ui-cobalt: #853210;
 }
 .sp-Tabs .sp-content {
   border-radius: 0 0 20px 20px;
@@ -744,12 +728,12 @@
 .sp-Dial aside {
   background: #1d1e1a;
   color: #fffcf2;
-  --low: #c4c3b9;
-  --line: #ffffff32;
+  --ui-muted: #c4c3b9;
+  --ui-rule: #ffffff32;
   width: clamp(240px, 24vw, 320px);
 }
 .sp-Dial .sp-link[aria-current] {
-  background: var(--lime);
+  background: var(--ui-lime);
   color: #191b16;
 }
 .sp-Dial aside .sp-link[aria-current] {
@@ -761,12 +745,12 @@
   box-shadow: none;
 }
 .sp-Dial .sp-header {
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ui-text);
   margin-bottom: 12px;
 }
 .sp-Dial .sp-emblem {
   width: 115px;
-  background: var(--lime);
+  background: var(--ui-lime);
   border-radius: 50%;
   color: #191b16;
 }
@@ -796,7 +780,7 @@
   font: 650 12px monospace;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--low);
+  color: var(--ui-muted);
   padding: 18px 0 4px;
 }
 .sp-Dial .sp-row {
@@ -805,14 +789,14 @@
 .sp-Dial .sp-symbol {
   width: 40px;
   height: 40px;
-  background: var(--white);
+  background: var(--ui-raised);
   border-radius: 50%;
 }
 .sp-Dial .sp-name strong {
   font-size: 1.14em;
 }
 .sp-Dial .sp-switch[aria-checked="true"]:before {
-  background: var(--lime);
+  background: var(--ui-lime);
   box-shadow: inset 0 0 0 1px #18191055;
 }
 .sp-Dial .sp-switch[aria-checked="true"] span {
@@ -826,7 +810,7 @@
   .sp section h3 {
     padding: 21px 0 2px;
     font-size: 13px;
-    color: var(--low);
+    color: var(--ui-muted);
   }
   .sp aside {
     padding: 0 12px;
@@ -845,8 +829,8 @@
   .sp .sp-mobile {
     display: inline-flex;
     width: 40px;
-    background: var(--white);
-    border: 1px solid var(--line);
+    background: var(--ui-raised);
+    border: 1px solid var(--ui-rule);
   }
   .sp .sp-brand,
   .sp-Tabs .sp-folders .sp-find {
@@ -1034,7 +1018,7 @@
   cursor: default;
 }
 .sp .sp-switch:not(:disabled):hover:before {
-  outline: 3px solid var(--line);
+  outline: 3px solid var(--ui-rule);
 }
 .sp footer button {
   padding: 0 4px;
@@ -1073,7 +1057,7 @@
   font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--low);
+  color: var(--ui-muted);
   padding: 14px 12px 6px;
 }
 .sp-narrow {
@@ -1093,8 +1077,8 @@
     border-radius: 9px;
   }
   .sp-Dial .sp-narrow .sp-scopes button[aria-pressed="true"] {
-    background: var(--ink);
-    color: var(--white);
+    background: var(--ui-text);
+    color: var(--ui-on-fill);
   }
 }
 @media (max-width: 390px) {
@@ -1111,16 +1095,14 @@
 }
 
 /* Mirror the My Day and Paper Trail Tasks palette in the isolated preview without changing the host theme. */
-.sp-Dial[data-dark="true"] aside {
+.sp-Dial[data-theme="dark"] aside {
   background: #1d1e1c;
-  color: var(--ink);
-  --low: #b6b5a9;
-  --line: rgba(246, 244, 236, 0.2);
+  color: var(--ui-text);
 }
-.sp[data-dark="true"] dialog,
-.sp[data-dark="true"] .sp-search {
-  background: var(--white);
+.sp[data-theme="dark"] dialog,
+.sp[data-theme="dark"] .sp-search {
+  background: var(--ui-raised);
 }
-.sp-Folio[data-dark="true"] .sp-switch[aria-checked="true"]:before {
+.sp-Folio[data-theme="dark"] .sp-switch[aria-checked="true"]:before {
   background: #1d1e1c;
 }

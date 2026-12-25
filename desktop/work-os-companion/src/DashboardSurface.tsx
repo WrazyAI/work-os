@@ -486,7 +486,7 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
         <BandFact value={model.metrics.overdue} label="overdue" detail="open work past due" review="Review overdue work" danger onClick={actions.onOpenOverdue ?? (() => onOpenTasks("unfinished"))} />
         <BandFact value={model.metrics.completed} label="completed" detail="tasks today" review="Review completed tasks" onClick={() => onOpenTasks("completed")} />
       </div></details>
-      <section className="day-focus-strip" aria-label="Today’s focus">
+      <section className="day-focus-strip" data-sheet="cobalt" aria-label="Today’s focus">
         <h2 className="day-heading day-focus-kicker"><Target size={12} aria-hidden="true" /> Today’s focus</h2>
         <button type="button" className="day-focus-copy" onClick={onOpenFocus} title="Edit today’s focus">
           <span>{model.focus.text}</span>
@@ -572,7 +572,7 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
         <BandFact value={model.metrics.overdue} label="overdue" detail="open work past due" review="Review overdue work" danger onClick={actions.onOpenOverdue ?? (() => onOpenTasks("unfinished"))} />
         <BandFact value={model.metrics.carryover} label="carried over" detail="older open work" review="Review tasks carried over from earlier workdays" onClick={onOpenCarryover} />
       </div></details>
-      <section className="day-focus-strip" aria-label="Today’s focus">
+      <section className="day-focus-strip" data-sheet="cobalt" aria-label="Today’s focus">
         <h2 className="day-heading day-focus-kicker"><Target size={12} aria-hidden="true" /> Today’s focus</h2>
         <button type="button" className="day-focus-copy" onClick={onOpenFocus} title="Edit today’s focus">
           <span>{model.focus.text}</span>

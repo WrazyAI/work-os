@@ -214,7 +214,7 @@ export function cycleFocus(event: KeyboardEvent, panel: HTMLElement | null) {
  * backdrop press, and returns focus to the opener. Drawers layer in the order
  * they open: only the topmost answers Escape, so a detail drawer opened over
  * another surface closes alone. */
-export function Drawer({ open, onClose, lead, title, subtitle, actions, children, footer, width = 560, backdropClassName }: {
+export function Drawer({ open, onClose, lead, title, subtitle, actions, children, footer, width = 560, backdropClassName, sheet }: {
   open: boolean;
   onClose: () => void;
   /** The person's avatar, when the drawer is one person's record. */
@@ -228,6 +228,8 @@ export function Drawer({ open, onClose, lead, title, subtitle, actions, children
   footer?: ReactNode;
   width?: number;
   backdropClassName?: string;
+  /** The printed colour behind the heading, so its words and buttons suit it. */
+  sheet?: "tint";
 }) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
@@ -279,7 +281,7 @@ export function Drawer({ open, onClose, lead, title, subtitle, actions, children
       }}
     >
       <aside ref={panelRef} className="admin-drawer" role="dialog" aria-modal="true" aria-label={title} style={{ width }}>
-        <header className="admin-drawer-head">
+        <header className="admin-drawer-head" data-sheet={sheet}>
           <div className={lead ? "admin-drawer-identity" : "min-w-0"}>
             {lead}
             <div className="min-w-0">

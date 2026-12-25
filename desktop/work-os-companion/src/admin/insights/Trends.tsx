@@ -81,7 +81,7 @@ export function Trends({ data, team, solo, metric, onMetric, earlier, onRetryEar
       </> : <p className="sg-quiet">The daily breakdown isn’t available for this period.</p>}
     </section>
     <div className="sg-pair">
-      <section className="sg-plan" aria-labelledby="sg-plan-title">
+      <section className="sg-plan" data-sheet="tint" aria-labelledby="sg-plan-title">
         <Rosette />
         <h2 id="sg-plan-title">Planned items completed</h2>
         <strong>{rate === null ? "—" : `${rate}%`}</strong>

@@ -26,9 +26,9 @@
   min-height: 0;
   overflow: hidden;
   container: otto-panel / inline-size;
-  border: 1px solid var(--conversation-line);
+  border: 1px solid var(--ui-rule);
   border-radius: var(--conversation-radius);
-  background: var(--conversation-paper);
+  background: var(--ui-sheet);
   box-shadow: var(--conversation-shadow);
 }
 
@@ -44,7 +44,7 @@
 
 .admin-otto-surface button:focus-visible,
 .admin-otto-surface a:focus-visible {
-  outline: 2px solid var(--conversation-focus);
+  outline: 2px solid var(--ui-text);
   outline-offset: 2px;
 }
 
@@ -59,9 +59,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 16px 18px 14px;
-  background: var(--conversation-paper);
+  background: var(--ui-sheet);
   scrollbar-width: thin;
-  scrollbar-color: var(--relay-line-strong) transparent;
+  scrollbar-color: var(--ui-rule-strong) transparent;
 }
 
 .admin-otto-thread {
@@ -102,9 +102,9 @@
 .admin-otto-welcome p:first-child { max-width: 15ch; font-size: var(--type-feature); font-weight: var(--weight-semibold); line-height: 1.04; letter-spacing: -0.055em; }
 .admin-otto-welcome .admin-otto-quiet { max-width: 42ch; font-size: var(--type-body); text-wrap: pretty; }
 
-.admin-otto-quiet { margin: 0; color: var(--conversation-muted); font-size: var(--type-small); line-height: 1.5; }
-.admin-otto-status { margin: 0; color: var(--conversation-muted); font-size: var(--type-small); }
-.admin-otto-error { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--relay-danger-soft); color: var(--conversation-ink); font-size: var(--type-small); line-height: 1.5; }
+.admin-otto-quiet { margin: 0; color: var(--ui-muted); font-size: var(--type-small); line-height: 1.5; }
+.admin-otto-status { margin: 0; color: var(--ui-muted); font-size: var(--type-small); }
+.admin-otto-error { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--ui-danger-soft); color: var(--ui-text); font-size: var(--type-small); line-height: 1.5; }
 .admin-otto-error button { margin-top: 6px; }
 
 /* Controls: text first, one filled pill where a view has a primary step. */
@@ -122,7 +122,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--conversation-ink);
+  color: var(--ui-text);
   font: inherit;
   font-size: var(--type-small);
   font-weight: var(--weight-semibold);
@@ -132,10 +132,10 @@
   cursor: pointer;
   transition: background-color 100ms ease;
 }
-:is(.admin-otto-secondary, .admin-otto-listen, .admin-otto-view-app, .admin-otto-refresh, .admin-otto-back):hover:not(:disabled) { background: var(--relay-soft); }
+:is(.admin-otto-secondary, .admin-otto-listen, .admin-otto-view-app, .admin-otto-refresh, .admin-otto-back):hover:not(:disabled) { background: var(--ui-soft); }
 :is(.admin-otto-secondary, .admin-otto-listen, .admin-otto-refresh):disabled { cursor: default; opacity: 0.55; }
-:is(.admin-otto-secondary, .admin-otto-listen, .admin-otto-view-app, .admin-otto-refresh, .admin-otto-back, .admin-otto-record-link):focus-visible { outline: 2px solid var(--conversation-focus); outline-offset: 1px; }
-.admin-otto-listen.is-listening { background: var(--relay-soft); }
+:is(.admin-otto-secondary, .admin-otto-listen, .admin-otto-view-app, .admin-otto-refresh, .admin-otto-back, .admin-otto-record-link):focus-visible { outline: 2px solid var(--ui-text); outline-offset: 1px; }
+.admin-otto-listen.is-listening { background: var(--ui-soft); }
 
 /* A grouped arrival and a single arrival are the same kind of note: Otto
  * speaking up, so they carry Otto's lime. */
@@ -145,20 +145,20 @@
   gap: 8px;
   padding: 14px 14px 10px;
   border-radius: 18px 18px 18px 5px;
-  background: var(--relay-lime);
-  color: var(--relay-lime-ink);
+  background: var(--ui-lime);
+  color: var(--ui-on-lime);
 }
 :is(.admin-otto-arrival, .admin-otto-attention) strong { display: block; font-size: var(--type-body); font-weight: var(--weight-semibold); line-height: 1.3; letter-spacing: -0.03em; }
-:is(.admin-otto-arrival, .admin-otto-attention) p { margin: 2px 0 0; color: var(--relay-lime-soft); font-size: var(--type-small); line-height: 1.45; }
+:is(.admin-otto-arrival, .admin-otto-attention) p { margin: 2px 0 0; color: var(--ui-on-lime-muted); font-size: var(--type-small); line-height: 1.45; }
 .admin-otto-attention-copy { min-width: 0; overflow-wrap: anywhere; }
 .admin-otto-arrival-actions,
 .admin-otto-attention-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
-:is(.admin-otto-arrival-actions, .admin-otto-attention-actions) button { color: var(--relay-lime-ink); }
-:is(.admin-otto-arrival-actions, .admin-otto-attention-actions) button:first-child { background: var(--relay-lime-ink); color: #fffef8; padding: 0 16px; }
+:is(.admin-otto-arrival-actions, .admin-otto-attention-actions) button { color: var(--ui-on-lime); }
+:is(.admin-otto-arrival-actions, .admin-otto-attention-actions) button:first-child { background: var(--ui-on-lime); color: #fffef8; padding: 0 16px; }
 :is(.admin-otto-arrival-actions, .admin-otto-attention-actions) button:first-child:hover:not(:disabled) { background: #2d3023; }
-:is(.admin-otto-arrival-actions, .admin-otto-attention-actions) button:not(:first-child):hover { background: color-mix(in srgb, var(--relay-lime-ink) 9%, transparent); }
+:is(.admin-otto-arrival-actions, .admin-otto-attention-actions) button:not(:first-child):hover { background: color-mix(in srgb, var(--ui-on-lime) 9%, transparent); }
 .admin-otto-attention-dismiss { min-height: 40px; padding: 0 13px; border: 0; border-radius: 999px; background: transparent; font: inherit; font-size: var(--type-small); font-weight: var(--weight-semibold); cursor: pointer; }
-:is(.admin-otto-arrival, .admin-otto-attention) button:focus-visible { outline: 2px solid var(--relay-lime-ink); outline-offset: 2px; }
+:is(.admin-otto-arrival, .admin-otto-attention) button:focus-visible { outline: 2px solid var(--ui-on-lime); outline-offset: 2px; }
 
 /* ── Recap inbox ────────────────────────────────────────────────────────── */
 
@@ -166,9 +166,9 @@
 .admin-otto-inbox-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .admin-otto-inbox-head > div:first-child { min-width: 0; }
 .admin-otto-inbox-head h3 { margin: 0; font-size: var(--type-body); font-weight: var(--weight-semibold); line-height: 1.3; letter-spacing: -0.03em; }
-.admin-otto-inbox-head p { margin: 1px 0 0; color: var(--conversation-muted); font-size: var(--type-note); line-height: 1.4; }
+.admin-otto-inbox-head p { margin: 1px 0 0; color: var(--ui-muted); font-size: var(--type-note); line-height: 1.4; }
 .admin-otto-inbox-head-actions { display: flex; flex: 0 0 auto; align-items: center; margin-right: -10px; }
-.admin-otto-inbox-head .recap-filter-button.is-active { background: var(--relay-action); color: var(--relay-on-action); }
+.admin-otto-inbox-head .recap-filter-button.is-active { background: var(--ui-text); color: var(--ui-on-fill); }
 .admin-otto-refresh { width: 40px; padding: 0; }
 .admin-otto-refresh span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .admin-otto-refresh svg { width: 16px; height: 16px; }
@@ -185,16 +185,16 @@
   max-height: min(340px, calc(100vh - 16px));
   overflow-y: auto;
   padding: 7px;
-  border: 1px solid var(--relay-line-strong);
+  border: 1px solid var(--ui-rule-strong);
   border-radius: 20px;
-  background: var(--relay-canvas);
+  background: var(--ui-sheet);
   box-shadow: var(--relay-shadow);
-  color: var(--relay-ink);
+  color: var(--ui-text);
   font-family: var(--relay-face);
   letter-spacing: -0.014em;
   scrollbar-width: thin;
 }
-.admin-recap-filter-menu-label { margin: 7px 11px 4px; color: var(--relay-muted); font-size: var(--type-note); font-weight: var(--weight-medium); }
+.admin-recap-filter-menu-label { margin: 7px 11px 4px; color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-medium); }
 .admin-recap-filter-menu button {
   display: flex;
   min-height: 42px;
@@ -212,25 +212,25 @@
   text-align: left;
   cursor: pointer;
 }
-.admin-recap-filter-menu button:is(:hover, :focus-visible) { background: var(--relay-soft); }
-.admin-recap-filter-menu button:focus-visible { outline: 2px solid var(--relay-focus); outline-offset: -2px; }
+.admin-recap-filter-menu button:is(:hover, :focus-visible) { background: var(--ui-soft); }
+.admin-recap-filter-menu button:focus-visible { outline: 2px solid var(--ui-text); outline-offset: -2px; }
 .admin-recap-filter-menu button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.admin-recap-filter-menu button small { display: inline-flex; min-width: 18px; justify-content: flex-end; color: var(--relay-muted); font-size: var(--type-note); font-variant-numeric: tabular-nums; }
-.admin-recap-filter-menu-note { margin: 4px 11px 7px; color: var(--relay-muted); font-size: var(--type-note); line-height: 1.4; }
+.admin-recap-filter-menu button small { display: inline-flex; min-width: 18px; justify-content: flex-end; color: var(--ui-muted); font-size: var(--type-note); font-variant-numeric: tabular-nums; }
+.admin-recap-filter-menu-note { margin: 4px 11px 7px; color: var(--ui-muted); font-size: var(--type-note); line-height: 1.4; }
 
-.admin-otto-inbox-loading { display: grid; color: var(--conversation-muted); font-size: var(--type-small); }
+.admin-otto-inbox-loading { display: grid; color: var(--ui-muted); font-size: var(--type-small); }
 .admin-otto-inbox-loading p { margin: 0; padding-top: 10px; }
 .admin-otto-skeleton {
   display: block;
   height: 104px;
-  border-top: 1px solid var(--conversation-line);
+  border-top: 1px solid var(--ui-rule);
   background:
-    linear-gradient(var(--relay-soft) 0 0) 0 18px / 38% 12px no-repeat,
-    linear-gradient(var(--relay-soft) 0 0) 0 42px / 76% 17px no-repeat,
-    linear-gradient(var(--relay-soft) 0 0) 0 73px / 92% 11px no-repeat;
+    linear-gradient(var(--ui-soft) 0 0) 0 18px / 38% 12px no-repeat,
+    linear-gradient(var(--ui-soft) 0 0) 0 42px / 76% 17px no-repeat,
+    linear-gradient(var(--ui-soft) 0 0) 0 73px / 92% 11px no-repeat;
   animation: relay-wait 1.3s ease-in-out infinite alternate;
 }
-.admin-otto-inbox-refreshing { margin: 0; color: var(--conversation-muted); font-size: var(--type-small); }
+.admin-otto-inbox-refreshing { margin: 0; color: var(--ui-muted); font-size: var(--type-small); }
 
 .admin-otto-inbox-error,
 .admin-otto-inbox-inline-error {
@@ -241,15 +241,15 @@
   margin: 0;
   padding: 10px 8px 10px 13px;
   border-radius: 14px;
-  background: var(--relay-danger-soft);
-  color: var(--conversation-ink);
+  background: var(--ui-danger-soft);
+  color: var(--ui-text);
   font-size: var(--type-small);
   line-height: 1.45;
 }
 .admin-otto-inbox-error p { margin: 0; }
 .admin-otto-inbox-inline-error button { min-height: 40px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-.admin-otto-empty { display: grid; justify-items: start; gap: 3px; padding: 18px 0; border-top: 1px solid var(--relay-line-strong); font-size: var(--type-item); font-weight: var(--weight-semibold); letter-spacing: -0.03em; }
+.admin-otto-empty { display: grid; justify-items: start; gap: 3px; padding: 18px 0; border-top: 1px solid var(--ui-rule-strong); font-size: var(--type-item); font-weight: var(--weight-semibold); letter-spacing: -0.03em; }
 .admin-otto-empty p { margin: 0; }
 .admin-otto-empty .admin-otto-quiet { font-weight: var(--weight-regular); letter-spacing: -0.014em; }
 .admin-otto-empty button { margin: 6px 0 0 -13px; }
@@ -257,30 +257,30 @@
 .admin-otto-inbox-list { display: grid; margin: 0; padding: 0; list-style: none; }
 
 /* One entry per delivery: who and when, what they did, how it was reviewed. */
-.admin-otto-inbox-item { display: grid; gap: 4px; padding: 16px 0 8px; border-top: 1px solid var(--relay-line-strong); }
+.admin-otto-inbox-item { display: grid; gap: 4px; padding: 16px 0 8px; border-top: 1px solid var(--ui-rule-strong); }
 .admin-otto-inbox-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .admin-otto-inbox-item-head strong { min-width: 0; overflow-wrap: anywhere; font-size: var(--type-body); font-weight: var(--weight-semibold); line-height: 1.35; letter-spacing: -0.02em; }
-.admin-otto-inbox-item[data-unread="true"] .admin-otto-inbox-item-head strong::before { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--relay-cobalt); content: ""; }
-.admin-otto-inbox-when { margin: 0; color: var(--conversation-muted); font-size: var(--type-note); line-height: 1.4; font-variant-numeric: tabular-nums; }
+.admin-otto-inbox-item[data-unread="true"] .admin-otto-inbox-item-head strong::before { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--ui-cobalt); content: ""; }
+.admin-otto-inbox-when { margin: 0; color: var(--ui-muted); font-size: var(--type-note); line-height: 1.4; font-variant-numeric: tabular-nums; }
 .admin-otto-inbox-headline { margin: 7px 0 0; font-size: var(--type-lead); font-weight: var(--weight-semibold); line-height: 1.22; letter-spacing: -0.04em; text-wrap: pretty; }
-.admin-otto-inbox-detail { margin: 2px 0 0; color: var(--relay-ink-2); font-size: var(--type-body); line-height: 1.5; text-wrap: pretty; }
-.admin-otto-inbox-meta { margin: 2px 0 0; color: var(--conversation-muted); font-size: var(--type-note); line-height: 1.4; }
+.admin-otto-inbox-detail { margin: 2px 0 0; color: var(--ui-text-soft); font-size: var(--type-body); line-height: 1.5; text-wrap: pretty; }
+.admin-otto-inbox-meta { margin: 2px 0 0; color: var(--ui-muted); font-size: var(--type-note); line-height: 1.4; }
 .admin-otto-inbox-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 2px -13px 0; }
-.admin-otto-view-app { margin-left: auto; color: var(--conversation-muted); }
-.admin-otto-view-app:hover { color: var(--conversation-ink); }
+.admin-otto-view-app { margin-left: auto; color: var(--ui-muted); }
+.admin-otto-view-app:hover { color: var(--ui-text); }
 
-.admin-otto-inbox-footer { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--relay-line-strong); }
-.admin-otto-inbox-footer p { margin: 0; color: var(--conversation-muted); font-size: var(--type-note); font-variant-numeric: tabular-nums; }
+.admin-otto-inbox-footer { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--ui-rule-strong); }
+.admin-otto-inbox-footer p { margin: 0; color: var(--ui-muted); font-size: var(--type-note); font-variant-numeric: tabular-nums; }
 .admin-otto-inbox-footer button { margin-right: -13px; }
 
-.admin-otto-review-status { flex: 0 0 auto; color: var(--conversation-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); letter-spacing: -0.01em; }
-.admin-otto-review-status.is-confirmed { color: var(--relay-check); }
-.admin-otto-review-status.is-amended { color: var(--relay-warn); }
+.admin-otto-review-status { flex: 0 0 auto; color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-semibold); letter-spacing: -0.01em; }
+.admin-otto-review-status.is-confirmed { color: var(--ui-ok); }
+.admin-otto-review-status.is-amended { color: var(--ui-warning); }
 
 /* ── One reviewed recap ─────────────────────────────────────────────────── */
 
 .admin-otto-selected-recap { display: grid; gap: 4px; }
-.admin-otto-back { justify-self: start; margin-left: -13px; color: var(--conversation-muted); }
+.admin-otto-back { justify-self: start; margin-left: -13px; color: var(--ui-muted); }
 
 .admin-otto-recap { display: grid; gap: 14px; }
 .admin-otto-recap-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -288,36 +288,36 @@
 .admin-otto-recap-kicker { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .admin-otto-recap-head h3 { margin: 0; overflow-wrap: anywhere; font-size: var(--type-section); font-weight: var(--weight-semibold); line-height: 1.12; letter-spacing: -0.05em; }
 .admin-otto-recap-head .admin-otto-review-status { padding-top: 8px; }
-.admin-otto-recap-when { margin: 5px 0 0; color: var(--conversation-muted); font-size: var(--type-small); line-height: 1.4; font-variant-numeric: tabular-nums; }
-.admin-otto-recap-reviewed { margin: -11px 0 0; color: var(--conversation-muted); font-size: var(--type-small); line-height: 1.4; }
+.admin-otto-recap-when { margin: 5px 0 0; color: var(--ui-muted); font-size: var(--type-small); line-height: 1.4; font-variant-numeric: tabular-nums; }
+.admin-otto-recap-reviewed { margin: -11px 0 0; color: var(--ui-muted); font-size: var(--type-small); line-height: 1.4; }
 
 /* Playback: Otto's voice, so Otto's lime. */
-.admin-otto-reading { display: grid; gap: 8px; padding: 10px 10px 12px 14px; border-radius: 18px 18px 18px 5px; background: var(--relay-lime); color: var(--relay-lime-ink); --ink: var(--relay-lime-ink); --ink-2: var(--relay-lime-soft); --ink-3: var(--relay-lime-soft); --conversation-ink: var(--relay-lime-ink); --conversation-muted: var(--relay-lime-soft); }
+.admin-otto-reading { display: grid; gap: 8px; padding: 10px 10px 12px 14px; border-radius: 18px 18px 18px 5px; background: var(--ui-lime); color: var(--ui-on-lime); }
 .admin-otto-reading-head { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: 10px; font-size: var(--type-small); font-weight: var(--weight-semibold); letter-spacing: -0.014em; }
-.admin-otto-reading .admin-otto-listen.is-listening { background: var(--relay-lime-ink); color: #fffef8; }
+.admin-otto-reading .admin-otto-listen.is-listening { background: var(--ui-on-lime); color: #fffef8; }
 .admin-otto-reading .recap-prompter { max-height: 132px; }
 .admin-otto-inbox-reading { margin: 0; }
 
-.admin-otto-recap-section { display: grid; gap: 5px; padding-top: 14px; border-top: 1px solid var(--relay-line-strong); }
-.admin-otto-recap-section h4 { margin: 0; color: var(--conversation-muted); font-size: var(--type-small); font-weight: var(--weight-medium); line-height: 1.4; }
-.admin-otto-speech-marker { margin: -4px 0 2px; color: var(--conversation-muted); font-size: var(--type-note); line-height: 1.4; }
+.admin-otto-recap-section { display: grid; gap: 5px; padding-top: 14px; border-top: 1px solid var(--ui-rule-strong); }
+.admin-otto-recap-section h4 { margin: 0; color: var(--ui-muted); font-size: var(--type-small); font-weight: var(--weight-medium); line-height: 1.4; }
+.admin-otto-speech-marker { margin: -4px 0 2px; color: var(--ui-muted); font-size: var(--type-note); line-height: 1.4; }
 .admin-otto-recap-headline { margin: 0; font-size: var(--type-lead); font-weight: var(--weight-semibold); line-height: 1.22; letter-spacing: -0.04em; text-wrap: pretty; }
-.admin-otto-recap-detail { margin: 0; overflow-wrap: anywhere; color: var(--relay-ink-2); font-size: var(--type-body); line-height: 1.5; }
-.admin-otto-recap-activities { display: grid; margin: 4px 0 0; padding: 0; color: var(--relay-ink-2); font-size: var(--type-small); line-height: 1.5; list-style: none; }
-.admin-otto-recap-activities li { padding: 7px 0; border-top: 1px solid var(--conversation-line); }
+.admin-otto-recap-detail { margin: 0; overflow-wrap: anywhere; color: var(--ui-text-soft); font-size: var(--type-body); line-height: 1.5; }
+.admin-otto-recap-activities { display: grid; margin: 4px 0 0; padding: 0; color: var(--ui-text-soft); font-size: var(--type-small); line-height: 1.5; list-style: none; }
+.admin-otto-recap-activities li { padding: 7px 0; border-top: 1px solid var(--ui-rule); }
 
 /* The employee's own words, in a bubble: the one voice in the record that is
  * not Otto's. */
-.admin-otto-recap-section.is-correction { padding: 12px 14px 13px; border: 0; border-radius: 5px 18px 18px; background: var(--relay-soft); }
-.admin-otto-recap-section.is-correction .admin-otto-recap-detail { color: var(--conversation-ink); }
+.admin-otto-recap-section.is-correction { padding: 12px 14px 13px; border: 0; border-radius: 5px 18px 18px; background: var(--ui-soft); }
+.admin-otto-recap-section.is-correction .admin-otto-recap-detail { color: var(--ui-text); }
 
-.admin-otto-recap-footer { display: grid; gap: 6px; padding-top: 12px; border-top: 1px dashed var(--relay-line-strong); }
+.admin-otto-recap-footer { display: grid; gap: 6px; padding-top: 12px; border-top: 1px dashed var(--ui-rule-strong); }
 .admin-otto-recap-footer .admin-otto-quiet { max-width: 52ch; font-size: var(--type-note); }
 .admin-otto-recap-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-left: -13px; }
-.admin-otto-record-link { color: var(--conversation-ink); text-decoration: underline; text-decoration-color: var(--relay-line-strong); text-underline-offset: 3px; }
+.admin-otto-record-link { color: var(--ui-text); text-decoration: underline; text-decoration-color: var(--ui-rule-strong); text-underline-offset: 3px; }
 .admin-otto-record-link:hover { text-decoration-color: currentColor; }
 .admin-otto-recap-actions .admin-otto-record-link { display: inline-flex; min-height: 40px; align-items: center; padding: 0 13px; font-size: var(--type-small); font-weight: var(--weight-semibold); }
-.admin-otto-unavailable { color: var(--conversation-ink); }
+.admin-otto-unavailable { color: var(--ui-text); }
 
 @media (max-width: 1024px) {
   .admin-otto-surface {
@@ -372,7 +372,7 @@
   width: 100%;
   height: 100%;
   max-height: none;
-  border-color: var(--relay-line-strong);
+  border-color: var(--ui-rule-strong);
   border-radius: 23px;
   box-shadow: none;
 }

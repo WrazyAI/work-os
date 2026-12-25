@@ -829,7 +829,7 @@ export function AdminOttoChat({
             {activeRecap ? null : attentionCard}
             {playback?.error && !activeRecap ? <p className="admin-otto-error" role="alert">{playback.error}</p> : null}
             {!activeRecap && playback && (playback.status === "loading" || playback.status === "playing") ? (
-              <section className="admin-otto-reading admin-otto-inbox-reading" aria-label="Reading aloud">
+              <section className="admin-otto-reading admin-otto-inbox-reading" data-sheet="lime" aria-label="Reading aloud">
                 <div className="admin-otto-reading-head">
                   <span>
                     {playback.status === "loading"

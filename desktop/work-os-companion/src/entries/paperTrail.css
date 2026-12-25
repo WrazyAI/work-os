@@ -12,8 +12,8 @@
   will-change: transform;
   display: grid;
   place-items: center;
-  background: var(--canvas);
-  color: var(--ink);
+  background: var(--ui-ground);
+  color: var(--ui-text);
   font-family: TrailInter, "Segoe UI", sans-serif;
   overflow: hidden;
 }
@@ -71,7 +71,7 @@
   top: calc(50% + var(--sheet) * 0.98);
   text-align: center;
   font-size: clamp(13px, 1.7vh, 17px);
-  color: var(--muted);
+  color: var(--ui-muted);
   font-weight: 460;
 }
 .trail-signature h1 {
@@ -79,7 +79,7 @@
     710 clamp(32px, min(9vh, 13vw), 82px)/1.08 TrailInter,
     sans-serif;
   letter-spacing: -0.065em;
-  color: var(--ink);
+  color: var(--ui-text);
   margin: 0;
 }
 /* A longer word: at the wordmark's tracking its letters touch. */
@@ -93,7 +93,7 @@
   margin: clamp(10px, 3vh, 32px) 0 10px;
 }
 .trail-dots i {
-  background: var(--ink);
+  background: var(--ui-text);
   width: 5px;
   height: 5px;
   border-radius: 50%;

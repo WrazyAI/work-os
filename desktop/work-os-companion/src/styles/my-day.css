@@ -8,27 +8,13 @@
  * TrailInter is the face the splash already loaded (entries/paperTrail.css);
  * declaring Inter again here would restyle every other page. */
 .my-day {
-  --stationery: #f3f1e9;
-  --print: #191b16;
-  --ticket: #d2fc64;
-  --ticket-ink: #171914;
-  --trail-orange: #ff643a;
-  --trail-cobalt: #344fe4;
   --trail-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   /* The shared danger step is below 4.5:1 on this paper. */
-  --dash-danger: #b23b31;
-}
-:root[data-theme="dark"] .my-day {
-  --stationery: #232422;
-  --print: #f6f4ec;
-  --ticket: #c3ef58;
-  --trail-cobalt: #344fd4;
-  --dash-danger: var(--danger);
 }
 .my-day.workspace,
 .my-day .stage {
-  background: var(--stationery);
-  color: var(--print);
+  background: var(--ui-ground);
+  color: var(--ui-text);
 }
 .my-day .stage { font-family: var(--trail-face); }
 
@@ -43,21 +29,12 @@
 /* Up next: the printed ticket. It stays lime in both themes, so it carries its
    own ink, rules and focus ring instead of the dark material's. */
 .my-day .up-next {
-  --dash-ink: var(--ticket-ink);
-  --dash-muted: #424b2e;
-  --dash-signal-deep: #151713;
-  --dash-danger: #962117;
-  --dash-inset: #1517131f;
-  --dash-line: #15171340;
-  --dash-line-strong: #485733;
-  --task-check-edge: #485733;
-  --focus: #151713;
   position: relative;
   isolation: isolate;
   padding: 20px 24px 12px;
   border-radius: 15px;
-  background: var(--ticket);
-  color: var(--ticket-ink);
+  background: var(--ui-lime);
+  color: var(--ui-on-lime);
 }
 .my-day .up-next::before {
   content: "";
@@ -75,7 +52,7 @@
 .my-day .up-next header {
   gap: 8px;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--dash-line);
+  border-bottom: 1px solid var(--ui-rule);
 }
 .my-day .up-next header strong,
 .my-day .day-context .day-focus-kicker {
@@ -100,18 +77,18 @@
   background: transparent;
 }
 .my-day .up-next .dashboard-task-row-copy strong {
-  color: var(--ticket-ink);
+  color: var(--ui-on-lime);
   font: var(--weight-semibold) var(--type-feature)/1.2 var(--trail-face);
   letter-spacing: -0.045em;
 }
 .my-day .up-next .dashboard-task-check:not(.is-complete) {
-  border-color: var(--task-check-edge);
+  border-color: var(--ui-rule-strong);
   background: transparent;
 }
 .my-day .up-next footer .ui-button { margin: 0 -12px 0 auto; }
 .my-day .up-next footer {
   padding: 5px 0 0;
-  border-top: 1px solid var(--dash-line);
+  border-top: 1px solid var(--ui-rule);
 }
 .my-day .up-next footer::before {
   content: "";
@@ -133,14 +110,14 @@
   height: 28px;
   border-radius: 50%;
   background:
-    radial-gradient(circle, var(--trail-orange) 0 13%, transparent 14%),
-    repeating-conic-gradient(var(--trail-orange) 0 7deg, transparent 7deg 14deg);
+    radial-gradient(circle, var(--ui-orange) 0 13%, transparent 14%),
+    repeating-conic-gradient(var(--ui-orange) 0 7deg, transparent 7deg 14deg);
   box-shadow: none;
 }
 .my-day .workday-band-detail.dashboard-status-warning,
-.my-day .dashboard-save-warning { color: var(--warning-ink); }
-.my-day .workday-band-detail.dashboard-status-danger { color: var(--dash-danger); }
-.my-day .day-context .dashboard-pulse-line i { background: var(--trail-orange); }
+.my-day .dashboard-save-warning { color: var(--ui-warning); }
+.my-day .workday-band-detail.dashboard-status-danger { color: var(--ui-danger); }
+.my-day .day-context .dashboard-pulse-line i { background: var(--ui-orange); }
 .my-day .day-context .band-reading strong {
   font-size: var(--type-section);
   letter-spacing: -0.055em;
@@ -148,12 +125,6 @@
 
 /* Focus */
 .my-day .day-context .day-focus-strip {
-  --dash-ink: #ffffff;
-  --dash-ink-soft: #ffffff;
-  --dash-muted: #f1f4ff;
-  --dash-signal-deep: #ffffff;
-  --dash-inset: #ffffff2e;
-  --focus: #ffffff;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -163,7 +134,7 @@
   padding: 18px 20px;
   border: 0;
   border-radius: 14px;
-  background: var(--trail-cobalt);
+  background: var(--ui-cobalt);
   color: #ffffff;
 }
 .my-day .day-focus-strip::after {

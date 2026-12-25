@@ -149,7 +149,7 @@ function Portrait({ member, bucket, openRecord, openSource }: { member: Member; 
     const value = member.days ? member.days.filter((day) => bucket.days.includes(day.date)).reduce((sum, day) => sum + day[metric.day], 0) : null;
     return { metric, value };
   });
-  return <aside className="sg-portrait" aria-label={member.name}>
+  return <aside className="sg-portrait" data-sheet="tint" aria-label={member.name}>
     <Engraved member={member} />
     <h2>{member.name}</h2>
     <p>{member.role}</p>

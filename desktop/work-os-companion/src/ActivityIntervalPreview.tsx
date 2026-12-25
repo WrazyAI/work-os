@@ -230,7 +230,7 @@ export default function ActivityIntervalPreview() {
 
   return (
     <QueryClientProvider client={client}>
-      <div className="avatar-window" style={{ width: "100%", maxWidth: 400, minHeight: "100vh", padding: 12, background: "var(--color-canvas, #eef1eb)" }}>
+      <div className="avatar-window" style={{ width: "100%", maxWidth: 400, minHeight: "100vh", padding: 12, background: "var(--ui-ground)" }}>
         <ActivityIntervalCard
           interval={intervals[0]}
           timezone="UTC"

@@ -32,24 +32,24 @@ describe("soft ash surface aliases", () => {
     ]) {
       expect(light.includes(`--${token}:`), `--${token} is not defined for the light material`).toBe(true);
     }
-    expect(light).toContain("--ink-2: var(--muted);");
-    expect(light).toContain("--ink-3: var(--muted);");
+    expect(light).toContain("--ink-2: var(--ui-muted);");
+    expect(light).toContain("--ink-3: var(--ui-muted);");
   });
 });
 
 describe("dashboard and EOD hover surfaces", () => {
   it("paints a count hover with the theme inset, never a light block", () => {
     const body = rule(dashboard, ".band-fact:hover:not(.is-empty)");
-    expect(body).toContain("var(--inset)");
+    expect(body).toContain("var(--ui-inset)");
     expect(body).not.toMatch(/#f[0-9a-f]{5}/i);
   });
 
   it("paints an earlier-EOD row hover with the theme inset", () => {
     const body = rule(workspace, ".eod-start-earlier li > button:hover");
-    expect(body).toContain("var(--inset)");
+    expect(body).toContain("var(--ui-inset)");
     expect(body).not.toMatch(/#f[0-9a-f]{5}/i);
-    expect(rule(workspace, ".eod-start-earlier header")).toContain("var(--line)");
-    expect(rule(workspace, ".eod-start-earlier li + li")).toContain("var(--line)");
+    expect(rule(workspace, ".eod-start-earlier header")).toContain("var(--ui-rule)");
+    expect(rule(workspace, ".eod-start-earlier li + li")).toContain("var(--ui-rule)");
   });
 });
 
@@ -60,10 +60,10 @@ describe("completion evidence dialog", () => {
   );
 
   it("uses theme ink for its title, helper copy, labels, and fields", () => {
-    expect(block).toContain("color: var(--ink)");
-    expect(block).toContain("color: var(--muted)");
-    expect(block).toContain("background: var(--white)");
-    expect(block).toContain("border: 1px solid var(--line)");
+    expect(block).toContain("color: var(--ui-text)");
+    expect(block).toContain("color: var(--ui-muted)");
+    expect(block).toContain("background: var(--ui-raised)");
+    expect(block).toContain("border: 1px solid var(--ui-rule)");
     for (const lightOnly of ["#26351f", "#6f7d6c", "#43513f", "#849282", "#fffef9", "#30402c", "#7b8977"]) {
       expect(block, `${lightOnly} must not survive in the dark surface`).not.toContain(lightOnly);
     }
@@ -73,7 +73,7 @@ describe("completion evidence dialog", () => {
 describe("settings memory bands", () => {
   it("keeps the mascot tile on a theme surface", () => {
     const tile = rule(workspace, ".memory-summary-figure");
-    expect(tile).toContain("var(--inset)");
+    expect(tile).toContain("var(--ui-inset)");
     expect(tile).not.toContain("radial-gradient");
   });
 });
@@ -81,7 +81,7 @@ describe("settings memory bands", () => {
 describe("Otto chat cards", () => {
   it("keeps the composer placeholder on the theme muted step", () => {
     const body = rule(workOsChat, ".workos-input::placeholder");
-    expect(body).toContain("var(--muted)");
+    expect(body).toContain("var(--ui-muted)");
     expect(body).not.toContain("#8a9288");
   });
 
@@ -91,21 +91,21 @@ describe("Otto chat cards", () => {
   });
 
   it("keeps the task-selection footer and disabled action on theme surfaces", () => {
-    expect(rule(toolSurfaces, '[data-workos-tool-surface="task-selection"] .chat-task-footer')).toContain("var(--tool-inset)");
+    expect(rule(toolSurfaces, '[data-workos-tool-surface="task-selection"] .chat-task-footer')).toContain("var(--ui-soft)");
     const disabled = rule(toolSurfaces, '[data-workos-tool-surface="task-selection"] .task-selection-primary:disabled');
-    expect(disabled).toContain("var(--tool-inset)");
-    expect(disabled).toContain("var(--tool-muted)");
+    expect(disabled).toContain("var(--ui-soft)");
+    expect(disabled).toContain("var(--ui-muted)");
     expect(chat).not.toContain(".chat-task-card .task-selection-primary:not(:disabled) { color: #fff; }");
   });
 
   it("keeps agenda-review and context cards on theme surfaces", () => {
     for (const selector of [".agenda-review-card", ".avatar-context"]) {
       const body = rule(avatar, selector);
-      expect(body, selector).toContain("background: var(--tool-success-soft)");
+      expect(body, selector).toContain("background: var(--ui-ok-soft)");
     }
-    expect(rule(avatar, ".agenda-review-question input")).toContain("background: var(--white)");
-    expect(rule(avatar, ".agenda-review-send")).toContain("background: var(--ink)");
-    expect(rule(avatar, ".avatar-context.eod")).toContain("background: var(--warning-soft)");
+    expect(rule(avatar, ".agenda-review-question input")).toContain("background: var(--ui-raised)");
+    expect(rule(avatar, ".agenda-review-send")).toContain("background: var(--ui-text)");
+    expect(rule(avatar, ".avatar-context.eod")).toContain("background: var(--ui-warning-soft)");
   });
 
   it("keeps Otto's spoken actions dark on his lime in both themes", () => {
@@ -121,8 +121,8 @@ describe("Otto chat cards", () => {
   it("keeps the light tool paper light and its primaries paired", () => {
     expect(toolSurfaces).toContain("--tool-paper: #fbfaf5;");
     expect(toolSurfaces).toContain('[data-workos-tool-surface="batch"] .task-batch-foot button.primary {');
-    expect(toolSurfaces).toContain("color: var(--tool-paper);");
-    expect(toolSurfaces).not.toContain("--tool-paper: var(--ink-on-signal);");
+    expect(toolSurfaces).toContain("color: var(--ui-sheet);");
+    expect(toolSurfaces).not.toContain("--tool-paper: var(--ui-on-lime);");
   });
 });
 
@@ -146,43 +146,43 @@ describe("tool card geometry", () => {
 describe("focus goal surfaces", () => {
   it("paints the saved goal card on the theme raised surface", () => {
     const card = rule(workspace, ".goal-card");
-    expect(card).toContain("background: var(--surface-raised)");
+    expect(card).toContain("background: var(--ui-raised)");
     expect(card).toContain("border-radius: 12px");
     expect(card).not.toContain("background: #fff");
   });
 
   it("paints the editor on the theme inset with a muted placeholder", () => {
     const field = rule(workspace, ".goal-editor-field > textarea");
-    expect(field).toContain("background: var(--inset)");
+    expect(field).toContain("background: var(--ui-inset)");
     expect(field).not.toContain("background: #fff");
-    expect(rule(workspace, ".goal-editor-field > textarea::placeholder")).toContain("var(--muted)");
-    expect(rule(workspace, ".goal-card-edit:hover")).toContain("var(--inset)");
+    expect(rule(workspace, ".goal-editor-field > textarea::placeholder")).toContain("var(--ui-muted)");
+    expect(rule(workspace, ".goal-card-edit:hover")).toContain("var(--ui-inset)");
   });
 
   it("keeps the editor's cancel action off a hardcoded white block", () => {
     const secondary = rule(workspace, ".goal-editor-actions button.secondary");
-    expect(secondary).toContain("background: var(--white)");
+    expect(secondary).toContain("background: var(--ui-raised)");
     expect(secondary).not.toContain("background: #fff");
   });
 
   it("follows the material for the activity hairline and disclosure hover", () => {
     const stream = rule(workspace, ".goal-composer-panel .chat-activity-stream");
-    expect(stream).toContain("border-top: 1px solid var(--line)");
+    expect(stream).toContain("border-top: 1px solid var(--ui-rule)");
     expect(stream).not.toContain("#e4e8e0");
     const disclosure = rule(workspace, ".focus-goal-disclosure:hover");
-    expect(disclosure).toContain("background: var(--line)");
+    expect(disclosure).toContain("background: var(--ui-rule)");
     expect(disclosure).not.toContain("rgba(24, 32, 24, 0.09)");
   });
 
   it("draws the textarea resize mark in theme ink", () => {
     const resizer = rule(workspace, ".goal-editor-field > textarea::-webkit-resizer");
-    expect(resizer).toContain("var(--muted)");
+    expect(resizer).toContain("var(--ui-muted)");
     expect(resizer).not.toContain("#bcc5b6");
   });
 
   it("draws every Recaps panel hairline with the material line token", () => {
     expect(workspace).not.toContain("#e4e8e0");
-    expect(rule(workspace, ".active-task-toolbar")).toContain("border-top: 1px solid var(--line)");
+    expect(rule(workspace, ".active-task-toolbar")).toContain("border-top: 1px solid var(--ui-rule)");
   });
 });
 
@@ -210,8 +210,8 @@ describe("planning and attendance dialogs", () => {
 describe("activity stream view-in-app action", () => {
   it("keeps the light ink pill and swaps it for a raised chip in dark", () => {
     const view = rule(chat, ".chat-activity-view");
-    expect(view).toContain("background: var(--ink)");
-    expect(view).toContain("color: var(--white)");
+    expect(view).toContain("background: var(--ui-text)");
+    expect(view).toContain("color: var(--ui-raised)");
     expect(view).not.toContain("--color-ink");
 
     const dark = theme.slice(theme.indexOf(':root[data-theme="dark"]'));
@@ -219,13 +219,13 @@ describe("activity stream view-in-app action", () => {
     expect(darkStart, "the dark material must re-material the view-in-app action").toBeGreaterThan(-1);
     const darkRule = dark.slice(darkStart);
     const body = darkRule.slice(0, darkRule.indexOf("}"));
-    expect(body).toContain("background: var(--surface-raised)");
-    expect(body).toContain("color: var(--ink)");
-    expect(body).toContain("border-color: var(--line)");
+    expect(body).toContain("background: var(--ui-raised)");
+    expect(body).toContain("color: var(--ui-text)");
+    expect(body).toContain("border-color: var(--ui-rule)");
 
     const hoverStart = darkRule.indexOf(".chat-activity-view:hover {");
     expect(hoverStart).toBeGreaterThan(-1);
     const hover = darkRule.slice(hoverStart);
-    expect(hover.slice(0, hover.indexOf("}"))).toContain("background: var(--inset)");
+    expect(hover.slice(0, hover.indexOf("}"))).toContain("background: var(--ui-inset)");
   });
 });

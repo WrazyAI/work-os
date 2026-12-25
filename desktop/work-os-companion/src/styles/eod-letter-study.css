@@ -2,7 +2,7 @@
    preview (?preview-eod=letter) imports this sheet, so employees never load it. */
 
 .eod-letter-eyebrow {
-  color: var(--pe-cobalt-ink);
+  color: var(--ui-accent);
   font: var(--weight-semibold) var(--type-note)/1.2 var(--pe-face);
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -16,7 +16,7 @@
 }
 
 .eod-letter-section {
-  border-top: 1px solid var(--pe-rule);
+  border-top: 1px solid var(--ui-rule);
   padding: 13px 0 8px;
   min-width: 0;
 }
@@ -32,7 +32,7 @@
 }
 .eod-letter-section-num {
   flex: none;
-  color: var(--pe-cobalt-ink);
+  color: var(--ui-accent);
   font: var(--weight-semibold) var(--type-note)/1 var(--pe-face);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
@@ -46,7 +46,7 @@
   margin-left: auto;
   flex: none;
   min-height: 34px !important;
-  color: var(--pe-soft) !important;
+  color: var(--ui-muted) !important;
   font-size: var(--type-small) !important;
   gap: 6px !important;
 }
@@ -55,7 +55,7 @@
   height: 14px;
 }
 .eod-letter-suggest-toggle[aria-expanded="true"] {
-  color: var(--pe-cobalt-ink) !important;
+  color: var(--ui-accent) !important;
 }
 .eod-letter-suggest-toggle[aria-expanded="true"] > svg:last-child {
   transform: rotate(180deg);
@@ -69,14 +69,14 @@
 .eod-letter-suggest-panel {
   margin: 4px 0 10px 20px;
   padding: 10px 12px;
-  border: 1px solid var(--pe-rule);
+  border: 1px solid var(--ui-rule);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--pe-ink) 2.5%, var(--pe-sheet));
+  background: color-mix(in srgb, var(--ui-text) 2.5%, var(--ui-sheet));
   animation: eod-letter-suggest-in 160ms var(--pe-ease) both;
 }
 .eod-letter-suggest-panel > p {
   margin: 0 0 7px !important;
-  color: var(--pe-soft);
+  color: var(--ui-muted);
   font: var(--weight-semibold) var(--type-note)/1.35 var(--pe-face);
   letter-spacing: -.005em;
 }
@@ -88,30 +88,30 @@
 .eod-letter-suggest-chip {
   min-height: 36px !important;
   padding: 6px 11px !important;
-  border: 1px solid var(--pe-rule) !important;
+  border: 1px solid var(--ui-rule) !important;
   border-radius: 22px !important;
-  background: var(--pe-sheet) !important;
-  color: var(--pe-cobalt-ink) !important;
+  background: var(--ui-sheet) !important;
+  color: var(--ui-accent) !important;
   font-size: var(--type-small) !important;
   line-height: 1.3 !important;
   text-align: left;
   overflow-wrap: anywhere;
 }
 .eod-letter-suggest-chip:hover:not(:disabled) {
-  border-color: var(--pe-rule-strong) !important;
-  background: color-mix(in srgb, var(--pe-cobalt-ink) 7%, var(--pe-sheet)) !important;
+  border-color: var(--ui-rule-strong) !important;
+  background: color-mix(in srgb, var(--ui-accent) 7%, var(--ui-sheet)) !important;
 }
 .eod-letter-suggest-chip .lucide {
   width: 14px;
   height: 14px;
 }
 .eod-letter-suggest-chip.is-consumed {
-  color: var(--pe-soft) !important;
+  color: var(--ui-muted) !important;
   border-style: dashed !important;
   opacity: .85;
 }
 .eod-letter-suggest-chip small {
-  color: var(--pe-soft);
+  color: var(--ui-muted);
   font-size: var(--type-note);
 }
 
@@ -133,7 +133,7 @@
   height: 5px;
   margin: 17px 4px 0;
   border-radius: 50%;
-  background: var(--pe-ink);
+  background: var(--ui-text);
   flex: none;
 }
 .eod-letter-entry {
@@ -150,7 +150,7 @@
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
-  color: var(--pe-ink);
+  color: var(--ui-text);
   font: var(--weight-medium) var(--type-body)/1.45 var(--pe-face);
   letter-spacing: -.012em;
   overflow-wrap: anywhere;
@@ -167,16 +167,16 @@
   margin: 0;
 }
 .eod-letter-entry textarea::placeholder {
-  color: var(--pe-soft);
+  color: var(--ui-muted);
   opacity: .8;
 }
 .eod-letter-entry textarea:hover {
-  background: color-mix(in srgb, var(--pe-ink) 4%, transparent);
+  background: color-mix(in srgb, var(--ui-text) 4%, transparent);
 }
 .eod-letter-entry textarea:focus {
-  border-color: var(--pe-rule-strong);
-  background: var(--pe-sheet);
-  outline: 2px solid var(--pe-focus);
+  border-color: var(--ui-rule-strong);
+  background: var(--ui-sheet);
+  outline: 2px solid var(--ui-text);
   outline-offset: 1px;
 }
 .eod-letter-line.is-new {
@@ -184,7 +184,7 @@
 }
 .eod-letter-section-note {
   margin: 5px 0 0 19px !important;
-  color: var(--pe-danger);
+  color: var(--ui-danger);
   font: var(--weight-medium) var(--type-small)/1.45 var(--pe-face);
 }
 .eod-letter-review-lines {
@@ -208,7 +208,7 @@
   height: 5px;
   margin: 10px 4px 0;
   border-radius: 50%;
-  background: var(--pe-ink);
+  background: var(--ui-text);
 }
 .eod-letter-review-lines li > span {
   padding: 5px 5px 4px;
@@ -219,12 +219,12 @@
 }
 .eod-letter-review-empty {
   padding: 5px 0 2px 19px !important;
-  color: var(--pe-soft);
+  color: var(--ui-muted);
   font-size: var(--type-body);
 }
 
 .eod-letter-summary {
-  border-top: 1px solid var(--pe-rule);
+  border-top: 1px solid var(--ui-rule);
   padding: 16px 0 10px;
   min-width: 0;
 }
@@ -236,13 +236,13 @@
   margin-bottom: 8px;
 }
 .eod-letter-summary-head > strong {
-  color: var(--pe-cobalt-ink);
+  color: var(--ui-accent);
   font: var(--weight-semibold) var(--type-note)/1.2 var(--pe-face);
   letter-spacing: .08em;
   text-transform: uppercase;
 }
 .eod-letter-summary-head > small {
-  color: var(--pe-soft);
+  color: var(--ui-muted);
   font: var(--weight-medium) var(--type-note)/1.35 var(--pe-face);
   letter-spacing: -.005em;
 }
@@ -266,7 +266,7 @@
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
-  color: var(--pe-ink);
+  color: var(--ui-text);
   font: var(--weight-medium) var(--type-lead)/1.55 var(--pe-face);
   letter-spacing: -.022em;
   overflow-wrap: anywhere;
@@ -282,17 +282,17 @@
   overflow: hidden;
 }
 .eod-letter-summary-entry textarea:hover {
-  background: color-mix(in srgb, var(--pe-ink) 3.5%, transparent);
+  background: color-mix(in srgb, var(--ui-text) 3.5%, transparent);
 }
 .eod-letter-summary-entry textarea:focus {
-  border-color: var(--pe-rule-strong);
-  background: var(--pe-sheet);
-  outline: 2px solid var(--pe-focus);
+  border-color: var(--ui-rule-strong);
+  background: var(--ui-sheet);
+  outline: 2px solid var(--ui-text);
   outline-offset: 1px;
 }
 .eod-letter-summary-text {
   padding: 8px 10px;
-  color: var(--pe-ink);
+  color: var(--ui-text);
   font: var(--weight-medium) var(--type-lead)/1.55 var(--pe-face);
   letter-spacing: -.022em;
   overflow-wrap: anywhere;
@@ -307,16 +307,16 @@
   height: 1.05em;
   margin-left: 2px;
   vertical-align: -.17em;
-  background: var(--pe-cobalt-ink);
+  background: var(--ui-accent);
   animation: eod-letter-caret 900ms steps(1) infinite;
 }
 .eod-letter-summary-status {
   margin: 7px 0 0 !important;
-  color: var(--pe-soft);
+  color: var(--ui-muted);
   font: var(--weight-medium) var(--type-small)/1.5 var(--pe-face);
 }
 .eod-letter-summary-status.is-error {
-  color: var(--pe-danger);
+  color: var(--ui-danger);
 }
 .eod-letter-summary-confirm {
   display: flex;
@@ -325,11 +325,11 @@
   gap: 6px 10px;
   margin-top: 8px;
   padding: 9px 11px;
-  border: 1px solid var(--pe-rule);
+  border: 1px solid var(--ui-rule);
   border-radius: 9px;
-  background: color-mix(in srgb, var(--pe-ink) 3%, var(--pe-sheet));
+  background: color-mix(in srgb, var(--ui-text) 3%, var(--ui-sheet));
   font-size: var(--type-small);
-  color: var(--pe-soft);
+  color: var(--ui-muted);
 }
 
 .eod-letter-sheet-foot {
@@ -343,9 +343,9 @@
   gap: 8px 14px;
   margin-top: 4px;
   padding: 14px 0 12px;
-  border-top: 1px solid var(--pe-rule);
+  border-top: 1px solid var(--ui-rule);
   border-radius: 0 0 14px 14px;
-  background: var(--pe-sheet);
+  background: var(--ui-sheet);
 }
 .eod-letter-sheet-foot .eod-letter-foot-actions {
   display: flex;
@@ -355,10 +355,10 @@
 .eod-letter-shift-notice {
   margin: 0 0 16px;
   padding: 11px 13px;
-  border: 1px solid color-mix(in srgb, var(--pe-warning) 36%, var(--pe-rule));
+  border: 1px solid color-mix(in srgb, var(--ui-warning) 36%, var(--ui-rule));
   border-radius: 10px;
-  background: var(--pe-warning-soft);
-  color: var(--pe-ink);
+  background: var(--ui-warning-soft);
+  color: var(--ui-text);
   font: var(--weight-medium) var(--type-small)/1.5 var(--pe-face);
 }
 .eod-letter-shift-notice .eod-inline-action {
@@ -367,7 +367,7 @@
   padding: 0 !important;
   border: 0;
   background: none !important;
-  color: var(--pe-ink) !important;
+  color: var(--ui-text) !important;
   font-weight: var(--weight-semibold) !important;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -417,7 +417,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--pe-soft);
+  color: var(--ui-muted);
   font: var(--weight-medium) var(--type-small)/1.4 var(--pe-face);
   letter-spacing: -.01em;
 }
@@ -426,17 +426,17 @@
   height: 6px;
   flex: none;
   border-radius: 50%;
-  background: var(--pe-cobalt-ink);
+  background: var(--ui-accent);
 }
 .eod-letter-save.is-saving i,
 .eod-letter-save.is-queued i {
-  background: var(--pe-warning);
+  background: var(--ui-warning);
 }
 .eod-letter-save.is-error {
-  color: var(--pe-danger);
+  color: var(--ui-danger);
 }
 .eod-letter-save.is-error i {
-  background: var(--pe-danger);
+  background: var(--ui-danger);
 }
 .eod-letter-record-actions {
   display: flex;
@@ -455,8 +455,8 @@
   padding: 0;
   border: 0;
   border-radius: 16px;
-  background: var(--pe-sheet);
-  color: var(--pe-ink);
+  background: var(--ui-sheet);
+  color: var(--ui-text);
   box-shadow: 0 24px 70px rgba(10, 13, 12, .28), 0 2px 8px rgba(10, 13, 12, .12);
   overflow: auto;
   overscroll-behavior: contain;
@@ -480,13 +480,13 @@
 }
 .eod-letter-dialog h2 {
   margin: 0;
-  color: var(--pe-ink);
+  color: var(--ui-text);
   font: var(--weight-semibold) var(--type-section)/1.2 var(--pe-face);
   letter-spacing: -.04em;
 }
 .eod-letter-dialog p {
   margin: 0 0 12px;
-  color: var(--pe-soft);
+  color: var(--ui-muted);
   font: var(--weight-medium) var(--type-body)/1.55 var(--pe-face);
   letter-spacing: -.01em;
 }
@@ -495,12 +495,12 @@
   gap: 10px;
   margin: 14px 0 16px;
   padding: 14px 16px;
-  border: 1px solid var(--pe-rule);
+  border: 1px solid var(--ui-rule);
   border-radius: 11px;
-  background: color-mix(in srgb, var(--pe-ink) 2.5%, var(--pe-sheet));
+  background: color-mix(in srgb, var(--ui-text) 2.5%, var(--ui-sheet));
 }
 .eod-letter-confirm-letter strong {
-  color: var(--pe-ink);
+  color: var(--ui-text);
   font: var(--weight-semibold) var(--type-body)/1.35 var(--pe-face);
   letter-spacing: -.02em;
 }
@@ -513,20 +513,20 @@
   line-height: 1.4;
 }
 .eod-letter-confirm-letter dt {
-  color: var(--pe-soft);
+  color: var(--ui-muted);
 }
 .eod-letter-confirm-letter dd {
   margin: 0;
-  color: var(--pe-ink);
+  color: var(--ui-text);
   overflow-wrap: anywhere;
 }
 .eod-letter-confirm-error {
   margin: 12px 0 0 !important;
   padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--pe-danger) 35%, var(--pe-rule));
+  border: 1px solid color-mix(in srgb, var(--ui-danger) 35%, var(--ui-rule));
   border-radius: 9px;
-  background: color-mix(in srgb, var(--pe-danger-soft) 65%, var(--pe-sheet));
-  color: var(--pe-ink) !important;
+  background: color-mix(in srgb, var(--ui-danger-soft) 65%, var(--ui-sheet));
+  color: var(--ui-text) !important;
 }
 .eod-letter-dialog footer {
   display: flex;
@@ -539,7 +539,7 @@
   margin: 0 0 12px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--pe-ink) !important;
+  color: var(--ui-text) !important;
   font: var(--weight-medium) var(--type-body)/1.55 var(--pe-face) !important;
 }
 
@@ -609,7 +609,7 @@
   overflow-wrap: anywhere;
 }
 .eod-letter-entry textarea::placeholder {
-  color: var(--pe-soft);
+  color: var(--ui-muted);
   opacity: 1;
 }
 .eod-letter-sheet-foot {

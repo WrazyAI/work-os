@@ -1,3 +1,5 @@
+@import "./colors.css";
+
 :root {
   /* Nine sizes. Each follows the text-size setting here, so never multiply again. */
   --type-note: calc(12px * var(--text-scale, 1));
@@ -21,17 +23,10 @@
 :root {
   font-family: Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   color: #1a1c18;
-  background: var(--canvas);
+  background: var(--ui-ground);
   font-synthesis: none;
-  --ink: #171914;
-  --muted: #696c64;
-  --paper: #f5f4ed;
-  --white: #fbfaf4;
-  --line: #dcdcd3;
-  --signal: #b8ff5a;
   /* Text-safe danger: the blueprint's #c94e43 measures 4.3:1 on paper and
      4.0:1 on canvas, and it is used as status text at 8–12px. */
-  --danger: #b84035;
   /* The product's motion, once (docs/design/patterns/motion.md). Whatever
      closes uses ease-out over the exit step, so it moves the moment it is
      dismissed. */
@@ -55,15 +50,15 @@
   left: 10px;
   padding: 9px 13px;
   border-radius: 9px;
-  background: var(--ink);
-  color: var(--white);
+  background: var(--ui-text);
+  color: var(--ui-on-fill);
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
   text-decoration: none;
   transform: translateY(-180%);
 }.skip-link:focus-visible {
   transform: none;
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--ui-lime);
   outline-offset: 2px;
 }.skip-target {
   scroll-margin-top: 16px;
@@ -124,7 +119,7 @@ select:focus-visible {
 }.wordmark span,
 .rail nav span,
 .rail-foot div { display: none; }.wordmark b {
-  color: var(--signal);
+  color: var(--ui-lime);
 }.rail nav button {
   position: relative;
   display: flex;
@@ -140,7 +135,7 @@ select:focus-visible {
   width: 3px;
   height: 18px;
   border-radius: 0 3px 3px 0;
-  background: var(--signal);
+  background: var(--ui-lime);
 }.rail nav em {
   position: absolute;
   top: 5px;
@@ -148,7 +143,7 @@ select:focus-visible {
   margin: 0;
   min-width: 15px;
   height: 15px;
-  background: var(--signal);
+  background: var(--ui-lime);
   color: #171914;
   border-radius: 9px;
   padding: 0 4px;
@@ -157,14 +152,14 @@ select:focus-visible {
   font-style: normal;
   font-size: var(--type-note);
   line-height: 1;
-  box-shadow: 0 0 0 2px var(--ink);
+  box-shadow: 0 0 0 2px var(--ui-text);
 }.rail nav button::after {
   content: attr(data-label);
   position: absolute;
   left: calc(100% + 14px);
   top: 50%;
   transform: translateY(-50%) translateX(-4px);
-  background: var(--ink);
+  background: var(--ui-text);
   color: #f3f1e8;
   font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, "Segoe UI", sans-serif;
   padding: 7px 11px;
@@ -198,7 +193,7 @@ select:focus-visible {
   border-radius: 50%;
   box-shadow: 0 0 0 4px #262821;
 }.presence.live {
-  background: var(--signal);
+  background: var(--ui-lime);
 }.presence.observed {
   background: #c99519;
   box-shadow: 0 0 0 4px #4a4025;
@@ -206,16 +201,16 @@ select:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 9px;
-  background: var(--paper);
+  background: var(--ui-sheet);
 }.icon,
 .avatar {
   width: 34px;
   height: 34px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 9px;
-  background: var(--paper);
+  background: var(--ui-sheet);
   display: grid;
   place-items: center;
 }.avatar {
@@ -232,8 +227,8 @@ select:focus-visible {
 .panel,
 .metric,
 .evidence-list {
-  border: 1px solid var(--line);
-  background: var(--paper);
+  border: 1px solid var(--ui-rule);
+  background: var(--ui-sheet);
   border-radius: 16px;
 }.hero-card {
   position: relative;
@@ -246,7 +241,7 @@ select:focus-visible {
 }.kicker,
 .page-intro > span {
   display: inline-block;
-  color: var(--muted);
+  color: var(--ui-muted);
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font: var(--weight-semibold) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
@@ -270,7 +265,7 @@ select:focus-visible {
   justify-content: center;
   gap: 7px;
 }.primary {
-  background: var(--signal);
+  background: var(--ui-lime);
   color: #141611;
   border-color: #a6e852;
   font-weight: var(--weight-semibold);
@@ -291,7 +286,7 @@ select:focus-visible {
   gap: 8px;
   font: var(--weight-semibold) var(--type-small) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }.card-title small {
-  color: var(--muted);
+  color: var(--ui-muted);
   font-size: var(--type-note);
 }.pulse-time {
   font: var(--weight-semibold) var(--type-title)/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
@@ -304,19 +299,19 @@ select:focus-visible {
 }.meter i {
   display: block;
   height: 100%;
-  background: var(--signal);
+  background: var(--ui-lime);
   border-radius: inherit;
 }.stat-row {
   margin-top: auto;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }.stat-row span {
   display: grid;
 }.stat-row small {
   font-size: var(--type-note);
-  color: var(--muted);
+  color: var(--ui-muted);
 }.stat-row strong {
   margin-top: 3px;
   font-size: var(--type-note);
@@ -332,14 +327,14 @@ select:focus-visible {
   border-radius: 10px;
   padding: 14px;
   min-height: 98px;
-  color: var(--ink);
+  color: var(--ui-text);
 }.capture-actions {
   display: flex;
   justify-content: space-between;
   margin-top: 10px;
   gap: 10px;
 }.capture-actions select {
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 9px;
   padding: 0 10px;
   color: #555950;
@@ -349,7 +344,7 @@ select:focus-visible {
   gap: 10px;
   align-items: center;
   padding: 13px 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }.focus-row > b {
   font: var(--weight-medium) var(--type-note) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   color: #92958d;
@@ -360,7 +355,7 @@ select:focus-visible {
   font-size: var(--type-note);
 }.focus-row small {
   font-size: var(--type-note);
-  color: var(--muted);
+  color: var(--ui-muted);
 }.focus-row > span,
 .evidence-kind {
   font-size: var(--type-note);
@@ -372,7 +367,7 @@ select:focus-visible {
 }.page-intro h2 {
   font: var(--weight-semibold) var(--type-title)/1.02 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }.page-intro p {
-  color: var(--muted);
+  color: var(--ui-muted);
 }.intent {
   display: grid;
   gap: 8px;
@@ -385,7 +380,7 @@ select:focus-visible {
   align-items: center;
   gap: 12px;
   padding: 14px 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
   transition: opacity 0.2s;
 }.plan-list article.deferred {
   opacity: 0.46;
@@ -399,16 +394,16 @@ select:focus-visible {
   font-size: var(--type-small);
 }.plan-list article small {
   font-size: var(--type-note);
-  color: var(--muted);
+  color: var(--ui-muted);
 }.plan-controls {
   display: flex;
   gap: 5px;
 }.plan-controls button,
 :where(.settings-panel) button {
   min-height: 32px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 8px;
-  background: var(--inset);
+  background: var(--ui-inset);
   padding: 0 9px;
 }.panel-actions {
   display: flex;
@@ -421,7 +416,7 @@ select:focus-visible {
   display: grid;
   gap: 10px;
 }.metric small {
-  color: var(--muted);
+  color: var(--ui-muted);
 }.metric strong {
   font: var(--weight-semibold) var(--type-lead) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }.insight {
@@ -437,7 +432,7 @@ select:focus-visible {
   grid-template-columns: 150px 1fr;
   align-items: center;
   font-size: var(--type-note);
-  color: var(--muted);
+  color: var(--ui-muted);
 }.signal-bars span:after {
   content: "";
   height: 7px;
@@ -447,19 +442,19 @@ select:focus-visible {
   grid-row: 1;
 }.signal-bars b {
   height: 7px;
-  background: var(--ink);
+  background: var(--ui-text);
   border-radius: 8px;
   grid-column: 2;
   grid-row: 1;
   z-index: 1;
 }.insight p {
   font-size: var(--type-note);
-  color: var(--muted);
+  color: var(--ui-muted);
 }.evidence-list article {
   display: grid;
   gap: 18px;
   align-items: start;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }.evidence-list article:first-child {
   border: 0;
 }.evidence-kind.output {
@@ -478,36 +473,36 @@ select:focus-visible {
   text-align: center;
 }.task-state.open {
   border-color: transparent;
-  background: var(--inset);
-  color: var(--ink-soft);
+  background: var(--ui-inset);
+  color: var(--ui-text-soft);
 }/* Manual workflow statuses share open's quiet treatment; the label carries the
    difference, and neither state competes with the overdue or done pills. */.task-state.pending,
 .task-state.in_progress {
   border-color: transparent;
-  background: var(--inset);
-  color: var(--ink-soft);
+  background: var(--ui-inset);
+  color: var(--ui-text-soft);
 }.task-state.complete {
   border-color: transparent;
-  background: var(--tool-success-soft);
-  color: var(--tool-success);
+  background: var(--ui-ok-soft);
+  color: var(--ui-ok);
 }.task-state.overdue {
   border-color: transparent;
-  background: var(--danger-soft);
-  color: var(--danger);
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
 }.task-state.sync-issue {
   border-color: transparent;
-  background: var(--warning-soft);
-  color: var(--warning-ink);
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
 }.evidence-list h3 {
   font: var(--weight-semibold) var(--type-body) Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   margin: 0 0 5px;
 }.evidence-list p,
 .evidence-list time {
   font-size: var(--type-note);
-  color: var(--muted);
+  color: var(--ui-muted);
   margin: 0;
 }.setting {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
   justify-content: space-between;
 }.setting:first-child {
   border: 0;
@@ -518,14 +513,14 @@ select:focus-visible {
   font-size: var(--type-note);
 }.setting small {
   font-size: var(--type-note);
-  color: var(--muted);
+  color: var(--ui-muted);
   max-width: 460px;
   overflow: hidden;
   text-overflow: ellipsis;
 }.setting input {
   accent-color: #78ad33;
 }.danger {
-  color: var(--danger) !important;
+  color: var(--ui-danger) !important;
 }.empty {
   min-height: 150px;
   display: flex;
@@ -533,10 +528,10 @@ select:focus-visible {
   align-items: center;
   justify-content: center;
   text-align: center;
-  color: var(--muted);
+  color: var(--ui-muted);
   padding: 20px;
 }.empty strong {
-  color: var(--ink);
+  color: var(--ui-text);
   margin: 8px 0 4px;
 }.empty p {
   font-size: var(--type-note);
@@ -586,7 +581,7 @@ select:focus-visible {
     left: calc(100% + 14px);
     top: 50%;
     transform: translateY(-50%) translateX(-4px);
-    background: var(--ink);
+    background: var(--ui-text);
     color: #f3f1e8;
     font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, "Segoe UI", sans-serif;
     padding: 7px 11px;
@@ -614,7 +609,7 @@ select:focus-visible {
     place-items: center;
     font-size: var(--type-note);
     line-height: 1;
-    box-shadow: 0 0 0 2px var(--ink);
+    box-shadow: 0 0 0 2px var(--ui-text);
   }
   .rail-foot {
     width: 100%;

@@ -3,11 +3,6 @@
    and action. theme.css carries the dark values. */
 :root {
   --window-chrome-height: 0px;
-  --wc-bar: #f3f1e9;
-  --wc-raised: #fffdf8;
-  --wc-ink: #191b16;
-  --wc-muted: #5d5f56;
-  --wc-hover: color-mix(in srgb, var(--wc-ink) 8%, transparent);
   --wc-shadow: 0 0 0 1px #15170f1a, 0 18px 50px #171a1333;
 }
 
@@ -86,7 +81,7 @@ html.window-chrome-active body {
   display: block;
   height: 12px;
   margin-bottom: -12px;
-  background: linear-gradient(to bottom, var(--wc-bar), color-mix(in srgb, var(--wc-bar) 72%, transparent) 40%, color-mix(in srgb, var(--wc-bar) 22%, transparent) 75%, transparent);
+  background: linear-gradient(to bottom, var(--ui-ground), color-mix(in srgb, var(--ui-ground) 72%, transparent) 40%, color-mix(in srgb, var(--ui-ground) 22%, transparent) 75%, transparent);
   pointer-events: none;
 }
 
@@ -134,8 +129,8 @@ html.modal-open .window-chrome-content {
      needs more room, the name moves over and shortens before anything else. */
   grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
-  background: var(--wc-bar);
-  color: var(--wc-ink);
+  background: var(--ui-ground);
+  color: var(--ui-text);
   font: 560 13px/18px TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   letter-spacing: -0.012em;
   white-space: nowrap;
@@ -191,12 +186,12 @@ html.modal-open .window-chrome-content {
 }
 
 .wc-trigger > svg {
-  color: var(--wc-muted);
+  color: var(--ui-muted);
 }
 
 .wc-bar :is(.wc-trigger, .wc-controls button):hover,
 .wc-bar .wc-trigger.is-open {
-  background: var(--wc-hover);
+  background: var(--ui-hover);
 }
 
 /* Nightly is a release-channel state, not a warning: a quiet violet moon
@@ -224,7 +219,7 @@ html.modal-open .window-chrome-content {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: var(--wc-muted);
+  color: var(--ui-muted);
 }
 
 /* On shift is filled, off shift is an empty ring, administration is square:
@@ -273,7 +268,7 @@ html.modal-open .window-chrome-content {
 }
 
 .wc-bar .wc-update-tab:focus-visible {
-  outline-color: var(--wc-ink);
+  outline-color: var(--ui-text);
   outline-offset: 2px;
 }
 
@@ -315,7 +310,7 @@ html.modal-open .window-chrome-content {
   overscroll-behavior: contain;
   padding: 6px;
   border-radius: 14px;
-  background: var(--wc-raised);
+  background: var(--ui-sheet);
   box-shadow: var(--wc-shadow);
 }
 
@@ -337,7 +332,7 @@ html.modal-open .window-chrome-content {
   gap: 12px;
   padding: 6px;
   border-radius: 9px;
-  background: var(--wc-bar);
+  background: var(--ui-ground);
 }
 
 /* Quit keeps the last line of the leaf, away from everything else. */
@@ -384,7 +379,7 @@ html.modal-open .window-chrome-content {
 }
 
 .wc-menu-heading small {
-  color: var(--wc-muted);
+  color: var(--ui-muted);
   font-size: 12px;
   font-weight: 500;
 }
@@ -412,7 +407,7 @@ html.modal-open .window-chrome-content {
 }
 
 .wc-menu kbd {
-  color: var(--wc-muted);
+  color: var(--ui-muted);
   font: inherit;
   font-size: 12px;
   font-weight: 500;
@@ -420,24 +415,24 @@ html.modal-open .window-chrome-content {
 }
 
 .wc-menu button:is(:hover, :focus-visible):not(:disabled) {
-  background: var(--wc-hover);
+  background: var(--ui-hover);
 }
 
 .wc-menu button:disabled {
-  color: var(--wc-muted);
+  color: var(--ui-muted);
   opacity: 1;
 }
 
 .wc-menu button[aria-current],
 .wc-menu button[aria-current]:is(:hover, :focus-visible) {
-  background: var(--sidebar-active);
-  color: var(--sidebar-active-ink);
+  background: var(--ui-lime);
+  color: var(--ui-on-lime);
   font-weight: 660;
 }
 
 .wc-bar[data-tone="admin"] .wc-menu button[aria-current] {
-  background: var(--sidebar-admin);
-  color: var(--sidebar-admin-ink);
+  background: var(--ui-cobalt);
+  color: var(--ui-on-cobalt);
 }
 
 .wc-menu button[aria-current] kbd {

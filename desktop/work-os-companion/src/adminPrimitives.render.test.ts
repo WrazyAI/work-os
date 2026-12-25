@@ -98,7 +98,7 @@ describe("administration primitives", () => {
     const grouped = renderToStaticMarkup(createElement(GroupedBars, {
       ariaLabel: "counts",
       points: [{ label: "Oct 14", values: { outcomes: 3, updates: 2 } }],
-      series: [{ key: "outcomes", label: "Outcomes", color: "var(--ink)" }, { key: "updates", label: "Updates", color: "#82bd39" }],
+      series: [{ key: "outcomes", label: "Outcomes", color: "var(--ui-text)" }, { key: "updates", label: "Updates", color: "#82bd39" }],
     }));
     expect(grouped).toContain('tabindex="0"');
     expect(grouped).toContain("admin-grouped");
@@ -142,7 +142,7 @@ describe("administration primitives", () => {
     expect(renderToStaticMarkup(createElement(GroupedBars, {
       ariaLabel: "counts",
       points: [{ label: "Oct 14", values: { outcomes: 0, updates: 0 } }],
-      series: [{ key: "outcomes", label: "Outcomes", color: "var(--ink)" }, { key: "updates", label: "Updates", color: "#82bd39" }],
+      series: [{ key: "outcomes", label: "Outcomes", color: "var(--ui-text)" }, { key: "updates", label: "Updates", color: "#82bd39" }],
     }))).toContain("Nothing was recorded");
   });
 

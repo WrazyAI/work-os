@@ -22,20 +22,20 @@
   gap: 2px;
   padding: 7px;
   overflow-y: auto;
-  border: 1px solid var(--relay-line-strong);
+  border: 1px solid var(--ui-rule-strong);
   border-radius: 20px;
-  background: var(--relay-canvas);
+  background: var(--ui-sheet);
   box-shadow: var(--relay-shadow);
-  color: var(--relay-ink);
+  color: var(--ui-text);
   font: var(--weight-regular) var(--type-small)/1.4 var(--relay-face);
   letter-spacing: -0.014em;
   animation: otto-view-menu-in 160ms cubic-bezier(.2,.75,.2,1) both;
 }
 .otto-view-menu button { font-family: inherit; letter-spacing: inherit; }
-.otto-view-menu button:focus-visible { outline: 2px solid var(--relay-focus); outline-offset: 1px; }
+.otto-view-menu button:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 1px; }
 .otto-view-menu-heading { display: grid; gap: 1px; padding: 8px 11px 7px; }
 .otto-view-menu-heading span { font-size: var(--type-body); font-weight: var(--weight-semibold); letter-spacing: -0.03em; }
-.otto-view-menu-heading small { color: var(--relay-muted); font-size: var(--type-note); }
+.otto-view-menu-heading small { color: var(--ui-muted); font-size: var(--type-note); }
 .otto-view-option {
   display: grid;
   width: 100%;
@@ -52,16 +52,16 @@
   cursor: pointer;
 }
 .otto-view-option:hover:not([aria-disabled="true"]),
-.otto-view-option[data-current="true"] { background: var(--relay-soft); }
+.otto-view-option[data-current="true"] { background: var(--ui-soft); }
 .otto-view-option[aria-disabled="true"] { cursor: default; }
-.otto-view-option[aria-disabled="true"] .otto-view-option-copy strong { color: var(--relay-muted); }
-.otto-view-option-mark { display: grid; width: 22px; height: 22px; place-items: center; color: var(--relay-check); }
+.otto-view-option[aria-disabled="true"] .otto-view-option-copy strong { color: var(--ui-muted); }
+.otto-view-option-mark { display: grid; width: 22px; height: 22px; place-items: center; color: var(--ui-ok); }
 .otto-view-option-copy { display: grid; min-width: 0; gap: 1px; }
 .otto-view-option-copy strong { font-size: var(--type-body); font-weight: var(--weight-semibold); letter-spacing: -0.02em; }
-.otto-view-option-copy small { color: var(--relay-muted); font-size: var(--type-note); line-height: 1.35; }
-.otto-view-current { align-self: center; color: var(--relay-muted); font-size: var(--type-note); font-weight: var(--weight-medium); }
-.otto-view-status { margin: 2px 11px 6px; color: var(--relay-muted); font-size: var(--type-note); }
-.otto-view-error { display: grid; gap: 7px; padding: 10px 12px; border-radius: 14px; background: var(--relay-danger-soft); }
+.otto-view-option-copy small { color: var(--ui-muted); font-size: var(--type-note); line-height: 1.35; }
+.otto-view-current { align-self: center; color: var(--ui-muted); font-size: var(--type-note); font-weight: var(--weight-medium); }
+.otto-view-status { margin: 2px 11px 6px; color: var(--ui-muted); font-size: var(--type-note); }
+.otto-view-error { display: grid; gap: 7px; padding: 10px 12px; border-radius: 14px; background: var(--ui-danger-soft); }
 .otto-view-error p { margin: 0; }
 .otto-view-error button {
   display: inline-flex;
@@ -72,8 +72,8 @@
   padding: 0 13px;
   border: 0;
   border-radius: 999px;
-  background: var(--relay-action);
-  color: var(--relay-on-action);
+  background: var(--ui-text);
+  color: var(--ui-on-fill);
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
   cursor: pointer;

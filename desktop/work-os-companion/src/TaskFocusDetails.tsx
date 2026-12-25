@@ -142,7 +142,7 @@ export function TaskFocusDetails({ text, provenance, date, historical, plan, tas
     }}>
       <header><div><small>{date} <span className="task-focus-date-separator">/</span> {historical ? "Workday" : "My Day"}</small><h2 id="task-focus-dialog-title">{historical ? "Workday focus" : "Today’s focus"}</h2></div><IconButton icon={X} label="Close focus details" onClick={() => dismiss()} /></header>
       <div className="task-focus-dialog-body">
-        <section className="task-focus-statement"><div className="task-focus-statement-heading"><span className="task-focus-target"><Target size={18} aria-hidden="true" /></span><span>The focus</span></div><p>{text}</p><small>{provenance}</small></section>
+        <section className="task-focus-statement" data-sheet="cobalt"><div className="task-focus-statement-heading"><span className="task-focus-target"><Target size={18} aria-hidden="true" /></span><span>The focus</span></div><p>{text}</p><small>{provenance}</small></section>
         <section className="task-focus-plan" aria-label="Selected planned tasks"><div className="task-focus-plan-heading"><div><h3>On the plan</h3><p>{plan ? planGroups.total ? `${planGroups.completed} of ${planGroups.total} recorded done` : "No items were selected for this plan." : "No plan recorded for this day"}</p></div>{planGroups.total > 0 && <span aria-label={`${planGroups.total} planned tasks`}>{planGroups.total}</span>}</div>
           {planGroups.total > 0 ? <FocusPlanList groups={planGroups.groups} expandedIds={expandedIds} onToggle={toggleGroup} /> : <p className="task-focus-plan-empty">{plan ? "No items were selected for this plan." : "Your focus is available above."}</p>}
         </section>

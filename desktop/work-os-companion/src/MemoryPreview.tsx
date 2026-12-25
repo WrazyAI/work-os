@@ -63,16 +63,16 @@ export default function MemoryPreview() {
             aria-pressed={variant === entry}
             onClick={() => setVariant(entry)}
             style={{
-              minHeight: 34, border: "1px solid var(--line)", borderRadius: 9, padding: "6px 12px",
-              background: variant === entry ? "var(--ink)" : "transparent",
-              color: variant === entry ? "var(--paper)" : "var(--ink)",
+              minHeight: 34, border: "1px solid var(--ui-rule)", borderRadius: 9, padding: "6px 12px",
+              background: variant === entry ? "var(--ui-text)" : "transparent",
+              color: variant === entry ? "var(--ui-sheet)" : "var(--ui-text)",
               fontWeight: variant === entry ? 600 : 500,
             }}
           >{entry === "populated" ? "Populated" : "Empty"}</button>)}
           <button
             type="button"
             onClick={() => setOpen(true)}
-            style={{ minHeight: 34, border: "1px solid var(--line)", borderRadius: 9, padding: "6px 12px", background: "transparent", color: "var(--ink)", fontWeight: 500 }}
+            style={{ minHeight: 34, border: "1px solid var(--ui-rule)", borderRadius: 9, padding: "6px 12px", background: "transparent", color: "var(--ui-text)", fontWeight: 500 }}
           >Open modal</button>
         </div>
       </div>

@@ -40,7 +40,7 @@ export function Seal({
     <div className={`ip-seal${className ? ` ${className}` : ""}`} role="img" aria-label={accessibleLabel}>
       <svg viewBox="-105 -105 210 210" aria-hidden="true" focusable="false">
         <SealEngraving />
-        <circle r="62" className="ip-seal-stock" fill="var(--press-stock)" stroke="currentColor" strokeWidth="1.5" />
+        <circle r="62" className="ip-seal-stock" fill="var(--ui-sheet)" stroke="currentColor" strokeWidth="1.5" />
         <circle r="56" className="ip-seal-track" fill="none" stroke="currentColor" strokeWidth="4" opacity="0.16" />
         {value !== null ? (
           <circle

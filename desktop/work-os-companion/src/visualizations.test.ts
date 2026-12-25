@@ -296,7 +296,7 @@ describe("operational visualizations", () => {
   });
 
   it("draws one animated SVG progress ring everywhere instead of conic rings and tick meters", () => {
-    expect(app).not.toContain("conic-gradient(var(--signal) var(--progress)");
+    expect(app).not.toContain("conic-gradient(var(--ui-lime) var(--progress)");
     expect(styles).not.toContain(".completion-ring");
     expect(styles).not.toContain(".progress-ticks");
     expect(workspaceStyles).not.toContain(".completion-ring");

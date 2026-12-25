@@ -1,6 +1,7 @@
 /* The shared look: page frame, buttons, notices, tabs, filters and switch.
  * Pages use these and set no gutter or button of their own. The type sizes and
- * weights are in styles/tokens-base.css, which every window loads.
+ * weights are in styles/tokens-base.css and the colours in styles/colors.css,
+ * which every window loads.
  * docs/design/patterns/shared-look.md says which to use where. */
 
 :root {
@@ -10,51 +11,6 @@
   --frame-reading: 880px;
   --frame-gutter: 56px;
   --frame-top: 28px;
-
-  --ui-text: #191b16;
-  --ui-muted: #5b6054;
-  --ui-fill: #191b16;
-  --ui-on-fill: #f3f1e9;
-  --ui-confirm: #d2fc64;
-  --ui-on-confirm: #171914;
-  --ui-off: #e1ded3;
-  --ui-on-off: #5b6054;
-  --ui-rule: rgba(25, 27, 22, .2);
-  --ui-danger: #a93226;
-}
-:root[data-theme="dark"] {
-  --ui-text: #f6f4ec;
-  --ui-muted: #b6b5a9;
-  --ui-fill: #f6f4ec;
-  --ui-on-fill: #232422;
-  --ui-confirm: #c3ef58;
-  --ui-on-confirm: #171914;
-  --ui-off: #373836;
-  --ui-on-off: #b6b5a9;
-  --ui-rule: rgba(246, 244, 236, .2);
-  --ui-danger: #ffb0a3;
-}
-/* A coloured sheet keeps its material in both themes, and its main button stays
- * ink. Lime on lime would vanish, so finishing work is ink there too. */
-[data-sheet="lime"] {
-  --ui-text: #171914;
-  --ui-muted: #3b4428;
-  --ui-fill: #171914;
-  --ui-on-fill: #f3f1e9;
-  --ui-confirm: #171914;
-  --ui-on-confirm: #f3f1e9;
-  --ui-off: #b3d755;
-  --ui-on-off: #3b4428;
-  --ui-rule: rgba(23, 25, 20, .32);
-}
-[data-sheet="cobalt"] {
-  --ui-text: #ffffff;
-  --ui-muted: #e6eaff;
-  --ui-fill: #171914;
-  --ui-on-fill: #f3f1e9;
-  --ui-off: #2a3fb4;
-  --ui-on-off: #e6eaff;
-  --ui-rule: rgba(255, 255, 255, .5);
 }
 @media (max-width: 1199px) { :root { --frame-gutter: 32px; } }
 @media (max-width: 899px) { :root { --frame-gutter: 16px; --frame-top: 20px; } }

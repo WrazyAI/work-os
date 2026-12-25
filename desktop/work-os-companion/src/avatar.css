@@ -12,9 +12,6 @@ body.avatar-window #root {
 }
 
 :root {
-  --avatar-ink: #171914;
-  --avatar-signal: #8bc34a;
-  --avatar-surface: #fbfaf5;
   --avatar-console: #1b241b;
   --avatar-console-edge: #77966c;
 }
@@ -138,7 +135,7 @@ body.avatar-window {
   height: 12px;
   border-radius: 50%;
   background: #ff9d5c;
-  border: 2px solid var(--avatar-ink);
+  border: 2px solid var(--ui-text);
 }
 /* ── Expanded panel ────────────────────────────────────────────── */
 
@@ -179,7 +176,7 @@ body.avatar-window {
   cursor: pointer;
 }
 .avatar-retry + .avatar-clear { margin-left: 0; }
-.avatar-clear:hover, .avatar-clear:focus-visible { background: rgba(23, 25, 20, 0.06); color: var(--avatar-ink); }
+.avatar-clear:hover, .avatar-clear:focus-visible { background: rgba(23, 25, 20, 0.06); color: var(--ui-text); }
 .avatar-icon {
   display: grid;
   place-items: center;
@@ -193,8 +190,8 @@ body.avatar-window {
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease;
 }
-.avatar-icon:hover { background: rgba(23, 25, 20, 0.06); color: var(--avatar-ink); }
-.avatar-icon:focus-visible { outline: 2px solid var(--conversation-focus); outline-offset: 1px; }
+.avatar-icon:hover { background: rgba(23, 25, 20, 0.06); color: var(--ui-text); }
+.avatar-icon:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 1px; }
 
 /* Compact orb dismiss: visible on hover or keyboard focus. */
 .avatar-hide {
@@ -242,20 +239,20 @@ body.avatar-window {
   margin: 0;
   padding: 14px 16px;
   border-radius: 18px 18px 18px 5px;
-  background: var(--tool-success-soft);
+  background: var(--ui-ok-soft);
 }
-.avatar-context.eod { background: var(--warning-soft); }
-.conversation-surface .avatar-context { background: var(--relay-lime); color: var(--relay-lime-ink); }
+.avatar-context.eod { background: var(--ui-warning-soft); }
+.conversation-surface .avatar-context { background: var(--ui-lime); color: var(--ui-on-lime); }
 .avatar-context strong { display: block; font-size: 15px; font-weight: 640; line-height: 1.3; letter-spacing: -0.03em; }
 .avatar-context small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.45; }
-.conversation-surface .avatar-context small { color: var(--relay-lime-soft); }
+.conversation-surface .avatar-context small { color: var(--ui-on-lime-muted); }
 
 .chat-entry { display: flex; }
 .chat-entry.user { justify-content: flex-end; }
 .chat-entry.user .chat-markdown {
   margin: 0;
   max-width: 84%;
-  background: var(--avatar-ink);
+  background: var(--ui-text);
   color: #f3f1e8;
   padding: 8px 12px;
   border-radius: 14px 14px 4px 14px;
@@ -271,7 +268,7 @@ body.avatar-window {
   border-radius: 14px 14px 14px 4px;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--avatar-ink);
+  color: var(--ui-text);
 }
 .chat-entry.assistant { max-width: 96%; flex-direction: column; align-items: stretch; }
 .chat-entry.assistant > * { min-width: 0; }
@@ -311,11 +308,11 @@ body.avatar-window {
 }
 .chat-thinking { color: #8f9289; font-style: italic; }
 
-.chat-error { display: grid; gap: 5px; margin: 6px 0; padding: 10px 12px; border: 1px solid var(--danger); border-radius: 10px; background: var(--danger-soft); color: var(--danger); font-size: 11px; line-height: 1.45; }
+.chat-error { display: grid; gap: 5px; margin: 6px 0; padding: 10px 12px; border: 1px solid var(--ui-danger); border-radius: 10px; background: var(--ui-danger-soft); color: var(--ui-danger); font-size: 11px; line-height: 1.45; }
 .chat-error strong { font-size: 12px; }
 .chat-error p { margin: 0; }
 .chat-error button { justify-self: start; border: 0; border-radius: 8px; background: #7c2d26; color: #fff; font-size: 10px; font-weight: 700; padding: 6px 12px; cursor: pointer; }
-.chat-error button:focus-visible { outline: 2px solid var(--conversation-focus); outline-offset: 2px; }
+.chat-error button:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
 
 /* ── Thinking trace ─────────────────────────────────────────────── */
 
@@ -325,45 +322,45 @@ body.avatar-window {
 /* ── Agenda review card ─────────────────────────────────────────── */
 
 .agenda-review-card {
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 11px;
-  background: var(--tool-success-soft);
-  color: var(--ink);
+  background: var(--ui-ok-soft);
+  color: var(--ui-text);
   padding: 10px 11px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.agenda-review-card > strong { font-size: 12px; color: var(--ink); }
+.agenda-review-card > strong { font-size: 12px; color: var(--ui-text); }
 .agenda-review-question { display: flex; flex-direction: column; gap: 4px; }
-.agenda-review-question > span { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+.agenda-review-question > span { font-size: 12px; font-weight: 600; color: var(--ui-text-soft); }
 .agenda-review-question input {
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 9px;
   padding: 8px 10px;
   font: 400 12px/1.4 Manrope, Inter, sans-serif;
-  color: var(--ink);
-  background: var(--white);
+  color: var(--ui-text);
+  background: var(--ui-raised);
   outline: none;
   user-select: text;
 }
-.agenda-review-question input:focus { border-color: var(--focus); box-shadow: 0 0 0 3px rgba(74, 125, 34, 0.18); }
+.agenda-review-question input:focus { border-color: var(--ui-text); box-shadow: 0 0 0 3px rgba(74, 125, 34, 0.18); }
 .agenda-review-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .agenda-review-send {
   border: 0;
   border-radius: 9px;
-  background: var(--ink);
-  color: var(--white);
+  background: var(--ui-text);
+  color: var(--ui-on-fill);
   font: 600 12px/1 Manrope, Inter, sans-serif;
   padding: 9px 12px;
   cursor: pointer;
 }
 .agenda-review-send:disabled { opacity: 0.45; cursor: default; }
 .agenda-review-skip {
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 9px;
-  background: var(--white);
-  color: var(--ink);
+  background: var(--ui-raised);
+  color: var(--ui-text);
   font: 600 12px/1 Manrope, Inter, sans-serif;
   padding: 9px 12px;
   cursor: pointer;
@@ -372,12 +369,12 @@ body.avatar-window {
 .agenda-review-cancel {
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--ui-muted);
   font: 600 12px/1 Manrope, Inter, sans-serif;
   padding: 9px 6px;
   cursor: pointer;
 }
-.agenda-review-cancel:hover { color: var(--avatar-ink); }
+.agenda-review-cancel:hover { color: var(--ui-text); }
 
 /* ── Task context card ──────────────────────────────────────────── */
 
@@ -394,7 +391,7 @@ body.avatar-window {
   align-items: center;
   gap: 7px;
   font-size: 12px;
-  color: var(--avatar-ink);
+  color: var(--ui-text);
   background: #fff;
   border: 1px solid rgba(23, 25, 20, 0.12);
   border-radius: 9px;
@@ -402,11 +399,11 @@ body.avatar-window {
   cursor: pointer;
 }
 .op-row.off { opacity: 0.45; text-decoration: line-through; }
-.op-row input { accent-color: var(--avatar-signal); margin: 0; }
+.op-row input { accent-color: var(--ui-lime); margin: 0; }
 .op-approve {
   border: 0;
   border-radius: 9px;
-  background: var(--avatar-signal);
+  background: var(--ui-lime);
   color: #171914;
   font: 600 12px/1 Manrope, Inter, sans-serif;
   padding: 8px 10px;
@@ -429,28 +426,28 @@ body.avatar-window {
   border-radius: 10px;
   padding: 9px 11px;
   font: 400 13px/1.4 Manrope, Inter, sans-serif;
-  color: var(--avatar-ink);
+  color: var(--ui-text);
   outline: none;
   user-select: text;
 }
-.avatar-composer input:focus { border-color: var(--avatar-signal); box-shadow: 0 0 0 3px rgba(139, 195, 74, 0.18); }
+.avatar-composer input:focus { border-color: var(--ui-lime); box-shadow: 0 0 0 3px rgba(139, 195, 74, 0.18); }
 .avatar-send {
   width: 38px;
   border: 0;
   border-radius: 10px;
-  background: var(--avatar-ink);
+  background: var(--ui-text);
   color: #fff;
   font-size: 16px;
   cursor: pointer;
 }
 .avatar-send:disabled { opacity: 0.4; cursor: default; }
 
-.avatar-snooze { align-self: center; min-height: 40px; margin: -4px auto 8px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--relay-muted); font: 600 13px/1.2 var(--relay-face); cursor: pointer; }
-.avatar-snooze:hover { background: var(--relay-soft); color: var(--relay-ink); }
-.avatar-snooze:focus-visible { outline: 2px solid var(--relay-focus); outline-offset: 2px; }
-.avatar-snooze:hover { color: var(--avatar-ink); }
+.avatar-snooze { align-self: center; min-height: 40px; margin: -4px auto 8px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ui-muted); font: 600 13px/1.2 var(--relay-face); cursor: pointer; }
+.avatar-snooze:hover { background: var(--ui-soft); color: var(--ui-text); }
+.avatar-snooze:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
+.avatar-snooze:hover { color: var(--ui-text); }
 
-.avatar-empty { padding: 14px; font-size: 12px; color: var(--muted); }
+.avatar-empty { padding: 14px; font-size: 12px; color: var(--ui-muted); }
 
 /* Expanded Work OS companion. It shares the in-app conversation primitives but
  * keeps a denser, task-forward shell for the 400px always-on-top window. */
@@ -477,9 +474,9 @@ body.avatar-window {
 
 .avatar-task-context { margin: 9px 10px 0; }
 
-.avatar-composer-v2 { position: relative; border-top: 1px solid var(--line); background: var(--paper); backdrop-filter: blur(18px); }
+.avatar-composer-v2 { position: relative; border-top: 1px solid var(--ui-rule); background: var(--ui-sheet); backdrop-filter: blur(18px); }
 .avatar-composer-v2 .workos-prompt-shell { box-shadow: 0 7px 22px rgba(20, 30, 18, .08), 0 1px 2px rgba(20, 30, 18, .07); }
-.avatar-snooze { width: 100%; padding: 7px 12px 10px; border-top: 1px solid var(--line); background: var(--paper); font-size: 10px; text-align: center; }
+.avatar-snooze { width: 100%; padding: 7px 12px 10px; border-top: 1px solid var(--ui-rule); background: var(--ui-sheet); font-size: 10px; text-align: center; }
 
 /* Collapsed mascot is a status object, not a miniature app window. The large
  * silhouette carries identity while the ring and label carry workday state. */
@@ -495,7 +492,7 @@ body.avatar-window {
   box-shadow: none;
 }
 .avatar-orb:hover { transform: translateY(-2px); box-shadow: none; }
-.avatar-orb:focus-visible { outline: 2px solid var(--conversation-focus); outline-offset: 3px; }
+.avatar-orb:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 3px; }
 .avatar-pet {
   width: 100px;
   height: 100px;
@@ -589,7 +586,7 @@ body.avatar-window {
 .avatar-admin-shell .avatar-compact { position: relative; }
 /* Same place as the shift time tube: just under his feet. */
 .avatar-admin-shell .avatar-admin-label { position: absolute; top: 225px; left: 50%; margin: 0; transform: translateX(-50%); }
-.avatar-admin-panel { background: var(--conversation-paper, #fafaf6); }
+.avatar-admin-panel { background: var(--ui-sheet); }
 .avatar-admin-unavailable {
   display: grid;
   gap: 10px;
@@ -598,17 +595,17 @@ body.avatar-window {
   min-height: 0;
   flex: 1 1 auto;
   padding: 28px 22px;
-  background: var(--conversation-paper, #fafaf6);
+  background: var(--ui-sheet);
 }
-.avatar-admin-unavailable strong { color: var(--conversation-ink, #182018); font-size: 14px; }
-.avatar-admin-unavailable p { max-width: 300px; margin: 0; color: var(--conversation-muted, #687267); font-size: 12px; line-height: 1.45; }
+.avatar-admin-unavailable strong { color: var(--ui-text); font-size: 14px; }
+.avatar-admin-unavailable p { max-width: 300px; margin: 0; color: var(--ui-muted); font-size: 12px; line-height: 1.45; }
 .avatar-admin-unavailable button {
   min-height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--conversation-line, #d9ded5);
+  border: 1px solid var(--ui-rule);
   border-radius: 8px;
-  background: var(--conversation-surface, #fff);
-  color: var(--conversation-ink, #182018);
+  background: var(--ui-sheet);
+  color: var(--ui-text);
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;

@@ -1,0 +1,146 @@
+/* Every colour in the companion, once. A page stylesheet uses these names and
+ * writes no hex, rgb or hsl of its own; colors.test.ts checks that.
+ * docs/design/tokens.md says what each one is for. */
+
+:root {
+  /* Paper, from the page up. */
+  --ui-ground: #f3f1e9;
+  --ui-sheet: #fffdf8;
+  --ui-raised: #fffdf8;
+  --ui-soft: #f1f0e9;
+  --ui-inset: #e9e6da;
+  --ui-hover: rgba(25, 27, 22, .06);
+  --ui-rule: rgba(25, 27, 22, .18);
+  --ui-rule-strong: rgba(25, 27, 22, .42);
+
+  /* Words. */
+  --ui-text: #191b16;
+  --ui-text-soft: #383c32;
+  --ui-muted: #5b6054;
+  --ui-faint: #8a8e80;
+
+  /* Buttons. */
+  --ui-fill: #191b16;
+  --ui-on-fill: #f3f1e9;
+  --ui-confirm: #d2fc64;
+  --ui-on-confirm: #171914;
+  --ui-off: #e1ded3;
+  --ui-on-off: #5b6054;
+
+  /* Printed inks, and the words that sit on them. */
+  --ui-lime: #d2fc64;
+  --ui-lime-well: #bfe554;
+  --ui-on-lime: #171914;
+  --ui-on-lime-muted: #3b4428;
+  --ui-on-lime-rule: rgba(23, 25, 20, .3);
+  --ui-cobalt: #344fe4;
+  --ui-on-cobalt: #ffffff;
+  --ui-on-cobalt-muted: #e6eaff;
+  --ui-orange: #ff643a;
+  --ui-peach: #ffc298;
+
+  /* Meaning. Each has a quiet background to go with it. */
+  --ui-accent: #2c45d4;
+  --ui-accent-soft: #e0e2ff;
+  --ui-on-accent-soft: #2435a2;
+  --ui-ok: #3f6b1f;
+  --ui-ok-soft: #e6f3d8;
+  --ui-done-soft: #dcf49a;
+  --ui-on-done-soft: #273407;
+  --ui-warning: #7d5208;
+  --ui-warning-soft: #fbf0d5;
+  --ui-late: #c23f17;
+  --ui-late-soft: #ffd4c3;
+  --ui-on-late-soft: #8b2b0a;
+  --ui-danger: #a93226;
+  --ui-danger-soft: #f7e4df;
+  --ui-observed: #2e617d;
+  --ui-observed-soft: #edf6fb;
+
+  /* The same in both themes: what is drawn on a printed ink. */
+  --ui-ink: #171914;
+  --ui-paper: #fffdf8;
+  --ui-white: #ffffff;
+}
+
+[data-theme="dark"] {
+  --ui-ground: #232422;
+  --ui-sheet: #2c2d2b;
+  --ui-raised: #353832;
+  --ui-soft: #373835;
+  --ui-inset: #30312f;
+  --ui-hover: rgba(246, 244, 236, .07);
+  --ui-rule: rgba(246, 244, 236, .2);
+  --ui-rule-strong: rgba(246, 244, 236, .44);
+  --ui-text: #f6f4ec;
+  --ui-text-soft: #d6d4c9;
+  --ui-muted: #b6b5a9;
+  --ui-faint: #8f9086;
+  --ui-fill: #f6f4ec;
+  --ui-on-fill: #232422;
+  --ui-confirm: #c3ef58;
+  --ui-off: #373836;
+  --ui-on-off: #b6b5a9;
+  --ui-lime: #c3ef58;
+  --ui-lime-well: #b0d94f;
+  --ui-cobalt: #344fd4;
+  --ui-accent: #a3b0ff;
+  --ui-accent-soft: #343c74;
+  --ui-on-accent-soft: #d9deff;
+  --ui-ok: #a5dc7c;
+  --ui-ok-soft: #334128;
+  --ui-done-soft: #3f4c1d;
+  --ui-on-done-soft: #dff7a2;
+  --ui-warning: #f0c36b;
+  --ui-warning-soft: #3a3120;
+  --ui-late: #ff9067;
+  --ui-late-soft: #59301f;
+  --ui-on-late-soft: #ffc4ad;
+  --ui-danger: #ffb0a3;
+  --ui-danger-soft: #3b2724;
+  --ui-observed: #8fbdd8;
+  --ui-observed-soft: #26343c;
+}
+
+/* A coloured sheet keeps its ink in both themes, and its main button stays ink.
+ * Lime on lime would vanish, so finishing work is ink there too. "tint" is any
+ * other pale print. */
+[data-sheet="lime"],
+[data-sheet="tint"] {
+  --ui-sheet: #fffdf8;
+  --ui-text: #171914;
+  --ui-text-soft: #2c321f;
+  --ui-muted: #3b4428;
+  --ui-fill: #171914;
+  --ui-on-fill: #f3f1e9;
+  --ui-confirm: #171914;
+  --ui-on-confirm: #f3f1e9;
+  --ui-off: #b3d755;
+  --ui-on-off: #3b4428;
+  --ui-rule: rgba(23, 25, 20, .3);
+  --ui-rule-strong: rgba(23, 25, 20, .5);
+  --ui-inset: rgba(23, 25, 20, .1);
+  --ui-hover: rgba(23, 25, 20, .08);
+  --ui-accent: #171914;
+  --ui-ok: #171914;
+  --ui-danger: #8f1f16;
+  --ui-danger-soft: rgba(143, 31, 22, .12);
+}
+[data-sheet="cobalt"] {
+  --ui-text: #ffffff;
+  --ui-text-soft: #ffffff;
+  --ui-muted: #e6eaff;
+  --ui-fill: #171914;
+  --ui-on-fill: #f3f1e9;
+  --ui-off: #2a3fb4;
+  --ui-on-off: #e6eaff;
+  --ui-rule: rgba(255, 255, 255, .28);
+  --ui-rule-strong: rgba(255, 255, 255, .5);
+  --ui-inset: rgba(255, 255, 255, .16);
+  --ui-hover: rgba(255, 255, 255, .1);
+  --ui-accent: #ffffff;
+  --ui-ok: #ffffff;
+  --ui-warning: #ffe7a3;
+  --ui-danger: #ffe0b8;
+  --ui-danger-soft: rgba(255, 255, 255, .16);
+}

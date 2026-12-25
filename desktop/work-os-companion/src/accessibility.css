@@ -54,16 +54,16 @@ html[data-mascot-size="small"] .avatar-admin-shell .avatar-admin-label {
   display: grid;
   gap: 10px;
   padding: 18px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 16px;
-  background: var(--surface-raised);
+  background: var(--ui-raised);
 }
 .settings-preview-card h4 {
   margin: 0;
   font-size: var(--type-note);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--ui-muted);
 }
 .settings-preview-sample {
   margin: 0;

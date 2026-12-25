@@ -52,7 +52,7 @@ describe("admin Otto design contract", () => {
     expect(surface).toContain("max-height: calc(100dvh - 160px)");
     const sheet = ruleBlock(css, ".admin-otto-surface .admin-otto-sheet");
     expect(sheet).toContain("border-radius: var(--conversation-radius)");
-    expect(sheet).toContain("background: var(--conversation-paper)");
+    expect(sheet).toContain("background: var(--ui-sheet)");
     expect(sheet).toContain("box-shadow: var(--conversation-shadow)");
     // One header component for both roles and both windows.
     expect(chat).toContain("<OttoBar");

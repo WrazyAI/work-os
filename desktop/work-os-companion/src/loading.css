@@ -32,7 +32,7 @@
   gap: 3px;
   width: 96px;
   height: 30px;
-  color: var(--signal);
+  color: var(--ui-lime);
 }
 
 .loading-wave-bar {
@@ -74,8 +74,8 @@
 }
 
 :root[data-theme="dark"] .skeleton {
-  --skeleton-base: var(--inset);
-  --skeleton-beam: var(--line-strong);
+  --skeleton-base: var(--ui-inset);
+  --skeleton-beam: var(--ui-rule-strong);
 }
 
 .skeleton-line {
@@ -155,9 +155,9 @@
   gap: 22px;
   min-height: 280px;
   padding: 26px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 18px;
-  background: var(--surface-raised);
+  background: var(--ui-raised);
 }
 
 .skeleton-kpi-row {
@@ -171,9 +171,9 @@
   align-content: start;
   gap: 10px;
   padding: 18px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-rule);
   border-radius: 14px;
-  background: var(--surface-raised);
+  background: var(--ui-raised);
   box-shadow: var(--shadow-card);
 }
 
@@ -197,7 +197,7 @@
   align-items: center;
   min-height: 56px;
   padding: 10px 8px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
 }
 
 .skeleton-task-row:first-child {
@@ -230,7 +230,7 @@
   display: grid;
   gap: 2px;
   margin-top: 6px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--ui-rule);
   padding-top: 8px;
 }
 

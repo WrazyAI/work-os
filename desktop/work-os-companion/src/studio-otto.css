@@ -230,7 +230,7 @@
 .mascot-lab.studio-lab .mascot-lab-live { min-height: 300px; padding: 20px; }
 .mascot-lab.studio-lab .mascot-lab-live.scale-2 { min-height: 410px; }
 .mascot-lab.studio-lab .mascot-lab-controls button { min-height: 40px; }
-.mascot-lab.studio-lab button:focus-visible { outline: 2px solid var(--color-ink, #182018); outline-offset: 3px; }
+.mascot-lab.studio-lab button:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 3px; }
 
 
 /* Administration is the same chassis, tailored around its controls. Accessories

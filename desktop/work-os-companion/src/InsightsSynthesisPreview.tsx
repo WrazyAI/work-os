@@ -35,9 +35,9 @@ export default function InsightsSynthesisPreview() {
             aria-pressed={active === entry.key}
             onClick={() => setActive(entry.key)}
             style={{
-              minHeight: 34, border: "1px solid var(--line)", borderRadius: 9, padding: "6px 12px",
-              background: active === entry.key ? "var(--ink)" : "transparent",
-              color: active === entry.key ? "var(--paper)" : "var(--ink)",
+              minHeight: 34, border: "1px solid var(--ui-rule)", borderRadius: 9, padding: "6px 12px",
+              background: active === entry.key ? "var(--ui-text)" : "transparent",
+              color: active === entry.key ? "var(--ui-sheet)" : "var(--ui-text)",
               fontWeight: active === entry.key ? 600 : 500,
             }}
           >{entry.label}</button>)}

@@ -398,7 +398,7 @@ export function DispatchSkeleton() {
     <div className="dispatch" role="group" aria-label="Loading overview" aria-busy="true">
       <div className="dp-date"><span className="dp-wait" style={{ width: 190 }} /></div>
       <div className="dp-pair">
-        <div className="dp-lead dp-lead-wait"><span className="dp-wait" style={{ width: "38%" }} /><span className="dp-wait is-tall" style={{ width: "58%" }} /><span className="dp-wait" style={{ width: "46%" }} /><ClosedFolderPrint /></div>
+        <div className="dp-lead dp-lead-wait" data-sheet="lime"><span className="dp-wait" style={{ width: "38%" }} /><span className="dp-wait is-tall" style={{ width: "58%" }} /><span className="dp-wait" style={{ width: "46%" }} /><ClosedFolderPrint /></div>
         <div className="dp-team dp-team-wait"><span className="dp-wait" style={{ width: "44%" }} /><span className="dp-wait is-tall" style={{ width: "52%" }} /><span className="dp-wait" style={{ width: "82%" }} /></div>
       </div>
       <div className="dp-columns">

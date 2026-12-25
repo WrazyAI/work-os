@@ -30,13 +30,13 @@
   padding: 14px;
   border: 1px solid var(--ui-rule);
   border-radius: 16px;
-  background: var(--pt-sheet, #f3f1e9);
+  background: var(--ui-ground);
   box-shadow: 0 18px 46px rgba(18, 22, 14, .18), 0 2px 6px rgba(18, 22, 14, .08);
   color: var(--ui-text);
   font-family: var(--ui-face);
   animation: paper-datepicker-in 140ms var(--motion-ease-out) both;
 }
-:root[data-theme="dark"] .paper-datepicker { background: var(--pt-sheet, #232422); box-shadow: 0 22px 54px rgba(0, 0, 0, .48); }
+:root[data-theme="dark"] .paper-datepicker { background: var(--ui-ground); box-shadow: 0 22px 54px rgba(0, 0, 0, .48); }
 .paper-datepicker:has(.paper-range) { width: 384px; }
 .paper-datepicker.is-sheet { width: auto; max-width: 420px; margin-inline: auto; animation-name: paper-datepicker-sheet-in; }
 .paper-datepicker.is-closing { animation: paper-datepicker-out var(--motion-fast) var(--motion-ease-out) both; }

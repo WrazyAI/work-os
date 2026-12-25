@@ -202,7 +202,7 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
 function Loading() {
   return <div role="group" aria-label="Loading insights" aria-busy="true">
     <div className="sg-spread is-loading">
-      <div className="sg-signal"><div><Skeleton className="skeleton-line" /><Skeleton className="skeleton-line" /></div><Dish /></div>
+      <div className="sg-signal" data-sheet="lime"><div><Skeleton className="skeleton-line" /><Skeleton className="skeleton-line" /></div><Dish /></div>
       <div className="sg-people">{Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="skeleton-line" />)}</div>
     </div>
     <div className="sg-summary is-loading">{Array.from({ length: 4 }, (_, index) => <div key={index}><Skeleton className="skeleton-line" /><Skeleton className="skeleton-line" /></div>)}</div>

@@ -71,7 +71,7 @@ export function Sources({ data, member, scope, onScope, onBack, onSettled, onOpe
   const number = counted(data, member, scope);
   return <div className="sg-sources">
     <Button kind="quiet" icon={ArrowLeft} onClick={onBack}>Back to Insights</Button>
-    <header>
+    <header data-sheet="tint">
       <Engraved member={member} />
       <div><h2 ref={title} tabIndex={-1}>{member.name}</h2><p>{formatWorkOsRange(scope.from, scope.to)}</p></div>
       <Button kind="primary" trailingIcon={ArrowUpRight} data-return="source:owner" onClick={() => onOpenSection(owner.section, owner.focus)}>Open in {source.owner}</Button>

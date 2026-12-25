@@ -264,9 +264,9 @@ function Sparkline({ values }: { values: number[] }) {
   const last = points[points.length - 1]?.split(",").map(Number) ?? [0, 0];
   return (
     <svg className="ovp-spark" viewBox={`0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
-      <line x1={SPARK_WIDTH / 2} y1="0" x2={SPARK_WIDTH / 2} y2={SPARK_HEIGHT} stroke="var(--line)" strokeWidth="1" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
-      <polyline points={points.join(" ")} fill="none" stroke="var(--observed)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-      <circle cx={last[0]} cy={last[1]} r="2.2" fill="var(--observed)" vectorEffect="non-scaling-stroke" />
+      <line x1={SPARK_WIDTH / 2} y1="0" x2={SPARK_WIDTH / 2} y2={SPARK_HEIGHT} stroke="var(--ui-rule)" strokeWidth="1" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
+      <polyline points={points.join(" ")} fill="none" stroke="var(--ui-observed)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      <circle cx={last[0]} cy={last[1]} r="2.2" fill="var(--ui-observed)" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
