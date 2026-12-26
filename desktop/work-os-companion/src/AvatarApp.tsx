@@ -24,6 +24,7 @@ import { useDayMonitor } from "./useDayMonitor";
 import { APPEARANCE_DEFAULTS, APPEARANCE_EVENT, applyAppearance, normalizeAppearance, watchSystemTheme, type AppearanceSettings } from "./appearance";
 import { apiRequest, ApiRequestError, chatFailureText } from "./api";
 import { avatarPlaybackAllowed } from "./avatarSpeech";
+import { OPEN_RECAPS_EVENT, VIEW_RECAPS_EVENT } from "./avatarFocus";
 import { avatarDayAccess } from "./avatarDay";
 import { claimAdminOttoDelivery, discardAdminOttoChat, fetchAdminOttoInbox, sendAdminOttoChat, transcribeAdminOttoAudio, updateAdminOttoDelivery } from "./adminOtto/api";
 import { OTTO_CHANGED_EVENT, OTTO_CONTEXT_CLEARED_EVENT, OTTO_CONTEXT_EVENT, adminOttoChangedEvent, parseAdminOttoChangedEvent, parseOttoContextEvent, sameOttoScope, type OttoContextEvent } from "./adminOtto/mode";
@@ -210,7 +211,10 @@ type NotificationEngagement = {
   localDate?: string | null;
 };
 
-function fireNotification(nudge: CompanionNudge, permission: boolean, engagement: NotificationEngagement): void {
+/** How long a reminder waits for Otto to leave the administration view. */
+const RECAPS_REQUEST_MS = 10_000;
+
+function fireNotification(nudge: CompanionNudge, permission: boolean, engagement: NotificationEngagement, opens?: "recaps"): void {
   const base = {
     promptKey: engagement.promptKey,
     subjectKind: engagement.subjectKind,
@@ -224,11 +228,12 @@ function fireNotification(nudge: CompanionNudge, permission: boolean, engagement
   try {
     if (navigator.userAgent.includes("Windows")) {
       // Windows toasts support click-to-focus through the local notify_focus
-      // command; check-ins open the companion and EOD opens the review workspace.
+      // command; check-ins open the companion, a recap opens it on Recaps, and
+      // EOD opens the review workspace.
       void invoke("notify_focus", {
         title: nudge.title,
         body: nudge.body,
-        target: nudge.kind === "hourly" ? "avatar" : nudge.kind === "eod" ? "eod" : "main",
+        target: opens ?? (nudge.kind === "hourly" ? "avatar" : nudge.kind === "eod" ? "eod" : "main"),
       }).then(() => {
         recordPromptEvent("prompt.fired", { ...base, permissionState: "granted" });
       }).catch((error) => {
@@ -403,6 +408,7 @@ export default function AvatarApp(): React.ReactElement {
   const [recapQueueBubble, setRecapQueueBubble] = useState<RecapQueueBubbleState>({ prompt: avatarUnapprovedRecapsFixture, awaitingBeat: false });
   const [pendingUnapprovedRecaps, setPendingUnapprovedRecaps] = useState(avatarUnapprovedRecapsFixture ? 2 : 0);
   const [recapSurfaceBlocked, setRecapSurfaceBlocked] = useState(false);
+  const [recapReveal, setRecapReveal] = useState(0);
   const recapAnnouncedIds = useRef<Set<string>>(new Set());
   const recapSurfaceWatermark = useRef<RecapWatermark | null>(null);
   const [recapOwnerScope, setRecapOwnerScope] = useState<string | null>(avatarFixture ? "fixture" : null);
@@ -2453,12 +2459,10 @@ export default function AvatarApp(): React.ReactElement {
     await toggleExpanded(false);
   }, [toggleExpanded, facts.shiftDate]);
 
-  // "View in app" opens the dedicated administration Recaps view for an
-  // administrator; accounts without administration keep the dock's Recaps
-  // stream beneath the daily goal. The unapproved reminder asks for the dock's
-  // queue and preserves the main window's own filter choice.
-  const openFocusInApp = useCallback(async (options: { unapprovedRecaps?: boolean; openRecapsPage?: boolean } = {}): Promise<void> => {
-    const interval = latestRecapQuery.data?.interval;
+  // "View in app" opens the Recaps page in the main window: on the recap whose
+  // card asked, or on the list from the stream's header.
+  const openRecapsInApp = useCallback(async (recap?: ActivityIntervalCardData): Promise<void> => {
+    const interval = recap ?? latestRecapQuery.data?.interval;
     if (interval) {
       recordPromptEvent("prompt.clicked", {
         promptKey: engagementPromptKey("recap", `${interval.id}:${interval.revision ?? 0}`),
@@ -2469,10 +2473,7 @@ export default function AvatarApp(): React.ReactElement {
         idempotencyKey: `prompt-clicked:recap:${interval.id}:${interval.revision ?? 0}`,
       });
     }
-    void emit("work-os://avatar-open-focus", {
-      unapprovedRecaps: options.unapprovedRecaps === true,
-      openRecapsPage: options.openRecapsPage === true,
-    });
+    void emit(VIEW_RECAPS_EVENT, { recapId: recap?.id ?? null });
     await invoke("focus_main").catch(() => undefined);
     await toggleExpanded(false);
   }, [toggleExpanded, latestRecapQuery.data?.interval, facts.shiftDate]);
@@ -2481,11 +2482,38 @@ export default function AvatarApp(): React.ReactElement {
    * already filtered to the recaps that still need a decision. */
   const openUnapprovedRecaps = useCallback((): void => {
     recapFilter.activate();
+    setRecapReveal((current) => current + 1);
     setRecapQueueBubble((current) => reduceRecapQueueBubble(current, { type: "opened" }));
     setAvatarTab("tasks");
     clearRecapAutoCollapse();
     void toggleExpanded(true);
   }, [clearRecapAutoCollapse, recapFilter.activate, toggleExpanded]);
+
+  /** A recap reminder. Recaps belong to the employee view, so over
+   * Administration Otto switches first and the queue opens once it has. */
+  const recapsRequestedAt = useRef(0);
+  const openRecapReminder = useCallback((): void => {
+    setMissed(false);
+    if (workspaceViewRef.current === "admin") {
+      recapsRequestedAt.current = Date.now();
+      void toggleExpanded(true);
+      void requestView("employee");
+      return;
+    }
+    openUnapprovedRecaps();
+  }, [openUnapprovedRecaps, requestView, toggleExpanded]);
+  useEffect(() => {
+    if (avatarViewState?.workspace !== "employee" || !recapsRequestedAt.current) return;
+    const waited = Date.now() - recapsRequestedAt.current;
+    recapsRequestedAt.current = 0;
+    if (waited < RECAPS_REQUEST_MS) openUnapprovedRecaps();
+  }, [avatarViewState?.workspace, openUnapprovedRecaps]);
+  const openRecapReminderRef = useRef(openRecapReminder);
+  openRecapReminderRef.current = openRecapReminder;
+  useEffect(() => {
+    const unlisten = listen(OPEN_RECAPS_EVENT, () => openRecapReminderRef.current());
+    return () => { unlisten.then((off) => off()).catch(() => undefined); };
+  }, []);
 
   const navigateToPage = useCallback(async (page: NavigatePage): Promise<void> => {
     void emit("work-os://avatar-navigate", { view: page });
@@ -3233,12 +3261,12 @@ export default function AvatarApp(): React.ReactElement {
         kind: "hourly",
         key: `recap:${latest.id}`,
         title: "Your recap is ready",
-        body: `${latest.label}: ${(latest.headline ?? "Review what your screenshots show.").slice(0, 140)}`,
+        body: `${latest.label}: ${(latest.headline ?? "Review what was recorded.").slice(0, 140)}`,
       }, notificationPermission.current, {
         promptKey: engagementPromptKey("recap", `${latest.id}:${latest.revision ?? 0}`),
         subjectKind: "recap",
         localDate: facts.shiftDate,
-      });
+      }, "recaps");
     }
     if (decision.surface) {
       setActivityPrompt(latest);
@@ -3301,7 +3329,7 @@ export default function AvatarApp(): React.ReactElement {
     ? eodDue && !promptDismissed
       ? { copy: "Your end-of-day report is still open.", open: openEodReview, dismiss: dismissCurrentPrompt }
       : !recapDismissed && !facts.holiday && (pendingRecap || pendingUnapprovedRecaps > 0)
-        ? { copy: pendingRecap ? "Your latest recap is ready." : "You have recaps to review.", open: () => openFocusInApp({ unapprovedRecaps: true }), dismiss: () => dismissPromptFor("recap", recapDismissalToken) }
+        ? { copy: pendingRecap ? "Your latest recap is ready." : "You have recaps to review.", open: openRecapReminder, dismiss: () => dismissPromptFor("recap", recapDismissalToken) }
         : contextualPrompt.kind === "agenda" && !promptDismissed
           ? { copy: "Your day still needs a focus.", open: openGoalPlan, dismiss: dismissCurrentPrompt }
           : null
@@ -3920,7 +3948,8 @@ export default function AvatarApp(): React.ReactElement {
               onDecide={decideActivityPrompt}
               decidingId={decidingIntervalId}
               pollMs={DAY_POLL_MS}
-              onViewInApp={() => void openFocusInApp({ openRecapsPage: true })}
+              onViewInApp={(recap) => void openRecapsInApp(recap)}
+              revealRequest={recapReveal}
               onListen={toggleRecapRead}
               listeningId={recapSpeech.status === "idle" ? null : recapSpeech.intervalId}
               filter={recapFilter}
@@ -3998,6 +4027,7 @@ export default function AvatarApp(): React.ReactElement {
                             deciding={decidingIntervalId === entry.activityInterval.id}
                             onListen={facts.voiceAvailable ? toggleRecapRead : undefined}
                             listening={recapSpeech.status !== "idle" && recapSpeech.intervalId === entry.activityInterval.id}
+                            onViewInApp={(recap) => void openRecapsInApp(recap)}
                           />
                         )}
                         {entry.toolResults?.map((result, resultIndex) => {

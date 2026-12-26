@@ -96,8 +96,8 @@ keeps the live workspace decision count.
   mark belongs to arrivals (flyouts), not to rows. The memory
   row reads `This is what Otto remembers about you so far` with its proposed
   fact count and opens the memory modal ([Work Memory](memory.md)) on its review tab; the recap row
-  reads `Your recap is ready` with the interval label and opens the dock's
-  Focus tab where the recap is confirmed or corrected. An
+  reads `Your recap is ready` with the interval label and opens the floating
+  companion on its [unapproved recaps](recaps.md#recent-activity-stream). An
   outstanding EOD row names what the day needs, then its date, observed time,
   and completed tasks, and opens that exact day. An overdue
   row under `Needs attention` reads `N tasks are overdue` (`1 task is overdue`
@@ -215,8 +215,9 @@ dark, from `styles/notifications.css`. Do not restyle them per page.
 **Notifications.** The rail carries the same notifications entry and sheet as
 the employee workspace ([notifications](notifications.md)). Its Employee tab reads the signed-in
 administrator's own notifications: the memory row opens the memory modal in
-place, while recap, overdue, and outstanding EOD rows switch to the employee
-view first and then open the exact surface they name. Its Admin tab reads the live
+place and the recap row opens the floating companion, while overdue and
+outstanding EOD rows switch to the employee view first and then open the exact
+surface they name. Its Admin tab reads the live
 workspace overview — the decision queue, today's pulse, and recent team
 activity — and opens the exact administration section each row names. The bell
 defaults to Admin while Administration is the current workspace and to

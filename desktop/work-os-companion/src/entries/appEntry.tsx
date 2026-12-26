@@ -25,6 +25,7 @@ const AdminPreview = import.meta.env.DEV ? lazy(() => import("../admin/AdminPrev
 const EodOutstandingPreview = lazy(() => import("../EodOutstandingPreview"));
 const ActivityIntervalPreview = lazy(() => import("../ActivityIntervalPreview"));
 const TasksPreview = lazy(() => import("../TasksPreview"));
+const EmployeeRecapsPreview = lazy(() => import("../EmployeeRecapsPreview"));
 const TaskDesignGallery = lazy(() => import("../TaskDesignGallery"));
 const TodayPreview = lazy(() => import("../TodayPreview"));
 const RailPreview = import.meta.env.DEV ? lazy(() => import("../RailPreview")) : App;
@@ -86,6 +87,7 @@ export function mountApp(container: HTMLElement): void {
     : import.meta.env.DEV && params.has("preview-chat") ? ChatPreview
     : import.meta.env.DEV && params.has("preview-task-options") ? TaskDesignGallery
     : import.meta.env.DEV && params.has("preview-tasks") ? TasksPreview
+    : import.meta.env.DEV && params.has("preview-recaps") ? EmployeeRecapsPreview
     : import.meta.env.DEV && params.has("preview-today") ? TodayPreview
     : import.meta.env.DEV && params.has("preview-loading") ? LoadingPreview
     : import.meta.env.DEV && params.has("preview-skeletons") ? SkeletonsPreview

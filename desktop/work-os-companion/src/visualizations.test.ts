@@ -825,7 +825,7 @@ describe("operational visualizations", () => {
     expect(adminWorkspace).toContain('notifications={notificationsBell("rail")}');
     expect(adminWorkspace).toContain('{railReplaced ? notificationsBell("header") : null}');
     expect(adminWorkspace).toContain("notifications?: AdminNotifications");
-    expect(app).toContain("openRecapInEmployeeView");
+    expect(app).toContain("onOpenRecap: openRecapReminder,");
     expect(app).toContain("openEodDayInEmployeeView");
     expect(app).toContain("openOverdueInEmployeeView");
     expect(adminShellSource).toContain("adminShellNotificationStateFor");

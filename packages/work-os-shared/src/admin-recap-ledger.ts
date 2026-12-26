@@ -12,7 +12,11 @@ export type AdminRecapRecordedActivity = {
   relation: "performed" | "triggered";
   url: string | null;
   source?: "github" | "ghl";
-  eventId?: string;
+  eventId?: string | null;
+  /** Set when the list holds everything recorded in the window: when it
+   * happened, and whether the recap cites it. */
+  at?: string | null;
+  used?: boolean;
 };
 
 export type AdminRecapFrame = {

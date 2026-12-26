@@ -22,6 +22,11 @@ workspace than a list of cards.
 
 ## Page order
 
+On desktop the page is `Tasks & Recaps`: the shared tabs sit under the header,
+and this order describes Tasks. The date navigator and Add task leave with it.
+Recaps is owned by [Recaps](recaps.md#recaps-page). The rail returns to the tab
+last open; anything that names tasks opens Tasks.
+
 1. Page header: title, date navigator, Add task, refresh, avatar. The
    navigator states the date, so the title does not repeat it. Add task is left
    out on a past day, which is read only.

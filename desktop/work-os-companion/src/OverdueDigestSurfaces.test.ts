@@ -25,7 +25,7 @@ describe("overdue surfaces", () => {
 
   it("delivers a hidden-window overdue toast that opens the view", () => {
     expect(read("scheduler.ts")).toContain('"main" | "avatar" | "eod" | "memory" | "overdue"');
-    expect(readRust("src-tauri/src/lib.rs")).toContain('target == "overdue"');
+    expect(readRust("src-tauri/src/lib.rs")).toMatch(/"eod" \| "memory" \| "overdue" => "main"[\s\S]*target == "overdue"/);
     expect(readRust("src-tauri/src/lib.rs")).toContain('work-os://avatar-open-overdue');
     expect(read("App.tsx")).toContain('listen("work-os://avatar-open-overdue"');
   });

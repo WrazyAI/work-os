@@ -52,21 +52,21 @@ describe("workspace mode", () => {
 });
 
 describe("last page", () => {
-  const home = { view: "day", taskView: "today", adminSection: "overview", adminFocus: {} };
+  const home = { view: "day", taskView: "today", taskRecordView: "tasks", adminSection: "overview", adminFocus: {} };
 
   it("starts on each workspace's home", () => {
     expect(readLastPosition()).toEqual(home);
   });
 
   it("a refresh returns to each workspace's page", () => {
-    rememberEmployeePage("tasks", "overdue");
+    rememberEmployeePage("tasks", "overdue", "recaps");
     rememberAdminPage("payroll", {});
-    expect(readLastPosition()).toEqual({ view: "tasks", taskView: "overdue", adminSection: "payroll", adminFocus: {} });
+    expect(readLastPosition()).toEqual({ view: "tasks", taskView: "overdue", taskRecordView: "recaps", adminSection: "payroll", adminFocus: {} });
   });
 
   it("quitting and reopening starts on home, in the chosen mode", () => {
     rememberWorkspaceChoice("admin");
-    rememberEmployeePage("tasks", "overdue");
+    rememberEmployeePage("tasks", "overdue", "recaps");
     rememberAdminPage("payroll", {});
     restartApp();
     expect(readLastPosition()).toEqual(home);
@@ -96,7 +96,7 @@ describe("last page", () => {
 
   it("forgets the page on sign out and keeps the chosen mode", () => {
     rememberWorkspaceChoice("admin");
-    rememberEmployeePage("insights", "today");
+    rememberEmployeePage("insights", "today", "tasks");
     rememberAdminPage("review", {});
     forgetLastPosition();
     expect(readLastPosition()).toEqual(home);
@@ -111,7 +111,7 @@ describe("last page", () => {
   it("opens on home when the device refuses storage", () => {
     const blocked = () => { throw new Error("blocked"); };
     vi.stubGlobal("window", { get localStorage() { return blocked(); }, get sessionStorage() { return blocked(); } });
-    expect(() => { rememberWorkspaceChoice("admin"); rememberEmployeePage("tasks", "all"); }).not.toThrow();
+    expect(() => { rememberWorkspaceChoice("admin"); rememberEmployeePage("tasks", "all", "tasks"); }).not.toThrow();
     expect(readLastPosition()).toEqual(home);
     expect(readWorkspaceMode()).toBeNull();
     vi.unstubAllGlobals();

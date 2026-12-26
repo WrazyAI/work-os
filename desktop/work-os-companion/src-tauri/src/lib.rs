@@ -123,7 +123,8 @@ fn open_https_url_windows(url: &str) -> Result<(), String> {
 
 
 /// Windows toast with click-to-focus: activating the notification focuses the
-/// target window (avatar -> also emits the expand event; EOD -> opens review;
+/// target window (avatar -> also emits the expand event; recaps -> the
+/// companion's Recaps, showing what is still to review; EOD -> opens review;
 /// memory -> opens the memory review modal; overdue -> opens the overdue task
 /// view). Other platforms keep the JS notification plugin, which handles
 /// clicks there.
@@ -132,7 +133,11 @@ fn notify_focus(app: tauri::AppHandle, title: String, body: String, target: Stri
     #[cfg(windows)]
     {
         let app_handle = app.clone();
-        let window_target = if target == "eod" || target == "memory" || target == "overdue" { "main".to_string() } else { target.clone() };
+        let window_target = match target.as_str() {
+            "eod" | "memory" | "overdue" => "main".to_string(),
+            "recaps" => "avatar".to_string(),
+            _ => target.clone(),
+        };
         tauri_winrt_notification::Toast::new("com.wrazy.workos.pilot")
             .title(&title)
             .text1(&body)
@@ -143,7 +148,8 @@ fn notify_focus(app: tauri::AppHandle, title: String, body: String, target: Stri
                     let _ = window.set_focus();
                 }
                 if window_target == "avatar" {
-                    let _ = app_handle.emit_to("avatar", "avatar://expand", ());
+                    let event = if target == "recaps" { "avatar://open-recaps" } else { "avatar://expand" };
+                    let _ = app_handle.emit_to("avatar", event, ());
                     announce_companion_visibility(&app_handle, true);
                 }
                 if target == "eod" {

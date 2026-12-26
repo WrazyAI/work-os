@@ -93,10 +93,12 @@ section + section > .admin-recap-day { border-top: 1px solid var(--ui-rule); }
 .dk[data-layout="calendar"] .admin-recap-folio-head,
 .dk-folio-layer[data-layout="calendar"] .admin-recap-folio-head { background: var(--ui-cobalt); color: var(--ui-white); }
 .admin-recap-folio-head > div { display: flex; }
+.admin-recap-folio-head .ui-icon-button { border-color: color-mix(in srgb, currentColor 24%, transparent); color: inherit; }
+.admin-recap-folio-head .ui-icon-button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 9%, transparent); }
 .admin-recap-folio-body { padding: 20px 24px 14px; }
 .admin-recap-folio-person { display: flex; align-items: center; gap: 11px; }
 .admin-recap-folio-person .dp-person { width: 40px; }
-.admin-recap-folio-person > span:nth-child(2) { flex: 1; min-width: 0; }
+.admin-recap-folio-person > span:not([class]) { flex: 1; min-width: 0; }
 .admin-recap-folio-person .admin-recap-person { display: block; font-size: var(--type-body); }
 .admin-recap-folio-person small { color: var(--ui-muted); font-size: var(--type-small); }
 :is(.dk, .dk-panel) .admin-recap-folio-headline { margin-top: 18px; font-size: var(--type-section); font-weight: var(--weight-semibold); letter-spacing: -0.045em; line-height: 1.18; text-wrap: pretty; }
@@ -134,11 +136,17 @@ section + section > .admin-recap-day { border-top: 1px solid var(--ui-rule); }
 .admin-recap-relation.is-performed { color: var(--ui-text); font-weight: var(--weight-semibold); }
 .admin-recap-relation::before { content: ""; display: inline-block; box-sizing: border-box; width: 8px; height: 8px; margin-right: 6px; border: 1.5px solid var(--ui-muted); border-radius: 50%; }
 .admin-recap-relation.is-performed::before { border-color: var(--ui-cobalt); background: var(--ui-cobalt); }
+.admin-recap-provider-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; color: var(--ui-muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
+.admin-recap-used { padding: 1px 8px; border-radius: 20px; background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); font-weight: var(--weight-semibold); }
+.admin-recap-provider-title:focus { outline: none; }
 .admin-recap-provider-title { font-size: var(--type-body); line-height: 1.45; overflow-wrap: anywhere; }
 .admin-recap-provider-open { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 6px; color: var(--ui-text); font-size: var(--type-small); font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: 3px; }
 :is(.dk, .dk-panel) .admin-recap-provenance { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 7px 12px; font-size: var(--type-body); line-height: 1.45; }
 .admin-recap-provenance dt { color: var(--ui-muted); }
 :is(.dk, .dk-panel) :is(.admin-recap-section-note, .admin-recap-provenance-note) { margin-top: 10px; color: var(--ui-muted); font-size: var(--type-small); line-height: 1.5; }
+:is(.dk, .dk-panel) .admin-recap-section-note.is-lead { margin-top: 0; }
+.admin-recap-window-failed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 10px; font-size: var(--type-body); }
+.admin-recap-folio-body .admin-recap-retry { margin-top: 14px; }
 
 .admin-recap-empty-panel { position: sticky; top: 12px; display: grid; gap: 5px; border: 1px dashed var(--ui-rule-strong); border-radius: 18px; }
 .dk .admin-recap-empty-panel { padding: 26px 24px; }

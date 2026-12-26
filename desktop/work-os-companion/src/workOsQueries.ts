@@ -19,7 +19,7 @@ import {
   workOsKeys,
 } from "./queryClient";
 import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
-import type { ActivityIntervalCard, ActivityIntervalEnsureResult, ActivityIntervalLatestData, ActivityIntervalsData, DailyPlan, DashboardWeekData, DayData, EodReportsData, EodScreenshotGallery, EodScreenshotPreparation, InsightsData, MemoryFact, MemoryView, NotificationKeysData, NotificationReadsData, OnboardingData, OutstandingEodsData, PendingSuggestion, RecapNextStepsView } from "./types";
+import type { ActivityInterval, ActivityIntervalCard, ActivityIntervalEnsureResult, ActivityIntervalLatestData, ActivityIntervalsData, DailyPlan, DashboardWeekData, DayData, EodReportsData, EodScreenshotGallery, EodScreenshotPreparation, InsightsData, MemoryFact, MemoryView, NotificationKeysData, NotificationReadsData, OnboardingData, OutstandingEodsData, PendingSuggestion, RecapEvidenceData, RecapNextStepsView } from "./types";
 import type { TaskSort } from "./taskWorkspace";
 import { validateTaskFinderFilters, type TaskFinderFilters, type TaskFinderStatus } from "@wrazy/work-os-shared/task-finder";
 import { reviewedMemoryPages, reviewedMemorySummary } from "@wrazy/work-os-shared/memory-review-cache";
@@ -578,6 +578,48 @@ export function useActivityIntervalsQuery(options: { enabled: boolean; date: str
         { signal: signal ? AbortSignal.any([signal, timeout]) : timeout },
       );
     },
+  });
+}
+
+const RECAP_LEDGER_PAGE_SIZE = 100;
+
+/** Every recap in the range, for the Recaps page: its counts, search and status
+ * filter describe the whole range, so the pages are read to the end. */
+export async function fetchRecapLedger(date: string | null, days: number, signal?: AbortSignal): Promise<ActivityInterval[]> {
+  const intervals: ActivityInterval[] = [];
+  let cursor: string | null = null;
+  do {
+    const timeout = AbortSignal.timeout(20_000);
+    const page: ActivityIntervalsData = await apiRequest<ActivityIntervalsData>(
+      `/api/work-os/me/activity-intervals?days=${days}&limit=${RECAP_LEDGER_PAGE_SIZE}${date ? `&date=${encodeURIComponent(date)}` : ""}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+      { signal: signal ? AbortSignal.any([signal, timeout]) : timeout },
+    );
+    intervals.push(...page.intervals);
+    cursor = page.intervals.length ? page.nextCursor ?? null : null;
+  } while (cursor);
+  return intervals;
+}
+
+export function useRecapLedgerQuery(options: { enabled: boolean; date: string | null; days: number }) {
+  return useQuery({
+    queryKey: workOsKeys.recapLedger(options.date, options.days),
+    enabled: options.enabled,
+    staleTime: ACTIVITY_INTERVALS_STALE_MS,
+    refetchInterval: 60_000,
+    queryFn: ({ signal }) => fetchRecapLedger(options.date, options.days, signal),
+  });
+}
+
+/** One own recap with everything recorded in its window, whatever its date. */
+export function useRecapEvidenceQuery(options: { enabled: boolean; intervalId: string | null }) {
+  return useQuery({
+    queryKey: workOsKeys.recapEvidence(options.intervalId ?? "none"),
+    enabled: options.enabled && !!options.intervalId,
+    staleTime: 60_000,
+    queryFn: ({ signal }) => apiRequest<RecapEvidenceData>(
+      `/api/work-os/me/activity-intervals/${encodeURIComponent(options.intervalId!)}/evidence`,
+      { signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) },
+    ),
   });
 }
 

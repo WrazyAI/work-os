@@ -14,6 +14,7 @@ import { DEFAULT_TASK_SORT, suggestDailyGoal, taskKind, unfinishedBefore, type T
 import { taskDueDateSeed } from "./taskActions";
 import type { DailyPlan } from "./types";
 import { TaskDateNavigator } from "./TaskDateNavigator";
+import { TaskRecordViewSwitch } from "./admin/TaskRecordView";
 import { Button } from "./ui/Button";
 import { ViewSwitch } from "./ui/Choice";
 import { PageFrame, PageHeader } from "./ui/PageFrame";
@@ -507,7 +508,7 @@ export default function TasksPreview() {
     }} onNewChat={() => undefined} initiallyCollapsed={params.get("sidebar") !== "expanded"} />
     <PageFrame width="standard" className={previewHistorical ? undefined : "has-dock"}>
       <PageHeader
-        title="Tasks"
+        title="Tasks & Recaps"
         action={previewHistorical ? null : <Button kind="primary" icon={Plus} onClick={() => setCreateOpen(true)}>Add task</Button>}
         profile={{ name: "Dana Whitfield", onOpen: () => undefined }}
       >
@@ -517,6 +518,7 @@ export default function TasksPreview() {
         ]} />}
         {taskView !== "overdue" && <TaskDateNavigator currentDate={CURRENT_DATE} selectedDate={previewDate} onDate={setPreviewDate} />}
       </PageHeader>
+      <div className="task-record-tabs"><TaskRecordViewSwitch view="tasks" onChange={() => { location.search = "?preview-recaps"; }} /></div>
       <TasksWorkspace
         upNext={paper ? {
           task: pinnedTask ?? null,

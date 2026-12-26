@@ -23,7 +23,7 @@ describe("employee sidebar pending counts", () => {
   it("renders one count per destination, caps at 99+, and names it accessibly", () => {
     const markup = renderEmployeeNav(counts);
 
-    expect(markup).toContain('aria-label="Tasks, 3 pending tasks"');
+    expect(markup).toContain('aria-label="Tasks &amp; Recaps, 3 pending tasks"');
     expect(markup).toContain('aria-label="EOD Review, 120 EOD reports need attention"');
     expect(markup).toContain('aria-label="Settings, 2 Otto memories need review"');
     expect(markup).toContain('class="sidebar-row-count" aria-hidden="true">3</span>');
@@ -39,7 +39,7 @@ describe("employee sidebar pending counts", () => {
       settings: { count: 0, label: "0 Otto memories need review" },
     });
 
-    expect(markup).toContain('aria-label="Tasks"');
+    expect(markup).toContain('aria-label="Tasks &amp; Recaps"');
     expect(markup).not.toContain("sidebar-row-count");
   });
 

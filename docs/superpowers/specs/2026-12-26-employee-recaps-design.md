@@ -31,8 +31,8 @@ empty. Nothing is written, so an older recap shows what it missed without being
 rewritten.
 
 **View in app.** Each recap in floating Otto has `View in app`, which opens that
-recap on the page. An administrator's opens the administration ledger, as today,
-now on that recap.
+recap on the page. An administrator's does too: the button sits in Otto's
+employee view, and the administration ledger is read only.
 
 **Reminders.** The bell row, the `Your recap is ready` flyout, the Windows
 notification, and the reminder floating Otto shows over Administration all open

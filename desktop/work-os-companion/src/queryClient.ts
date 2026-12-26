@@ -37,6 +37,13 @@ export const workOsKeys = {
   activityIntervalLatest: (scope?: { organizationId: string; personId: string } | null) => scope
     ? ["work-os", "activity-intervals", "latest", scope.organizationId, scope.personId] as const
     : ["work-os", "activity-intervals", "latest"] as const,
+  recaps: () => ["work-os", "activity-intervals"] as const,
+  recapLedger: (date?: string | null, days?: number) => date === undefined
+    ? ["work-os", "activity-intervals", "ledger"] as const
+    : ["work-os", "activity-intervals", "ledger", date ?? "current", days ?? 30] as const,
+  recapEvidence: (intervalId?: string) => intervalId === undefined
+    ? ["work-os", "recap-evidence"] as const
+    : ["work-os", "recap-evidence", intervalId] as const,
   memory: () => ["work-os", "memory"] as const,
   suggestions: () => ["work-os", "suggestions"] as const,
 };
@@ -48,7 +55,9 @@ export function isPersistedQueryKey(key: QueryKey): boolean {
   // settings) stay out of the on-disk cache: they belong to the workspace
   // record, not to this device's employee session. Portraits describe other
   // people, so they are read again each launch rather than kept on disk.
-  return key[0] === PERSISTED_ROOT && key[1] !== "admin" && key[1] !== "portraits" && !(key[1] === "activity-intervals" && key[2] === "latest");
+  // A month of recaps and their evidence is read again rather than stored.
+  return key[0] === PERSISTED_ROOT && key[1] !== "admin" && key[1] !== "portraits" && key[1] !== "recap-evidence"
+    && !(key[1] === "activity-intervals" && (key[2] === "latest" || key[2] === "ledger"));
 }
 
 export function createWorkOsQueryClient(): QueryClient {
@@ -80,6 +89,8 @@ const persistenceBarriers = new WeakMap<QueryClient, () => Promise<() => void>>(
 export function resetSessionScopedReads(client: QueryClient): void {
   client.removeQueries({ queryKey: ["work-os", "session"] });
   client.removeQueries({ queryKey: ["work-os", "activity-intervals", "latest"] });
+  client.removeQueries({ queryKey: workOsKeys.recapLedger() });
+  client.removeQueries({ queryKey: workOsKeys.recapEvidence() });
   client.removeQueries({ queryKey: ["work-os", "notification-reads"] });
   client.removeQueries({ queryKey: ["work-os", "portraits"] });
 }

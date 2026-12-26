@@ -121,6 +121,9 @@ interface ActivityIntervalCardProps {
   onListen?: (id: string, revision: number | null) => void;
   /** True while this recap is the one being read. */
   listening?: boolean;
+  /** Floating companion only: opens this recap, with everything recorded in its
+   * window, on the main window's Recaps page. */
+  onViewInApp?: (interval: ActivityIntervalModel) => void;
 }
 
 /** The read-aloud affordance, in the row that decides the recap: a speaker
@@ -157,6 +160,7 @@ export function ActivityIntervalCard({
   onEdit,
   onListen,
   listening = false,
+  onViewInApp,
 }: ActivityIntervalCardProps) {
   const [feedback, setFeedback] = useState("");
   const [amending, setAmending] = useState(false);
@@ -311,7 +315,7 @@ export function ActivityIntervalCard({
         )
       ) : null}
 
-      {showNotes || showEvidence ? (
+      {showNotes || showEvidence || onViewInApp ? (
         <div className="chat-activity-panels-area">
         <div className="chat-activity-panels">
           {showNotes ? (
@@ -349,12 +353,17 @@ export function ActivityIntervalCard({
               ) : null}
             </button>
           ) : null}
+          {onViewInApp ? (
+            <button type="button" className="chat-activity-panel-button" aria-label={`View the ${interval.label} recap in the app`} onClick={() => onViewInApp(interval)}>
+              View in app
+            </button>
+          ) : null}
         </div>
 
       {showNotes ? (
         <AnimatedPanel open={openPanel === "notes"} id={`activity-notes-${panelScope}`}>
           {interval.reviewStatus === "inferred" ? (
-            <p className="chat-activity-provenance">Inferred from your screenshots — add or correct anything missing.</p>
+            <p className="chat-activity-provenance">Inferred from your recorded activity — add or correct anything missing.</p>
           ) : null}
           {interval.uncertainties?.length ? (
             <ul className="chat-activity-panel-notes">

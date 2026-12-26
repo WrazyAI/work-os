@@ -495,6 +495,9 @@ export interface ActivityIntervalEvidence {
  * provenance: inferred = AI only, confirmed = employee accepted, amended =
  * employee corrected/added context. */
 export interface ActivityInterval {
+  /** The workday the window belongs to, and the zone its times are read in. */
+  localDate?: string | null;
+  timezone?: string | null;
   id: string;
   windowStart: string;
   windowEnd: string;
@@ -553,6 +556,31 @@ export interface ActivityIntervalLatestData {
   interval: ActivityInterval | null;
   pendingCount: number;
   scope?: { organizationId: string; personId: string };
+}
+
+/** One event recorded in a recap's window. `used` marks what the recap cites;
+ * a cited event that can no longer be read has no id or time. */
+export interface RecordedEvidence {
+  eventId: string | null;
+  source: "github" | "ghl";
+  relation: "performed" | "triggered";
+  description: string;
+  url: string | null;
+  at: string | null;
+  used: boolean;
+}
+
+export interface RecordedEvidenceSource {
+  state: "ready" | "off" | "failed";
+  /** More was recorded than one read returns. */
+  capped: boolean;
+}
+
+/** One of the person's own recaps with everything recorded in its window. */
+export interface RecapEvidenceData {
+  interval: ActivityInterval;
+  recorded: RecordedEvidence[];
+  sources: { github: RecordedEvidenceSource; ghl: RecordedEvidenceSource };
 }
 
 /** Card shape returned by the activity-interval routes. The prompt turn and

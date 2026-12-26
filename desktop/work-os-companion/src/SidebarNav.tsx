@@ -96,7 +96,7 @@ type AdminDestination = {
 
 const DESTINATIONS: Destination[] = [
   { id: "day", label: "My Day", icon: LayoutDashboard },
-  { id: "tasks", label: "Tasks", icon: ListChecks },
+  { id: "tasks", label: "Tasks & Recaps", icon: ListChecks },
   { id: "review", label: "EOD Review", shortLabel: "EOD", icon: MessageSquareText },
   { id: "insights", label: "Insights", icon: Gauge },
   { id: "settings", label: "Settings", icon: Settings },

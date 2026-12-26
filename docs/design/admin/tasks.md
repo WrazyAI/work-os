@@ -95,8 +95,9 @@ on Escape and returns focus to its ledger row. At 1180px and below it opens over
 the ledger as a focus-trapped layer.
 
 Recap details are read-only and never add employee review or admin decision
-controls. The floating companion's `View in app` action opens this ledger on
-Recaps filtered to the signed-in administrator's own person. `Open record` on a
+controls. An administrator reviews their own recaps on the employee
+[Recaps page](../areas/recaps.md#recaps-page), which is where the floating
+companion's `View in app` goes. `Open record` on a
 recap in Otto, floating or in the app, closes the in-app Otto and opens that
 recap's detail here; it never reopens the recap inside Otto. A direct link
 resolves its one recap even when it sits outside the visible ledger range, so

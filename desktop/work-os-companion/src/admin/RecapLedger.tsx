@@ -47,13 +47,13 @@ const STATUS_OPTIONS: Array<{ value: AdminRecapStatusFilter; label: string }> = 
   { value: "auto", label: "Auto-approved" },
 ];
 
-const RANGE_OPTIONS: Array<{ value: RecapRange; label: string }> = [
+export const RANGE_OPTIONS: Array<{ value: RecapRange; label: string }> = [
   { value: "30", label: "Last 30 days" },
   { value: "7", label: "Last 7 days" },
   { value: "today", label: "Today" },
 ];
 
-function rangeFrom(today: string, range: RecapRange): string {
+export function rangeFrom(today: string, range: RecapRange): string {
   return range === "today" ? today : shiftDay(today, 1 - Number(range));
 }
 
@@ -90,7 +90,11 @@ export function toneClass(recap: AdminRecapRow): string {
       : key === "amended" ? "tone-amended" : "tone-confirmed";
 }
 
-export function toRecapRow(row: ActivityIntervalView & { personId: string; personName: string | null }): AdminRecapRow {
+export function toRecapRow(row: Omit<ActivityIntervalView, "evidence"> & {
+  personId: string;
+  personName: string | null;
+  evidence: Array<Partial<ActivityIntervalView["evidence"][number]> & { capturedAt: string }>;
+}): AdminRecapRow {
   return {
     id: row.id,
     personId: row.personId,
@@ -177,10 +181,17 @@ export type RecapLedgerViewProps = {
   onRetry?: () => void;
   /** Who is reading: only a recap of their own shows its pictures. */
   viewerPersonId?: string;
+  /** Every row belongs to the reader, so no name or person filter is shown. */
+  own?: boolean;
+  /** The selected recap, when the page reads more than the ledger holds. */
+  renderReading?: (recap: AdminRecapRow) => ReactNode;
+  /** The linked recap could not be read, which is not the same as gone. */
+  selectedError?: string | null;
+  onSelectedRetry?: () => void;
 };
 
 /** Pure ledger and reading panel. The wrapper below owns fetching and selection. */
-export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, filters, people, banner, hideRange = false, period, day = "", loading = false, error = null, stale = null, selectedLoading = false, selectedId = null, onFilters, onSelect, onClose, onDay, onPrev, onNext, onRetry }: RecapLedgerViewProps) {
+export function RecapLedgerView({ viewerPersonId = "", own = false, renderReading, selectedError = null, onSelectedRetry, rows, selected, today, filters, people, banner, hideRange = false, period, day = "", loading = false, error = null, stale = null, selectedLoading = false, selectedId = null, onFilters, onSelect, onClose, onDay, onPrev, onNext, onRetry }: RecapLedgerViewProps) {
   const visible = useMemo(() => rows.filter((row) => row.generationStatus === "ready" && adminRecapMatches(row, filters)), [rows, filters]);
   const groups = useMemo(() => groupAdminRecaps(visible), [visible]);
   const narrow = useNarrow();
@@ -202,14 +213,16 @@ export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, fi
     <aside
       ref={panelRef}
       className="admin-recap-folio"
-      aria-label={selected ? `Recap for ${selected.personName ?? "Unmapped person"}` : "Recap"}
+      aria-label={!selected ? "Recap" : own ? `Your recap for ${selected.label}` : `Recap for ${selected.personName ?? "Unmapped person"}`}
       role={over ? "dialog" : undefined}
       aria-modal={over || undefined}
       tabIndex={-1}
       onKeyDown={(event) => { if (over && event.key === "Tab") cycleFocus(event.nativeEvent, panelRef.current); }}
     >
       {selected ? (
-        <RecapFolio recap={selected} viewerPersonId={viewerPersonId} today={today} onClose={onClose} onPrev={onPrev} onNext={onNext} />
+        <RecapFolio recap={selected} today={today} onClose={onClose} onPrev={onPrev} onNext={onNext}>
+          {renderReading?.(selected) ?? <RecapReading key={selected.id} recap={selected} pictures={viewerPersonId && selected.personId === viewerPersonId ? "own" : "withheld"} />}
+        </RecapFolio>
       ) : <>
         <header className="admin-recap-folio-head">
           <span />
@@ -218,9 +231,10 @@ export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, fi
         {selectedLoading ? (
           <div className="admin-recap-loading" role="status" aria-label="Loading recap"><i /><i /><i /></div>
         ) : (
-          <div className="admin-recap-folio-body">
-            <h2 className="admin-recap-folio-headline">This recap isn’t available</h2>
-            <p className="admin-recap-folio-detail">It may have been removed, or it belongs to another workspace.</p>
+          <div className="admin-recap-folio-body" role={selectedError ? "alert" : undefined}>
+            <h2 className="admin-recap-folio-headline">{selectedError ? "Couldn’t load this recap" : "This recap isn’t available"}</h2>
+            <p className="admin-recap-folio-detail">{selectedError ?? "It may have been removed, or it belongs to another workspace."}</p>
+            {selectedError && onSelectedRetry ? <Button className="admin-recap-retry" onClick={onSelectedRetry}>Retry</Button> : null}
           </div>
         )}
       </>}
@@ -228,7 +242,7 @@ export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, fi
   ) : narrow ? null : (
     <aside className="admin-recap-empty-panel" aria-label="Recap details">
       <h2>Select a recap</h2>
-      <p>Choose a recap to see its evidence.</p>
+      <p>{own ? "Choose a recap to see everything recorded in it." : "Choose a recap to see its evidence."}</p>
     </aside>
   );
 
@@ -240,13 +254,13 @@ export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, fi
         <input type="search" value={filters.search} onChange={(event) => onFilters({ search: event.target.value })} placeholder="Search recaps" aria-label="Search recaps" autoComplete="off" />
       </label>
       <FilterSheet compact={compact} count={[filters.personId, filters.status !== "all", !hideRange && filters.range !== "30"].filter(Boolean).length} onClear={clearFilters}>
-      <FilterField label="Person"><Picker
+      {own ? null : <FilterField label="Person"><Picker
         ariaLabel="Filter recaps by person"
         searchLabel="Find a person"
         value={filters.personId}
         options={[{ value: "", label: "All people" }, ...people.map((person) => ({ value: person.id, label: person.name, lead: <PersonPrint personId={person.id} name={person.name} /> }))]}
         onChange={(personId) => onFilters({ personId })}
-      /></FilterField>
+      /></FilterField>}
       <FilterField label="Status"><Picker ariaLabel="Filter recaps by status" value={filters.status} className={filters.status === "all" ? "is-default" : undefined} options={STATUS_OPTIONS} onChange={(status) => onFilters({ status })} /></FilterField>
       {hideRange ? null : <FilterField label="Dates"><Picker ariaLabel="Recap date range" align="right" value={filters.range} className={filters.range === "30" ? "is-default" : undefined} options={RANGE_OPTIONS} onChange={(range) => onFilters({ range })} /></FilterField>}
       </FilterSheet>
@@ -274,7 +288,7 @@ export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, fi
         <div className="dk-empty">
           <ClearPrint />
           <h3>{filtersActive ? "No recaps match these filters." : day ? `No recaps on ${formatWorkOsDay(day, { weekday: "long" })}.` : hideRange ? "No recaps this week." : "No recaps in this range."}</h3>
-          <p>{filtersActive ? "Try another person, status, or period." : "A recap appears here after a work interval is summarized."}</p>
+          <p>{!filtersActive ? "A recap appears here after a work interval is summarized." : own ? "Try another status or period." : "Try another person, status, or period."}</p>
           {filtersActive ? <Button onClick={clearFilters}>Clear filters</Button> : null}
         </div>
       ) : (
@@ -290,16 +304,16 @@ export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, fi
                   <li key={recap.id}>
                     <button
                       type="button"
-                      className="admin-recap-row"
+                      className={`admin-recap-row${own ? " is-own" : ""}`}
                       aria-current={selectedId === recap.id ? "true" : undefined}
                       data-admin-recap-row={recap.id}
-                      aria-label={`Open recap for ${recap.personName ?? "Unmapped person"}: ${recap.headline ?? recap.label}`}
+                      aria-label={own ? `Open recap for ${recap.label}: ${recap.headline ?? adminRecapStatusLabel(recap)}` : `Open recap for ${recap.personName ?? "Unmapped person"}: ${recap.headline ?? recap.label}`}
                       onClick={() => onSelect(recap.id)}
                     >
-                      <PersonPrint personId={recap.personId ?? ""} name={recap.personName ?? "Unmapped person"} />
+                      {own ? null : <PersonPrint personId={recap.personId ?? ""} name={recap.personName ?? "Unmapped person"} />}
                       <span className="admin-recap-row-main">
                         <span className="admin-recap-row-top">
-                          <span className="admin-recap-person">{recap.personName ?? "Unmapped person"}</span>
+                          {own ? null : <span className="admin-recap-person">{recap.personName ?? "Unmapped person"}</span>}
                           <span className="admin-recap-row-time">{recap.label}</span>
                           <span className={`admin-recap-status ${toneClass(recap)}`}>{adminRecapStatusLabel(recap)}</span>
                         </span>
@@ -336,13 +350,13 @@ export function EvidenceLine({ recap }: { recap: AdminRecapRow }) {
   );
 }
 
-function RecapFolio({ recap, viewerPersonId, today, onClose, onPrev, onNext }: {
+function RecapFolio({ recap, today, onClose, onPrev, onNext, children }: {
   recap: AdminRecapRow;
-  viewerPersonId: string;
   today: string;
   onClose: () => void;
   onPrev?: () => void;
   onNext?: () => void;
+  children: ReactNode;
 }) {
   return (
     <>
@@ -354,18 +368,36 @@ function RecapFolio({ recap, viewerPersonId, today, onClose, onPrev, onNext }: {
         <span>{namedDay(adminRecapDayKey(recap), today)}</span>
         <IconButton icon={X} label="Close recap details" onClick={onClose} />
       </header>
-      <RecapReading key={recap.id} recap={recap} pictures={viewerPersonId && recap.personId === viewerPersonId ? "own" : "withheld"} />
+      {children}
     </>
   );
 }
 
+/** Everything recorded in a recap's window, not only what the recap cites. */
+export type RecapWindowEvidence = {
+  status: "loading" | "failed" | "ready";
+  recorded: NonNullable<AdminRecapRow["recordedActivity"]>;
+  github: { state: "ready" | "off" | "failed"; capped: boolean };
+  ghl: { state: "ready" | "off" | "failed"; capped: boolean };
+  onRetry: () => void;
+};
+
 /** Everything a recap records, in reading order. Evidence sets its headline on
  * a printed cover; Tasks & Recaps reads it as plain text and, on the reader's
  * own recap, shows the pictures. A teammate's keep their descriptions: Evidence
- * is where one is opened, for a disputed or flagged record and with a reason. */
-export function RecapReading({ recap, cover, pictures }: { recap: AdminRecapRow; cover?: ReactNode; pictures?: "own" | "withheld" }) {
+ * is where one is opened, for a disputed or flagged record and with a reason.
+ * `own` is the employee's page: it speaks to the reader, lists the `window`'s
+ * whole record, and holds the review. */
+export function RecapReading({ recap, cover, pictures, own = false, window: whole, review }: {
+  recap: AdminRecapRow;
+  cover?: ReactNode;
+  pictures?: "own" | "withheld";
+  own?: boolean;
+  window?: RecapWindowEvidence;
+  review?: ReactNode;
+}) {
   const frames = recap.evidence ?? [];
-  const recorded = recap.recordedActivity ?? [];
+  const recorded = whole?.status === "ready" ? whole.recorded : recap.recordedActivity ?? [];
   const github = recorded.filter((entry) => entry.source !== "ghl");
   const ghl = recorded.filter((entry) => entry.source === "ghl");
   const coverage = adminRecapCoverageLabel(recap.coverage);
@@ -383,8 +415,8 @@ export function RecapReading({ recap, cover, pictures }: { recap: AdminRecapRow;
   return (
     <div className="admin-recap-folio-body">
       <div className="admin-recap-folio-person">
-        <PersonPrint personId={recap.personId ?? ""} name={recap.personName ?? "Unmapped person"} />
-        <span><b className="admin-recap-person">{recap.personName ?? "Unmapped person"}</b><small>{recap.label}{recap.timezone ? ` · ${recap.timezone.replaceAll("_", " ")}` : ""}</small></span>
+        {own ? null : <PersonPrint personId={recap.personId ?? ""} name={recap.personName ?? "Unmapped person"} />}
+        <span><b className="admin-recap-person">{own ? recap.label : recap.personName ?? "Unmapped person"}</b><small>{own ? recap.timezone?.replaceAll("_", " ") : `${recap.label}${recap.timezone ? ` · ${recap.timezone.replaceAll("_", " ")}` : ""}`}</small></span>
         <span className={`admin-recap-status ${toneClass(recap)}`}>{adminRecapStatusLabel(recap)}</span>
       </div>
       {notReady ? (
@@ -403,7 +435,7 @@ export function RecapReading({ recap, cover, pictures }: { recap: AdminRecapRow;
           {workflow.length > 1 ? <p className="admin-recap-meta-line"><strong>Flow</strong> · {workflow.join(" → ")}</p> : null}
           {recap.employeeFeedback ? (
             <div className="admin-recap-correction">
-              <strong>Employee correction</strong>
+              <strong>{own ? "Your note" : "Employee correction"}</strong>
               <p>{recap.employeeFeedback}</p>
             </div>
           ) : null}
@@ -413,6 +445,7 @@ export function RecapReading({ recap, cover, pictures }: { recap: AdminRecapRow;
               <ul>{uncertainties.map((note) => <li key={note}>{note}</li>)}</ul>
             </div>
           ) : null}
+          {review}
           {frames.length ? (
             <Disclosure title="Screenshots" count={frames.length} defaultOpen>
               {pictures === "own" ? <ScreenshotReel
@@ -446,16 +479,9 @@ export function RecapReading({ recap, cover, pictures }: { recap: AdminRecapRow;
               {coverage ? <p className="admin-recap-section-note">{coverage}</p> : null}
             </Disclosure>
           ) : null}
-          {github.length ? (
-            <Disclosure title="GitHub" count={github.length} defaultOpen>
-              <RecordedList entries={github} />
-            </Disclosure>
-          ) : null}
-          {ghl.length ? (
-            <Disclosure title="GoHighLevel" count={ghl.length}>
-              <RecordedList entries={ghl} />
-            </Disclosure>
-          ) : null}
+          <RecordedSection title="GitHub" entries={github} timezone={recap.timezone} own={own} source={whole?.github} onRetry={whole?.onRetry} defaultOpen />
+          <RecordedSection title="GoHighLevel" entries={ghl} timezone={recap.timezone} own={own} source={whole?.ghl} onRetry={whole?.onRetry} defaultOpen={own} />
+          {whole ? <WindowNote whole={whole} /> : null}
           {provenance.length ? (
             <Disclosure title="How this recap was made">
               <dl className="admin-recap-provenance">
@@ -475,25 +501,152 @@ export function RecapReading({ recap, cover, pictures }: { recap: AdminRecapRow;
   );
 }
 
-function RecordedList({ entries }: { entries: NonNullable<AdminRecapRow["recordedActivity"]> }) {
+/** What the whole window says when it adds no list of its own: still loading,
+ * unreadable, or truly empty. A source that is off is never called empty. */
+function WindowNote({ whole }: { whole: RecapWindowEvidence }) {
+  if (whole.status === "loading") return <p className="admin-recap-section-note" role="status">Loading everything recorded in this window…</p>;
+  if (whole.status === "failed") return (
+    <div className="admin-recap-window-failed" role="alert">
+      <p>Couldn’t load everything recorded in this window.</p>
+      <Button onClick={whole.onRetry}>Retry</Button>
+    </div>
+  );
+  const quiet = [
+    whole.github.state === "ready" && !whole.recorded.some((entry) => entry.source !== "ghl") ? "GitHub" : null,
+    whole.ghl.state === "ready" && !whole.recorded.some((entry) => entry.source === "ghl") ? "GoHighLevel" : null,
+  ].filter(Boolean);
+  return quiet.length ? <p className="admin-recap-section-note">Nothing was recorded for you on {quiet.join(" or ")} in this window.</p> : null;
+}
+
+function RecordedSection({ title, entries, timezone, own, source, onRetry, defaultOpen = false }: {
+  title: string;
+  entries: NonNullable<AdminRecapRow["recordedActivity"]>;
+  timezone?: string | null;
+  own: boolean;
+  source?: RecapWindowEvidence["github"];
+  onRetry?: () => void;
+  defaultOpen?: boolean;
+}) {
+  const failed = source?.state === "failed";
+  if (!entries.length && !failed) return null;
+  const cited = entries.filter((entry) => entry.used).length;
+  const unused = entries.some((entry) => entry.used === false);
   return (
-    <ul className="admin-recap-provider-list">
-      {entries.map((entry, index) => {
+    <Disclosure title={title} count={failed ? undefined : entries.length} defaultOpen={defaultOpen}>
+      {failed ? (
+        <div className="admin-recap-window-failed" role="alert">
+          <p>{title} activity couldn’t be loaded.</p>
+          <Button onClick={onRetry}>Retry</Button>
+        </div>
+      ) : null}
+      {unused ? <p className="admin-recap-section-note is-lead">{cited ? `${cited} of ${entries.length} went into this recap.` : "None of this went into the recap."}</p> : null}
+      {entries.length ? <RecordedList entries={entries} timezone={timezone} own={own} /> : null}
+      {source?.capped ? <p className="admin-recap-section-note">This window holds more than one page can list.</p> : null}
+    </Disclosure>
+  );
+}
+
+const RECORDED_PREVIEW = 12;
+
+function RecordedList({ entries, timezone, own }: { entries: NonNullable<AdminRecapRow["recordedActivity"]>; timezone?: string | null; own: boolean }) {
+  const [all, setAll] = useState(false);
+  const listRef = useRef<HTMLUListElement>(null);
+  // What the recap used leads, so a long hour never hides it.
+  const ordered = [...entries.filter((entry) => entry.used), ...entries.filter((entry) => !entry.used)];
+  const shown = all ? ordered : ordered.slice(0, RECORDED_PREVIEW);
+  const showAll = () => {
+    setAll(true);
+    window.requestAnimationFrame(() => listRef.current?.children[RECORDED_PREVIEW]?.querySelector<HTMLElement>("[tabindex], a")?.focus({ preventScroll: true }));
+  };
+  return <>
+    <ul className="admin-recap-provider-list" ref={listRef}>
+      {shown.map((entry, index) => {
         const href = safeHttpUrl(entry.url);
         return (
           <li key={`${entry.eventId ?? index}-${entry.description}`} className="admin-recap-provider-item">
             <span className="admin-recap-provider-copy">
-              <span className={`admin-recap-relation${entry.relation === "performed" ? " is-performed" : ""}`}>
-                {entry.relation === "performed" ? "Performed" : "Triggered by their work"}
+              <span className="admin-recap-provider-meta">
+                <span className={`admin-recap-relation${entry.relation === "performed" ? " is-performed" : ""}`}>
+                  {own ? (entry.relation === "performed" ? "You" : "Your work") : entry.relation === "performed" ? "Performed" : "Triggered by their work"}
+                </span>
+                {entry.at ? <span>{formatWorkOsTime(entry.at, timezone)}</span> : null}
+                {entry.used ? <span className="admin-recap-used">In this recap</span> : null}
               </span>
-              <span className="admin-recap-provider-title">{entry.description}</span>
+              <span className="admin-recap-provider-title" tabIndex={index === RECORDED_PREVIEW ? -1 : undefined}>{entry.description}</span>
             </span>
             {href ? <a className="admin-recap-provider-open" href={href} target="_blank" rel="noreferrer">Open <ExternalLink size={11} aria-hidden /></a> : null}
           </li>
         );
       })}
     </ul>
+    {shown.length < ordered.length ? <Button kind="quiet" onClick={showAll}>Show all {ordered.length}</Button> : null}
+  </>;
+}
+
+/** The ledger's lime summary: what the period holds, and the one button that
+ * narrows it to the recaps still waiting. */
+export function RecapSummary({ total, awaiting, range, pressed, busy, own = false, onAwaiting }: {
+  /** Null until the first read lands. */
+  total: number | null;
+  awaiting: number;
+  range: string;
+  pressed: boolean;
+  busy: boolean;
+  own?: boolean;
+  onAwaiting: () => void;
+}) {
+  return (
+    <section className="dk-hero" aria-label="Activity recaps" aria-busy={busy}>
+      <LedgerPrint recaps />
+      <div className="dk-hero-count">
+        <strong>{total === null ? "–" : total.toLocaleString("en-US")}</strong>
+        <span>{total === 1 ? "Activity recap" : "Activity recaps"}<small>{range}</small></span>
+      </div>
+      {total === null ? null : (
+        <button type="button" className="dk-hero-action" aria-pressed={pressed} onClick={onAwaiting}>
+          <span>
+            <b>{awaiting.toLocaleString("en-US")} awaiting review</b>
+            <small>{pressed ? "Back to every status" : own ? (awaiting ? "Not yet confirmed by you" : total ? "You have answered them all" : "Nothing to review") : awaiting ? "Not yet confirmed by the employee" : "Everyone has answered theirs"}</small>
+          </span>
+          <ArrowUpRight size={20} aria-hidden />
+        </button>
+      )}
+    </section>
   );
+}
+
+/** Reading one recap from the ledger: Escape and Close return focus to its row,
+ * and Previous and Next follow the order on the page. */
+export function useRecapReading(visible: AdminRecapRow[], selectedId: string | null, choose: (id: string | null) => void) {
+  const close = () => {
+    const id = selectedId;
+    choose(null);
+    if (id) window.requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-admin-recap-row="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }));
+  };
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    if (!selectedId) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      closeRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedId]);
+  const index = visible.findIndex((row) => row.id === selectedId);
+  // Reviewing a recap can drop it out of the filtered list. Its old place keeps
+  // Previous and Next working, so a queue can be read straight through.
+  const place = useRef<{ id: string | null; index: number }>({ id: null, index: -1 });
+  if (index >= 0) place.current = { id: selectedId, index };
+  const left = index < 0 && place.current.id === selectedId ? place.current.index : -1;
+  const target = (row: AdminRecapRow | undefined) => (row ? () => choose(row.id) : undefined);
+  return {
+    close,
+    previous: target(index >= 0 ? visible[index - 1] : left >= 0 ? visible[left - 1] : undefined),
+    next: target(index >= 0 ? visible[index + 1] : left >= 0 ? visible[left] : undefined),
+  };
 }
 
 const RECAP_PAGE_SIZE = 200;
@@ -586,11 +739,6 @@ export default function RecapLedger({ viewerPersonId = "", layout = "list", init
     setSelectedId(id);
     onRecapChange?.(id);
   };
-  const closeRecap = () => {
-    const id = selectedId;
-    chooseRecap(null);
-    if (id) window.requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-admin-recap-row="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }));
-  };
   // The panel never reads out a recap the filters have just hidden.
   const updateFilters = (patch: Partial<RecapLedgerFilters>) => {
     const next = { ...filters, ...patch };
@@ -616,24 +764,7 @@ export default function RecapLedger({ viewerPersonId = "", layout = "list", init
     if (priorLayout.current !== layout) { priorLayout.current = layout; setDay(""); }
   }, [layout]);
 
-  const index = visible.findIndex((row) => row.id === selectedId);
-  const step = (direction: -1 | 1) => {
-    const next = visible[index + direction];
-    return index >= 0 && next ? () => chooseRecap(next.id) : undefined;
-  };
-
-  const closeRef = useRef(closeRecap);
-  closeRef.current = closeRecap;
-  useEffect(() => {
-    if (!selectedId) return undefined;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      event.preventDefault();
-      closeRef.current();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedId]);
+  const reading = useRecapReading(visible, selectedId, chooseRecap);
 
   const paused = intervals.isPending && intervals.fetchStatus === "paused";
   const offline = "You’re offline. Recaps will load when the connection returns.";
@@ -652,22 +783,14 @@ export default function RecapLedger({ viewerPersonId = "", layout = "list", init
       onToday={() => showWeek(weekStart(today), today)}
     />
   ) : (
-    <section className="dk-hero" aria-label="Activity recaps" aria-busy={intervals.isPending}>
-      <LedgerPrint recaps />
-      <div className="dk-hero-count">
-        <strong>{intervals.data ? visible.length.toLocaleString("en-US") : "–"}</strong>
-        <span>{visible.length === 1 && intervals.data ? "Activity recap" : "Activity recaps"}<small>{rangeLabel}</small></span>
-      </div>
-      {intervals.data ? (
-        <button type="button" className="dk-hero-action" aria-pressed={filters.status === "awaiting"} onClick={() => updateFilters({ status: filters.status === "awaiting" ? "all" : "awaiting" })}>
-          <span>
-            <b>{awaiting.toLocaleString("en-US")} awaiting review</b>
-            <small>{filters.status === "awaiting" ? "Back to every status" : awaiting ? "Not yet confirmed by the employee" : "Everyone has answered theirs"}</small>
-          </span>
-          <ArrowUpRight size={20} aria-hidden />
-        </button>
-      ) : null}
-    </section>
+    <RecapSummary
+      total={intervals.data ? visible.length : null}
+      awaiting={awaiting}
+      range={rangeLabel}
+      pressed={filters.status === "awaiting"}
+      busy={intervals.isPending}
+      onAwaiting={() => updateFilters({ status: filters.status === "awaiting" ? "all" : "awaiting" })}
+    />
   );
 
   return (
@@ -690,9 +813,9 @@ export default function RecapLedger({ viewerPersonId = "", layout = "list", init
       selectedId={selectedId}
       onFilters={updateFilters}
       onSelect={chooseRecap}
-      onClose={closeRecap}
-      onPrev={step(-1)}
-      onNext={step(1)}
+      onClose={reading.close}
+      onPrev={reading.previous}
+      onNext={reading.next}
       onRetry={() => void intervals.refetch()}
     />
   );

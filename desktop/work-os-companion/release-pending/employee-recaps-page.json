@@ -1,0 +1,11 @@
+{
+  "id": "employee-recaps-page",
+  "type": "feature",
+  "summary": "Employees have a Recaps tab beside Tasks that shows everything recorded in each recap and lets them review it there.",
+  "verification": "npx vitest run src/EmployeeRecaps.interaction.test.tsx (10 passed); checked in Chromium at 1440x900 and 480x900, light and dark, with loading, empty and failed states. Not yet run in an installed build. Ledger 4a4e42ac-3050-478b-ba8d-31f7f7c55450.",
+  "macosSpecific": false,
+  "notes": [
+    "Tasks is now Tasks & Recaps: open any recap to see all the GitHub and GoHighLevel activity behind it, then confirm or correct it.",
+    "Each recap in floating Otto has a View in app button that opens that exact recap."
+  ]
+}

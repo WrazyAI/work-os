@@ -1,0 +1,16 @@
+/* The employee's Recaps page: the shared ledger, without names, plus its review. */
+.admin-recap-row.is-own { grid-template-columns: minmax(0, 1fr) 16px; }
+.admin-recap-row.is-own .admin-recap-row-time { color: inherit; font-size: var(--type-body); font-weight: var(--weight-semibold); }
+
+.employee-recap-review { display: grid; gap: 8px; margin-top: 18px; }
+.employee-recap-review label { font-size: var(--type-body); font-weight: var(--weight-semibold); }
+.employee-recap-review textarea { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--ui-rule-strong); border-radius: 12px; background: var(--ui-paper); color: var(--ui-text); font-size: var(--type-body); line-height: 1.5; resize: vertical; }
+.employee-recap-review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+:is(.dk, .dk-panel) .employee-recap-review-error { color: var(--ui-danger); font-size: var(--type-small); line-height: 1.5; }
+
+@container docket (max-width: 700px) {
+  .admin-recap-row.is-own { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The page frame already holds the gutters. */
+.page.employee-recaps { width: 100%; padding-inline: 0; padding-top: 0; }
