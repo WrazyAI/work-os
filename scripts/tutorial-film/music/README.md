@@ -11,6 +11,8 @@ commercial use of its output. No existing song or recording was used as a source
 Every brief was: "Instrumental lofi pop with a nice head-nodding beat. *Lead.
 Feel.* Punchy dusty boom bap drums with swung hi-hats, warm round bass, soft
 vinyl crackle, catchy memorable melody, polished modern mix, no vocals."
+The tracks activity-recaps, eod-draft, eod-submit, otto-extended-6 and
+otto-extended-7 also asked for the drums and bass to play from the first second.
 
 | Track | Tempo | Key | Lead | Feel |
 |---|---|---|---|---|
