@@ -177,12 +177,17 @@ export function eodGhlFactsFromActivity(activity: GhlActivity): {
   };
 }
 
+/** The one line that names a recorded action, wherever a recap shows it. */
+export function ghlActivityDescription(item: Pick<GhlActivityItem, "kind" | "action" | "title">): string {
+  return `${kindLabel(item.kind)} ${item.action}${item.title ? `: ${item.title}` : ""}`.slice(0, 200);
+}
+
 export function ghlRecordedActivityAllowlist(activity: GhlActivity): Array<{ description: string; relation: "performed"; url: string | null; source: "ghl"; eventId: string }> {
   return activity.items
     .filter((item) => item.relation === "performed" && !item.snapshot && item.occurredAt)
     .slice(0, 20)
     .map((item) => ({
-      description: `${kindLabel(item.kind)} ${item.action}${item.title ? `: ${item.title}` : ""}`.slice(0, 200),
+      description: ghlActivityDescription(item),
       relation: "performed" as const,
       url: item.sourceUrl,
       source: "ghl" as const,
