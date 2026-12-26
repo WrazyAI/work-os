@@ -1695,7 +1695,7 @@ export default function App() {
     replaceTaskInCaches,
     insertTaskIntoCaches,
     insertPendingTaskIntoCaches,
-  } = useTaskCacheMutations(queryClient, taskCalendarDate);
+  } = useTaskCacheMutations(queryClient, taskCalendarDate, setDay);
 
   const detailsViews = view === "review" || view === "evidence";
   const selectedTaskDate = planHistoryDate || visibleDay?.shiftDate || "";
