@@ -336,12 +336,15 @@ export function parentTasks(tasks: TaskRow[]) {
   return tasks.filter((task) => !task.parent_provider_task_id && !task.parent_task_id);
 }
 
-/** Keep optimistic rows that an authoritative day page has not adopted yet.
- * A pending add must stay retryable while another write refreshes the day. */
-export function mergeDayTasks(current: TaskRow[], next: TaskRow[]) {
+/** Keep rows that an authoritative day page could not know about yet. A pending
+ * add must stay retryable while another write refreshes the day, and a page the
+ * server started before a task existed (`nextAt`) cannot take that task away. */
+export function mergeDayTasks(current: TaskRow[], next: TaskRow[], nextAt?: string) {
   const nextIds = new Set(next.map(taskId));
-  const pending = current.filter((task) => task.pending_status && !nextIds.has(taskId(task)));
-  return pending.length ? [...pending, ...next] : next;
+  const startedAt = Date.parse(nextAt ?? "");
+  const kept = current.filter((task) => !nextIds.has(taskId(task))
+    && (task.pending_status || Date.parse(String(task.created_at ?? "")) > startedAt));
+  return kept.length ? [...kept, ...next] : next;
 }
 
 export function taskKind(task: TaskRow): "task" | "subtask" {
