@@ -15,7 +15,7 @@ it.each([["no due date", null], ["a later due date", "2026-12-28"]])("keeps a ne
   const client = new QueryClient();
   client.setQueryData(workOsKeys.day("compact"), { shiftDate: "2026-12-24", tasks: [] } as unknown as DayData);
   let caches!: ReturnType<typeof useTaskCacheMutations>;
-  const Grab = () => { caches = useTaskCacheMutations(client, "2026-12-24"); return null; };
+  const Grab = () => { caches = useTaskCacheMutations(client, "2026-12-24", () => undefined); return null; };
   const root = createRoot(document.createElement("div"));
   act(() => root.render(<QueryClientProvider client={client}><Grab /></QueryClientProvider>));
   const today = () => dayScopedTasks(client.getQueryData<DayData>(workOsKeys.day("compact"))!.tasks, [], "2026-12-24");

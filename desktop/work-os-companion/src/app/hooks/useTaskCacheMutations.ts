@@ -1,7 +1,8 @@
-import { useCallback } from "react";
+import { useCallback, type Dispatch, type SetStateAction } from "react";
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import { workOsKeys } from "../../queryClient";
 import { patchedTaskCapabilities } from "../../taskActions";
+import { uniqueTasks, type TaskRow } from "../../taskWorkspace";
 import type { DayData } from "../../types";
 import { updateTaskBacklogCaches, updateTaskHistoryPages, type TaskHistoryPage } from "../../workOsQueries";
 
@@ -9,7 +10,17 @@ import { updateTaskBacklogCaches, updateTaskHistoryPages, type TaskHistoryPage }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const taskRowId = (task: Record<string, any>) => String(task.provider_task_id || task.id);
 
-export function useTaskCacheMutations(queryClient: QueryClient, taskCalendarDate: string) {
+export function useTaskCacheMutations(queryClient: QueryClient, taskCalendarDate: string, setDay: Dispatch<SetStateAction<DayData | null>>) {
+  /** Apply the same change to the merged local day. It keeps pending and
+   * just-added rows through a refresh (see mergeDayTasks), so changing only the
+   * caches could leave an old copy of the row on screen. */
+  const updateDayRow = useCallback((rowId: string, update: (task: TaskRow) => TaskRow[]) => {
+    setDay((current) => current?.tasks.some((task) => taskRowId(task) === rowId) ? {
+      ...current,
+      tasks: uniqueTasks(current.tasks.flatMap((task) => taskRowId(task) === rowId ? update(task) : [task])),
+    } : current);
+  }, [setDay]);
+
   /** Merge a partial patch into one row and keep its capability payload truthful
    * when a write moves the overdue lock: a just-completed row offers Reopen
    * immediately, and a just-reopened or rescheduled row reflects the due date
@@ -70,6 +81,7 @@ export function useTaskCacheMutations(queryClient: QueryClient, taskCalendarDate
         tasks: current.tasks.map((task) => patchTaskRow(task, rowId, patch)),
       } : current);
     }
+    updateDayRow(rowId, (task) => [taskAfterPatch(task, patch)]);
     if (typeof patch.completed === "boolean") {
       // The confirmed task write also advances selected plan items and embedded
       // subtask rows on the server. Refresh the day so the focus meter and
@@ -96,7 +108,7 @@ export function useTaskCacheMutations(queryClient: QueryClient, taskCalendarDate
       if (patch.completed === false) void queryClient.invalidateQueries({ queryKey: workOsKeys.taskBacklog() });
     }
     revalidateTaskHistoryVariants();
-  }, [patchTaskRow, queryClient, revalidateTaskHistoryVariants, taskAfterPatch, updateTaskHistoryVariants]);
+  }, [patchTaskRow, queryClient, revalidateTaskHistoryVariants, taskAfterPatch, updateDayRow, updateTaskHistoryVariants]);
 
   /** Remove a task from every loaded task-history, day, and backlog cache. */
   const removeTaskFromCaches = useCallback((rowId: string) => {
@@ -110,6 +122,7 @@ export function useTaskCacheMutations(queryClient: QueryClient, taskCalendarDate
         tasks: current.tasks.filter((task) => taskRowId(task) !== rowId),
       } : current);
     }
+    updateDayRow(rowId, () => []);
     updateTaskBacklogCaches(queryClient, (current) => {
       if (!current) return current;
       const tasks = current.tasks.filter((task) => taskRowId(task) !== rowId);
@@ -119,7 +132,7 @@ export function useTaskCacheMutations(queryClient: QueryClient, taskCalendarDate
     });
     revalidateTaskHistoryVariants();
     revalidateNotificationKeys();
-  }, [queryClient, revalidateNotificationKeys, revalidateTaskHistoryVariants, updateTaskHistoryVariants]);
+  }, [queryClient, revalidateNotificationKeys, revalidateTaskHistoryVariants, updateDayRow, updateTaskHistoryVariants]);
 
   /** Swap a pending row for the server row in the same slot, so the list
    * never loses or gains a row while the swap happens. */
@@ -141,13 +154,14 @@ export function useTaskCacheMutations(queryClient: QueryClient, taskCalendarDate
         tasks: current.tasks.map((row) => taskRowId(row) === rowId ? task : row),
       } : current);
     }
+    updateDayRow(rowId, () => [task]);
     updateTaskBacklogCaches(queryClient, (current) => current ? {
       ...current,
       tasks: current.tasks.map((row) => taskRowId(row) === rowId ? task : row),
     } : current);
     revalidateTaskHistoryVariants();
     revalidateNotificationKeys();
-  }, [queryClient, revalidateNotificationKeys, revalidateTaskHistoryVariants, updateTaskHistoryVariants]);
+  }, [queryClient, revalidateNotificationKeys, revalidateTaskHistoryVariants, updateDayRow, updateTaskHistoryVariants]);
 
   /** Optimistically insert a task into loaded list caches, respecting completed-only history variants. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

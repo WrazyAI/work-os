@@ -1,0 +1,8 @@
+{
+  "id": "added-task-single-row",
+  "type": "fix",
+  "summary": "A task added on My Day shows once when saved, and a failed add can be retried or dismissed.",
+  "verification": "Ledger 163fff2c-09c3-4263-bf61-365cb9a17138. Regression test covers saved, in-flight, failed, retried and dismissed adds, and fails without the fix. Companion build in Chromium with a made-up data service at 1280px before and after, and at 420px after: four adds (three saved, one dismissed) left My Day at 9 rows before and the correct 5 after. Typecheck and focused companion tests passed; full suites left to the pull request's GitHub checks. Not run in an installed Windows or Mac build or against the live server.",
+  "macosSpecific": false,
+  "notes": ["Adding a task on My Day no longer leaves a second “sync pending” copy, and a task that couldn’t be added can be retried or dismissed."]
+}

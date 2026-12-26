@@ -1507,7 +1507,7 @@ export default function App() {
     return {
       ...current,
       ...next,
-      tasks: mergeDayTasks(current.tasks, nextTasks),
+      tasks: mergeDayTasks(current.tasks, nextTasks, next.at),
       taskHistory: keepFilled(next.taskHistory, current.taskHistory),
       evidence: keepFilled(next.evidence, current.evidence),
       proposals: keepFilled(next.proposals, current.proposals),
@@ -1695,7 +1695,7 @@ export default function App() {
     replaceTaskInCaches,
     insertTaskIntoCaches,
     insertPendingTaskIntoCaches,
-  } = useTaskCacheMutations(queryClient, taskCalendarDate);
+  } = useTaskCacheMutations(queryClient, taskCalendarDate, setDay);
 
   const detailsViews = view === "review" || view === "evidence";
   const selectedTaskDate = planHistoryDate || visibleDay?.shiftDate || "";
