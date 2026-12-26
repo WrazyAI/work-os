@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { adminPreviewConcernSummary } from "./adminFixtures";
 import {
   activityDestination, buildDecisions, changeLabel, dayClose, evidenceSummary, inTeamFilter, missingReportPeople, nameList, reportsFrom,
@@ -8,6 +8,8 @@ import { previewOverview, previewReadiness } from "./dispatchPreview";
 import type { AdminOverview, AdminOverviewActivity, EvidenceRow } from "./types";
 
 const codes = (data: AdminOverview, extra = {}) => buildDecisions(data, data.attention, extra).map((item) => item.code);
+
+afterEach(() => { vi.useRealTimers(); });
 
 describe("decision queue", () => {
   it("keeps one order whatever order or counts the server sends", () => {
@@ -64,14 +66,26 @@ describe("decision queue", () => {
     expect(target("concerns")!.focus!.peopleView).toBe("concerns");
   });
 
-  it("opens Review on a window that holds every waiting report", () => {
-    const data = previewOverview("dense");
+  // The sample picks its workday as it loads and skips weekends, so its day can
+  // trail the UTC clock. Each clock loads it afresh.
+  it.each([
+    ["a weekday before midnight UTC", "2026-12-23T23:30:00.000Z", "2025-11-08"],
+    ["a weekday after midnight UTC", "2026-12-24T00:30:00.000Z", "2025-11-09"],
+    ["a Friday before midnight UTC", "2026-12-25T23:30:00.000Z", "2025-11-10"],
+    ["a Saturday after midnight UTC", "2026-12-26T00:30:00.000Z", "2025-11-11"],
+  ])("opens Review on a window that holds every waiting report on %s", async (_label, now, yearBeforeOldest) => {
+    vi.useFakeTimers({ now: new Date(now), toFake: ["Date"] });
+    vi.resetModules();
+    const data = (await import("./dispatchPreview")).previewOverview("dense");
     const days = (from: string) => (Date.parse(data.date) - Date.parse(from)) / 86_400_000;
     // Submitted an hour ago, but possibly for a workday months back.
     expect(days(reportsFrom(data))).toBeGreaterThanOrEqual(365);
     // Counted from the sample's own day: on a weekend that is still Friday.
     data.counts.pendingReviewOldestAt = new Date(Date.parse(data.date) - 45 * 86_400_000).toISOString();
-    expect(days(reportsFrom(data))).toBeGreaterThanOrEqual(410);
+    expect(days(reportsFrom(data))).toBe(410);
+    // Counted from the clock: a full year before the day it was submitted.
+    data.counts.pendingReviewOldestAt = new Date(Date.parse(now) - 45 * 86_400_000).toISOString();
+    expect(reportsFrom(data)).toBe(yearBeforeOldest);
     expect(buildDecisions(data, data.attention).find((item) => item.kind === "reports")!.target!.focus).toEqual({ reportsFrom: reportsFrom(data) });
   });
 
