@@ -518,7 +518,7 @@ export default function TasksPreview() {
         ]} />}
         {taskView !== "overdue" && <TaskDateNavigator currentDate={CURRENT_DATE} selectedDate={previewDate} onDate={setPreviewDate} />}
       </PageHeader>
-      <div className="task-record-tabs"><TaskRecordViewSwitch view="tasks" onChange={() => { location.search = "?preview-recaps"; }} /></div>
+      <div className="task-record-tabs"><TaskRecordViewSwitch view="tasks" onChange={(next) => { if (next === "recaps") location.search = "?preview-recaps"; }} /></div>
       <TasksWorkspace
         upNext={paper ? {
           task: pinnedTask ?? null,

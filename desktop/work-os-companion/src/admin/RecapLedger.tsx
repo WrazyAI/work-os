@@ -636,16 +636,21 @@ export function useRecapReading(visible: AdminRecapRow[], selectedId: string | n
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedId]);
   const index = visible.findIndex((row) => row.id === selectedId);
-  // Reviewing a recap can drop it out of the filtered list. Its old place keeps
-  // Previous and Next working, so a queue can be read straight through.
-  const place = useRef<{ id: string | null; index: number }>({ id: null, index: -1 });
-  if (index >= 0) place.current = { id: selectedId, index };
-  const left = index < 0 && place.current.id === selectedId ? place.current.index : -1;
+  // Reviewing a recap can drop it out of the filtered list. The neighbours it
+  // last had keep Previous and Next working, so a queue can be read straight
+  // through even when newer recaps arrive above it.
+  const place = useRef<{ id: string | null; before: string[]; after: string[] }>({ id: null, before: [], after: [] });
+  if (index >= 0) place.current = { id: selectedId, before: visible.slice(0, index).map((row) => row.id).reverse(), after: visible.slice(index + 1).map((row) => row.id) };
+  const nearest = (ids: string[]) => {
+    if (place.current.id !== selectedId) return undefined;
+    const byId = new Map(visible.map((row) => [row.id, row]));
+    return byId.get(ids.find((id) => byId.has(id)) ?? "");
+  };
   const target = (row: AdminRecapRow | undefined) => (row ? () => choose(row.id) : undefined);
   return {
     close,
-    previous: target(index >= 0 ? visible[index - 1] : left >= 0 ? visible[left - 1] : undefined),
-    next: target(index >= 0 ? visible[index + 1] : left >= 0 ? visible[left] : undefined),
+    previous: target(index >= 0 ? visible[index - 1] : nearest(place.current.before)),
+    next: target(index >= 0 ? visible[index + 1] : nearest(place.current.after)),
   };
 }
 

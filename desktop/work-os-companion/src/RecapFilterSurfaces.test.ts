@@ -87,7 +87,10 @@ describe("companion recap filter", () => {
 
   it("opens the recap a card asked for on the main window's Recaps page", () => {
     expect(read("AvatarApp.tsx")).toContain("emit(VIEW_RECAPS_EVENT, { recapId: recap?.id ?? null })");
-    expect(read("App.tsx")).toContain("openRecapsPage(requestedRecapId(event.payload))");
+    const app = read("App.tsx");
+    expect(app).toContain("const recapId = requestedRecapId(event.payload);");
+    // Unsaved Profile edits ask first, like every other way out of that page.
+    expect(app).toContain("requestProfileLeave(() => { void open(recapId); });");
   });
 
   it("gives Admin Otto's recap inbox an employee filter", () => {

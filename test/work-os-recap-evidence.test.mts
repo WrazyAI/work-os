@@ -91,3 +91,26 @@ test("another person's recap, or anything that is not an id, answers nothing", a
   assert.equal(loads, 1, "a malformed id never reaches the database");
   assert.equal(reads.length, 0);
 });
+
+test("GitHub activity a reviewer retracted is never read as something the person did", async () => {
+  const { listGithubActivity } = await import("../src/lib/work-os-github-activity.ts");
+  const holder = globalThis as unknown as { __workOsPgPool?: unknown };
+  const before = holder.__workOsPgPool;
+  const eventReads: string[] = [];
+  holder.__workOsPgPool = {
+    query: async (sql: string) => {
+      if (/artifact_url/.test(sql)) { eventReads.push(sql); return { rows: [] }; }
+      return { rows: [{ external_account_id: "dev", login: "dev" }] };
+    },
+  };
+  try {
+    const window = { organizationId: "org-1", personId: "person-1", windowStart: "2026-12-22T19:00:00.000Z", windowEnd: "2026-12-22T20:00:00.000Z" };
+    await listGithubActivity(window);
+    await listGithubActivity({ ...window, verifiedOnly: true });
+  } finally {
+    holder.__workOsPgPool = before;
+  }
+  assert.equal(eventReads.length, 2);
+  assert.match(eventReads[0]!, /correction_status <> 'retracted'/);
+  assert.match(eventReads[1]!, /correction_status in \('original', 'corrected'\)/);
+});

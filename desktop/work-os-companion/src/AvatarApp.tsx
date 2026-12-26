@@ -408,7 +408,8 @@ export default function AvatarApp(): React.ReactElement {
   const [recapQueueBubble, setRecapQueueBubble] = useState<RecapQueueBubbleState>({ prompt: avatarUnapprovedRecapsFixture, awaitingBeat: false });
   const [pendingUnapprovedRecaps, setPendingUnapprovedRecaps] = useState(avatarUnapprovedRecapsFixture ? 2 : 0);
   const [recapSurfaceBlocked, setRecapSurfaceBlocked] = useState(false);
-  const [recapReveal, setRecapReveal] = useState(0);
+  const [recapReveal, setRecapReveal] = useState(false);
+  const spendRecapReveal = useCallback(() => setRecapReveal(false), []);
   const recapAnnouncedIds = useRef<Set<string>>(new Set());
   const recapSurfaceWatermark = useRef<RecapWatermark | null>(null);
   const [recapOwnerScope, setRecapOwnerScope] = useState<string | null>(avatarFixture ? "fixture" : null);
@@ -2482,7 +2483,7 @@ export default function AvatarApp(): React.ReactElement {
    * already filtered to the recaps that still need a decision. */
   const openUnapprovedRecaps = useCallback((): void => {
     recapFilter.activate();
-    setRecapReveal((current) => current + 1);
+    setRecapReveal(true);
     setRecapQueueBubble((current) => reduceRecapQueueBubble(current, { type: "opened" }));
     setAvatarTab("tasks");
     clearRecapAutoCollapse();
@@ -3626,8 +3627,10 @@ export default function AvatarApp(): React.ReactElement {
     switchable={avatarViewState?.role === "admin"}
     pending={viewPending}
     error={viewError}
-    onSwitch={(mode) => { void requestView(mode); }}
+    onSwitch={(mode) => { recapsRequestedAt.current = 0; void requestView(mode); }}
     onRetry={viewError ? () => {
+      // A reminder's switch keeps its destination however late the retry is.
+      if (recapsRequestedAt.current) recapsRequestedAt.current = Date.now();
       const target = lastViewTargetRef.current;
       const current = avatarViewStateRef.current;
       if (current && (current.adminStatus === "failed" || current.adminStatus === "loading")) { void requestViewRetry(); return; }
@@ -3949,7 +3952,8 @@ export default function AvatarApp(): React.ReactElement {
               decidingId={decidingIntervalId}
               pollMs={DAY_POLL_MS}
               onViewInApp={(recap) => void openRecapsInApp(recap)}
-              revealRequest={recapReveal}
+              reveal={recapReveal}
+              onRevealed={spendRecapReveal}
               onListen={toggleRecapRead}
               listeningId={recapSpeech.status === "idle" ? null : recapSpeech.intervalId}
               filter={recapFilter}

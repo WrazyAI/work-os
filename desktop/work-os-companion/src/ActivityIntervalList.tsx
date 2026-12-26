@@ -15,7 +15,7 @@ import type { ActivityIntervalCard as ActivityIntervalModel, ActivityIntervalsDa
 /** The Tasks tab's Recent activity stream: Activity Interval Reviews newest
  * first, oldest last, each able to reveal the exact frames it was built from.
  * Reads its own cached query so a new recap appears without reopening the tab. */
-export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidingId, pollMs, resolveSrc, onViewInApp, onListen, listeningId, filter, nextSteps, onRecapSaved, revealRequest = 0 }: {
+export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidingId, pollMs, resolveSrc, onViewInApp, onListen, listeningId, filter, nextSteps, onRecapSaved, reveal = false, onRevealed }: {
   date: string | null;
   enabled: boolean;
   timezone?: string | null;
@@ -38,9 +38,11 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
   /** Fired after any recap decision succeeds, so the host can start the same
    * next-steps pass for that recap (including older unapproved recaps). */
   onRecapSaved?: (interval: { id: string; label: string }) => void;
-  /** Counts the reminders that asked for these recaps. Each one brings the
-   * stream to the top once it has loaded, past however many tasks lead it. */
-  revealRequest?: number;
+  /** A reminder asked for these recaps: once loaded, the stream comes to the
+   * top, past however many tasks lead it. `onRevealed` spends the request, so
+   * a later filter or visit leaves the reader where they are. */
+  reveal?: boolean;
+  onRevealed?: () => void;
 }) {
   const streamRef = useRef<HTMLElement>(null);
   const localFilter = useRecapFilter();
@@ -53,8 +55,10 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
   });
   const settled = !query.isPending;
   useEffect(() => {
-    if (revealRequest > 0 && settled) streamRef.current?.scrollIntoView({ block: "start" });
-  }, [revealRequest, settled]);
+    if (!reveal || !settled) return;
+    streamRef.current?.scrollIntoView({ block: "start" });
+    onRevealed?.();
+  }, [onRevealed, reveal, settled]);
   const queryClient = useQueryClient();
   const saveInFlight = useRef(false);
   const [saveFeedback, setSaveFeedback] = useState<{ date: string | null; phase: "saving" | "saved" | "failed"; error?: string } | null>(null);

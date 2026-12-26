@@ -173,3 +173,14 @@ it("says when there is nothing yet, and offers a retry when the list fails", asy
   await click("Retry");
   await until(() => host.querySelector(".admin-recap-row"));
 });
+
+it("shows a saved review even when the page cannot be read again", async () => {
+  await mount(BUSY_RECAP_ID);
+  await until(() => button("Looks right"));
+  const working = window.fetch;
+  window.fetch = async (input, init) => (init?.method === "POST" ? working(input, init) : new Response("{}", { status: 503 }));
+  await click("Looks right");
+  await until(() => !button("Looks right") && !button("Saving…"));
+  expect(backend.decisions).toHaveLength(1);
+  expect(host.querySelector(`[data-admin-recap-row="${BUSY_RECAP_ID}"]`)?.textContent).toContain("Confirmed");
+});

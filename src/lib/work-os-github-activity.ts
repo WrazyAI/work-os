@@ -475,7 +475,7 @@ export async function listGithubActivity(input: {
        from work_evidence_events
       where organization_id = $1
         and provider = 'github'
-        ${input.verifiedOnly ? "and correction_status in ('original', 'corrected')" : ""}
+        ${input.verifiedOnly ? "and correction_status in ('original', 'corrected')" : "and correction_status <> 'retracted'"}
         and occurred_at >= $2
         and occurred_at < $3
       order by occurred_at asc, id asc

@@ -7,7 +7,7 @@ import { todayIso } from "./admin/data";
 import { RANGE_OPTIONS, rangeFrom, RecapLedgerView, RecapReading, RecapSummary, toRecapRow, useRecapReading, type RecapLedgerFilters, type RecapWindowEvidence } from "./admin/RecapLedger";
 import { ApiRequestError } from "./api";
 import { workOsKeys } from "./queryClient";
-import type { ActivityInterval } from "./types";
+import type { ActivityInterval, RecapEvidenceData } from "./types";
 import { Button } from "./ui/Button";
 import { decideActivityIntervalReview, useRecapEvidenceQuery, useRecapLedgerQuery } from "./workOsQueries";
 import "./employee-recaps.css";
@@ -137,7 +137,12 @@ function RecapReview({ interval, drafts, onSaved }: {
     setSaving(action);
     setError(null);
     try {
-      await decideActivityIntervalReview(interval.id, action, action === "amend" ? note.trim() : undefined, interval.reviewVersion);
+      const result = await decideActivityIntervalReview(interval.id, action, action === "amend" ? note.trim() : undefined, interval.reviewVersion);
+      // The saved answer shows even when the reads below fail, so the same
+      // review is never offered twice.
+      const merge = (row: ActivityInterval): ActivityInterval => (row.id === interval.id ? { ...row, ...result.interval } : row);
+      client.setQueriesData<ActivityInterval[]>({ queryKey: workOsKeys.recapLedger() }, (rows) => rows?.map(merge));
+      client.setQueryData<RecapEvidenceData>(workOsKeys.recapEvidence(interval.id), (data) => data && { ...data, interval: merge(data.interval) });
       drafts.delete(interval.id);
       onSaved?.({ id: interval.id, label: interval.label });
     } catch (value) {

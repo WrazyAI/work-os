@@ -3210,15 +3210,19 @@ export default function App() {
   useEffect(() => {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
-    void listen<unknown>(VIEW_RECAPS_EVENT, async (event) => {
+    const open = async (recapId: string | null) => {
       if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) {
         notifications.error("Your recaps could not be opened. Switch to My workspace and try again.", "Recaps unavailable");
         return;
       }
-      openRecapsPage(requestedRecapId(event.payload));
+      openRecapsPage(recapId);
+    };
+    void listen<unknown>(VIEW_RECAPS_EVENT, (event) => {
+      const recapId = requestedRecapId(event.payload);
+      requestProfileLeave(() => { void open(recapId); });
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
-  }, [requestWorkspaceMode, openRecapsPage, notifications]);
+  }, [requestWorkspaceMode, openRecapsPage, requestProfileLeave, notifications]);
 
   // A Windows toast click on the memory reminder lands on the same review
   // modal the notifications panel opens.
