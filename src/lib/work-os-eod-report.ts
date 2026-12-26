@@ -78,8 +78,8 @@ export interface EodGithubFacts {
 export interface EodGhlFacts {
   /** Counts of verified employee-performed actions by evidence kind. */
   performed: Record<string, number>;
-  /** Verified employee-performed calls and emails; direction is a sent action.
-   * Inbound records stay context because GHL does not prove who handled them. */
+  /** The outbound calls and sent emails within `performed`. Answered inbound
+   * calls count in `performed.call` only; other inbound records stay context. */
   outboundCalls: number;
   emailsSent: number;
   /** Every verified employee-performed action, across kinds. */

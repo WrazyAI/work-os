@@ -1,6 +1,7 @@
 import { getPool } from "./db/pool";
 import { decryptProviderSecret } from "./work-os-secrets";
 import { getGhlStatus } from "./work-os-ghl-sync";
+import { ghlOwnerIds } from "./work-os-ghl-types";
 import type { GhlActivity, GhlActivityItem, GhlCoverage, GhlKind, GhlRelation, GhlScope } from "./work-os-ghl-types";
 import type { Json } from "./work-os-internal";
 
@@ -82,7 +83,7 @@ export async function listGhlActivity(input: {
       objectId: String(ghl.objectId ?? ""),
       action: String(ghl.action ?? ""),
       actorId: (ghl.actorId as string | null) ?? null,
-      assigneeIds: Array.isArray(ghl.assigneeIds) ? ghl.assigneeIds.map(String) : [],
+      assigneeIds: ghlOwnerIds(ghl),
       relation: String(ghl.relation ?? "unknown") as GhlRelation,
       occurredAt: ghl.occurredAt ? String(ghl.occurredAt) : null,
       updatedAt: null,
@@ -156,8 +157,8 @@ export function eodGhlFactsFromActivity(activity: GhlActivity): {
   for (const item of activity.items) {
     // A current-state snapshot, a non-performed relation, or a record without
     // a provider instant is context, never an action credited to the employee.
-    // Inbound calls and messages are `unknown` for the same reason: the record
-    // does not prove which employee handled them.
+    // Missed calls and received messages are `unknown` for the same reason. An
+    // answered inbound call is performed, but never counts as outbound.
     if (item.relation !== "performed" || item.snapshot || !item.occurredAt) {
       context += 1;
       continue;

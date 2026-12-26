@@ -27,19 +27,19 @@ test("a performed relation is stated as the verified person, with no hedging", (
 });
 
 test("an inbound or API-originated event never names the mapped account as the actor", () => {
-  // Inbound calls can carry the shared-line owner's user id without being
-  // that employee's work. The relation stays unknown and the label must too.
+  // A missed call carries the user it was routed to without being that
+  // employee's work. The relation stays unknown and the label must too.
   const label = (ghlEvidenceRow(event("unknown"), aden).ghl as { actorLabel: string }).actorLabel;
   assert.equal(label, "Actor unknown");
   assert.doesNotMatch(label, /Aden/);
 });
 
-test("the normalizer never marks an inbound call as performed", () => {
+test("the normalizer never marks an unanswered inbound call as performed", () => {
   const records = normalizeGhlRecord("call", {
     id: "call-inbound-1",
     userId: "U0iE",
     direction: "inbound",
-    status: "completed",
+    status: "no-answer",
     dateAdded: "2026-11-11T20:59:12.364Z",
   }, {
     scope: { organizationId: "org", connectionId: "connection", locationId: "location" },

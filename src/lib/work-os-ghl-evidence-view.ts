@@ -1,4 +1,5 @@
 import type { WorkOsAccess } from "@/lib/work-os-api";
+import { ghlOwnerIds } from "@/lib/work-os-ghl-types";
 
 type Json = Record<string, any>;
 
@@ -41,7 +42,7 @@ export function ghlEvidenceRow(
   const metadata = (row.metadata ?? {}) as Json;
   const ghl = (metadata.ghl ?? {}) as Json;
   const relation = String(ghl.relation ?? "unknown");
-  const assigneeIds = Array.isArray(ghl.assigneeIds) ? ghl.assigneeIds.map(String) : [];
+  const assigneeIds = ghlOwnerIds(ghl);
   // An assigned-only record has no action actor, but it does have an owner.
   // Naming the owner is context, never authorship: the row still says the
   // action actor is not recorded.

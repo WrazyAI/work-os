@@ -41,8 +41,9 @@ three short sections the employee signs their name to.
   the day's counted output before any prose: work outcomes (with projects when
   the report knows them), performed GHL calls (with the outbound subset), emails
   sent, notes and other performed actions, and GitHub commits, pull requests,
-  merged pull requests, reviews and issues. Inbound GHL records stay context
-  because the provider does not prove which employee handled them. Otto then
+  merged pull requests, reviews and issues. An answered inbound GHL
+  call counts as a call for the person it was routed to, never as outbound.
+  Missed calls and received messages stay context. Otto then
   streams the narrative from the employee's own lines and does not restate the
   lead's counts. The server stores the composition signature and the prepared
   lead with the summary; any later edit makes it stale, and submission is

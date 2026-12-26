@@ -1,3 +1,4 @@
+import { GHL_ANSWERED_CALL_BASIS, GHL_MANUAL_SOURCE_BASIS, isAnsweredInboundCall } from "./work-os-ghl-types";
 import type { GhlCoverage, GhlIdentity, GhlKind, GhlNormalizeReferences, GhlRecord, GhlRelation, GhlScope } from "./work-os-ghl-types";
 
 interface NormalizeContext {
@@ -9,7 +10,7 @@ interface NormalizeContext {
 
 type Json = Record<string, any>;
 
-const AUTOMATION_SOURCES = new Set(["workflow", "bulk_actions", "campaign"]);
+const AUTOMATION_SOURCES = new Set(["workflow", "bulk_actions", "campaign", "ai"]);
 
 function text(value: unknown, max = 500): string {
   return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -47,7 +48,7 @@ function humanRelation(context: NormalizeContext, actorId: string | null, source
   if (!identity) return { relation: "unknown", basis: "No mapped provider identity for the acting user." };
   if (identity.shared) return { relation: "shared_account", basis: "Acting identity is a shared account." };
   if (!identity.verified || !identity.personId) return { relation: "unknown", basis: "Acting identity is not a verified employee mapping." };
-  return { relation: "performed", basis: "Verified employee identity and a manual source." };
+  return { relation: "performed", basis: GHL_MANUAL_SOURCE_BASIS };
 }
 
 function unique(values: Array<string | null | undefined>): string[] {
@@ -114,10 +115,13 @@ function normalizeMessage(kind: "email" | "sms" | "call", payload: Json, context
   const source = messageSource(payload);
   const detail = payload.emailDetail && typeof payload.emailDetail === "object" ? payload.emailDetail : null;
   const subject = text(detail?.subject, 160) || null;
+  const durationSeconds = kind === "call" ? positiveDuration(payload.meta?.call?.duration ?? payload.call?.duration) : null;
+  const contactId = text(payload.contactId, 120) || null;
 
   let relation: GhlRelation;
   let basis: string;
-  if (direction === "inbound") {
+  const answered = isAnsweredInboundCall({ kind, action: direction === "inbound" ? "received" : "sent", status });
+  if (direction === "inbound" && !answered) {
     relation = "unknown";
     basis = "An inbound message or call does not establish which employee handled it.";
   } else if (source === "api") {
@@ -126,10 +130,10 @@ function normalizeMessage(kind: "email" | "sms" | "call", payload: Json, context
   } else {
     const decision = humanRelation(context, actorId, source);
     relation = decision.relation;
-    basis = decision.basis;
+    basis = answered && relation === "performed" ? GHL_ANSWERED_CALL_BASIS : decision.basis;
   }
 
-  const performedEligible = direction !== "inbound"
+  const performedEligible = (direction !== "inbound" || answered)
     && !!actorId
     && source !== "api"
     && !(source && AUTOMATION_SOURCES.has(source));
@@ -140,11 +144,14 @@ function normalizeMessage(kind: "email" | "sms" | "call", payload: Json, context
       ? `Text message ${direction === "inbound" ? "received" : "sent"}`
       : `Call ${direction ?? "recorded"}`;
   const summary = kind === "call"
-    ? `Call ${direction ?? "record"} with status ${status ?? "unknown"}${positiveDuration(payload.call?.duration) ? ` and duration ${positiveDuration(payload.call?.duration)}s` : ""}.`
+    ? `Call ${direction ?? "record"} with status ${status ?? "unknown"}${durationSeconds ? ` and duration ${durationSeconds}s` : ""}.`
     : `${title} recorded by GHL.`;
 
   return [base(kind, objectId, direction === "inbound" ? "received" : "sent", context, {
     actorId,
+    // GHL names the user an inbound call was routed to, including calls nobody
+    // answered. Keep that owner on both; only an answered call is credited.
+    assigneeIds: kind === "call" && direction === "inbound" && actorId ? [actorId] : [],
     relation,
     basis,
     occurredAt,
@@ -156,7 +163,8 @@ function normalizeMessage(kind: "email" | "sms" | "call", payload: Json, context
       ? (text(payload.meta?.email?.messageIds?.[0], 120) || text(payload.emailId, 120) || objectId)
       : null,
     status,
-    durationSeconds: kind === "call" ? positiveDuration(payload.call?.duration) : null,
+    durationSeconds,
+    details: { contactId },
     performedEligible,
     snapshot: false,
   })];
@@ -203,7 +211,7 @@ function normalizeAppointment(payload: Json, context: NormalizeContext): GhlReco
   const createdById = text(payload.createdBy?.userId, 120) || null;
   const assignees = unique([payload.assignedUserId, ...(Array.isArray(payload.users) ? payload.users : [])]);
   const decision = appointmentRelation(payload, context, createdById);
-  const status = text(payload.status, 40) || null;
+  const status = text(payload.appointmentStatus ?? payload.status, 40) || null;
   const updatedAt = instant(payload.dateUpdated);
   return [base("appointment", objectId, "snapshot", context, {
     actorId: createdById,
@@ -270,7 +278,8 @@ function snapshotKind(kind: "task", payload: Json, context: NormalizeContext): G
   const objectId = text(payload.id, 120);
   if (!objectId) return [];
   const assignees = unique([payload.assignedTo, payload.assignedUserId, ...(Array.isArray(payload.assignedUsers) ? payload.assignedUsers : [])]);
-  const status = text(payload.status, 40) || null;
+  const status = text(payload.status, 40)
+    || (typeof payload.completed === "boolean" ? (payload.completed ? "completed" : "open") : null);
   const updatedAt = instant(payload.dateUpdated);
   return [base(kind, objectId, "snapshot", context, {
     assigneeIds: assignees,

@@ -13,6 +13,8 @@ export const GHL_DUE_MS = 5 * 60 * 1000;
 const DEFAULT_MAX_PAGES = 10;
 const DEFAULT_DEADLINE_MS = 40_000;
 const LOCATION_TIMEZONE = "America/New_York";
+const RECENT_NOTES_KEY = "recent:notes";
+const RECENT_NOTES_CONTACTS = 25;
 
 export class GhlCursorExpiredError extends Error {
   constructor() {
@@ -124,6 +126,9 @@ export function ghlPartitionPlan(now: Date, timeZone = LOCATION_TIMEZONE): GhlPa
   return [
     ...channels.map((channel) => ({ key: `backfill:${channel}`, kind: pageKind(channel), channel, from: backfill.from, through: backfill.through, recurring: false })),
     ...channels.map((channel) => ({ key: `recent:${channel}`, kind: pageKind(channel), channel, from: recentFrom, through: now.toISOString(), recurring: true })),
+    // The full contact sweep takes most of a day. Notes on people contacted in
+    // the last day are read every run so they reach that day's recaps and EOD.
+    { key: RECENT_NOTES_KEY, kind: "note", from: recentFrom, through: now.toISOString(), recurring: true },
     ...channels.map((channel) => ({ key: `reconcile:${channel}`, kind: pageKind(channel), channel, from: backfill.from, through: backfill.through, recurring: false, cadenceMs: GHL_RECENT_OVERLAP_MS })),
     { key: "appointments:snapshot", kind: "appointment", from: backfill.from, through: appointmentThrough, recurring: false, cadenceMs: GHL_RECENT_OVERLAP_MS },
     { key: "contacts", kind: "note", from: backfill.from, through: backfill.through, recurring: false, cadenceMs: GHL_RECENT_OVERLAP_MS },
@@ -134,20 +139,40 @@ export function ghlPartitionPlan(now: Date, timeZone = LOCATION_TIMEZONE): GhlPa
 function entityArray(body: unknown): unknown[] {
   if (!body || typeof body !== "object") return [];
   const row = body as Json;
-  for (const key of ["messages", "events", "calendars", "contacts", "conversations", "opportunities", "data"]) {
+  for (const key of ["messages", "events", "calendars", "contacts", "conversations", "opportunities", "notes", "tasks", "data"]) {
     if (Array.isArray(row[key])) return row[key];
   }
   return [];
 }
 
-function nextCursorOf(body: unknown, items: unknown[], limit: number): string | null {
-  if (!body || typeof body !== "object") return null;
-  const row = body as Json;
-  const cursor = row.nextCursor ?? row.next_cursor ?? row.lastMessageId ?? row.last_message_id;
-  if (typeof cursor === "string" && cursor.trim()) return cursor;
-  if (items.length < limit) return null;
-  const last = items.at(-1) as Json | undefined;
-  return last?.id ? String(last.id) : null;
+const UNTIL_CURSOR = "until:";
+
+/** Message pages resume by time. The provider's own export cursor expires two
+ * minutes after it is issued, before the next five-minute run can use it, so a
+ * stored one fails forever. Any other stored value restarts the window. */
+function messagePageEnd(cursor: string | null, through: string): string {
+  const until = cursor?.startsWith(UNTIL_CURSOR) ? Date.parse(cursor.slice(UNTIL_CURSOR.length)) : NaN;
+  return Number.isFinite(until) ? new Date(until).toISOString() : through;
+}
+
+const MAX_SAME_INSTANT_PAGES = 20;
+
+/** Where the next run resumes, or null when a full page did not get past the
+ * instant it started from. */
+function nextMessageCursor(items: unknown[], pageEnd: string): string | null {
+  const oldest = Date.parse(String((items.at(-1) as Json | undefined)?.dateAdded ?? ""));
+  if (!Number.isFinite(oldest)) throw new Error("GHL message export returned a full page without a usable time");
+  // One millisecond later keeps records that share the boundary instant; the
+  // re-read record is upserted onto itself.
+  const until = oldest + 1;
+  return until < Date.parse(pageEnd) ? `${UNTIL_CURSOR}${new Date(until).toISOString()}` : null;
+}
+
+/** Opportunity search needs both cursor halves; `startAfterId` alone serves the
+ * first page again. A value stored without the timestamp restarts the search. */
+function parseOpportunityCursor(cursor: string | null): { startAfter: string; startAfterId: string } | null {
+  const match = cursor?.match(/^(\d+):(.+)$/);
+  return match ? { startAfter: match[1]!, startAfterId: match[2]! } : null;
 }
 
 /** The real adapter. It only reads documented endpoints through the bounded
@@ -155,24 +180,36 @@ function nextCursorOf(body: unknown, items: unknown[], limit: number): string | 
 export function createGhlSyncSource(scope: GhlScope, client: GhlClient): GhlSyncSource {
   return {
     async messages({ channel, from, through, cursor, limit }) {
-      const body = await client.read({
-        path: "/conversations/messages/export",
-        query: {
-          locationId: scope.locationId,
-          channel,
-          startDate: from,
-          endDate: through,
-          limit,
-          ...(channel === "Email" ? { sortBy: "createdAt", sortOrder: "desc" } : {}),
-          // The export endpoint pages with the opaque `nextCursor` from the
-          // previous response. `lastMessageId` belongs to the conversation
-          // message feed; the export ignores it and re-serves the first page,
-          // which silently drops every record after the first page.
-          ...(cursor ? { cursor } : {}),
-        },
-      });
-      const items = entityArray(body);
-      return { items, nextCursor: nextCursorOf(body, items, limit), capped: items.length >= limit };
+      const pageEnd = messagePageEnd(cursor, through);
+      const items: unknown[] = [];
+      let providerCursor: string | null = null;
+      // One page per run, except when a whole page shares one instant. Time
+      // cannot move past that, so the provider cursor is followed at once,
+      // while it is still valid.
+      for (let page = 0; page < MAX_SAME_INSTANT_PAGES; page += 1) {
+        const body = await client.read({
+          path: "/conversations/messages/export",
+          query: {
+            locationId: scope.locationId,
+            channel,
+            startDate: from,
+            endDate: pageEnd,
+            limit,
+            sortBy: "createdAt",
+            sortOrder: "desc",
+            ...(providerCursor ? { cursor: providerCursor } : {}),
+          },
+        });
+        const batch = entityArray(body);
+        items.push(...batch);
+        if (batch.length < limit) return { items, nextCursor: null, capped: false };
+        const nextCursor = nextMessageCursor(batch, pageEnd);
+        if (nextCursor) return { items, nextCursor, capped: true };
+        const following = (body as Json).nextCursor;
+        if (typeof following !== "string" || !following) return { items, nextCursor: null, capped: false };
+        providerCursor = following;
+      }
+      throw new Error("GHL message export did not advance past one instant");
     },
     async calendars() {
       const body = await client.read({ path: "/calendars/", query: { locationId: scope.locationId } });
@@ -220,15 +257,44 @@ export function createGhlSyncSource(scope: GhlScope, client: GhlClient): GhlSync
         query: {
           locationId: scope.locationId,
           limit,
-          ...(cursor ? { startAfterId: cursor } : {}),
+          ...(parseOpportunityCursor(cursor) ?? {}),
           date: Date.parse(from),
           endDate: Date.parse(through),
         },
       });
       const items = entityArray(body);
-      return { items, nextCursor: nextCursorOf(body, items, limit), capped: items.length >= limit };
+      const meta = ((body as Json | null)?.meta ?? {}) as Json;
+      const nextCursor = items.length >= limit && meta.startAfter && meta.startAfterId
+        ? `${meta.startAfter}:${meta.startAfterId}`
+        : null;
+      return { items, nextCursor, capped: items.length >= limit };
     },
   };
+}
+
+async function recentlyContactedIds(scope: GhlScope, from: string, after: string | null): Promise<string[]> {
+  const result = await getPool().query(
+    `select distinct metadata->'ghl'->>'contactId' as contact_id
+       from work_evidence_events
+      where organization_id = $1 and provider = 'ghl'
+        and metadata->'ghl'->>'connectionId' = $2
+        and metadata->'ghl'->>'kind' in ('call','sms','email')
+        and occurred_at >= $3
+        and metadata->'ghl'->>'contactId' > $4
+      order by 1
+      limit ${RECENT_NOTES_CONTACTS}`,
+    [scope.organizationId, scope.connectionId, from, after ?? ""],
+  );
+  return (result.rows as Json[]).map((row) => String(row.contact_id));
+}
+
+/** Notes come back with a contact's whole history; keep the claimed window. */
+function notesInWindow(notes: unknown[], from: string): unknown[] {
+  const start = Date.parse(from);
+  return notes.filter((note) => {
+    const added = Date.parse(String((note as Json | null)?.dateAdded ?? ""));
+    return !Number.isFinite(added) || added >= start;
+  });
 }
 
 export async function claimGhlPartition(input: {
@@ -282,13 +348,14 @@ export async function advanceGhlCheckpoint(input: {
   return result.rows.length > 0;
 }
 
-async function releaseLease(stateId: string, owner: string, now: Date, state: string, reason: string | null) {
+async function releaseLease(stateId: string, owner: string, now: Date, state: string, reason: string | null, restart = false) {
   await getPool().query(
     `update work_ghl_sync_state
         set lease_owner = null, lease_expires_at = null, state = $1, failure_reason = $2,
+            cursor_value = case when $6 then null else cursor_value end,
             last_synced_at = case when $1 = 'failed' then last_synced_at else $3 end, updated_at = now()
       where id = $4 and lease_owner = $5`,
-    [state, reason, now.toISOString(), stateId, owner],
+    [state, reason, now.toISOString(), stateId, owner, restart],
   );
 }
 
@@ -438,6 +505,13 @@ async function processPartition(input: {
         capped,
       });
       return true;
+    } else if (plan.key === RECENT_NOTES_KEY) {
+      const contactIds = await recentlyContactedIds(scope, from, cursor);
+      scanned = contactIds.length;
+      nextCursor = contactIds.length >= RECENT_NOTES_CONTACTS ? contactIds.at(-1)! : null;
+      const notes: unknown[] = [];
+      for (const contactId of contactIds) notes.push(...notesInWindow(await source.notes(contactId), from));
+      records = notes.flatMap((item) => normalizeGhlRecord("note", item, { scope, identities, observedAt: now.toISOString(), references }));
     } else if (plan.key === "contacts") {
       const page = await source.contacts({ cursor, limit });
       scanned = page.items.length;
@@ -448,7 +522,7 @@ async function processPartition(input: {
       for (const contact of page.items.slice(0, 10)) {
         const contactId = String((contact as Json).id ?? "");
         if (!contactId) continue;
-        notes.push(...await source.notes(contactId));
+        notes.push(...notesInWindow(await source.notes(contactId), from));
         tasks.push(...await source.tasks(contactId));
       }
       records = [
@@ -490,11 +564,12 @@ async function processPartition(input: {
   } catch (error) {
     const status = (error as { status?: unknown } | null)?.status;
     if (error instanceof GhlCursorExpiredError) {
-      await releaseLease(String(state.id), owner, now, "pending", "Provider cursor expired; pagination restarted from a durable checkpoint.");
-      await getPool().query(
-        "update work_ghl_sync_state set cursor_value = null, state = 'pending', updated_at = now() where id = $1 and lease_owner = $2",
-        [state.id, owner],
-      );
+      await releaseLease(String(state.id), owner, now, "pending", "Provider cursor expired; pagination restarted from a durable checkpoint.", true);
+      return true;
+    }
+    if (status === 400 && cursor) {
+      // Retrying a rejected position fails the same way every run.
+      await releaseLease(String(state.id), owner, now, "failed", "Provider rejected the saved position; the window restarts on the next run.", true);
       return true;
     }
     if (error instanceof GhlRateLimitError || status === 429) {
