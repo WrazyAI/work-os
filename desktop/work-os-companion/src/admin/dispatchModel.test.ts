@@ -69,7 +69,7 @@ describe("decision queue", () => {
     const days = (from: string) => (Date.parse(data.date) - Date.parse(from)) / 86_400_000;
     // Submitted an hour ago, but possibly for a workday months back.
     expect(days(reportsFrom(data))).toBeGreaterThanOrEqual(365);
-    data.counts.pendingReviewOldestAt = new Date(Date.parse(data.generatedAt) - 45 * 86_400_000).toISOString();
+    data.counts.pendingReviewOldestAt = new Date(Date.parse(data.date) - 45 * 86_400_000).toISOString();
     expect(days(reportsFrom(data))).toBeGreaterThanOrEqual(410);
     expect(buildDecisions(data, data.attention).find((item) => item.kind === "reports")!.target!.focus).toEqual({ reportsFrom: reportsFrom(data) });
   });

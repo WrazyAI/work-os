@@ -41,7 +41,7 @@ describe("the Work OS menu", () => {
     const model = nativeMenuModel(buildAppMenu(value));
     expect(model.groups.map((group) => group.label)).toEqual(["Workspace", "Go", "View", "Help"]);
     expect(model.groups[0]?.items[0]).toEqual({ id: "menu:workspace:organization", label: "Wrazy Labs", checked: false, enabled: false });
-    expect(model.groups[1]?.items[1]).toEqual({ id: "menu:go:tasks", label: "Tasks", checked: true, enabled: false });
+    expect(model.groups[1]?.items[1]).toEqual({ id: "menu:go:tasks", label: "Tasks & Recaps", checked: true, enabled: false });
     expect(model.groups[1]?.items[4]?.accelerator).toBe("CmdOrCtrl+,");
     model.actions.get("menu:go:insights")?.();
     expect(value.onNavigate).toHaveBeenCalledWith("insights");

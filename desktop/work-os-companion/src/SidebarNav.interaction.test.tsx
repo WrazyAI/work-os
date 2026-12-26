@@ -35,23 +35,23 @@ describe("compact rail labels", () => {
   it("renders the hovered label outside the rail, with its count spelled out", () => {
     mount({ counts: { tasks: { count: 3, label: "3 pending tasks" } } });
     expect(tooltip()).toBeNull();
-    hover(byLabel("Tasks, 3 pending tasks"));
-    expect(tooltip()?.textContent).toBe("Tasks · 3 pending tasks");
+    hover(byLabel("Tasks & Recaps, 3 pending tasks"));
+    expect(tooltip()?.textContent).toBe("Tasks & Recaps · 3 pending tasks");
     expect(rail().contains(tooltip())).toBe(false);
     expect(tooltip()?.getAttribute("aria-hidden")).toBe("true");
-    expect(byLabel("Tasks, 3 pending tasks").hasAttribute("title")).toBe(false);
+    expect(byLabel("Tasks & Recaps, 3 pending tasks").hasAttribute("title")).toBe(false);
     key("Escape");
     expect(tooltip()).toBeNull();
   });
 
   it("stays out of the way of touch and of the expanded rail", () => {
     mount();
-    hover(byLabel("Tasks"), "touch");
+    hover(byLabel("Tasks & Recaps"), "touch");
     expect(tooltip()).toBeNull();
     act(() => root.unmount());
     root = createRoot(host);
     mount({ initiallyCollapsed: false });
-    hover(byLabel("Tasks"));
+    hover(byLabel("Tasks & Recaps"));
     expect(tooltip()).toBeNull();
   });
 });
@@ -76,7 +76,7 @@ describe("rail size", () => {
     point(empty);
     expect(rail().dataset.sidebarSurfaceHover).toBe("true");
     expect(icon()).toContain("panel-left-open");
-    point(byLabel("Tasks"));
+    point(byLabel("Tasks & Recaps"));
     expect(rail().dataset.sidebarSurfaceHover).toBe("false");
     click(empty);
     expect(rail().dataset.sidebarCollapsed).toBe("false");

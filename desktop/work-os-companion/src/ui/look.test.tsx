@@ -157,8 +157,8 @@ describe("Tasks in the shell", () => {
   const app = read("App.tsx");
   const header = app.slice(app.indexOf('<PageHeader\n'), app.indexOf("</PageHeader>"));
 
-  it("offers Add task whatever the list holds, and not on a read-only past day", () => {
-    expect(header).toContain('(view === "tasks" && (!viewingHistorical || taskView === "overdue")) ? <Button kind="primary" icon={Plus}');
+  it("offers Add task whatever the list holds, and not on Recaps or a read-only past day", () => {
+    expect(header).toContain('(view === "tasks" && !recapsOpen && (!viewingHistorical || taskView === "overdue")) ? <Button kind="primary" icon={Plus}');
   });
 
   it("leaves Otto to his own button on employee pages; only Administration has him in the header", () => {
