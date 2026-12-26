@@ -242,11 +242,15 @@ export function evidenceCorrection(row: EvidenceRow): string | null {
 }
 
 export function evidenceWhoNote(row: EvidenceRow): string {
-  if (evidenceKindOf(row) === "call" && evidenceDirection(row) === "inbound" && evidenceActor(row) === "Actor unknown") {
-    if (row.ghl?.assigneeLabels?.length) {
-      return "GoHighLevel routed this call to this person. It does not say who answered, so the call is not credited to them.";
+  if (evidenceKindOf(row) === "call" && evidenceDirection(row) === "inbound") {
+    if (evidenceGhlRelation(row) === "performed") {
+      return "GoHighLevel routed this answered call to this person, so it counts as their work. It does not say who picked up.";
     }
-    return "The provider recorded an inbound action but named no person. It is not credited to the contact owner.";
+    if (evidenceActor(row) === "Actor unknown") {
+      return row.ghl?.assigneeLabels?.length
+        ? "GoHighLevel routed this call to this person. Only answered calls count as their work."
+        : "The provider recorded an inbound action but named no person. It is not credited to the contact owner.";
+    }
   }
   if (evidenceGhlRelation(row) === "assigned_only") {
     return "Assigned only. The workspace shows the owner as context and does not credit the action to them.";

@@ -157,8 +157,8 @@ export function eodGhlFactsFromActivity(activity: GhlActivity): {
   for (const item of activity.items) {
     // A current-state snapshot, a non-performed relation, or a record without
     // a provider instant is context, never an action credited to the employee.
-    // Inbound calls and messages are `unknown` for the same reason: the record
-    // does not prove which employee handled them.
+    // Missed calls and received messages are `unknown` for the same reason. An
+    // answered inbound call is performed, but never counts as outbound.
     if (item.relation !== "performed" || item.snapshot || !item.occurredAt) {
       context += 1;
       continue;

@@ -8,6 +8,7 @@ import {
   WorkOsValidationError,
   type WorkOsAccess,
 } from "@/lib/work-os-api";
+import { GHL_ANSWERED_CALL_BASIS, GHL_MANUAL_SOURCE_BASIS, isAnsweredInboundCall } from "./work-os-ghl-types";
 import type { GhlIdentity, GhlRecord, GhlRelation, GhlScope } from "./work-os-ghl-types";
 
 type Json = Record<string, any>;
@@ -85,7 +86,7 @@ function relationFor(record: GhlRecord, identities: GhlIdentity[]): { relation: 
   if (!identity) return { relation: "unknown", personId: null, basis: "No mapped provider identity for the acting user." };
   if (identity.shared) return { relation: "shared_account", personId: null, basis: "Acting identity is a shared account." };
   if (!identity.verified || !identity.personId) return { relation: "unknown", personId: null, basis: "Acting identity is not a verified employee mapping." };
-  return { relation: "performed", personId: identity.personId, basis: "Verified employee identity and a manual source." };
+  return { relation: "performed", personId: identity.personId, basis: record.basis };
 }
 
 type QueryClient = {
@@ -300,8 +301,8 @@ export async function persistGhlRecords(
 }
 
 /** Pure relation decision for a mapping backfill. Only an eligible unknown
- * record can become performed; inbound/API/automation/assigned-only records
- * stay context even when the actor maps to a verified person. */
+ * record can become performed; unanswered or received messages and
+ * API/automation/assigned-only records stay context even when the actor maps to a verified person. */
 export function ghlReconcileRelation(input: {
   previous: GhlRelation;
   performedEligible: boolean;
@@ -322,8 +323,10 @@ const NON_EMPLOYEE_SOURCES = new Set(["api", "workflow", "bulk_actions", "campai
 
 /** Whether a stored record may be credited to its mapped actor. Rows written
  * before the flag existed are judged from the same stored facts the normalizer
- * uses, so saving a mapping never un-assigns or skips earlier work. */
+ * uses, so saving a mapping never un-assigns or skips earlier work. An answered
+ * inbound call is judged first: its stored flag may predate that rule. */
 export function ghlStoredEligibility(ghl: Record<string, unknown>): boolean {
+  if (isAnsweredInboundCall(ghl)) return !!ghl.actorId && !NON_EMPLOYEE_SOURCES.has(String(ghl.source ?? ""));
   if (typeof ghl.performedEligible === "boolean") return ghl.performedEligible;
   if (ghl.relation === "performed") return true;
   if (!ghl.actorId || NON_EMPLOYEE_SOURCES.has(String(ghl.source ?? ""))) return false;
@@ -333,8 +336,12 @@ export function ghlStoredEligibility(ghl: Record<string, unknown>): boolean {
 
 /** Re-evaluates stored events for one actor after a mapping change. Performed
  * work can be retracted; previously unknown work can become attributed. Shared,
- * automation and assigned-only records are never silently upgraded. */
-export async function reconcileGhlAttribution(scope: GhlScope, actorId: string): Promise<{ attributed: number; retracted: number }> {
+ * automation and assigned-only records are never silently upgraded. A dry run
+ * reports each change and writes nothing. */
+export async function reconcileGhlAttribution(scope: GhlScope, actorId: string, options: {
+  dryRun?: boolean;
+  onChange?: (change: { kind: string; action: string; status: string | null; occurredAt: string; from: GhlRelation; to: GhlRelation }) => void;
+} = {}): Promise<{ attributed: number; retracted: number }> {
   const identities = await loadGhlIdentities(scope);
   const identity = identities.find((item) => item.externalId === actorId);
   const events = await getPool().query(
@@ -359,13 +366,28 @@ export async function reconcileGhlAttribution(scope: GhlScope, actorId: string):
     const changedPerson = (row.person_id ?? null) !== personId;
     const changedRelation = previous !== relation;
     if (!changedPerson && !changedRelation) continue;
+    options.onChange?.({
+      kind: String(ghl.kind ?? ""),
+      action: String(ghl.action ?? ""),
+      status: ghl.status ?? null,
+      occurredAt: new Date(String(row.occurred_at)).toISOString(),
+      from: previous,
+      to: relation,
+    });
+    const basis = !personId ? String(ghl.basis ?? "")
+      : isAnsweredInboundCall(ghl) ? GHL_ANSWERED_CALL_BASIS : GHL_MANUAL_SOURCE_BASIS;
+    if (options.dryRun) {
+      if (personId) attributed += 1;
+      else retracted += 1;
+      continue;
+    }
     await getPool().query(
       `update work_evidence_events
           set person_id = $1, attribution_method = $2, attribution_confidence = $3,
-              metadata = jsonb_set(metadata, '{ghl,relation}', to_jsonb($4::text), true),
+              metadata = jsonb_set(jsonb_set(metadata, '{ghl,relation}', to_jsonb($4::text), true), '{ghl,basis}', to_jsonb($6::text), true),
               updated_at = now()
         where id = $5`,
-      [personId, personId ? "verified_provider_account" : "unattributed", personId ? 1 : 0, relation, row.id],
+      [personId, personId ? "verified_provider_account" : "unattributed", personId ? 1 : 0, relation, row.id, basis],
     );
     if (personId) {
       await mirrorPersonEvent(getPool(), {
@@ -390,7 +412,7 @@ export async function reconcileGhlAttribution(scope: GhlScope, actorId: string):
           emailId: ghl.emailId ?? null,
           status: ghl.status ?? null,
           durationSeconds: ghl.durationSeconds ?? null,
-          basis: String(ghl.basis ?? ""),
+          basis,
           snapshot: ghl.snapshot === true,
         },
         personId,

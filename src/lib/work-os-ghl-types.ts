@@ -10,12 +10,22 @@ export type GhlKind = "call" | "email" | "sms" | "appointment" | "note" | "task"
 export type GhlRelation = "performed" | "automation" | "shared_account" | "assigned_only" | "unknown";
 
 /** The GHL users a stored record belongs to. An inbound call names the user it
- * was routed to, answered or not; that is its owner, never proof of who
+ * was routed to, answered or not; that is its owner, not proof of who
  * answered. Rows stored before owners were kept still carry that user id. */
 export function ghlOwnerIds(ghl: Record<string, unknown>): string[] {
   const assigned = Array.isArray(ghl.assigneeIds) ? ghl.assigneeIds.map(String).filter(Boolean) : [];
   if (assigned.length) return assigned;
   return ghl.kind === "call" && ghl.action === "received" && typeof ghl.actorId === "string" && ghl.actorId ? [ghl.actorId] : [];
+}
+
+export const GHL_ANSWERED_CALL_BASIS = "GHL routed this answered call to this verified employee.";
+export const GHL_MANUAL_SOURCE_BASIS = "Verified employee identity and a manual source.";
+
+/** An inbound call somebody answered. GHL names only the user it was routed to,
+ * not who picked up; the workspace counts it as that user's work (operator
+ * decision, 2026-12-26). Missed calls and voicemails stay context. */
+export function isAnsweredInboundCall(record: { kind?: unknown; action?: unknown; status?: unknown }): boolean {
+  return record.kind === "call" && record.action === "received" && record.status === "completed";
 }
 
 export interface GhlScope {

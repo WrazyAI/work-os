@@ -1,3 +1,4 @@
+import { GHL_ANSWERED_CALL_BASIS, GHL_MANUAL_SOURCE_BASIS, isAnsweredInboundCall } from "./work-os-ghl-types";
 import type { GhlCoverage, GhlIdentity, GhlKind, GhlNormalizeReferences, GhlRecord, GhlRelation, GhlScope } from "./work-os-ghl-types";
 
 interface NormalizeContext {
@@ -47,7 +48,7 @@ function humanRelation(context: NormalizeContext, actorId: string | null, source
   if (!identity) return { relation: "unknown", basis: "No mapped provider identity for the acting user." };
   if (identity.shared) return { relation: "shared_account", basis: "Acting identity is a shared account." };
   if (!identity.verified || !identity.personId) return { relation: "unknown", basis: "Acting identity is not a verified employee mapping." };
-  return { relation: "performed", basis: "Verified employee identity and a manual source." };
+  return { relation: "performed", basis: GHL_MANUAL_SOURCE_BASIS };
 }
 
 function unique(values: Array<string | null | undefined>): string[] {
@@ -119,7 +120,8 @@ function normalizeMessage(kind: "email" | "sms" | "call", payload: Json, context
 
   let relation: GhlRelation;
   let basis: string;
-  if (direction === "inbound") {
+  const answered = isAnsweredInboundCall({ kind, action: direction === "inbound" ? "received" : "sent", status });
+  if (direction === "inbound" && !answered) {
     relation = "unknown";
     basis = "An inbound message or call does not establish which employee handled it.";
   } else if (source === "api") {
@@ -128,10 +130,10 @@ function normalizeMessage(kind: "email" | "sms" | "call", payload: Json, context
   } else {
     const decision = humanRelation(context, actorId, source);
     relation = decision.relation;
-    basis = decision.basis;
+    basis = answered && relation === "performed" ? GHL_ANSWERED_CALL_BASIS : decision.basis;
   }
 
-  const performedEligible = direction !== "inbound"
+  const performedEligible = (direction !== "inbound" || answered)
     && !!actorId
     && source !== "api"
     && !(source && AUTOMATION_SOURCES.has(source));
@@ -148,7 +150,7 @@ function normalizeMessage(kind: "email" | "sms" | "call", payload: Json, context
   return [base(kind, objectId, direction === "inbound" ? "received" : "sent", context, {
     actorId,
     // GHL names the user an inbound call was routed to, including calls nobody
-    // answered. Keep that owner as context; it never credits the call.
+    // answered. Keep that owner on both; only an answered call is credited.
     assigneeIds: kind === "call" && direction === "inbound" && actorId ? [actorId] : [],
     relation,
     basis,

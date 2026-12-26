@@ -62,5 +62,15 @@ test("GHL facts keep the employee's performed actions by direction", () => {
   assert.equal(facts.emailsSent, 2);
   assert.equal(facts.totalPerformed, 8);
   assert.equal(facts.context, 3, "automation, snapshot, and unknown records stay context");
-  assert.equal("inboundCalls" in facts, false, "an unattributable inbound call is never counted as the employee's");
+});
+
+test("an answered inbound call counts as a call but not as an outbound one", () => {
+  const facts = eodGhlFactsFromActivity({ ...activity, items: [
+    ...activity.items,
+    item("call", "received", "performed", { eventId: "call-in-answered" }),
+    item("call", "received", "unknown", { eventId: "call-in-missed" }),
+  ] });
+  assert.equal(facts.performed.call, 3);
+  assert.equal(facts.outboundCalls, 2);
+  assert.equal(facts.context, 4, "the missed call stays context");
 });
