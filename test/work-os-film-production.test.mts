@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-import {existsSync,readFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import { chooseCaptionBox, validateTake } from '../scripts/tutorial-film/quality.mjs';
 
 test('caption placement moves away from the demonstrated control', () => {
@@ -29,9 +30,23 @@ test('backend contact, errors and unchanging caption placement block publication
   assert.throws(()=>validateTake({...take,chapters:[{position:'top-left'}]}),/caption/);
 });
 
-test('the production batch carries its composer and supports the provisioned interpreter',()=>{
- assert.ok(existsSync('scripts/tutorial-film/compose-desktop-music.py'),'composer ships with the capture rig');
- assert.match(readFileSync('scripts/tutorial-film/batch.mjs','utf8'),/process\.env\.FILM_PYTHON/);
+test('every film has its own music and the long film has one track per chapter',async()=>{
+ const {trackFor,LONG}=await import('../scripts/tutorial-film/score.mjs');
+ const {stories}=await import('../scripts/tutorial-film/stories.mjs');
+ const timeline=JSON.parse(readFileSync('scripts/tutorial-film/otto-extended.timeline.json','utf8'));
+ const tracks=[...Object.keys(stories).map(slug=>trackFor(slug)),...timeline.chapters.map((_chapter:unknown,index:number)=>trackFor(LONG,index))];
+ const prints=tracks.map(file=>createHash('sha256').update(readFileSync(file)).digest('hex'));
+ assert.equal(tracks.length,18);
+ assert.equal(new Set(prints).size,tracks.length,'no two tracks are the same recording');
+ assert.throws(()=>trackFor('no-such-film'),/No music/);
+});
+
+test('the music knows when Otto speaks in the published long film',()=>{
+ const timeline=JSON.parse(readFileSync('scripts/tutorial-film/otto-extended.timeline.json','utf8'));
+ const captions=readFileSync('public/site/work-os/tutorials/otto-extended.vtt','utf8');
+ const starts=[...captions.matchAll(/^00:(\d\d):(\d\d\.\d{3}) -->/gm)].map(match=>Number(match[1])*60+Number(match[2]));
+ assert.equal(timeline.speech.length,2);
+ for(const {at,duration} of timeline.speech){assert.ok(starts.some(start=>Math.abs(start-at)<.01));assert.ok(at+duration<timeline.duration);}
 });
 
 test('a recap take must bring the GitHub evidence into the actual window',()=>{

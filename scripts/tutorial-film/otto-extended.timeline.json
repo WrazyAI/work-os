@@ -33,5 +33,15 @@
       "title": "Close the day with your EOD",
       "start": 206.353
     }
+  ],
+  "speech": [
+    {
+      "at": 91.115,
+      "duration": 17.92
+    },
+    {
+      "at": 116.269,
+      "duration": 6.097
+    }
   ]
 }

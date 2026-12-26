@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {validateOttoTake,ottoParts} from './otto-story.mjs';
 import {speechLines} from './otto-fixtures.mjs';
+import {scoreLong} from './score.mjs';
 
 /** Measured speech starts in the shipped warm.mp3 (silencedetect at -35 dB).
  * Captions follow the voice's real pauses instead of proportional word guesses. */
@@ -56,22 +57,15 @@ function main(){
  writeFileSync(resolve(out,'timeline.json'),JSON.stringify(timeline,null,2));
  writeFileSync(resolve(out,'concat.txt'),timeline.segments.map(s=>`file '${s.file.replaceAll("'","'\\''")}'`).join('\n'));
  execFileSync('ffmpeg',['-y','-v','error','-f','concat','-safe','0','-i',resolve(out,'concat.txt'),'-c','copy','-an',resolve(out,'silent.mp4')],{stdio:'inherit'});
- execFileSync(process.env.FILM_PYTHON||'python3',[fileURLToPath(new URL('./compose-desktop-music.py',import.meta.url)),resolve(out,'music.wav'),String(timeline.duration)],{stdio:'inherit'});
  const voiceFile=resolve(process.env.FILM_APP||'/tmp/work-os-render/otto/app','voices/warm.mp3');
- const inputs=['-i',resolve(out,'silent.mp4'),'-i',resolve(out,'music.wav')];
- for(const _voice of timeline.speech)inputs.push('-i',voiceFile);
- const ducks=timeline.speech.map(v=>`between(t,${v.at.toFixed(3)},${(v.at+v.duration).toFixed(3)})`).join('+')||'0';
- const filters=[`[1:a]loudnorm=I=-22:TP=-3:LRA=7,volume='if(gt(${ducks},0),0.18,1)':eval=frame[music]`];
- timeline.speech.forEach((v,i)=>filters.push(`[${i+2}:a]atrim=duration=${v.duration.toFixed(3)},asetpts=PTS-STARTPTS,loudnorm=I=-16:TP=-2:LRA=7,adelay=${Math.round(v.at*1000)}:all=1[voice${i}]`));
- filters.push(`[music]${timeline.speech.map((_v,i)=>`[voice${i}]`).join('')}amix=inputs=${timeline.speech.length+1}:normalize=0:duration=longest,alimiter=limit=0.95[audio]`);
- execFileSync('ffmpeg',['-y','-v','error',...inputs,'-filter_complex',filters.join(';'),'-map','0:v:0','-map','[audio]','-c:v','copy','-c:a','aac','-b:a','160k','-t',String(timeline.duration),'-movflags','+faststart',resolve(out,'otto-extended.mp4')],{stdio:'inherit'});
+ scoreLong(resolve(out,'silent.mp4'),timeline,resolve(out,'otto-extended.mp4'),voiceFile);
  execFileSync('ffmpeg',['-y','-v','error','-ss','1','-i',resolve(out,'otto-extended.mp4'),'-frames:v','1','-q:v','3',resolve(out,'otto-extended.jpg')],{stdio:'inherit'});
  const cues=[];
  for(const voice of timeline.speech){
   for(const cue of spokenCues(voice))cues.push(`${stamp(cue.start)} --> ${stamp(cue.end)} line:85% position:3% align:start size:80%\n${cue.text}`);
  }
  writeFileSync(resolve(out,'otto-extended.vtt'),'WEBVTT\n\n'+cues.join('\n\n')+'\n');
- writeFileSync(resolve(out,'chapters.json'),JSON.stringify({duration:Number(probe(resolve(out,'otto-extended.mp4')).format.duration),chapters:timeline.chapters},null,2));
+ writeFileSync(resolve(out,'chapters.json'),JSON.stringify({duration:Number(probe(resolve(out,'otto-extended.mp4')).format.duration),chapters:timeline.chapters,speech:timeline.speech.map(({at,duration})=>({at,duration}))},null,2));
  console.log(JSON.stringify({out,duration:timeline.duration,chapters:timeline.chapters,speech:timeline.speech.length}));
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main();
