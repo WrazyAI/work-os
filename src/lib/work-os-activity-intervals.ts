@@ -1129,9 +1129,10 @@ async function ensureActivityIntervalForSlot(access: WorkOsAccess, input: Ensure
           windowEnd: row.window_end as string,
         });
         githubBlock = formatGithubActivityBlock(githubActivity);
-      } catch {
+      } catch (error) {
         // GitHub context is additive; a provider read failure must never block
         // the evidence-bounded recap.
+        console.warn("activity interval GitHub evidence read failed", error instanceof Error ? error.message : error);
         githubActivity = null;
         githubBlock = "";
       }
@@ -1152,13 +1153,17 @@ async function ensureActivityIntervalForSlot(access: WorkOsAccess, input: Ensure
           ghlActivity = await listGhlActivity({
             scope: ghlScope,
             personId,
-            from: String(row.window_start),
-            through: String(row.window_end),
+            // The row holds Dates. String(Date) is not a timestamp Postgres reads.
+            from: isoInstant(row.window_start) as string,
+            through: isoInstant(row.window_end) as string,
             includeOrganizationContext: false,
           });
           ghlBlock = formatGhlActivityBlock(ghlActivity);
         }
-      } catch {
+      } catch (error) {
+        // Additive like GitHub, but never silent: a recap without its provider
+        // evidence looks the same as an hour with none.
+        console.warn("activity interval GHL evidence read failed", error instanceof Error ? error.message : error);
         ghlActivity = null;
         ghlBlock = "";
       }

@@ -348,6 +348,59 @@ test("a failed synthesis cannot demote a recap another worker published", async 
   } finally { globalThis.__workOsPgPool = previous; await database.close(); }
 });
 
+test("GoHighLevel activity recorded in the window reaches the recap", async () => {
+  const database = new PGlite(), previous = globalThis.__workOsPgPool;
+  const organizationId = "10000000-0000-4000-8000-000000000001";
+  const personId = "20000000-0000-4000-8000-000000000001";
+  const connectionId = "30000000-0000-4000-8000-000000000001";
+  const eventId = "40000000-0000-4000-8000-000000000001";
+  const at = "2026-11-12T14:20:00.000Z";
+  try {
+    await database.exec(`create table work_people(id uuid,organization_id uuid,worktivity_employee_id text);
+      insert into work_people values ('${personId}','${organizationId}','wt-1');
+      create table work_consent_records(organization_id uuid,person_id uuid,purpose text,decision text,policy_version text,occurred_at timestamptz);
+      create table work_activity_intervals(id uuid primary key default gen_random_uuid(),organization_id uuid,person_id uuid,work_session_id text,local_date date,
+        slot_key text,prompt_kind text,prompt_due_at timestamptz,window_start timestamptz,window_end timestamptz,timezone text,
+        generation_status text default 'preparing',review_status text default 'inferred',failure_reason text,headline text,ai_detail text,final_detail text,
+        structured_summary jsonb,coverage jsonb,source_hash text,model text,prompt_version text,revision int,generated_at timestamptz,
+        created_at timestamptz,updated_at timestamptz);
+      create table work_activity_interval_evidence(interval_id uuid,organization_id uuid,screenshot_summary_id text,evidence_event_id text,captured_at timestamptz,
+        ordinal int,used_in_model boolean,raw_image_shown boolean,selection_reason text,visible_app_snapshot text,frame_summary_snapshot text);
+      create table work_audit_log(organization_id uuid,actor_user_id uuid,action text,target_type text,target_id text,metadata jsonb);
+      create table work_provider_connections(id uuid,organization_id uuid,provider text,external_workspace_id text,active boolean,updated_at timestamptz);
+      insert into work_provider_connections values ('${connectionId}','${organizationId}','ghl','location',true,now());
+      create table work_ghl_sync_state(connection_id uuid,kind text,partition_key text);
+      create table work_ghl_email_content(id uuid,evidence_event_id uuid,excerpt_cipher text,expires_at timestamptz,content_purged_at timestamptz);
+      create table work_evidence_events(id uuid,organization_id uuid,person_id uuid,provider text,title text,summary text,artifact_url text,occurred_at timestamptz,
+        correction_status text,metadata jsonb);`);
+    await database.query("insert into work_evidence_events values ($1,$2,$3,'ghl','Call outbound','','',$4,'original',$5)", [eventId, organizationId, personId, at,
+      { ghl: { connectionId, relation: "performed", occurredAt: at, kind: "call", action: "sent", objectId: "call-1" } }]);
+    for (const purpose of ["Employee work planning, task coordination, evidence collection, and manager-reviewable reporting within Work OS.", "Neutral screenshot summaries for approved Work OS activity context only."]) {
+      await database.query("insert into work_consent_records values ($1,$2,$3,'accepted','work-tracking-v1',now())", [organizationId, personId, purpose]);
+    }
+    const query = (sql: string, values?: unknown[]) => database.query(sql, values);
+    globalThis.__workOsPgPool = { query, connect: async () => ({ query, release() {} }) } as never;
+    const access = { organizationId, personId, membershipId: "system-activity-recap-schedule:person", featureFlags: { screenshot_summaries: true, ghl_evidence: true }, ctx: { profile: {} } } as unknown as WorkOsAccess;
+    let block: string | undefined, allowed: unknown[] = [];
+    const result = await intervalEngine.ensureActivityInterval(access, { at: new Date("2026-11-12T15:05:00Z") }, {
+      getWorkday: async () => ({ session: { id: "session-1", timezone: "UTC", clocked_in_at: "2026-11-12T14:00Z", shift_date: "2026-11-12" },
+        plan: { freeform_intent: "Call clients", confirmed_at: "2026-11-12T14:10Z" }, prompt: { kind: "follow_up", nextPromptAt: "2026-11-12T15:00:00.000Z" },
+        cadence: { checkInIntervalMinutes: 60 } }) as any,
+      prepareScreenshotWindow: async () => ({ window: { startIso: "2026-11-12T14:00:00.000Z", endIso: "2026-11-12T15:00:00.000Z", timezone: "UTC" },
+        candidates: [candidate("frame", "2026-11-12T14:30Z", "Browser")], counts: { providerFrames: 1, processed: 1, retained: 1, excludedPolicy: 0, excludedSensitive: 0, unavailable: 0, pending: 0, analyzedThisCall: 0 } }),
+      synthesizeInterval: async (input) => {
+        block = input.ghlBlock;
+        allowed = input.recordedActivityAllowlist ?? [];
+        return parseIntervalSynthesis({ headline: "Called a client", detail: "One call was placed." }, 1);
+      },
+    });
+    assert.equal(result.status, "ready");
+    assert.match(block ?? "", /call sent: Call outbound/, "the recap writer is given the recorded call");
+    assert.deepEqual(allowed.map((entry) => (entry as { eventId?: string }).eventId), [eventId], "the call may be cited as recorded evidence");
+    assert.equal(result.interval?.coverage.ghlEvents, 1);
+  } finally { globalThis.__workOsPgPool = previous; await database.close(); }
+});
+
 test("recap page cursors round-trip and reject malformed values", () => {
   const cursor = activityIntervalCursor({ window_end: "2026-09-28T15:17:00.000Z", id: "interval-1" });
   assert.equal(cursor, "2026-09-28T15:17:00.000Z|interval-1");
