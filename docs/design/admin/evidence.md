@@ -51,6 +51,8 @@ full provenance. Choosing a record never sends a request.
 - A single read returns at most 500 records and counts stop at 20,000. Both limits are
   said on the page, never hidden.
 - Observed activity is context. No copy here may call it completed work.
+- An inbound call names the person GoHighLevel routed it to, as an owner. It never
+  credits the call to them, because GoHighLevel does not say who answered.
 
 ## Cabinet
 

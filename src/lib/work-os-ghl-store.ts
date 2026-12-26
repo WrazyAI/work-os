@@ -318,6 +318,19 @@ export function ghlReconcileRelation(input: {
   return { relation: "unknown", personId: null };
 }
 
+const NON_EMPLOYEE_SOURCES = new Set(["api", "workflow", "bulk_actions", "campaign", "ai"]);
+
+/** Whether a stored record may be credited to its mapped actor. Rows written
+ * before the flag existed are judged from the same stored facts the normalizer
+ * uses, so saving a mapping never un-assigns or skips earlier work. */
+export function ghlStoredEligibility(ghl: Record<string, unknown>): boolean {
+  if (typeof ghl.performedEligible === "boolean") return ghl.performedEligible;
+  if (ghl.relation === "performed") return true;
+  if (!ghl.actorId || NON_EMPLOYEE_SOURCES.has(String(ghl.source ?? ""))) return false;
+  if (ghl.kind === "note") return true;
+  return (ghl.kind === "call" || ghl.kind === "sms" || ghl.kind === "email") && ghl.action === "sent";
+}
+
 /** Re-evaluates stored events for one actor after a mapping change. Performed
  * work can be retracted; previously unknown work can become attributed. Shared,
  * automation and assigned-only records are never silently upgraded. */
@@ -338,7 +351,7 @@ export async function reconcileGhlAttribution(scope: GhlScope, actorId: string):
     const previous = String(ghl.relation ?? "unknown") as GhlRelation;
     const decision = ghlReconcileRelation({
       previous,
-      performedEligible: ghl.performedEligible === true,
+      performedEligible: ghlStoredEligibility(ghl),
       identity: identity ?? null,
     });
     const relation = decision.relation;

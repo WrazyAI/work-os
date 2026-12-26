@@ -9,6 +9,15 @@ export type GhlKind = "call" | "email" | "sms" | "appointment" | "note" | "task"
  * that is the employee's own work; everything else is context. */
 export type GhlRelation = "performed" | "automation" | "shared_account" | "assigned_only" | "unknown";
 
+/** The GHL users a stored record belongs to. An inbound call names the user it
+ * was routed to, answered or not; that is its owner, never proof of who
+ * answered. Rows stored before owners were kept still carry that user id. */
+export function ghlOwnerIds(ghl: Record<string, unknown>): string[] {
+  const assigned = Array.isArray(ghl.assigneeIds) ? ghl.assigneeIds.map(String).filter(Boolean) : [];
+  if (assigned.length) return assigned;
+  return ghl.kind === "call" && ghl.action === "received" && typeof ghl.actorId === "string" && ghl.actorId ? [ghl.actorId] : [];
+}
+
 export interface GhlScope {
   organizationId: string;
   connectionId: string;

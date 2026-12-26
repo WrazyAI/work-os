@@ -119,6 +119,8 @@ describe("evidence attribution", () => {
     const inbound = row({ title: "Call inbound", summary: "Call inbound with status completed.", ghl: { relation: "performed", actorLabel: "Aden Badon", assigneeLabels: [] } });
     expect(evidenceActor(inbound)).toBe("Aden Badon");
     expect(evidenceWhoNote(inbound)).toContain("The actor is who the provider says");
+    const routed = row({ title: "Call inbound", summary: "Call inbound with status no-answer.", ghl: { relation: "unknown", actorLabel: "Actor unknown", assigneeLabels: ["Aden Badon"] } as EvidenceRow["ghl"] });
+    expect(evidenceWhoNote(routed)).toContain("does not say who answered");
   });
 
   it("keeps automation out of employee attribution", () => {

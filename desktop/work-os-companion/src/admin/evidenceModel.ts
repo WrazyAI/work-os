@@ -243,6 +243,9 @@ export function evidenceCorrection(row: EvidenceRow): string | null {
 
 export function evidenceWhoNote(row: EvidenceRow): string {
   if (evidenceKindOf(row) === "call" && evidenceDirection(row) === "inbound" && evidenceActor(row) === "Actor unknown") {
+    if (row.ghl?.assigneeLabels?.length) {
+      return "GoHighLevel routed this call to this person. It does not say who answered, so the call is not credited to them.";
+    }
     return "The provider recorded an inbound action but named no person. It is not credited to the contact owner.";
   }
   if (evidenceGhlRelation(row) === "assigned_only") {
