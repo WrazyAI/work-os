@@ -67,6 +67,33 @@ test("a stored provider cursor from before the change restarts the window instea
   assert.equal(reads[0]!.query?.endDate, THROUGH);
 });
 
+test("more messages at one instant than a page holds are all read, then older ones", async () => {
+  const instant = "2026-11-10T00:00:00.000Z";
+  const messages = [
+    ...Array.from({ length: 25 }, (_, index) => ({ id: `burst-${index}`, dateAdded: instant })),
+    ...Array.from({ length: 12 }, (_, index) => ({ id: `older-${index}`, dateAdded: new Date(Date.parse(instant) - (index + 1) * 60_000).toISOString() })),
+  ];
+  let run = 0;
+  // A provider cursor works within the run that received it and is dead after.
+  const client: GhlClient = {
+    async read(input) {
+      const query = input.query ?? {};
+      const [issuedIn, offset] = String(query.cursor ?? `${run}:0`).split(":").map(Number);
+      if (issuedIn !== run) throw new GhlRequestError("GHL read failed (status 400)", 400);
+      const matching = messages.filter((item) => item.dateAdded <= String(query.endDate));
+      const items = matching.slice(offset, offset! + Number(query.limit));
+      const end = offset! + items.length;
+      return { messages: items, nextCursor: end < matching.length ? `${run}:${end}` : null };
+    },
+  };
+  const source = createGhlSyncSource(scope, client);
+  const { ids } = await readAll((cursor) => {
+    run += 1;
+    return source.messages({ channel: "SMS", from: FROM, through: THROUGH, cursor, limit: 10 });
+  });
+  assert.equal(ids.size, 37);
+});
+
 /** Live search ignores `startAfterId` on its own and serves page one again. */
 function opportunityClient(total: number): GhlClient {
   const rows = Array.from({ length: total }, (_, index) => ({ id: `opp-${index}`, at: 2_000_000 - index }));

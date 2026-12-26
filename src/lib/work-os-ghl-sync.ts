@@ -155,15 +155,17 @@ function messagePageEnd(cursor: string | null, through: string): string {
   return Number.isFinite(until) ? new Date(until).toISOString() : through;
 }
 
-function nextMessageCursor(items: unknown[], limit: number, pageEnd: string): string | null {
-  if (items.length < limit) return null;
+const MAX_SAME_INSTANT_PAGES = 20;
+
+/** Where the next run resumes, or null when a full page did not get past the
+ * instant it started from. */
+function nextMessageCursor(items: unknown[], pageEnd: string): string | null {
   const oldest = Date.parse(String((items.at(-1) as Json | undefined)?.dateAdded ?? ""));
   if (!Number.isFinite(oldest)) throw new Error("GHL message export returned a full page without a usable time");
   // One millisecond later keeps records that share the boundary instant; the
   // re-read record is upserted onto itself.
   const until = oldest + 1;
-  if (until >= Date.parse(pageEnd)) throw new Error("GHL message export did not advance past a full page");
-  return `${UNTIL_CURSOR}${new Date(until).toISOString()}`;
+  return until < Date.parse(pageEnd) ? `${UNTIL_CURSOR}${new Date(until).toISOString()}` : null;
 }
 
 /** Opportunity search needs both cursor halves; `startAfterId` alone serves the
@@ -179,20 +181,35 @@ export function createGhlSyncSource(scope: GhlScope, client: GhlClient): GhlSync
   return {
     async messages({ channel, from, through, cursor, limit }) {
       const pageEnd = messagePageEnd(cursor, through);
-      const body = await client.read({
-        path: "/conversations/messages/export",
-        query: {
-          locationId: scope.locationId,
-          channel,
-          startDate: from,
-          endDate: pageEnd,
-          limit,
-          sortBy: "createdAt",
-          sortOrder: "desc",
-        },
-      });
-      const items = entityArray(body);
-      return { items, nextCursor: nextMessageCursor(items, limit, pageEnd), capped: items.length >= limit };
+      const items: unknown[] = [];
+      let providerCursor: string | null = null;
+      // One page per run, except when a whole page shares one instant. Time
+      // cannot move past that, so the provider cursor is followed at once,
+      // while it is still valid.
+      for (let page = 0; page < MAX_SAME_INSTANT_PAGES; page += 1) {
+        const body = await client.read({
+          path: "/conversations/messages/export",
+          query: {
+            locationId: scope.locationId,
+            channel,
+            startDate: from,
+            endDate: pageEnd,
+            limit,
+            sortBy: "createdAt",
+            sortOrder: "desc",
+            ...(providerCursor ? { cursor: providerCursor } : {}),
+          },
+        });
+        const batch = entityArray(body);
+        items.push(...batch);
+        if (batch.length < limit) return { items, nextCursor: null, capped: false };
+        const nextCursor = nextMessageCursor(batch, pageEnd);
+        if (nextCursor) return { items, nextCursor, capped: true };
+        const following = (body as Json).nextCursor;
+        if (typeof following !== "string" || !following) return { items, nextCursor: null, capped: false };
+        providerCursor = following;
+      }
+      throw new Error("GHL message export did not advance past one instant");
     },
     async calendars() {
       const body = await client.read({ path: "/calendars/", query: { locationId: scope.locationId } });
