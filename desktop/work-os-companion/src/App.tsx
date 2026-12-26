@@ -55,7 +55,7 @@ import { MascotPet } from "./MascotPet";
 import { mascotFactsFromDay, useMascotRuntime } from "./useMascotRuntime";
 import { NotificationsBell } from "./NotificationsBell";
 import { MEMORY_SEEN_KEY, memoryCandidateIds, mergeSeenIds, overdueDigestCandidate, overdueDigestDecision, overdueSummary, recapSurfaceDecision, type RecapWatermark, unseenMemoryIds } from "./notificationsLogic";
-import { avatarOpenFocusRequest, dedicatedRecapsTarget } from "./avatarFocus";
+import { OPEN_RECAPS_EVENT, requestedRecapId, VIEW_RECAPS_EVENT } from "./avatarFocus";
 import { engagementEvent, markNotificationReads, recordEngagementEvents } from "./engagement";
 import { engagementPromptKey, eodNotificationKey, memoryNotificationKey, overdueNotificationKey, recapNotificationKey } from "@wrazy/work-os-shared/engagement";
 import { fireCompanionToast } from "./scheduler";
@@ -109,6 +109,7 @@ import { ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
 // is ready), so the day view does not wait on their code.
 const PersonalInsights = lazy(() => import("./InsightsView").then((module) => ({ default: module.PersonalInsights })));
 const EodReviewView = lazy(() => import("./app/views/EodReviewView").then((module) => ({ default: module.EodReviewView })));
+const EmployeeRecaps = lazy(() => import("./EmployeeRecaps"));
 const EvidenceView = lazy(() => import("./app/views/EvidenceView").then((module) => ({ default: module.EvidenceView })));
 import type { AdminNotifications } from "./admin/AdminWorkspace";
 import { emptyAdminNotificationOverview } from "./admin/adminNotificationModel";
@@ -154,6 +155,7 @@ import { TaskDateNavigator } from "./TaskDateNavigator";
 import { Button, IconButton } from "./ui/Button";
 import { Notice } from "./ui/Notice";
 import { PageFrame, PageHeader } from "./ui/PageFrame";
+import { TaskRecordViewSwitch, type TaskRecordView } from "./admin/TaskRecordView";
 import { resolveDashboardShift } from "./dashboardModel";
 import { AttendanceConfirmation, LateClockInNotice } from "./AttendanceConfirmation";
 import { clockInTiming, confirmedLate, sendClockIn, type LateClockIn } from "./clockInTiming";
@@ -284,13 +286,26 @@ export default function App() {
     if (nextView !== "settings") lastNonSettingsView.current = nextView;
     setView(nextView);
   }
+  // Tasks & Recaps holds two records. The rail returns to the one last open;
+  // anything that names tasks opens Tasks.
+  const [taskRecordView, setTaskRecordView] = useState<TaskRecordView>(launchPosition.taskRecordView);
+  const [openRecapId, setOpenRecapId] = useState<string | null>(null);
+  const openTasksPage = useCallback(() => {
+    setTaskRecordView("tasks");
+    lastNonSettingsView.current = "tasks";
+    setView("tasks");
+  }, []);
+  const openRecapsPage = useCallback((recapId: string | null = null) => {
+    setTaskRecordView("recaps");
+    setOpenRecapId(recapId);
+    lastNonSettingsView.current = "tasks";
+    setView("tasks");
+    setProgressComposerOpen(false);
+  }, []);
   const [workspace, setWorkspace] = useState<"employee" | "admin">(() => (ADMIN_SHELL_BOOT || readWorkspaceMode() === "admin" ? "admin" : "employee"));
   const [input, setInput] = useState("");
   const [progressComposerOpen, setProgressComposerOpen] = useState(false);
   const [progressPanel, setProgressPanel] = useState<ProgressPanel>("update");
-  /** Monotonic request from a recap notification: the dock must open on the
-   * unapproved queue even if the employee previously cleared the filter. */
-  const [unapprovedRecapFilterRequest, setUnapprovedRecapFilterRequest] = useState(0);
   const [pendingProgressUpdate, setPendingProgressUpdate] = useState("");
   const [progressReceipt, setProgressReceipt] = useState<ProgressReceipt | null>(null);
   const [mascotReceipt, setMascotReceipt] = useState<object | null>(null);
@@ -908,8 +923,8 @@ export default function App() {
   const employeeWorkspaceBranch = landing === "workspace";
   // Administration reports its own page, because it owns that page's tabs.
   useEffect(() => {
-    if (employeeWorkspaceBranch) rememberEmployeePage(view, taskView);
-  }, [employeeWorkspaceBranch, view, taskView]);
+    if (employeeWorkspaceBranch) rememberEmployeePage(view, taskView, taskRecordView);
+  }, [employeeWorkspaceBranch, view, taskView, taskRecordView]);
   // One task panel everywhere: My Day, Tasks and Evidence open the same panel,
   // dialogs, menus and date pickers, and a task opened over any other employee
   // page brings the same material with it. Administration stays untouched.
@@ -2465,18 +2480,20 @@ export default function App() {
     };
   }, []);
 
-  /* Cross-workspace bell handoffs: the memory row resolves in place, but the
-   * recap and EOD rows name employee surfaces, so administration switches
-   * there first and then opens the exact destination the row promises. The
-   * switch is never the only visible effect. */
-  const openRecapInEmployeeView = () => {
+  /** A recap reminder opens floating Otto on the recaps still to review,
+   * showing Otto if hidden. The browser has no floating Otto, so there it opens
+   * the Recaps page. */
+  const openRecapReminder = () => {
     setNotificationsOpen(false);
-    void setWorkspaceMode("employee").then((result) => {
-      if (!result.ok) return;
-      setView("day");
-      openGoalComposer({ unapprovedRecaps: true });
+    const openPage = () => requestProfileLeave(() => {
+      void setWorkspaceMode("employee").then((result) => { if (result.ok) openRecapsPage(); });
     });
+    if (!isTauri()) { openPage(); return; }
+    void invoke("show_avatar").then(() => emit(OPEN_RECAPS_EVENT)).catch(openPage);
   };
+  /* Cross-workspace bell handoffs: the memory row resolves in place, but EOD
+   * and overdue rows name employee pages, so administration switches there
+   * first and then opens the exact destination the row promises. */
   const openEodDayInEmployeeView = (day: OutstandingEodDay) => {
     setNotificationsOpen(false);
     void setWorkspaceMode("employee").then((result) => {
@@ -2967,6 +2984,13 @@ export default function App() {
           await refresh({ refreshProviders: true, refreshAttendance: true });
           return;
         case "tasks": {
+          if (taskRecordView === "recaps") {
+            await Promise.allSettled([
+              queryClient.invalidateQueries({ queryKey: workOsKeys.recaps() }),
+              queryClient.invalidateQueries({ queryKey: workOsKeys.recapEvidence() }),
+            ]);
+            return;
+          }
           const work: Promise<unknown>[] = [refresh({ dayOnly: true, details: true }), activeTaskHistoryQuery.refetch()];
           if (taskView === "completed") work.push(historyQuery.refetch());
           if (planHistoryDate && planHistoryDate !== visibleDay?.shiftDate) work.push(historicalQuery.refetch());
@@ -3181,46 +3205,24 @@ export default function App() {
     return () => unlisten?.();
   }, [refresh, requestWorkspaceMode, visibleDay?.shiftDate]);
 
-  // The floating companion's "View in app" opens the dedicated Tasks & Recaps
-  // Recaps view for administrators, filtered to their own employee record. The
-  // unapproved reminder and accounts without administration keep the in-app
-  // Recaps dock stream.
+  // Floating Otto's "View in app" opens the person's own Recaps page, on the
+  // recap whose card asked.
   useEffect(() => {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
-    void listen<unknown>("work-os://avatar-open-focus", async (event) => {
-      const request = avatarOpenFocusRequest(event.payload);
-      const interval = latestRecapQuery.data?.interval;
-      if (interval) {
-        void recordEngagementEvents([engagementEvent("prompt.clicked", {
-          promptKey: engagementPromptKey("recap", `${interval.id}:${interval.revision ?? 0}`),
-          subjectKind: "recap",
-          subjectId: interval.id,
-          surface: "main_window",
-          localDate: visibleDay?.shiftDate ?? null,
-          idempotencyKey: `prompt-clicked:recap:${interval.id}:${interval.revision ?? 0}`,
-        })]);
-      }
-      const recapsTarget = dedicatedRecapsTarget({
-        request,
-        role: workSessionQuery.data?.role ?? null,
-        personId: viewStateRef.current?.personId ?? workSessionQuery.data?.personId ?? null,
-      });
-      if (recapsTarget) {
-        const opened = await requestWorkspaceMode("admin");
-        if (!opened.ok) {
-          notifications.error("The Recaps page could not be opened. Try again from Administration.", "Recaps unavailable");
-          return;
-        }
-        navigateAdmin(recapsTarget.section, recapsTarget.focus);
+    const open = async (recapId: string | null) => {
+      if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) {
+        notifications.error("Your recaps could not be opened. Switch to My workspace and try again.", "Recaps unavailable");
         return;
       }
-      if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
-      setView("day");
-      openGoalComposer({ unapprovedRecaps: request.unapprovedRecaps });
+      openRecapsPage(recapId);
+    };
+    void listen<unknown>(VIEW_RECAPS_EVENT, (event) => {
+      const recapId = requestedRecapId(event.payload);
+      requestProfileLeave(() => { void open(recapId); });
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
-  }, [requestWorkspaceMode, latestRecapQuery.data?.interval, visibleDay?.shiftDate, workSessionQuery.data?.role, workSessionQuery.data?.personId, navigateAdmin, notifications]); // eslint-disable-line react-hooks/exhaustive-deps -- openGoalComposer only calls stable setters
+  }, [requestWorkspaceMode, openRecapsPage, requestProfileLeave, notifications]);
 
   // A Windows toast click on the memory reminder lands on the same review
   // modal the notifications panel opens.
@@ -3290,9 +3292,9 @@ export default function App() {
       idempotencyKey: `prompt-shown:recap:${latestRecapInterval.id}:${latestRecapInterval.revision ?? 0}:flyout`,
     })]);
     notifications.info(
-      "Confirm or correct what Otto saw during your last interval.",
+      "Confirm or correct what was recorded in your last interval.",
       "Your recap is ready",
-      { label: effectiveWorkspaceRef.current === "admin" ? "Open My workspace" : "Review", onClick: openRecapInEmployeeView },
+      { label: "Review", onClick: openRecapReminder },
       { icon: "otto", dismissAsAction: true },
     );
   }, [latestRecapInterval, notifications, announcementsRest]); // eslint-disable-line react-hooks/exhaustive-deps -- this effect is keyed to the recap arrival
@@ -3325,7 +3327,7 @@ export default function App() {
     setTaskFilterFrom("");
     setTaskFilterTo("");
     setTaskView("overdue");
-    setView("tasks");
+    openTasksPage();
     setTaskViewFocusRequest((value) => value + 1);
   }, []);
 
@@ -3485,7 +3487,7 @@ export default function App() {
     void listen<{ view?: unknown }>("work-os://avatar-navigate", (event) => {
       const view = event.payload?.view;
       if (view === "day" || view === "tasks" || view === "review" || view === "insights" || (view === "evidence" && FEATURES.evidence) || view === "settings") {
-        setView(view);
+        if (view === "tasks") openTasksPage(); else setView(view);
         void refresh({ dayOnly: true, source: "attendance" }).catch(() => undefined);
       }
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
@@ -4861,7 +4863,7 @@ export default function App() {
   async function openInsightReference(reference: InsightDay["references"][number]) {
     if (reference.type === "task" || reference.type === "plan") {
       await loadPlanHistory(reference.date);
-      setView("tasks");
+      openTasksPage();
       if (reference.type === "task") await openTaskDetails({ id: reference.id, title: reference.label }, reference.date !== visibleDay?.shiftDate);
       return;
     }
@@ -5488,12 +5490,11 @@ export default function App() {
     }));
   }
 
-  function openGoalComposer(options: { unapprovedRecaps?: boolean } = {}) {
+  function openGoalComposer() {
     setProgressPanel("goal");
     setProgressComposerOpen(true);
     setPendingProgressUpdate("");
     setProgressReceipt(null);
-    if (options.unapprovedRecaps) setUnapprovedRecapFilterRequest((current) => current + 1);
   }
 
   function startProgressUpdate() {
@@ -6358,7 +6359,7 @@ export default function App() {
       onClose: () => setNotificationsOpen(false),
       onSelect: (day) => requestProfileLeave(() => openEodDayInEmployeeView(day)),
       onOpenMemory: () => { setNotificationsOpen(false); setMemoryOpen(true); },
-      onOpenRecap: () => requestProfileLeave(openRecapInEmployeeView),
+      onOpenRecap: openRecapReminder,
       onOpenOverdue: () => requestProfileLeave(openOverdueInEmployeeView),
       onRetry: () => void outstandingQuery.refetch(),
       admin: adminNotificationFeed,
@@ -6471,7 +6472,8 @@ export default function App() {
   // The seam's string cannot narrow the data for TypeScript; this branch only
   // renders with a session and a loaded onboarding record.
   if (!visibleSession || !visibleOnboarding) return null;
-  const dockVisible = view === "day" || (view === "tasks" && !!visibleDay && !viewingHistorical);
+  const recapsOpen = view === "tasks" && taskRecordView === "recaps";
+  const dockVisible = view === "day" || (view === "tasks" && !!visibleDay && (recapsOpen || !viewingHistorical));
   const openAdministration = () => requestProfileLeave(() => chooseWorkspaceMode("admin"));
   const openProfile = () => { navigateToView("settings"); settingsNav.selectPage("profile"); };
   const startNewChat = () => {
@@ -6513,7 +6515,7 @@ export default function App() {
         onClose={() => setNotificationsOpen(false)}
         onSelect={(day: OutstandingEodDay) => requestProfileLeave(() => { setNotificationsOpen(false); setEodLanding(false); setEodDate(day.date); setView("review"); })}
         onOpenMemory={() => { setNotificationsOpen(false); setMemoryOpen(true); }}
-        onOpenRecap={() => requestProfileLeave(openRecapInEmployeeView)}
+        onOpenRecap={openRecapReminder}
         onOpenOverdue={() => requestProfileLeave(openOverdueTasks)}
         onRetry={() => void outstandingQuery.refetch()}
         admin={adminNotificationFeed}
@@ -6555,11 +6557,11 @@ export default function App() {
           {view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}
         </> : undefined}
         help={pageGuideView ? { label: `How ${pageGuideLabel} works`, onOpen: () => openGuide(pageGuideView) } : undefined}
-        action={(view === "day" && visibleDay) || (view === "tasks" && (!viewingHistorical || taskView === "overdue")) ? <Button kind="primary" icon={Plus} onClick={() => void openTaskComposer()}>Add task</Button> : null}
+        action={(view === "day" && visibleDay) || (view === "tasks" && !recapsOpen && (!viewingHistorical || taskView === "overdue")) ? <Button kind="primary" icon={Plus} onClick={() => void openTaskComposer()}>Add task</Button> : null}
         refresh={{ busy: refreshing, onRefresh: () => void refreshActiveView() }}
         profile={{ name: visibleOnboarding.profile.displayName, avatarUrl: visibleOnboarding.profile.avatarUrl, onOpen: openProfile }}
       >
-        {view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}
+        {view === "tasks" && !recapsOpen && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}
         {workSessionQuery.data?.role === "admin" && <Button kind="quiet" icon={LayoutDashboard} collapse title="Open the administration workspace" onClick={openAdministration}>Administration</Button>}
         <SnowToggle />
         {view === "settings" ? notificationsBell("header") : null}
@@ -6591,8 +6593,8 @@ export default function App() {
         nextCheckIn={visibleDay.prompt.nextPromptAt ? formatTime(visibleDay.prompt.nextPromptAt, visibleDay.shift?.timezone) : null}
         nextCheckInRequired={visibleDay.prompt.required}
         onClockIn={clockIn}
-        onOpenTasks={(nextView = "today") => { setTaskView(nextView); setView("tasks"); }}
-        onOpenCarryover={() => { setCarryOverOpen(true); setView("tasks"); }}
+        onOpenTasks={(nextView = "today") => { setTaskView(nextView); openTasksPage(); }}
+        onOpenCarryover={() => { setCarryOverOpen(true); openTasksPage(); }}
         onOpenFocus={openGoalComposer}
         onOpenTask={(task) => void openTaskDetails(task)}
         onToggleTask={requestTaskCompletion}
@@ -6626,8 +6628,8 @@ export default function App() {
         nextCheckIn={visibleDay.prompt.nextPromptAt ? formatTime(visibleDay.prompt.nextPromptAt, visibleDay.shift?.timezone) : null}
         nextCheckInRequired={visibleDay.prompt.required}
         onRetryGoalSave={() => setPlanDirty(true)}
-        onOpenTasks={(nextView = "today") => { setTaskView(nextView); setView("tasks"); }}
-        onOpenCarryover={() => { setCarryOverOpen(true); setTaskView("unfinished"); setView("tasks"); }}
+        onOpenTasks={(nextView = "today") => { setTaskView(nextView); openTasksPage(); }}
+        onOpenCarryover={() => { setCarryOverOpen(true); setTaskView("unfinished"); openTasksPage(); }}
         onOpenFocus={openPlanningSession}
         onOpenTask={(task) => void openTaskDetails(task)}
         onToggleTask={requestTaskCompletion}
@@ -6650,9 +6652,9 @@ export default function App() {
           </div><div className="hero-companion-art"><MascotPet workday="off-shift" className="mascot-hero" artClassName="mascot-hero-art" /></div>
         </section>
         <ShiftPulseCard pulse={pulse} now={pulseNow} shift={visibleDay?.shift ?? null} active={active} attendance={visibleDay?.attendance ?? null} />
-        <KpiStrip scheduledCount={visibleTodayTasks.length} yesterdayDueCount={yesterdayDueTasks.length} completedCount={todayCompletedCount} onScheduled={() => { setTaskView("today"); setView("tasks"); }} onYesterday={() => { setCarryOverOpen(true); setView("tasks"); }} onCompleted={() => { setTaskView("completed"); setView("tasks"); }} />
+        <KpiStrip scheduledCount={visibleTodayTasks.length} yesterdayDueCount={yesterdayDueTasks.length} completedCount={todayCompletedCount} onScheduled={() => { setTaskView("today"); openTasksPage(); }} onYesterday={() => { setCarryOverOpen(true); openTasksPage(); }} onCompleted={() => { setTaskView("completed"); openTasksPage(); }} />
                 <section className="panel dashboard-tasks-card">
-          <div className="card-title"><span><BriefcaseBusiness size={17} /> Today’s tasks</span><button onClick={() => { setTaskView("today"); setView("tasks"); }}>View all <ChevronRight size={14} /></button></div>
+          <div className="card-title"><span><BriefcaseBusiness size={17} /> Today’s tasks</span><button onClick={() => { setTaskView("today"); openTasksPage(); }}>View all <ChevronRight size={14} /></button></div>
           {dashboardTopTasks.length ? <div className="dashboard-task-grid" ref={dashboardGridRef}>{dashboardTopTasks.map((task) => { const taskId = String(task.provider_task_id || task.id); return <DashboardTaskCard key={taskId} task={task} currentDate={visibleDay?.shiftDate ?? ""} flight={taskFlight.get(taskId) ?? null} onComplete={() => void requestTaskCompletion(task, true)} onOpen={() => void openTaskDetails(task)} onRetryPendingTask={retryPendingTask} onDismissPendingTask={dismissPendingTask} />; })}</div> : <div className="dashboard-task-empty"><strong>{yesterdayDueTasks.length ? "Nothing scheduled yet" : "Your agenda is open"}</strong><span>{yesterdayDueTasks.length ? "Review unfinished work or add today’s first priority." : "Add your first priority — the composer below plans without clocking you in."}</span></div>}
         </section>
       </main> : <ActiveDayWorkspace
@@ -6680,7 +6682,7 @@ export default function App() {
         canClockOut={canControlWorktivity && !worktivityPending}
         onEditFocus={openPlanningSession}
         onAddTask={() => void openTaskComposer()}
-        onManageTasks={() => setView("tasks")} onOpenOverdue={openOverdueTasks} currentDate={visibleDay?.shiftDate ?? ""}
+        onManageTasks={() => openTasksPage()} onOpenOverdue={openOverdueTasks} currentDate={visibleDay?.shiftDate ?? ""}
         onOpenTask={(task) => void openTaskDetails(task)}
         onToggleTask={requestTaskCompletion}
         taskFlight={taskFlight}
@@ -6694,9 +6696,19 @@ export default function App() {
           void act("shift.pause_toggle", () => performWorktivityControl(paused ? "resume" : "pause"));
         }}
         onClockOut={() => { setClockOutExtendedPrompt(false); setClockOutConfirmation(true); }}
-        kpiStrip={<KpiStrip scheduledCount={visibleTodayTasks.length} yesterdayDueCount={yesterdayDueTasks.length} completedCount={todayCompletedCount} onScheduled={() => { setTaskView("today"); setView("tasks"); }} onYesterday={() => { setCarryOverOpen(true); setView("tasks"); }} onCompleted={() => { setTaskView("completed"); setView("tasks"); }} />}
+        kpiStrip={<KpiStrip scheduledCount={visibleTodayTasks.length} yesterdayDueCount={yesterdayDueTasks.length} completedCount={todayCompletedCount} onScheduled={() => { setTaskView("today"); openTasksPage(); }} onYesterday={() => { setCarryOverOpen(true); openTasksPage(); }} onCompleted={() => { setTaskView("completed"); openTasksPage(); }} />}
       />)}
-      {view === "tasks" && <TasksWorkspace
+      {view === "tasks" && <div className="task-record-tabs"><TaskRecordViewSwitch view={taskRecordView} onChange={setTaskRecordView} /></div>}
+      {recapsOpen && <div id="task-records" role="tabpanel" aria-labelledby="task-records-tab-recaps"><Suspense fallback={<TaskListSkeleton />}>
+        <EmployeeRecaps
+          date={visibleDay?.shiftDate ?? null}
+          enabled={!syncBypass}
+          recapId={openRecapId}
+          onRecap={setOpenRecapId}
+          onRecapSaved={(interval) => { void startRecapNextStepsMoment(interval.id, interval.label); }}
+        />
+      </Suspense></div>}
+      {view === "tasks" && !recapsOpen && <div id="task-records" role="tabpanel" aria-labelledby="task-records-tab-tasks"><TasksWorkspace
         upNext={upNext}
         currentDate={visibleDay?.shiftDate ?? ""}
         historyDate={planHistoryDate}
@@ -6785,7 +6797,7 @@ export default function App() {
         onRetryPendingTask={retryPendingTask}
         onDismissPendingTask={dismissPendingTask}
         onRetryGoalSave={() => setPlanDirty(true)}
-      />}
+      /></div>}
       {view === "review" && <Suspense fallback={<EodSkeleton />}><EodReviewView
         eodDate={eodDate}
         submission={eodSubmission}
@@ -6894,7 +6906,6 @@ export default function App() {
         activityDate={visibleDay?.shiftDate ?? null}
         activityTimezone={dashboardTimezone}
         activityPollMs={60_000}
-        unapprovedRecapFilterRequest={unapprovedRecapFilterRequest}
         voice={voiceAvailable ? voice : undefined}
         onInput={setInput}
         onOpen={() => { setProgressPanel("update"); setProgressComposerOpen(true); }}
@@ -6915,7 +6926,7 @@ export default function App() {
         recapNextStepsEntryId={recapNextStepsEntryId}
         onDismissRecapNextSteps={() => setRecapNextStepsEntryId(null)}
         onRetryRecapNextSteps={(intervalId, label) => { void startRecapNextStepsMoment(intervalId, label, { retry: true }); }}
-        onNavigateView={(page) => setView(page)}
+        onNavigateView={(page) => (page === "tasks" ? openTasksPage() : setView(page))}
         onRetryOperation={retryInterpretationOperation}
         onClassify={classifyProgressUpdate}
         onApplyGoal={applyGoal}

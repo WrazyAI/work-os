@@ -44,7 +44,7 @@ describe("Saved workspace mode", () => {
     expect(commit).toContain("rememberWorkspaceOnScreen(next)");
     expect(commit).not.toContain("rememberWorkspaceChoice");
 
-    const handoffs = app.slice(app.indexOf("const openRecapInEmployeeView"), app.indexOf("// Read only on demand (the Tasks refresh)"));
+    const handoffs = app.slice(app.indexOf("const openRecapReminder"), app.indexOf("// Read only on demand (the Tasks refresh)"));
     expect(handoffs.match(/setWorkspaceMode\("employee"\)/g)).toHaveLength(3);
     expect(handoffs).not.toContain("chooseWorkspaceMode");
   });

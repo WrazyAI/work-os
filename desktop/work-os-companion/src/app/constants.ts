@@ -50,7 +50,7 @@ export function isWorktivityControlResult(value: unknown): value is WorktivityCo
 
 export const views: Array<{ id: View; label: string; icon: typeof LayoutDashboard }> = [
   { id: "day", label: "My Day", icon: LayoutDashboard },
-  { id: "tasks", label: "Tasks", icon: ListChecks },
+  { id: "tasks", label: "Tasks & Recaps", icon: ListChecks },
   { id: "review", label: "EOD Review", icon: MessageSquareText },
   { id: "insights", label: "Insights", icon: Gauge },
   { id: "evidence", label: "Evidence", icon: ShieldCheck },

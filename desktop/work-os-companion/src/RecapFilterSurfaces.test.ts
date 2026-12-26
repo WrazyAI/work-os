@@ -3,6 +3,7 @@
 // block for the control and shows the composer only in Chat.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { OPEN_RECAPS_EVENT } from "./avatarFocus";
 
 const read = (path: string) => readFileSync(new URL(`./${path}`, import.meta.url), "utf8");
 
@@ -59,36 +60,37 @@ describe("companion recap filter", () => {
     expect(stream).toContain("filter={filter}");
   });
 
-  it("applies the unapproved queue when a recap notification opens the stream", () => {
+  it("opens floating Otto on the unapproved queue from every recap reminder", () => {
     const filter = read("RecapFilter.tsx");
     expect(filter).toContain("activate");
     expect(filter).toMatch(/if \(activeRef\.current === next\) return/);
-    const composer = read("app/views/ProgressComposer.tsx");
-    expect(composer).toContain("unapprovedRecapFilterRequest");
-    expect(composer).toContain("recapFilter.activate()");
-    const avatar = read("AvatarApp.tsx");
-    expect(avatar).toContain("openUnapprovedRecaps");
-    expect(avatar).toContain("recapFilter.activate()");
     const app = read("App.tsx");
-    expect(app).toContain("unapprovedRecapFilterRequest");
-    expect(app).toContain("unapprovedRecaps: true");
-    // The bell row switches to the employee Day workspace before opening the
-    // dock, so Recaps is reachable from every page.
-    expect(app).toContain("onOpenRecap={() => requestProfileLeave(openRecapInEmployeeView)}");
-    // An administrator's View in app opens the dedicated Recaps page; the
-    // unapproved reminder asks the dock to activate its queue. Accounts without
-    // administration keep the dock's own filter choice.
-    expect(app).toContain("avatarOpenFocusRequest");
-    expect(app).toContain("dedicatedRecapsTarget({");
-    expect(app).toContain("role: workSessionQuery.data?.role ?? null");
-    expect(app).toContain("personId: viewStateRef.current?.personId ?? workSessionQuery.data?.personId ?? null");
-    expect(app).toContain('requestWorkspaceMode("admin")');
-    expect(app).toContain("navigateAdmin(recapsTarget.section, recapsTarget.focus)");
-    expect(app).toContain("openGoalComposer({ unapprovedRecaps: request.unapprovedRecaps })");
-    expect(avatar).toContain("unapprovedRecaps: options.unapprovedRecaps === true");
-    expect(avatar).toContain("openRecapsPage: options.openRecapsPage === true");
-    expect(avatar).toContain("openFocusInApp({ openRecapsPage: true })");
-    expect(avatar).toContain("openFocusInApp({ unapprovedRecaps: true })");
+    // The bell rows in both workspaces and the arrival flyout share one handler,
+    // which shows Otto first in case it was hidden.
+    expect(app).toContain("onOpenRecap={openRecapReminder}");
+    expect(app).toContain("onOpenRecap: openRecapReminder,");
+    expect(app).toContain('{ label: "Review", onClick: openRecapReminder }');
+    expect(app).toMatch(/invoke\("show_avatar"\)\.then\(\(\) => emit\(OPEN_RECAPS_EVENT\)\)\.catch\(openPage\)/);
+    // So does the Windows notification, clicked while the app is in the background.
+    const avatar = read("AvatarApp.tsx");
+    expect(avatar).toMatch(/title: "Your recap is ready"[\s\S]{0,500}\}, "recaps"\);/);
+    const rust = read("../src-tauri/src/lib.rs");
+    expect(rust).toContain('"recaps" => "avatar".to_string()');
+    expect(rust).toContain('if target == "recaps" { "avatar://open-recaps" } else { "avatar://expand" }');
+    expect(OPEN_RECAPS_EVENT).toBe("avatar://open-recaps");
+    // Floating Otto answers it, leaving the administration view first.
+    expect(avatar).toContain("listen(OPEN_RECAPS_EVENT, () => openRecapReminderRef.current())");
+    expect(avatar).toMatch(/const openRecapReminder[\s\S]{0,300}requestView\("employee"\)[\s\S]{0,80}openUnapprovedRecaps\(\);/);
+    expect(avatar).toMatch(/const openUnapprovedRecaps[\s\S]{0,120}recapFilter\.activate\(\)/);
+    expect(avatar).toContain("open: openRecapReminder, dismiss");
+  });
+
+  it("opens the recap a card asked for on the main window's Recaps page", () => {
+    expect(read("AvatarApp.tsx")).toContain("emit(VIEW_RECAPS_EVENT, { recapId: recap?.id ?? null })");
+    const app = read("App.tsx");
+    expect(app).toContain("const recapId = requestedRecapId(event.payload);");
+    // Unsaved Profile edits ask first, like every other way out of that page.
+    expect(app).toContain("requestProfileLeave(() => { void open(recapId); });");
   });
 
   it("gives Admin Otto's recap inbox an employee filter", () => {

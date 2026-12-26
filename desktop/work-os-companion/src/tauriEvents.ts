@@ -15,8 +15,8 @@ const PREVIEW_EVENTS = new Set([
   // Follow changes carry only scope, mode, opaque person ids, and revision.
   "work-os://admin-otto-follow-changed",
   "work-os://sound-feedback-setting",
-  // Carries nothing: the window was closed to the tray.
-  "work-os://main-window-closed",
+  // Carry nothing: the window was closed to the tray; a recap reminder.
+  "work-os://main-window-closed", "avatar://open-recaps",
   // View and conversation coordination carry only scoped modes,
   // epochs/revisions, opaque ids, and capability flags. Conversation content
   // stays server-side.

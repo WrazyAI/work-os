@@ -252,6 +252,7 @@ export default function ActivityIntervalPreview() {
           decidingId={null}
           resolveSrc={resolveSrc}
           nextSteps={nextSteps}
+          onViewInApp={(recap) => { location.search = `?preview-recaps${recap ? `&recap=${recap.id}` : ""}`; }}
         />
       </div>
     </QueryClientProvider>

@@ -25,7 +25,7 @@ import { GOAL_COLLAPSE_KEY } from "../constants";
 import type { ComposerMode, ProgressPanel, ProgressReceipt, ProgressUpdateKind } from "../types";
 import { AssistantOperations, WorkingNowTrace } from "./AssistantOperations";
 
-export function ProgressComposer({ headerLeading, mode = "progress", displayName = null, input, open, panel, pending, receipt, history = [], onClearChat, busy, required, goal, goalProvenance, goalSuggestion, saveState, recapVoice = DEFAULT_RECAP_VOICE, onRecapStale, activityDate = null, activityTimezone = null, activityPollMs, unapprovedRecapFilterRequest = 0, interpretation = null, thinking = null, toolContext = { shiftDate: null, personId: null, promptKind: "optional" }, aiUnavailable = null, voice, audioScope = null, audioEpoch = 1, onInput, onOpen, onOpenGoal, onClose, onSubmit, onClassify, onApplyGoal, onRetryGoalSave, onReviewOperations, onMarkSelectedDone, onLoadSubtasks, onNavigateView, onRetryOperation, onReviewHistoryOperations, onRetryHistoryOperation, onDecideNextStep, onRecapSaved, recapNextStepsEntryId = null, onDismissRecapNextSteps, onRetryRecapNextSteps }: {
+export function ProgressComposer({ headerLeading, mode = "progress", displayName = null, input, open, panel, pending, receipt, history = [], onClearChat, busy, required, goal, goalProvenance, goalSuggestion, saveState, recapVoice = DEFAULT_RECAP_VOICE, onRecapStale, activityDate = null, activityTimezone = null, activityPollMs, interpretation = null, thinking = null, toolContext = { shiftDate: null, personId: null, promptKind: "optional" }, aiUnavailable = null, voice, audioScope = null, audioEpoch = 1, onInput, onOpen, onOpenGoal, onClose, onSubmit, onClassify, onApplyGoal, onRetryGoalSave, onReviewOperations, onMarkSelectedDone, onLoadSubtasks, onNavigateView, onRetryOperation, onReviewHistoryOperations, onRetryHistoryOperation, onDecideNextStep, onRecapSaved, recapNextStepsEntryId = null, onDismissRecapNextSteps, onRetryRecapNextSteps }: {
   headerLeading?: ReactNode;
   mode?: ComposerMode; displayName?: string | null;
   input: string; open: boolean; panel: ProgressPanel; pending: string; receipt: ProgressReceipt | null; history?: WorkOsConversationTurn[]; onClearChat?: () => void; busy: boolean; required: boolean; goal: string;
@@ -33,7 +33,6 @@ export function ProgressComposer({ headerLeading, mode = "progress", displayName
   activityDate?: string | null; activityTimezone?: string | null; activityPollMs?: number;
   /** A notification asked for the unapproved queue. The token is monotonic so
    * every notification press still applies the filter after a manual clear. */
-  unapprovedRecapFilterRequest?: number;
   /** How recaps are read aloud on this device (provider voice id). */
   recapVoice?: string;
   /** The recap behind a clip changed while it was synthesized. */
@@ -67,12 +66,6 @@ export function ProgressComposer({ headerLeading, mode = "progress", displayName
   const goalPanelOpen = open && panel === "goal";
   const [goalEditing, setGoalEditing] = useState(false);
   const recapFilter = useRecapFilter();
-  const lastUnapprovedRecapFilterRequest = useRef(0);
-  useEffect(() => {
-    if (unapprovedRecapFilterRequest === 0 || unapprovedRecapFilterRequest === lastUnapprovedRecapFilterRequest.current) return;
-    lastUnapprovedRecapFilterRequest.current = unapprovedRecapFilterRequest;
-    recapFilter.activate();
-  }, [recapFilter.activate, unapprovedRecapFilterRequest]);
   const [goalCollapsed, setGoalCollapsed] = useState(() => readStoredFlag(GOAL_COLLAPSE_KEY));
   const toggleGoalCollapsed = () => setGoalCollapsed((current) => {
     const next = !current;

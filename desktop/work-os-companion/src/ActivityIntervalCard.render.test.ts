@@ -49,7 +49,7 @@ describe("ActivityIntervalCard", () => {
     expect(markup).toContain('aria-label="Add or correct"');
     expect(markup).toContain("lucide-check");
     expect(markup).toContain("lucide-pencil");
-    expect(markup).toContain("Inferred from your screenshots");
+    expect(markup).toContain("Inferred from your recorded activity");
   });
 
   it("renders scannable bullets, the ordered flow, and a collapsed Extra notes disclosure", () => {
@@ -226,9 +226,9 @@ describe("ActivityIntervalCard", () => {
     expect(markup).toContain('aria-label="Edit"');
     expect(markup).toContain("lucide-check");
     expect(markup).toContain("lucide-pencil");
-    expect(markup).toContain("Inferred from your screenshots");
+    expect(markup).toContain("Inferred from your recorded activity");
     const notesPanelPosition = markup.indexOf('id="activity-notes-');
-    const provenancePosition = markup.indexOf("Inferred from your screenshots");
+    const provenancePosition = markup.indexOf("Inferred from your recorded activity");
     expect(notesPanelPosition).toBeGreaterThan(-1);
     expect(provenancePosition).toBeGreaterThan(notesPanelPosition);
     expect(markup).not.toContain("This is what we got from your last hour");
@@ -436,7 +436,9 @@ describe("ActivityIntervalList", () => {
         onViewInApp: () => undefined,
       }),
     ));
-    expect(withHandler).toContain("View in app");
+    // The header opens the page; each recap opens itself there.
+    expect(withHandler).toContain("View all recaps in the app");
+    expect(withHandler).toContain(`View the ${baseInterval.label} recap in the app`);
     const withoutHandler = renderToStaticMarkup(createElement(QueryClientProvider, { client: queryClient },
       createElement(ActivityIntervalList, {
         date: "2026-09-28",

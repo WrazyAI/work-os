@@ -78,6 +78,9 @@ test("employee flow routes preserve idempotency and person scope", async () => {
   const activityIntervals = await source("src/app/api/work-os/me/activity-intervals/route.ts");
   const activityEnsure = await source("src/app/api/work-os/me/activity-intervals/ensure/route.ts");
   const activityDecision = await source("src/app/api/work-os/me/activity-intervals/[intervalId]/decision/route.ts");
+  const recapEvidenceRoute = await source("src/app/api/work-os/me/activity-intervals/[intervalId]/evidence/route.ts");
+  assert.match(recapEvidenceRoute, /requirePerson: true/);
+  assert.match(recapEvidenceRoute, /recapEvidence\(auth\.access, intervalId\)/, "the person comes from the session, never the request");
   const activityEngine = await source("src/lib/work-os-activity-intervals.ts");
   const reviewedRecaps = await source("src/lib/work-os-reviewed-recaps.ts");
   const promptDelivery = await source("src/app/api/work-os/me/prompt-delivery/route.ts");

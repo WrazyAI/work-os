@@ -89,8 +89,34 @@ GitHub counts as icon metrics, and opening it reveals separate `Screenshots`
 and `GitHub activity` sections; each GitHub item retains its `You` / `Your
 work` tag and artifact link. The model's structured `recorded_activity` output
 is kept only when it matches the recorded list, so it cannot fabricate an item.
-A GitHub read failure degrades silently to a Worktivity-only recap, and
-coverage records whether GitHub context was used.
+A GitHub read failure degrades to a recap without it, and coverage records
+whether GitHub context was used. GoHighLevel calls, texts, and emails attributed
+to the employee follow the same rules in their own `GHL activity` section.
+
+A recap keeps at most eight recorded items, so its card shows what the recap
+used, not everything that happened. The [Recaps page](#recaps-page) shows the
+rest.
+
+## Recaps page
+
+The desktop employee's Tasks page is `Tasks & Recaps`, with the two-tab switch
+Administration uses. Recaps is the shared ledger and reading panel over the
+person's own recaps: no person filter, names, or calendar. The web app keeps its
+recaps under Today.
+
+- **Everything recorded.** An open recap lists every GitHub and GoHighLevel
+  event in its window with its time. Events the recap used come first, marked
+  `In this recap`; the section says how many went in. The first 12 show, then
+  `Show all N`. This is read when the recap opens and rewrites nothing, so an
+  older recap shows what it missed.
+- **Honest sources.** A source that failed says so and offers `Retry`. A source
+  that is off is not mentioned. Only a source that was read and held nothing is
+  called empty.
+- **Review.** `Looks right` and `Add or correct` sit above the evidence, and
+  saving starts the same next-step pass as Otto. An unsent note survives reading
+  another recap.
+- **Links.** A linked recap opens even when it is older than the selected range,
+  without joining the list.
 
 ## Review provenance
 
@@ -139,11 +165,10 @@ its screenshot and GitHub counts as icon metrics. Opening the evidence panel
 reveals separate `Screenshots` and `GitHub activity` sections: screenshots show
 the exact analyzed frames as [a sideways strip](#screenshot-strip-and-preview),
 while GitHub shows provider-recorded events with their relation tags and links. The
-floating stream's header carries a dark `View in app` action on the right. For
-an administrator it opens the dedicated Tasks & Recaps ledger on its Recaps
-view, filtered to the signed-in person. Accounts without administration open
-the dock's Focus/Recaps stream in the main window, where the same recaps sit
-beneath the daily goal. Expired images say
+floating stream's header carries `View in app`, which opens the
+[Recaps page](#recaps-page) in the main window. Each recap card carries its own
+`View in app`, which opens that recap there. Both do the same for an
+administrator, because the administration ledger is read only. Expired images say
 so honestly without deleting the recap; there are no charts, scores, or hours
 totals.
 
@@ -163,13 +188,14 @@ list's deliberate exception to the streaming-list contract ([paged and streaming
 paging is never automatic, so opening the tab, approving a recap, or appending
 a page never yanks the reader's position.
 
-A notification action that names unapproved recaps opens this stream with the
-unapproved-only filter already active. Activation is idempotent, so a repeated
-notification press never toggles the queue back to every recap; the visible
-filter control still lets the employee show all recaps. The unapproved reminder
-asks the dock to activate the queue; a plain `View in app` from an administrator
-instead opens the dedicated Tasks & Recaps ledger filtered to that person.
-Accounts without administration keep the dock's own filter choice.
+Every recap reminder opens the floating companion on this stream: the bell row,
+the `Your recap is ready` flyout, the Windows notification, and the reminder Otto
+shows over Administration. Otto is shown first if hidden and leaves the
+administration view first if it is open. The unapproved-only filter is active and
+the stream is scrolled to the top, past the open tasks. Activation is
+idempotent, so a repeated press never toggles the queue back to every recap; the
+visible filter control still lets the employee show all recaps. Outside the
+desktop shell a reminder opens the Recaps page instead.
 
 ## Due recap review bubble
 
@@ -182,8 +208,8 @@ two round icon actions: the check confirms the recap in place (accessible name
 and the pencil (`Edit`) hands editing to the composer, which switches to
 recap-edit mode (an `Editing your recap` strip with `Cancel` and an
 `Update recap` send label) so the employee writes the correction themselves.
-The inferred provenance line — `Inferred from your screenshots — add or correct
-anything missing.` — lives inside the `Extra notes` panel, never on the card
+The inferred provenance line — `Inferred from your recorded activity — add or
+correct anything missing.` — lives inside the `Extra notes` panel, never on the card
 face. Sending that note records it as the employee amendment.
 Neither action mutates anything other than the recap, and the Tasks-tab stream
 keeps its inline review as the same round check (`Looks right`) and pencil

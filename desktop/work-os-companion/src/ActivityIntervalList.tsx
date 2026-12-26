@@ -10,12 +10,12 @@ import { RecapNextStepsToast, type RecapNextStepsToastState } from "./RecapNextS
 import type { RecapNextStepsMoment } from "./RecapNextStepsCard";
 import { RecapSaveFeedback, recapDecisionPillPhase, type SaveRecap } from "./RecapSaveFeedback";
 import type { PreviewResolver } from "./ScreenshotImage";
-import type { ActivityIntervalsData } from "./types";
+import type { ActivityIntervalCard as ActivityIntervalModel, ActivityIntervalsData } from "./types";
 
 /** The Tasks tab's Recent activity stream: Activity Interval Reviews newest
  * first, oldest last, each able to reveal the exact frames it was built from.
  * Reads its own cached query so a new recap appears without reopening the tab. */
-export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidingId, pollMs, resolveSrc, onViewInApp, onListen, listeningId, filter, nextSteps, onRecapSaved }: {
+export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidingId, pollMs, resolveSrc, onViewInApp, onListen, listeningId, filter, nextSteps, onRecapSaved, reveal = false, onRevealed }: {
   date: string | null;
   enabled: boolean;
   timezone?: string | null;
@@ -23,8 +23,9 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
   decidingId?: string | null;
   pollMs?: number;
   resolveSrc?: PreviewResolver;
-  /** Floating companion only: jump to the Focus tab in the main window. */
-  onViewInApp?: () => void;
+  /** Floating companion only: the main window's Recaps page, on one recap when
+   * its card asks. */
+  onViewInApp?: (interval?: ActivityIntervalModel) => void;
   /** Readings are offered on the companion's own cards. */
   onListen?: (id: string, revision: number | null) => void;
   listeningId?: string | null;
@@ -37,7 +38,13 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
   /** Fired after any recap decision succeeds, so the host can start the same
    * next-steps pass for that recap (including older unapproved recaps). */
   onRecapSaved?: (interval: { id: string; label: string }) => void;
+  /** A reminder asked for these recaps: once loaded, the stream comes to the
+   * top, past however many tasks lead it. `onRevealed` spends the request, so
+   * a later filter or visit leaves the reader where they are. */
+  reveal?: boolean;
+  onRevealed?: () => void;
 }) {
+  const streamRef = useRef<HTMLElement>(null);
   const localFilter = useRecapFilter();
   const filterState = filter ?? localFilter;
   const query = useActivityIntervalsQuery({
@@ -46,6 +53,12 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
     pollMs,
     reviewStatus: filterState.unapprovedOnly ? "inferred" : "",
   });
+  const settled = !query.isPending;
+  useEffect(() => {
+    if (!reveal || !settled) return;
+    streamRef.current?.scrollIntoView({ block: "start" });
+    onRevealed?.();
+  }, [onRevealed, reveal, settled]);
   const queryClient = useQueryClient();
   const saveInFlight = useRef(false);
   const [saveFeedback, setSaveFeedback] = useState<{ date: string | null; phase: "saving" | "saved" | "failed"; error?: string } | null>(null);
@@ -151,7 +164,7 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
   const total = query.data?.pages[0]?.total ?? intervals.length;
 
   return (
-    <section className="chat-activity-stream" aria-label="Recent activity">
+    <section ref={streamRef} className="chat-activity-stream" aria-label="Recent activity">
       <header className="chat-activity-stream-head">
         <span className="chat-activity-eyebrow">Recent activity</span>
         {total > 0 ? <span className="chat-activity-count">{total}</span> : null}
@@ -162,7 +175,7 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
               <RecapFilterToast message={filterState.toast ?? null} />
             </span>
           ) : null}
-          {onViewInApp ? <button type="button" className="chat-activity-view" onClick={onViewInApp}>View in app</button> : null}
+          {onViewInApp ? <button type="button" className="chat-activity-view" aria-label="View all recaps in the app" onClick={() => onViewInApp()}>View in app</button> : null}
         </span>
       </header>
       {!date || query.isPending ? (
@@ -200,6 +213,7 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
               resolveSrc={resolveSrc}
               onListen={onListen}
               listening={listeningId === interval.id}
+              onViewInApp={onViewInApp}
             />
           ))}
         </div>

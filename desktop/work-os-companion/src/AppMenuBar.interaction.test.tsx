@@ -27,7 +27,7 @@ async function show(props: Partial<Parameters<typeof AppMenuBar>[0]> = {}) {
     admin: false, mac: false, organizationName: "Wrazy Labs", destinations: views.filter((view) => view.id !== "evidence"), current: "tasks",
     onNavigate, onSwitchWorkspace: vi.fn(), otto: { visible: true, onToggle: vi.fn() }, onGuide: vi.fn(), onWhatsNew: vi.fn(), onDiagnostics: vi.fn(),
   });
-  await act(async () => root.render(<AppMenuBar pageLabel="Tasks" statusLabel="On shift" menuGroups={groups} onQuit={onQuit} variant="windows" {...props} />));
+  await act(async () => root.render(<AppMenuBar pageLabel="Tasks & Recaps" statusLabel="On shift" menuGroups={groups} onQuit={onQuit} variant="windows" {...props} />));
 }
 
 beforeEach(() => {
@@ -45,9 +45,9 @@ describe("title bar menu", () => {
     trigger().focus();
     await press("ArrowDown");
     expect(menu()?.getAttribute("aria-label")).toBe("Work OS menu, Wrazy Labs");
-    expect(document.activeElement).toBe(item("Tasks"));
-    expect(item("Tasks").getAttribute("aria-current")).toBe("page");
-    await act(async () => item("Tasks").click());
+    expect(document.activeElement).toBe(item("Tasks & Recaps"));
+    expect(item("Tasks & Recaps").getAttribute("aria-current")).toBe("page");
+    await act(async () => item("Tasks & Recaps").click());
     expect(menu()).toBeNull();
     expect(onNavigate).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(trigger());
@@ -71,7 +71,7 @@ describe("title bar menu", () => {
       await press("ArrowDown");
       if (document.activeElement?.textContent !== seen.at(-1)) seen.push(document.activeElement?.textContent);
     }
-    expect(seen).toEqual(["My Day", "Tasks", "EOD Review", "Insights", "SettingsCtrl ,", "Switch to Administration", "Toggle sidebarCtrl B", "Hide Otto", "How Work OS works", "What’s new", "Diagnostics", "Quit Work OSCtrl Q"]);
+    expect(seen).toEqual(["My Day", "Tasks & Recaps", "EOD Review", "Insights", "SettingsCtrl ,", "Switch to Administration", "Toggle sidebarCtrl B", "Hide Otto", "How Work OS works", "What’s new", "Diagnostics", "Quit Work OSCtrl Q"]);
     await press("Home");
     await press("ArrowUp");
     expect(document.activeElement).toBe(item("My Day"));
@@ -84,13 +84,13 @@ describe("title bar menu", () => {
     trigger().focus();
     await press("ArrowDown");
     await press("ArrowRight");
-    expect(document.activeElement).toBe(item("Tasks"));
+    expect(document.activeElement).toBe(item("Tasks & Recaps"));
     const place = (label: string, left: number, top: number) => { item(label).getBoundingClientRect = () => ({ left, top, width: 200 }) as DOMRect; };
     [...host.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].forEach((row, index) => place(row.textContent!, index < 5 ? 0 : 230, index < 5 ? index * 34 : (index - 5) * 34));
     await press("ArrowRight");
     expect(document.activeElement).toBe(item("Toggle sidebar"));
     await press("ArrowLeft");
-    expect(document.activeElement).toBe(item("Tasks"));
+    expect(document.activeElement).toBe(item("Tasks & Recaps"));
   });
 
   it("returns focus to its button on Escape and on Tab", async () => {

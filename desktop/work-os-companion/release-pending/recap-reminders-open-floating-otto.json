@@ -1,0 +1,10 @@
+{
+  "id": "recap-reminders-open-floating-otto",
+  "type": "fix",
+  "summary": "Every recap reminder opens floating Otto on the recaps still waiting for review.",
+  "verification": "npx vitest run src/RecapFilterSurfaces.test.ts src/ActivityIntervalList.reveal.test.tsx; the reminder was sent to floating Otto in Chromium from Chat, collapsed and Administration. The Windows notification click has not been run in an installed build. Ledger 4a4e42ac-3050-478b-ba8d-31f7f7c55450.",
+  "macosSpecific": false,
+  "notes": [
+    "Recap reminders, including Windows notifications, now open floating Otto straight on the recaps you still need to review."
+  ]
+}

@@ -1,3 +1,4 @@
+import type { TaskRecordView } from "./admin/TaskRecordView";
 import type { AdminSection, AdminSectionFocus } from "./admin/types";
 import { WORKSPACE_MODE_KEY } from "./app/constants";
 import type { TaskView, View } from "./app/types";
@@ -16,6 +17,7 @@ export type WorkspaceMode = "employee" | "admin";
 export interface LastPosition {
   view: View;
   taskView: TaskView;
+  taskRecordView: TaskRecordView;
   adminSection: AdminSection;
   adminFocus: AdminSectionFocus;
 }
@@ -90,13 +92,14 @@ export function readLastPosition(): LastPosition {
   return {
     view: view === "evidence" && !FEATURES.evidence ? "day" : view,
     taskView: known(TASK_VIEWS, employee.taskView, "today"),
+    taskRecordView: employee.taskRecordView === "recaps" ? "recaps" : "tasks",
     adminSection,
     adminFocus: adminTab(adminSection, admin.focus),
   };
 }
 
-export function rememberEmployeePage(view: View, taskView: TaskView) {
-  write(sitting, LAST_POSITION_KEY, JSON.stringify({ ...stored(), employee: { view, taskView } }));
+export function rememberEmployeePage(view: View, taskView: TaskView, taskRecordView: TaskRecordView) {
+  write(sitting, LAST_POSITION_KEY, JSON.stringify({ ...stored(), employee: { view, taskView, taskRecordView } }));
 }
 
 export function rememberAdminPage(section: AdminSection, focus: AdminSectionFocus) {
